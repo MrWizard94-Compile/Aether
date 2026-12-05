@@ -304,6 +304,21 @@ bundled hermetic native toolchain.
   `tools/examples-smoke.py`, the seed self-host fixpoint, and
   `tools/aether-gate.ps1 -Mode full` (PowerShell on both runners).
 
+## Agent authoring quick path
+
+For a single file, start with `aether structure --bootstrap input.ae` to read the
+typed v8 document and statement IDs. The default `structure` is a smaller seed
+acceptance envelope, not the typed tree. Submit a v8 edit with the returned
+canonical source as its base, then run `apply-edit` to a separate file, followed
+by default `check`, `compile` and `run`. See the
+[authoring protocol](docs/Current%20state/AETHER_AUTHORING_PROTOCOL_v8.md).
+
+The CLI integration test `cargo test --locked -p aether-cli --test authoring_journey`
+uses that path without host grants. It checks the actual program result,
+byte-identical repeat builds, source preservation and refusal of a stale edit
+without overwriting an existing output. This is workflow evidence, not a
+comparative AI benchmark or a seed-only typed AST claim.
+
 ## Command Line
 
 ```powershell
