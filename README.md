@@ -300,6 +300,9 @@ bundled hermetic native toolchain.
 - Default `aether check` and single-file `aether compile` emit seed bytecode
   and reject any ordinary program the bootstrap validator rejects
   ([ADR-133](docs/historical%20docs/ADR-133-honest-default-check.md)).
+- `.github/workflows/ci.yml` — Linux and Windows build, format, Clippy, test,
+  `tools/examples-smoke.py`, the seed self-host fixpoint, and
+  `tools/aether-gate.ps1 -Mode full` (PowerShell on both runners).
 
 ## Command Line
 
