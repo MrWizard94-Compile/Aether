@@ -34,7 +34,9 @@
     {
       "name": "operator",
       "path": "operator",
-      "depends_on": []
+      "depends_on": [
+        "protocol"
+      ]
     },
     {
       "name": "fault",
@@ -52,18 +54,18 @@
         "project_sha256": "abd9975402bccd5942c1f2cb02ee10447a3fd6c6123ec4c022c6aa5622928734"
       },
       {
-        "name": "operator",
-        "path": "operator",
-        "project_name": "atlas_operator",
-        "project_version": "0.1.0",
-        "project_sha256": "b98c1777b219f1071bfb835f8e3f2f7b7cc58f9d87afae9ab62f84f80241444e"
-      },
-      {
         "name": "protocol",
         "path": "protocol",
         "project_name": "atlas_protocol",
         "project_version": "0.1.0",
         "project_sha256": "40f909a498808048b9b26022f41de7044f6e9bb6594b5f0126ed397db3ca1e3c"
+      },
+      {
+        "name": "operator",
+        "path": "operator",
+        "project_name": "atlas_operator",
+        "project_version": "0.1.0",
+        "project_sha256": "cb00bb70ab2c5345533762fe628ae1dd02c32f199e6ed40e63f8e2427b45053b"
       },
       {
         "name": "policy",

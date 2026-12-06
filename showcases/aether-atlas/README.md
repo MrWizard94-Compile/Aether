@@ -28,7 +28,7 @@ The journal is exactly 62 ASCII scalar values:
 - three fixed-width PUT key amount records, each with four decimal digits per
   value;
 - one COMMIT 0003 record; and
-- required line endings with no trailing data.
+- required line endings with no trailing data. The three key and amount fields may vary within the grammar.
 
 protocol/journal.ae never calls a fallible numeric conversion on input. It
 checks width and ASCII decimal glyph ranges, folds the values explicitly, and
@@ -52,11 +52,18 @@ That makes the accepted grammar and failure behavior auditable in source.
 | operator | Explicit-grant read/write adapter for the named journal and receipt paths. |
 | fault | Independent M4 + M19e fault-injection persona that proves active-frame cancellation on a verified v12 artifact. |
 
-The pure multi-package recovery graph is deliberately separate from the host
-adapter. Current product compilation rejects a host-ABI package combined with
-cross-package imports; Atlas treats that as a real, verified toolchain boundary
-instead of routing around it with unverified host logic. The operator therefore
-has no imports and contains only capability-adapter logic.
+The locked operator depends on the protocol package and uses the same
+journal parser and fingerprint as the pure audit. It no longer compares
+files to one hard-coded sample. It checks for an excess scalar before
+entering the fixed-size parser and requests only the existing explicit
+read and write grants. It preserves the receipt format: the canonical
+journal gives 10650 and a valid journal with the first amount changed
+from 0007 to 0008 gives 21316.
+
+Single-file `aether structure` still refuses the operator's explicit
+cross-package import with AE-SEED-012. The evidence records that refusal
+and validates the actual locked workspace build instead. This is not
+yet workspace-scoped semantic inspection or guarded multi-file editing.
 
 The audit package imports policy and explicitly declares both policy and
 protocol in its workspace dependency closure. That declaration is required by
@@ -90,9 +97,10 @@ The script creates a fresh target/aether-atlas-evidence-GUID directory and
 writes:
 
 - two byte-identical replay AETH artifacts plus their SHA-256 values;
-- product structural representations for the v12 fault persona and
-  grant-backed operator;
-- valid and corrupt operator receipts;
+- product structural representation for the v12 fault persona and the
+  honest standalone inspection refusal for the imported operator;
+- canonical, alternate valid, corrupt and oversized input outcomes, plus
+  grant refusals;
 - a deliberately tampered artifact that the AETH loader/verifier rejects;
 - an M25 protocol bundle, local cache, and installed project; and
 - SUMMARY.md with the observed outcomes.
@@ -104,10 +112,16 @@ Expected observable results are:
 | Policy audit | exits 0 after proving both cross-package acceptance and rejection. |
 | Pure replay | SPEAKs atlas-replay; exits 4720242. |
 | Valid operator | exits 20; writes ATLAS-ACCEPTED 10650. |
+| Alternate valid operator | exits 20; writes ATLAS-ACCEPTED 21316. |
 | Corrupt operator | exits 14; writes ATLAS-REJECTED. |
-| Ungranted operator | fails closed with AE-HOST-003. |
+| Ungranted operator | fails closed with AE-HOST-003 if either required grant is absent. |
 | Fault persona | exits 91; artifact begins AETH 12. |
 | Tampered replay artifact | is rejected before execution with an AETH artifact error. |
+
+The pure policy audit also executes on the independent stage-0 primitive
+path. The optional product comparator checks the resulting AETH bytes
+against the real locked workspace build; the independent path does not
+execute host read/write or replace the complete workspace toolchain.
 
 ## Security and scope
 

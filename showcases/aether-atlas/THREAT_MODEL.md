@@ -31,10 +31,11 @@ frame has a fixed 62-scalar grammar and exact line positions. The parser:
    not become a numeric-conversion runtime fault; and
 4. returns -100 for every rejected frame, which policy refuses to promote.
 
-The operator currently recognizes the same canonical frame before issuing its
-accepted receipt. It intentionally does not attempt to be a second,
-general-purpose parser: the primary parser is the pure multi-package protocol
-component.
+The locked operator imports the same pure protocol parser and fingerprint
+used by the audit. An early scalar bound keeps oversized input away from
+the protocol parser. An imported library gains no host services; the
+declared file operations remain in the entry adapter and require both
+separately granted roots for a successful receipt workflow.
 
 ## Deliberate non-goals and residual risk
 
@@ -47,9 +48,10 @@ component.
 - Error[Whole] is terminal and task cancellation has no guest cleanup hook.
   The fault persona proves the documented cancellation behavior; it does not
   claim transactional rollback.
-- Current product compilation does not compose a host-ABI package with
-  cross-package imports. Atlas isolates the adapter rather than weakening the
-  verifier or adding host-side application logic.
+- The product seed composes the host entry with pure libraries from the
+  locked dependency graph. Standalone semantic inspection still cannot
+  resolve that graph, and the independent stage-0 runtime does not execute
+  host services.
 - Inputs remain bounded by the Aether runtime Text limits. The accepted Atlas
   grammar is much stricter: exactly 62 ASCII scalars.
 

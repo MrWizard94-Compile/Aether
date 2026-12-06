@@ -96,6 +96,7 @@ $faultSource = Join-Path $showcaseRoot 'fault\main.ae'
 $operatorSource = Join-Path $showcaseRoot 'operator\main.ae'
 $fixtureRoot = Join-Path $showcaseRoot 'fixtures'
 $corruptFixtureRoot = Join-Path $fixtureRoot 'corrupt'
+$alternateFixtureRoot = Join-Path $fixtureRoot 'alternate'
 
 $evidenceName = 'aether-atlas-evidence-' + [guid]::NewGuid().ToString('N')
 $script:EvidenceRoot = Join-Path $repositoryRoot ('target\' + $evidenceName)
@@ -154,9 +155,11 @@ try {
     $operatorBuild = Invoke-Aether @('workspace', 'build', $workspace, '--package', 'operator', '--output', $operatorArtifact)
     Save-Evidence 'operator-build.txt' $operatorBuild
 
-    $operatorStructure = Invoke-Aether @('structure', $operatorSource)
-    Assert-Contains $operatorStructure 'aether.product-structure/v1' 'operator product structure'
-    Save-Evidence 'operator.product-structure.json' $operatorStructure
+    # Whole-workspace verification and the actual workspace build above cover
+    # the dependency. The standalone structure command cannot resolve it.
+    $operatorStructure = Invoke-AetherFailure @('structure', $operatorSource)
+    Assert-Contains $operatorStructure 'AE-SEED-012' 'standalone structure needs workspace context'
+    Save-Evidence 'operator.standalone-structure-refusal.txt' $operatorStructure
 
     $ungraftedOperator = Invoke-AetherFailure @('run', $operatorArtifact)
     Assert-Contains $ungraftedOperator 'AE-HOST-003' 'ungranted operator'
@@ -191,6 +194,33 @@ try {
     $corruptReceipt = [System.IO.File]::ReadAllText((Join-Path $corruptOutputRoot 'atlas.receipt'))
     Assert-Equal $corruptReceipt 'ATLAS-REJECTED' 'corrupt operator receipt'
     Save-Evidence 'operator-corrupt-run.txt' $corruptOperator
+
+    $alternateOutputRoot = Join-Path $script:EvidenceRoot 'operator-alternate'
+    $deniedOutputRoot = Join-Path $script:EvidenceRoot 'operator-denied'
+    $oversizeRoot = Join-Path $script:EvidenceRoot 'operator-oversize'
+    New-Item -ItemType Directory -Path $alternateOutputRoot, $deniedOutputRoot, $oversizeRoot | Out-Null
+    $alternate = Invoke-Aether @('run', $operatorArtifact, '--grant-read', $alternateFixtureRoot, '--grant-write', $alternateOutputRoot)
+    Assert-Contains $alternate 'exited with 20' 'alternate valid operator exit'
+    $alternateReceipt = [System.IO.File]::ReadAllText((Join-Path $alternateOutputRoot 'atlas.receipt'))
+    Assert-Equal $alternateReceipt 'ATLAS-ACCEPTED 21316' 'alternate journal uses shared parser'
+    Save-Evidence 'operator-alternate-run.txt' $alternate
+
+    $readOnly = Invoke-AetherFailure @('run', $operatorArtifact, '--grant-read', $fixtureRoot)
+    Assert-Contains $readOnly 'AE-HOST-003' 'operator without write grant'
+    $writeOnly = Invoke-AetherFailure @('run', $operatorArtifact, '--grant-write', $deniedOutputRoot)
+    Assert-Contains $writeOnly 'AE-HOST-003' 'operator without read grant'
+    if (Test-Path -LiteralPath (Join-Path $deniedOutputRoot 'atlas.receipt')) {
+        throw 'operator created receipt without read authorization'
+    }
+    Save-Evidence 'operator-read-only-refusal.txt' $readOnly
+    Save-Evidence 'operator-write-only-refusal.txt' $writeOnly
+
+    $payload = [System.IO.File]::ReadAllText((Join-Path $fixtureRoot 'atlas.journal')) + ('0' * 4096)
+    [System.IO.File]::WriteAllText((Join-Path $oversizeRoot 'atlas.journal'), $payload)
+    $tooLong = Invoke-Aether @('run', $operatorArtifact, '--grant-read', $oversizeRoot, '--grant-write', $oversizeRoot)
+    Assert-Contains $tooLong 'exited with 14' 'oversize input rejected'
+    Assert-Equal ([System.IO.File]::ReadAllText((Join-Path $oversizeRoot 'atlas.receipt'))) 'ATLAS-REJECTED' 'oversize receipt'
+    Save-Evidence 'operator-oversize-run.txt' $tooLong
 
     $faultArtifact = Join-Path $script:EvidenceRoot 'fault.aeth'
     $faultBuild = Invoke-Aether @('workspace', 'build', $workspace, '--package', 'fault', '--output', $faultArtifact)
@@ -258,6 +288,7 @@ try {
         'Replay runtime exit: 4720242',
         ('Valid operator receipt: {0}' -f $validReceipt),
         ('Corrupt operator receipt: {0}' -f $corruptReceipt),
+        ('Alternate valid operator receipt: {0}' -f $alternateReceipt),
         'Fault artifact version: AETH v12',
         'Fault runtime exit: 91',
         'Tampered replay artifact: rejected before execution',

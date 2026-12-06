@@ -62,11 +62,11 @@ Observed Atlas evidence:
 - cross-package policy audit exits 0 after asserting canonical acceptance and
   malformed-frame rejection;
 - pure replay exits 4720242 after SPEAKing atlas-replay;
-- valid and corrupt grant-backed operator runs write the documented receipts;
-- no-grant operator execution fails with AE-HOST-003;
+- canonical, alternate valid, corrupt and oversized grant-backed operator inputs produce the documented receipts;
+- operator execution fails with AE-HOST-003 when either grant is missing;
 - the fault persona is AETH v12 and exits 91;
-- product structural representations cover both the operator and v12 fault
-  persona;
+- product structure is exercised on the v12 fault persona and standalone
+  refusal is recorded for the workspace-bound operator;
 - a one-byte-tampered replay artifact is refused with an AETH artifact error;
 - protocol local package pack, verify, publish, cache verify, install, and
   installed-project verify pass; and
@@ -79,8 +79,8 @@ Observed Atlas evidence:
 - Fingerprints are deterministic identifiers, not cryptographic integrity or
   authentication.
 - There is no ambient I/O, network, database, fsync, or crash-recovery claim.
-- Current product compilation keeps host-ABI code separate from cross-package
-  imports; the operator is intentionally an isolated adapter.
+- The operator uses its locked protocol dependency and the existing file
+  grants. Source-level inspection and editing are not yet workspace-scoped.
 
 ## Next actions for human
 

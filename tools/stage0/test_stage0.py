@@ -359,6 +359,36 @@ class StageZero(unittest.TestCase):
                 artifact = forge(SEED.read_bytes(), catalog.encode("utf-8"), modules=True)
                 self.assertEqual(run_primitive(artifact), (0, b""))
 
+    def test_atlas_audit_runs_on_independent_cross_package_path(self):
+        # Exact shipped source; the audit verifies accepted and corrupt journal
+        # cases through the real policy and protocol libraries.
+        root = HERE.parents[1] / "showcases" / "aether-atlas"
+        planned = (
+            ("main.ae", "main", "audit/main.ae"),
+            ("policy::policy.ae", "lib", "policy/policy.ae"),
+            ("protocol::fingerprint.ae", "lib", "protocol/fingerprint.ae"),
+            ("protocol::journal.ae", "lib", "protocol/journal.ae"),
+        )
+        units = [(key, role, (root / path).read_text(encoding="utf-8"))
+                 for key, role, path in planned]
+        catalog = ("aether.seed-modules/v1\nentry main.ae\npackages 2\n"
+                   "package policy\npackage protocol\nunits 4\n")
+        catalog += "".join(f"unit {key} {role} {len(source)}\n"
+                           for key, role, source in units)
+        catalog += "source\n" + "".join(source for _, _, source in units)
+        artifact = forge(SEED.read_bytes(), catalog.encode("utf-8"), modules=True)
+        self.assertEqual(run_primitive(artifact), (0, b""))
+        reference = os.environ.get("AETHER_STAGE0_REFERENCE")
+        if reference:
+            with tempfile.TemporaryDirectory() as temp:
+                product = Path(temp) / "atlas-audit.aeth"
+                result = subprocess.run(
+                    [reference, "workspace", "build", str(root / "aether.workspace.json"),
+                     "--package", "audit", "--output", str(product)],
+                    capture_output=True, timeout=45)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(product.read_bytes(), artifact)
+
     def test_forge_checks_scalar_index_and_signed_arithmetic(self):
         good = program(weave(b"main", whole(42) + b"\x09"))
         checks = (

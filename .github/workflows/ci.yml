@@ -162,6 +162,12 @@ jobs:
           python -B tools/authoring-bench/dogfood.py --aether $cli
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
+      - name: Verify the integrated Aether Atlas application
+        shell: pwsh
+        env:
+          WPAI_CONSTITUTION_ROOT: ${{ github.workspace }}/.wpai-ci
+        run: ./showcases/aether-atlas/tools/verify.ps1
+
       - name: Full gate
         id: gate
         if: always() && steps.build.outcome == 'success'

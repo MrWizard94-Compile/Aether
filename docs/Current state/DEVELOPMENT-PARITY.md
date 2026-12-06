@@ -16,14 +16,26 @@ such as language completeness, production Rust independence or improved
 agent performance have additional evidence requirements. A scripted
 benchmark is an acceptance test, not a substitute for empirical comparison.
 
-| Area | Working evidence | Catch-up work before calling it even |
+| Track | Working evidence | Next convergence check |
 | --- | --- | --- |
-| Practical language and data | Whole, Truth, Text, Bytes, records and control flow are usable; signed input now works in an imported application. | Grow a usable parsing/data library from a second runnable workflow. Address structured parse results, data composition and diagnostic quality before calling the stdlib comprehensive. |
-| Runtime and Rust independence | Local VM, verified artifacts, independent pure seed rebuild and module workloads. | Extend the independent host from pure tests to selected real workloads with independently verified capability behavior; inventory default paths still requiring Rust. |
-| Applications, libraries and ecosystem | One native language showcase, a four-module stdlib, local source packages and locked workspaces. | Build a second non-demo-sized application with versioned, reusable libraries; test install, update and failure recovery as a consumer. |
-| Build, test and diagnosis | Project/module build and offline test commands run on Linux and Windows. | Close application-discovered integration gaps and make guest failure actionable in shell/CI workflows without silently changing existing CLI behavior. |
-| Human and AI-native authoring | Human CLI/LSP workflows, verified guarded edits and a real example edited through Aether. | Extend scoped inspection and guarded edits to real multi-file work; show source-identity refusals and independent review without paying a full-source context cost unnecessarily. |
-| Evidence and architecture | Offline controls, reproducible source routing and a balanced trial allocation. | Expand to independent task families, preserve held-out checks and clearly separate deterministic evidence from any separately authorized live study. |
+| Language maturity | Text, Bytes, Whole, records and control flow are usable; signed input and imports work together. | Use reusable parsing and validation in the Atlas recovery workspace instead of duplicated app code; surface richer typed results as the workflow needs them. |
+| Rust independence | Verified seed rebuilds, an independent pure module path, and the Atlas policy audit on that path. | Reproduce the shipped Atlas audit artifact byte-for-byte against the product workspace build, then inventory capabilities still requiring the Rust host. |
+| AI-native authoring | Scoped typed inspection and guarded edits produce an exact verified change in single-file Aether. | Inspect and edit Atlas modules against explicit workspace identity and reject stale dependencies without exposing unrelated units. |
+| Practical applications | The six-package Atlas recovery workspace runs a real file-backed journal and receipt workflow. | Prove that the actual operator accepts alternate valid journals, refuses corrupt input, and uses the same parser as the audit. |
+| Research validation | Offline controls, reproducible source routing, a balanced planned allocation, and matched edit output. | Freeze Atlas tasks with separately checked valid alternatives; track exact context bytes, validation and collateral changes. Treat model performance as unmeasured until a separately authorized controlled study. |
+| Architectural cohesion | Host file reads can now compose with imported libraries in a product project. | Prove one real locked workspace workflow that combines protocol, policy, gates, explicit host capability and versioned application artifacts. |
+| Constitutional compliance | A pinned canonical Constitution, cross-platform checks and serial Git publication provide exact revision evidence. | Keep the same verified workflow evidence from product entry point to published revision; failures and incomplete checks remain visible. |
+
+## Follow-on milestone: CGP made in Aether
+
+The substantial next proving ground after ecosystem convergence is the
+Composable Game Platform (CGP) made in Aether. The first gate is a playable
+vertical slice whose core game state and rules are written in Aether, with a
+known replay, a versioned content fixture, and a narrow host boundary for
+input, graphics and other platform services. Compare behavior and performance
+to the corresponding existing CGP workflow before expanding toward the full
+platform. A thin Aether launcher or a native engine with cosmetic scripting
+does not count. This milestone does not alter the current CGP repository.
 
 Use the existing [roadmap](ROADMAP.md) for detailed dependencies.
 Run independent work concurrently, but merge and verify one exact
