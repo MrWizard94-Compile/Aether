@@ -138,6 +138,16 @@ jobs:
       - name: Validate the offline authorability allocation
         run: python -B tools/preregister-authorability.py --self-test
 
+      - name: Validate bounded source navigation
+        run: python -B tools/test-source-route.py
+
+      - name: Validate standard library decimal parsing
+        shell: pwsh
+        run: |
+          $cli = if ($IsWindows) { "./target/debug/aether.exe" } else { "./target/debug/aether" }
+          & $cli project test stdlib/aether.project.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
       - name: Full gate
         id: gate
         if: always() && steps.build.outcome == 'success'
