@@ -135,6 +135,9 @@ jobs:
           $env:AETHER_STAGE0_FIXED_POINT = "1"
           python -B tools/stage0/test_stage0.py
 
+      - name: Validate the offline authorability allocation
+        run: python -B tools/preregister-authorability.py --self-test
+
       - name: Full gate
         id: gate
         if: always() && steps.build.outcome == 'success'

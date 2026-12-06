@@ -1,0 +1,105 @@
+# Aether authorability: four-condition pilot protocol
+
+Status: **offline preparation only**. This is a reproducible, preregisterable
+pilot, not empirical evidence and not authorization to contact a model provider.
+The scripted adapters and matched Rust controls do not measure model skill,
+speed, token savings, or advantage.
+
+## Conditions and contrasts
+
+| ID | Language | Read | Write |
+| --- | --- | --- | --- |
+| A | Rust 1.88.0 | Text | Text patch |
+| B | Aether | Text | Text patch |
+| C | Aether | Typed structure plus the same text surface as B | Text patch |
+| D | Aether | Same read tools as C | Validated structural edits only |
+
+Analyze B−A as a *language-and-ecosystem* contrast, C−B as the incremental
+availability of typed inspection, and D−C as structural versus textual writes
+when both have typed inspection. D's unsupported edits count against D in the
+main denominator. No automatic text fallback. Do not use D−A alone to
+attribute an effect to structural edits, or generalize to language families.
+
+## Freeze the study before seeing outputs
+
+1. Run the [existing offline mechanics](../../tools/authoring-bench/README.md)
+   from a clean relevant source tree. Run both the three scripted Aether
+   adapters and the matched Rust comparison. Preserve their JSON separately as
+   preflight evidence, not as model observations. Archive the paired report
+   and record the exact Aether revision and digest of the Rust toolchain,
+   source fixtures, judges, adapter and prompt templates.
+2. Pick one exact model revision and one request configuration (sampling,
+   reasoning, context size, initial instruction template, timeout). Match
+   them across all conditions. Archive the quantifiable context and output
+   limits, action and repair budget, wall-clock limit, exposed tools, platform
+   and offline reference material per arm; do not treat different-length
+   language tutorials as equal merely because their file counts match.
+3. Declare no model-task familiarity evidence unless actually collected.
+   Reuse the same neutral task instruction from the matched corpus across all
+   arms; provide each initial source only in its own language. Start each
+   trial from a fresh copy with no previous trial transcript, source diff,
+   outcome, expected output or judge implementation. Reset workdir and guest
+   grants. Expose the same read scope and verification opportunity (compile and
+   run); Rust/Aether diagnostic and tool differences belong to their condition.
+4. Run one complete four-sequence block for each included variant, with fresh
+   isolated sessions. In each sequence use the order in the generated matrix,
+   counterbalancing condition order and every ordered adjacent pair. Use a
+   pilot only to estimate feasibility and variance. Six variants are **two
+   families**, not six independent workloads. Do not replace, exclude, or add
+   variants within a frozen experiment in response to their results.
+
+Generate a deterministic allocation from the reviewed paired report (this
+only writes JSON to stdout; it launches nothing):
+
+```sh
+python3 -B tools/authoring-bench/compare_rust.py \
+  --aether target/debug/aether --rustc /path/to/standalone/bin/rustc > paired.json
+python3 -B tools/preregister-authorability.py paired.json > study-allocation.json
+```
+
+Run `python3 -B tools/preregister-authorability.py --self-test` for fast
+synthetic validation of negative report cases and schedule balance; this does
+not replace the fresh paired mechanics command.
+
+Archive the exact allocation, paired report, preregistration details above
+and a hash of the complete experiment configuration before any live trial.
+The allocation verifies the recorded offline rows against the current fixture
+contract and fixes arm sequence, repeat and variant order. It does not
+authenticate the paired report or supply a model adapter, enforce permissions,
+or attest that an empirical trial ran. A fresh offline run is the executable
+preflight. Live collection remains blocked until model access is separately
+authorized and a condition-isolating adapter and sealed judge are tested.
+
+## Outcomes and analysis
+
+A submission passes only if a judge not exposed to the model observes valid
+source, the required behavior on the same inputs, and no out-of-scope
+modification. Keep the existing fixed expected result vectors and use a
+private per-language edit-scope oracle independent of the candidate writer.
+Calibrate both using the offline intended, wrong, incomplete, no-op and
+collateral controls. The current offline judge expects the specifically
+reviewed edits, not arbitrary equivalent implementations. For a broader
+study, separately prototype a judge that accepts permitted alternative edits;
+do not silently change the acceptance rule mid-study.
+
+Record one row per allocated trial, including unsuccessful trials: task
+family, task variant, sequence, condition, model identity, fixture hash,
+first submitted candidate pass, final pass, stop reason (including
+unsupported, timed out, provider error, attempts exhausted), verification
+attempt count, repair count, invalid write attempts, tool calls, judged
+collateral changes, regressions and human interventions. Record elapsed
+wall-clock time through verification, retaining failures and the time cap
+separately from successful time-to-verified results. Record provider-reported
+input, output and any separately reported reasoning/cache tokens without
+double counting; unreported values are null, never zero. Track document and
+tool-output context bytes separately; bytes are not tokens.
+
+Primary outcome: final verified pass per allocated trial. Also report
+first-submission pass and unsupported counts using the same allocation.
+For every contrast report paired raw counts, failures by reason and
+family-level results before any overall summary. Repeats of one variant
+are repeated measurements, not distinct task families. Report both all
+allocated trials (failures retained) and a labeled operational-availability
+sensitivity analysis if a provider outage prevented exposure. Any timeout,
+intervention, judge alteration, tool fallback or mismatch is reported, not
+discarded. Publish no model-performance claim based on the scripted controls.
