@@ -12,6 +12,7 @@ import re
 
 MAX_ARTIFACT = 1_000_000
 MAX_FUNCTIONS = 256
+MAX_INSTRUCTIONS = 100_000
 TYPES = {1: "Text", 2: "Whole", 3: "Truth", 4: "Bytes"}
 MODES = {1: "own", 2: "borrow"}
 OPS = (
@@ -64,20 +65,28 @@ class Weave:
     name: str
     parameters: tuple[tuple[int, int], ...]  # (type, mode)
     result: int
-    slots: int
+    locals: tuple[tuple[int, bool], ...]
     code: memoryview
+    instructions: dict[int, tuple[int, int, tuple[int, ...]]]
     ops: Counter
     calls: list[tuple[int, int]]  # (function index, argument count)
 
+    @property
+    def slots(self):
+        return len(self.locals)
 
-def read_code(code: memoryview, base: int, slots: int):
+
+def read_code(code: memoryview, base: int, slots: int, instruction_budget: int):
     r = Reader(code, base)
     ops = Counter()
-    starts = set()
+    decoded = {}
     targets = set()
     calls = []
     while not r.done():
-        starts.add(r.pos)
+        if len(decoded) >= instruction_budget:
+            r.fail("artifact exceeds instruction limit")
+        offset = r.pos
+        operands = ()
         op = r.tag(range(1, len(OPS)), "primitive opcode")
         ops[OPS[op]] += 1
         if op in (1, 24):
@@ -92,17 +101,21 @@ def read_code(code: memoryview, base: int, slots: int):
         elif op == 3:
             r.tag((0, 1), "Truth constant")
         elif op in (4, 5, 6, 7):
-            if r.u(2) >= slots:
+            operands = (r.u(2),)
+            if operands[0] >= slots:
                 r.fail("local index outside weave")
         elif op == 21:
-            calls.append((r.u(2), r.u(1)))
+            operands = (r.u(2), r.u(1))
+            calls.append(operands)
         elif op in (22, 23):
-            targets.add(r.u(4))
-    if not starts:
+            operands = (r.u(4),)
+            targets.add(operands[0])
+        decoded[offset] = (r.pos, op, operands)
+    if not decoded:
         r.fail("empty guest code")
-    if not targets <= starts:
+    if not targets <= decoded.keys():
         r.fail("branch target is not an instruction boundary")
-    return ops, calls
+    return ops, calls, decoded
 
 
 def load(data: bytes) -> tuple[list[Weave], dict[str, int]]:
@@ -118,6 +131,7 @@ def load(data: bytes) -> tuple[list[Weave], dict[str, int]]:
         r.fail("weave count outside stage-0 limit")
     ordered = []
     by_name = {}
+    remaining = MAX_INSTRUCTIONS
     for _ in range(count):
         raw = bytes(r.take(r.u(1)))
         if not NAME.fullmatch(raw):
@@ -133,17 +147,18 @@ def load(data: bytes) -> tuple[list[Weave], dict[str, int]]:
         if any(r.take(2)):
             r.fail("only total guest weaves are supported")
         slots = r.u(2)
-        local_types = []
-        for _ in range(slots):
-            local_types.append(r.tag(TYPES, "local type"))
-            r.tag((0, 1), "mutability flag")
-        if local_types[:len(params)] != [t for t, _ in params]:
+        locals_ = tuple(
+            (r.tag(TYPES, "local type"), bool(r.tag((0, 1), "mutability flag")))
+            for _ in range(slots)
+        )
+        if [t for t, _ in locals_[:len(params)]] != [t for t, _ in params]:
             r.fail("parameter types do not match local slots")
         size = r.u(4)
         base = r.pos
         code = r.take(size)
-        ops, calls = read_code(code, base, slots)
-        weave = Weave(name, params, result, slots, code, ops, calls)
+        ops, calls, instructions = read_code(code, base, slots, remaining)
+        remaining -= len(instructions)
+        weave = Weave(name, params, result, locals_, code, instructions, ops, calls)
         by_name[name] = len(ordered)
         ordered.append(weave)
     if not r.done():

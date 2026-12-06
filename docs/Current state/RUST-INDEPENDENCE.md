@@ -48,6 +48,7 @@ not satisfy the replacement-host milestone.
 
 ```sh
 python3 -B tools/stage0/aeth11.py seed/aether_seed.aeth
+python3 -B tools/stage0/verify_primitive.py seed/aether_seed.aeth
 python3 -B tools/stage0/run_whole.py seed/aether_seed.aeth
 AETHER_STAGE0_REFERENCE=/path/to/aether python3 -B tools/stage0/test_stage0.py
 ```
@@ -72,7 +73,14 @@ optional reference path to run the Rust-independent checks alone.
 
 The scanner rejects unsupported format features, invalid operand encodings,
 invalid local/call indices, and branch targets outside instruction boundaries.
-It does not verify full types, lifetimes, control-flow merges, or invocation
-semantics. This slice **cannot yet run `compile`** and is not a replacement
-product host. Use the inventory to build operand, control-flow, and
-Text/Bytes verification before enabling compiler execution.
+The separate primitive verifier walks typed control flow for all 72 weaves.
+It checks local initialization, move/read state, limited mutability, stack
+types, equal states at joins, call signatures and terminating yields.
+It rejects invalid or unreachable instructions. It caps artifact size at
+1 MB, instructions at 100,000, locals at 1,024 per weave, stack depth at 256,
+and retained stack-state cells at 1,000,000 per weave. These narrower caps
+cover the checked seed and are not general production AETH limits. The
+verifier does not model non-primitive resource lifetimes or prove runtime
+bounds for arithmetic or Text/Bytes operators. It **does not execute
+`compile`** and is not a replacement product host. A checked runtime for
+locals, control flow, and exact Text/Bytes semantics is the next boundary.

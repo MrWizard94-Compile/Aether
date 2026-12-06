@@ -127,6 +127,13 @@ jobs:
           WPAI_CONSTITUTION_ROOT: ${{ github.workspace }}/.wpai-ci
         run: python tools/test-constitution-gate.py
 
+      - name: Check independent stage-0 verifier
+        shell: pwsh
+        run: |
+          $cli = if ($IsWindows) { 'aether.exe' } else { 'aether' }
+          $env:AETHER_STAGE0_REFERENCE = (Resolve-Path (Join-Path './target/debug' $cli)).Path
+          python -B tools/stage0/test_stage0.py
+
       - name: Full gate
         id: gate
         if: always() && steps.build.outcome == 'success'

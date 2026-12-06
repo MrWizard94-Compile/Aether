@@ -6,8 +6,9 @@ import sys
 import tempfile
 import unittest
 
-from aeth11 import MAX_ARTIFACT, ProfileError, inspect
+from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect
 from run_whole import run
+from verify_primitive import verify
 
 HERE = Path(__file__).resolve().parent
 SEED = HERE.parents[1] / "seed/aether_seed.aeth"
@@ -47,6 +48,41 @@ class StageZero(unittest.TestCase):
         self.assertEqual(inventory["entrypoints"]["compile_modules"]["weaves"], 58)
         self.assertEqual(run(raw), 0)
 
+    def test_real_seed_typechecks_all_encoded_weaves(self):
+        self.assertEqual(verify(SEED.read_bytes()), (72, 24828))
+
+    def test_typed_control_flow_and_call(self):
+        # Conditional and unconditional edges join with the same Whole stack.
+        # Main: push Truth; jump_if_dim 21; push Whole 7; jump 30;
+        # alternate branch push Whole 8; call weave 1 with one arg; yield.
+        code = b"\x03\x01\x16" + uint(21, 4) + whole(7) + b"\x17" + uint(30, 4) + whole(8)
+        code += b"\x15" + uint(1, 2) + b"\x01\x09"
+        main = weave(b"main", code)
+        identity = weave(b"identity", b"\x05\0\0\x09", params=b"\x02\x01", locals_=b"\x02\0")
+        self.assertEqual(verify(program(main, identity)), (2, 9))
+
+    def test_reject_stack_types_and_local_state_disagreements(self):
+        branch = b"\x03\x01\x16" + uint(21, 4)
+        wrong_join = branch + whole(7) + b"\x17" + uint(23, 4) + b"\x03\x00\x09"
+        initialization = whole(1) + b"\x04\0\0"
+        local_join = b"\x03\x01\x16" + uint(24, 4) + initialization + b"\x17" + uint(24, 4)
+        local_join += whole(2) + b"\x09"
+        for code, locals_, reason in (
+            (wrong_join, b"", "conflicting stack"),
+            (local_join, b"\x02\x01", "conflicting stack or local state"),
+            (b"\x03\x01" + whole(1) + b"\x0a\x09", b"", "wrong type"),
+            (b"\x05\0\0\x09", b"\x02\x01", "uninitialized"),
+            (initialization + b"\x06\0\0\x05\0\0\x09", b"\x02\x01", "moved local"),
+            (initialization + whole(2) + b"\x07\0\0\x09", b"\x02\0", "immutable"),
+            (initialization * 2 + whole(1) + b"\x09", b"\x02\x01", "already initialized"),
+            (whole(1), b"", "falls off"),
+            (whole(1) + b"\x09" + whole(1) + b"\x09", b"", "unreachable"),
+            (b"\x17\0\0\0\0", b"", "no reachable yield"),
+            (whole(1) * 257 + b"\x09", b"", "stack exceeds"),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(ProfileError, reason):
+                verify(program(weave(b"main", code, locals_=locals_)))
+
     def test_arithmetic_known_output(self):
         # (3 - 8) * 4 + (-1)
         code = whole(3) + whole(8) + b"\x0b" + whole(4) + b"\x0c" + whole(-1) + b"\x0a\x09"
@@ -56,6 +92,7 @@ class StageZero(unittest.TestCase):
         good = program(weave(b"main", whole(1) + b"\x09"))
         for data, reason in (
             (good[:-1], "truncated"), (good + b"x", "trailing"), (bytes(MAX_ARTIFACT + 1), "exceeds"),
+            (program(weave(b"main", b"\x08" * (MAX_INSTRUCTIONS + 1))), "instruction limit"),
             (b"AETH\x0c" + good[5:], "only AETH v11"), (good[:5] + b"\x01" + good[6:], "tables"),
             (program(weave(b"main", b"\x09", kind=1)), "total guest"),
             (program(weave(b"main", b"\x09", effect=1)), "total guest"),
@@ -106,6 +143,7 @@ class StageZero(unittest.TestCase):
                     )
                     observed = subprocess.check_output([aether, "run", str(artifact)], timeout=30)
                     self.assertRegex(observed.strip(), rb"^Aether [0-9.]+ exited with " + str(value).encode() + rb"$")
+                    self.assertGreater(verify(artifact.read_bytes())[1], 0)
                     self.assertEqual(run(artifact.read_bytes()), value)
 
     def test_cli_deterministic_and_refuses_without_stdout(self):
@@ -117,7 +155,8 @@ class StageZero(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "malformed.aeth"
             path.write_bytes(b"AETH")
-            for cmd in (cli, [sys.executable, "-B", str(HERE / "run_whole.py")]):
+            for cmd in (cli, *([sys.executable, "-B", str(HERE / module)] for module in
+                               ("run_whole.py", "verify_primitive.py"))):
                 response = subprocess.run([*cmd, str(path)], capture_output=True, timeout=10)
                 self.assertNotEqual(response.returncode, 0)
                 self.assertEqual(response.stdout, b"")
