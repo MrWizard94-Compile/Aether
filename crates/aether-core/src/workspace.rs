@@ -758,6 +758,115 @@ pub fn compile_workspace_package(
         })
 }
 
+/// Read-only compiled structure of a lock-verified workspace package.
+pub fn workspace_package_structure(
+    workspace_root: &Path,
+    manifest: &str,
+    package_name: &str,
+) -> Result<String, WorkspaceError> {
+    const MAX_WEAVES: usize = 128;
+    const MAX_RESPONSE_BYTES: usize = 16 * 1024;
+    let document = parse_workspace_document(manifest)?;
+    let lock = document.lock.as_ref().ok_or_else(|| {
+        WorkspaceError::new(
+            "AE-WORKSPACE-006",
+            "compiled structure requires a locked workspace",
+        )
+    })?;
+    let package = document
+        .packages
+        .iter()
+        .find(|entry| entry.name == package_name)
+        .ok_or_else(|| {
+            WorkspaceError::new(
+                "AE-WORKSPACE-003",
+                format!("workspace has no package named {package_name}"),
+            )
+        })?;
+    // The public product build is authoritative: no recovery parser or source
+    // rewriting may replace the locked compiler context.
+    let bytecode = compile_workspace_package(workspace_root, &document, package_name)?;
+    // Recheck pins after the build to catch ordinary revision drift.
+    verify_workspace(workspace_root, &document)?;
+    crate::verify_bytecode(&bytecode)
+        .map_err(|error| WorkspaceError::new("AE-WORKSPACE-006", error.to_string()))?;
+    let artifact = crate::parse_artifact(&bytecode)
+        .map_err(|error| WorkspaceError::new("AE-WORKSPACE-006", error.to_string()))?;
+    if artifact.functions.len() > MAX_WEAVES {
+        return Err(WorkspaceError::new(
+            "AE-WORKSPACE-006",
+            "compiled structure exceeds the weave limit",
+        ));
+    }
+    // These are declared manifest pins, not a claim about actual call edges.
+    let pins: BTreeMap<_, _> = lock
+        .packages
+        .iter()
+        .filter(|pin| pin.name == package_name || package.depends_on.contains(&pin.name))
+        .map(|pin| (&pin.name, &pin.project_sha256))
+        .collect();
+    let weaves: Vec<_> = artifact
+        .functions
+        .iter()
+        .map(|function| {
+            let kind = if function.is_host() {
+                "host"
+            } else if function.is_task() {
+                "task"
+            } else {
+                "guest"
+            };
+            serde_json::json!({"name": function.name, "kind": kind})
+        })
+        .collect();
+    let entry = artifact
+        .functions
+        .iter()
+        .find(|f| f.name == "main")
+        .ok_or_else(|| {
+            WorkspaceError::new(
+                "AE-WORKSPACE-006",
+                "verified artifact does not have a main weave",
+            )
+        })?;
+    let mut entry_calls = BTreeSet::new();
+    let mut position = 0;
+    while position < entry.code.len() {
+        let decoded = crate::decode_instruction(&entry.code, &mut position, artifact.version)
+            .map_err(|error| WorkspaceError::new("AE-WORKSPACE-006", error.to_string()))?;
+        match decoded.instruction {
+            crate::Instruction::Call { function, .. }
+            | crate::Instruction::HostCall { function, .. } => {
+                let target = artifact.functions.get(function).ok_or_else(|| {
+                    WorkspaceError::new("AE-WORKSPACE-006", "verified call target is missing")
+                })?;
+                entry_calls.insert(target.name.as_str());
+            }
+            _ => {}
+        }
+    }
+    let report = serde_json::json!({
+        "schema": "aether.workspace-structure/v1",
+        "workspace": document.name,
+        "package": package_name,
+        "workspaceManifestSha256": sha256_hex(manifest.as_bytes()),
+        "declaredProjectPins": pins,
+        "artifactSha256": sha256_hex(&bytecode),
+        "artifactBytes": bytecode.len(),
+        "artifactVersion": artifact.version,
+        "compiledWeaves": weaves,
+        "entryStaticCalls": entry_calls,
+    })
+    .to_string();
+    if report.len() > MAX_RESPONSE_BYTES {
+        return Err(WorkspaceError::new(
+            "AE-WORKSPACE-006",
+            "compiled structure exceeds the byte limit",
+        ));
+    }
+    Ok(report)
+}
+
 fn verify_one_package(
     workspace_root: &Path,
     package: &WorkspacePackage,

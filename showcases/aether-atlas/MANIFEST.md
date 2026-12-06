@@ -65,8 +65,9 @@ Observed Atlas evidence:
 - canonical, alternate valid, corrupt and oversized grant-backed operator inputs produce the documented receipts;
 - operator execution fails with AE-HOST-003 when either grant is missing;
 - the fault persona is AETH v12 and exits 91;
-- product structure is exercised on the v12 fault persona and standalone
-  refusal is recorded for the workspace-bound operator;
+- product structure is exercised on the v12 fault persona. For the imported
+  operator, the locked compiled view matches the actual artifact and shows
+  the encoded parser call; standalone source inspection still refuses it;
 - a one-byte-tampered replay artifact is refused with an AETH artifact error;
 - protocol local package pack, verify, publish, cache verify, install, and
   installed-project verify pass; and

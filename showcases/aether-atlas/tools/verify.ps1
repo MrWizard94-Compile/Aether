@@ -155,8 +155,30 @@ try {
     $operatorBuild = Invoke-Aether @('workspace', 'build', $workspace, '--package', 'operator', '--output', $operatorArtifact)
     Save-Evidence 'operator-build.txt' $operatorBuild
 
-    # Whole-workspace verification and the actual workspace build above cover
-    # the dependency. The standalone structure command cannot resolve it.
+    $workspaceStructure = Invoke-Aether @('workspace', 'structure', $workspace, '--package', 'operator')
+    $structure = $workspaceStructure | ConvertFrom-Json
+    Assert-Equal $structure.schema 'aether.workspace-structure/v1' 'workspace structure schema'
+    Assert-Equal $structure.artifactSha256 (Get-FileHash -Algorithm SHA256 -LiteralPath $operatorArtifact).Hash.ToLowerInvariant() 'operator compiled structure digest'
+    Assert-Equal $structure.workspaceManifestSha256 (Get-FileHash -Algorithm SHA256 -LiteralPath $workspace).Hash.ToLowerInvariant() 'workspace structure manifest digest'
+    foreach ($target in @('read_text', 'write_text', 'm_protocol__journal_replay_journal', 'm_protocol__journal_text_fingerprint')) {
+        if ($target -notin $structure.entryStaticCalls) { throw "missing compiled operator call to $target" }
+    }
+    if ($structure.PSObject.Properties.Name -contains 'source') { throw 'compiled structure exposed full source' }
+    Save-Evidence 'operator.workspace-structure.json' $workspaceStructure
+
+    $unknownPackage = Invoke-AetherFailure @('workspace', 'structure', $workspace, '--package', 'does_not_exist')
+    Assert-Contains $unknownPackage 'AE-WORKSPACE-003' 'unknown workspace package'
+    $staleRoot = Join-Path $script:EvidenceRoot 'stale-structure'
+    Copy-Item -LiteralPath $showcaseRoot -Destination $staleRoot -Recurse
+    $staleWorkspace = Join-Path $staleRoot 'aether.workspace.json'
+    $staleProjectUnit = Join-Path $staleRoot 'protocol/journal.ae'
+    [System.IO.File]::AppendAllText($staleProjectUnit, "# changed after the lock")
+    $stale = Invoke-AetherFailure @('workspace', 'structure', $staleWorkspace, '--package', 'operator')
+    Assert-Contains $stale 'lock digest mismatch for journal.ae' 'changed locked dependency refused'
+    if ($stale.Contains('aether.workspace-structure/v1')) { throw 'stale workspace emitted a structure report' }
+    Save-Evidence 'operator.stale-structure-refusal.txt' $stale
+
+    # Standalone source inspection still cannot resolve the dependency.
     $operatorStructure = Invoke-AetherFailure @('structure', $operatorSource)
     Assert-Contains $operatorStructure 'AE-SEED-012' 'standalone structure needs workspace context'
     Save-Evidence 'operator.standalone-structure-refusal.txt' $operatorStructure

@@ -62,8 +62,16 @@ from 0007 to 0008 gives 21316.
 
 Single-file `aether structure` still refuses the operator's explicit
 cross-package import with AE-SEED-012. The evidence records that refusal
-and validates the actual locked workspace build instead. This is not
-yet workspace-scoped semantic inspection or guarded multi-file editing.
+and also uses `aether workspace structure` on the locked operator.
+That read-only compiled view reports the manifest and artifact SHA-256
+digests, declared pins, compiled weave names, and ordinary static calls
+encoded in the main weave, including the shared parser and file services.
+The evidence script matches the report to the actual artifact and manifest.
+A static call is not proof it ran; receipt tests check real execution. The
+report caps output at 16 KiB and 128 weaves, excludes source text, and
+does not execute the guest. It does not provide authored AST coordinates
+or support guarded multi-file editing. Use a stable workspace; this is
+not a filesystem snapshot.
 
 The audit package imports policy and explicitly declares both policy and
 protocol in its workspace dependency closure. That declaration is required by
@@ -97,8 +105,9 @@ The script creates a fresh target/aether-atlas-evidence-GUID directory and
 writes:
 
 - two byte-identical replay AETH artifacts plus their SHA-256 values;
-- product structural representation for the v12 fault persona and the
-  honest standalone inspection refusal for the imported operator;
+- product structural representation for the v12 fault persona, the
+  standalone refusal for the imported operator, and its lock-verified
+  compiled workspace structure;
 - canonical, alternate valid, corrupt and oversized input outcomes, plus
   grant refusals;
 - a deliberately tampered artifact that the AETH loader/verifier rejects;
