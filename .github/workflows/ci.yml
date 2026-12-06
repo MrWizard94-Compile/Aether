@@ -1,4 +1,4 @@
-# Linux and Windows checks for codex/xlang-local-first-studio.
+# Linux and Windows checks for the two permitted branch names.
 # rust-toolchain.toml selects the compiler when that file is present.
 # Otherwise the job installs Rust 1.88.0, the workspace MSRV.
 # Both runners execute the seed self-host fixpoint and aether-gate -Mode full.
@@ -8,10 +8,12 @@ name: CI
 on:
   push:
     branches:
-      - codex/xlang-local-first-studio
+      - main
+      - staging
   pull_request:
     branches:
-      - codex/xlang-local-first-studio
+      - main
+      - staging
 
 permissions:
   contents: read
