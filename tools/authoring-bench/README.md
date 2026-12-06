@@ -74,3 +74,10 @@ structural, stale and depth checks remain separate. Numbers, branches and
 operators are useful variations, not six independent task families. These
 are scripted controls for the fixtures and judges, not model performance or
 token savings.
+
+
+## Actual Aether change
+
+Run `python3 -B tools/authoring-bench/dogfood.py --aether target/debug/aether`
+to reproduce the reviewed real source change in [control-flow.ae](../../examples/control-flow.ae).
+See the [evidence and observed limits](../../docs/Current%20state/SELF-DEMONSTRATION-CONTROL-FLOW.md).

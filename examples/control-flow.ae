@@ -12,4 +12,5 @@ weave main [] -> Whole:
     speak borrow output
   otherwise:
     speak "unexpected"
+    revise count <- -1
   yield count
