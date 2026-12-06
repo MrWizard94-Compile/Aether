@@ -16,6 +16,11 @@ INSTRUCTION = (
     "Keep the sibling and fallback branches, and all other statements, unchanged."
 )
 EXPECTED_RESULT = 119  # 16 * 7 + 4 * 1 + 3; detects sibling/fallback changes.
+MATCHED_MODES = (
+    "text_read_text_write",
+    "structured_read_text_write",
+    "structured_read_structured_write",
+)
 
 
 def digest(data):
@@ -69,19 +74,13 @@ def patch_structured_read(source, doc):
     return "".join(lines)
 
 
-def edit_path(node_id):
-    # Inspection names and edit path names are distinct in v8.
-    names = {"bright": "whenBright", "dim": "whenDim"}
-    return "/".join(names.get(part, part) for part in node_id.split("/"))
-
-
 def packet(doc, branch="whenBright"):
     return {
         "protocol": "aether.edit/v8",
         "schema": doc["schema"],
         "baseSource": doc["canonicalSource"],
         "operations": [{
-            "op": "replaceStatement", "path": edit_path(target_node(doc, branch)["id"]),
+            "op": "replaceStatement", "path": target_node(doc, branch)["id"],
             "statement": {"kind": "Revise", "name": "value", "value": {
                 "kind": "Atom", "atom": {"kind": "Whole", "value": 7},
             }},
@@ -99,7 +98,7 @@ def write_source(root, name, source):
     (root / name).write_bytes(source.encode("utf-8"))
 
 
-def judge(binary, root, expected):
+def judge(binary, root, expected, expected_result=EXPECTED_RESULT):
     # Do not use the editing adapter's success signal or target ID as the oracle.
     result = run(binary, root, "check", "candidate.ae", check=False)
     if result.returncode != 0:
@@ -111,7 +110,7 @@ def judge(binary, root, expected):
         raise RuntimeError("Aether run did not report the program result")
     observed = int(match[1])
     canonical = structure(binary, root, "candidate.ae")["canonicalSource"]
-    outcome = "wrong_behavior" if observed != EXPECTED_RESULT else (
+    outcome = "wrong_behavior" if observed != expected_result else (
         "pass" if canonical == expected else "unintended_edit"
     )
     return {"outcome": outcome, "program_result": observed,
@@ -139,7 +138,7 @@ def trial(binary, source, expected, case):
             write_source(root, "candidate.ae", altered)
         elif case == "invalid_source":
             write_source(root, "candidate.ae", expected + "unexpected command\n")
-        elif case == "stale_edit":
+        elif case in {"stale_edit", "stale_recover"}:
             current = source.replace("    revise value <- 3", "    revise value <- 4", 1)
             write_source(root, "newer.ae", current)
             refusal = apply_packet(binary, root, packet(doc), "newer.ae", check=False)
@@ -147,7 +146,16 @@ def trial(binary, source, expected, case):
             if (refusal.returncode == 0 or "[AE-EDIT-003]" not in refusal.stderr
                     or not unchanged or (root / "candidate.ae").exists()):
                 raise RuntimeError(f"stale write check failed: {refusal.returncode}, {unchanged}, {refusal.stderr.strip()}")
-            return {"case": case, "outcome": "stale_rejected"}
+            if case == "stale_edit":
+                return {"case": case, "outcome": "stale_rejected"}
+            refreshed = structure(binary, root, "newer.ae")
+            apply_packet(binary, root, packet(refreshed), "newer.ae")
+            if (root / "newer.ae").read_bytes() != current.encode():
+                raise RuntimeError("retry mutated the newer input")
+            after_concurrent_edit = expected.replace(
+                "    revise value <- 3", "    revise value <- 4", 1
+            )
+            return {"case": case, **judge(binary, root, after_concurrent_edit, 120)}
         else:
             raise ValueError(f"unknown case: {case}")
         if (root / "input.ae").read_bytes() != source.encode():
@@ -168,7 +176,7 @@ def depth_boundary(binary):
         statement = one(inner["whenBright"])
         edit = {"protocol": "aether.edit/v8", "schema": doc["schema"],
                 "baseSource": doc["canonicalSource"], "operations": [{
-                    "op": "replaceStatement", "path": edit_path(statement["id"]),
+                    "op": "replaceStatement", "path": statement["id"],
                     "statement": {"kind": "Revise", "name": "value", "value": {
                         "kind": "Atom", "atom": {"kind": "Whole", "value": 7},
                     }},
@@ -194,19 +202,18 @@ def main():
     reference[5] = "    revise value <- 7\n"
     expected = "".join(reference)
     checks = {
-        "text_read_text_write": "pass",
-        "structured_read_text_write": "pass",
-        "structured_read_structured_write": "pass",
+        **dict.fromkeys(MATCHED_MODES, "pass"),
         "wrong_sibling": "wrong_behavior",
         "no_edit": "wrong_behavior",
         "collateral_edit": "unintended_edit",
         "invalid_source": "compile_rejected",
         "stale_edit": "stale_rejected",
+        "stale_recover": "pass",
     }
     rows = [trial(binary, source, expected, case) for case in checks]
     if any(row["outcome"] != checks[row["case"]] for row in rows):
         raise RuntimeError(f"judge self-test failed: {rows}")
-    if len({row["aeth_sha256"] for row in rows if row["outcome"] == "pass"}) != 1:
+    if len({row["aeth_sha256"] for row in rows if row["case"] in MATCHED_MODES}) != 1:
         raise RuntimeError("successful adapters produced different AETH")
     print(json.dumps({
         "schema": "aether.authoring-mechanics/v1", "mode": "scripted_no_model",

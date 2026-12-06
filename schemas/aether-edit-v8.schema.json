@@ -21,11 +21,11 @@
     },
     "statementPath": {
       "type": "string",
-      "pattern": "^weave:[a-z][a-z0-9_]*/body/[0-9]+(?:/(?:whenBright|whenDim|body)/[0-9]+)?$"
+      "pattern": "^weave:[a-z][a-z0-9_]*/body/[0-9]+(?:/(?:whenBright|whenDim|bright|dim|body)/[0-9]+)?$"
     },
     "listPath": {
       "type": "string",
-      "pattern": "^weave:[a-z][a-z0-9_]*/body(?:/[0-9]+/(?:whenBright|whenDim|body))?$"
+      "pattern": "^weave:[a-z][a-z0-9_]*/body(?:/[0-9]+/(?:whenBright|whenDim|bright|dim|body))?$"
     },
     "operation": {
       "oneOf": [

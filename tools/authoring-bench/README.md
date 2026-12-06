@@ -24,11 +24,13 @@ produce identical verified AETH bytes.
 
 The negative controls cover a wrong sibling, no edit, a behavior-preserving
 collateral edit, invalid source, and a stale edit that may neither overwrite
-the newer input nor create output. A second fixture records a current limit:
+the newer input nor create output. A separate recovery control re-inspects
+the changed source and succeeds without discarding the concurrent change. A second fixture records a current limit:
 typed inspection can return an ID for a statement two branches deep, but the
-v8 edit path rejects that depth. A supported one-level choose uses
-`whenBright`/`whenDim` edit segments for `bright`/`dim` inspection IDs;
-the adapter translates explicitly and does not fall back to text editing.
+v8 edit path rejects that depth. Within supported one-level choose bodies,
+the runner sends the returned statement ID directly. Older
+`whenBright`/`whenDim` edit paths still work. The adapter never falls back to
+text editing.
 The depth refusal is a separate capability observation, not a scored
 wrong-target failure.
 

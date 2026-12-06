@@ -42,3 +42,15 @@ v7 documents remain historical. Clients must request v8 and include the required
 `task` field when supplying a full `Weave` declaration.
 
 *End of AETHER_AUTHORING_PROTOCOL_v8.md*
+
+
+### Direct choose-branch IDs
+
+For statements in the immediate branch of a top-level choose, use the
+`.../bright/N` or `.../dim/N` statement ID returned by typed inspection
+directly as the edit path. The older `.../whenBright/N` and
+`.../whenDim/N` forms alias the same lists; the same segments are accepted
+for list-targeted insertion, with no final statement index. This is a v8
+path compatibility extension, not a deeper edit operation: paths spanning
+two nested branches are still rejected. The canonical source revision check
+and normal verification of the edited program remain required.

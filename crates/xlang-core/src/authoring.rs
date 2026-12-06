@@ -2431,8 +2431,9 @@ fn parse_body_list(value: &str) -> Result<BodyListRef, StructuralEditError> {
         }
         let statement = parse_path_index(parts[2])?;
         return match parts[3] {
-            "whenBright" => Ok(BodyListRef::ChooseBright { weave, statement }),
-            "whenDim" => Ok(BodyListRef::ChooseDim { weave, statement }),
+            // Inspection emits the short ID segments; preserve both older edit names.
+            "bright" | "whenBright" => Ok(BodyListRef::ChooseBright { weave, statement }),
+            "dim" | "whenDim" => Ok(BodyListRef::ChooseDim { weave, statement }),
             "body" => Ok(BodyListRef::WhileBody { weave, statement }),
             _ => Err(protocol_error(
                 "AE-EDIT-010",
@@ -4670,6 +4671,34 @@ weave main [] -> Whole:
             serde_json::from_str(&dim_result.document_json).expect("product-edit JSON");
         assert_eq!(dim_doc["path"], "product-nested-body-list-ops");
         compile_with_seed(&dim_result.source).expect("seed after nested dim insert");
+
+        let inspection_id = bright_edit.replace("/whenBright/", "/bright/");
+        let inspection_result =
+            apply_structural_edit(source, &inspection_id).expect("replace by inspection ID");
+        assert_eq!(inspection_result.source, bright_result.source);
+        let inspection_id = dim_insert.replace("/whenDim/", "/dim/");
+        let inspection_result =
+            apply_structural_edit(source, &inspection_id).expect("insert by inspection ID");
+        assert_eq!(inspection_result.source, dim_result.source);
+
+        let list_edit = json!({
+            "protocol": STRUCTURAL_EDIT_PROTOCOL_VERSION,
+            "schema": STRUCTURAL_AST_SCHEMA_VERSION,
+            "baseSource": source,
+            "operations": [{
+                "op": "insertStatementAt",
+                "list": "weave:main/body/3/dim",
+                "index": 1,
+                "statement": {
+                    "kind": "Revise",
+                    "name": "code",
+                    "value": {"kind": "Atom", "atom": {"kind": "Whole", "value": 8}}
+                }
+            }]
+        });
+        let list_result =
+            apply_structural_edit(source, &list_edit.to_string()).expect("insert into short alias");
+        assert_eq!(list_result.source, dim_result.source);
     }
 
     #[test]
