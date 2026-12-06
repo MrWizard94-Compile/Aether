@@ -10,13 +10,13 @@ weave main [] -> Whole:
   bind output_path <- "atlas.receipt"
   bind journal <- call read_text borrow input_path
   bind first_excess <- glyph borrow journal 62
-  bind mutable replay_score <- -100
   bind mutable receipt <- "ATLAS-REJECTED"
+  bind mutable accepted <- dim
   bind mutable score <- 0
   bind mutable rendered <- ""
   choose same first_excess -1:
-    revise replay_score <- call journal_protocol.replay_journal borrow journal
-    choose less -100 replay_score:
+    revise accepted <- call journal_protocol.journal_is_accepted borrow journal
+    choose accepted:
       revise score <- call journal_protocol.text_fingerprint borrow journal
       revise rendered <- render score
       revise receipt <- join "ATLAS-ACCEPTED " borrow rendered

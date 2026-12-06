@@ -158,3 +158,18 @@ filesystem snapshot. The application check compares the selected source span
 with its original bytes, compares the artifact hash with the ordinary build,
 and measures response bytes against the original unit. That is an exposure
 measurement, not model or token-efficiency evidence.
+
+### Preview a guarded line edit
+
+Save the inspection JSON as the value of **inspected** in a JSON edit packet
+with **schema** set to **aether.workspace-line-edit/v1** and **replacement**
+set to one bounded line. Use **aether workspace edit-line** with the workspace
+and packet paths and **--output-new** followed by a new candidate .ae path.
+The exact report must still agree with the locked catalog and verified
+baseline artifact. The product compiler must accept the candidate input
+catalog before the CLI publishes a new file. This supports one declared
+foreign library line; it does not change workspace sources or locks,
+replace existing files, or promise a multi-package transaction. The
+Atlas verification re-locks a scratch workspace and runs the actual
+operator with the candidate, compares with an independent text edit,
+and records exposure bytes without claiming measured model efficiency.

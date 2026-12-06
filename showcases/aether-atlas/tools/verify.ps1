@@ -160,7 +160,7 @@ try {
     Assert-Equal $structure.schema 'aether.workspace-structure/v1' 'workspace structure schema'
     Assert-Equal $structure.artifactSha256 (Get-FileHash -Algorithm SHA256 -LiteralPath $operatorArtifact).Hash.ToLowerInvariant() 'operator compiled structure digest'
     Assert-Equal $structure.workspaceManifestSha256 (Get-FileHash -Algorithm SHA256 -LiteralPath $workspace).Hash.ToLowerInvariant() 'workspace structure manifest digest'
-    foreach ($target in @('read_text', 'write_text', 'm_protocol__journal_replay_journal', 'm_protocol__journal_text_fingerprint')) {
+    foreach ($target in @('read_text', 'write_text', 'm_protocol__journal_journal_is_accepted', 'm_protocol__journal_text_fingerprint')) {
         if ($target -notin $structure.entryStaticCalls) { throw "missing compiled operator call to $target" }
     }
     if ($structure.PSObject.Properties.Name -contains 'source') { throw 'compiled structure exposed full source' }
@@ -214,6 +214,75 @@ try {
     foreach ($failure in @($missingUnit, $missingLine, $staleAuthored)) {
         if ($failure.Contains('aether.workspace-source-line/v1')) { throw 'failed source query emitted a report' }
     }
+
+    # Compare the same intent using a direct text edit, then execute the
+    # guarded candidate in an isolated, re-locked Atlas workspace.
+    $originalText = [IO.File]::ReadAllText($authoredFile)
+    $oldLine = '    revise scaled <- product folded 17'
+    $newLine = '    revise scaled <- product folded 19'
+    $hits = @(Select-String -LiteralPath $authoredFile -SimpleMatch $oldLine)
+    Assert-Equal $hits.Count 1 'one authored target'
+    $targetLine = $hits[0].LineNumber
+    $editContext = Invoke-Aether @('workspace', 'source-line', $workspace, '--package',
+        'operator', '--unit', 'protocol::journal.ae', '--line', "$targetLine")
+    $editPacket = [ordered]@{ schema = 'aether.workspace-line-edit/v1';
+        inspected = ($editContext | ConvertFrom-Json); replacement = $newLine }
+    $editPacketText = $editPacket | ConvertTo-Json -Depth 5 -Compress
+    Save-Evidence 'operator.workspace-line-edit.json' $editPacketText
+    $editPacketPath = Join-Path $script:EvidenceRoot 'operator.workspace-line-edit.json'
+    $editedUnit = Join-Path $script:EvidenceRoot 'candidate-journal.ae'
+    $noCandidate = Join-Path $script:EvidenceRoot 'refused-edit.ae'
+    $edit = Invoke-Aether @('workspace', 'edit-line', $workspace, $editPacketPath,
+        '--output-new', $editedUnit)
+    Assert-Equal ([IO.File]::ReadAllText($editedUnit)) ($originalText.Replace($oldLine, $newLine)) 'guarded source equals independent text edit'
+    Assert-Equal ([IO.File]::ReadAllText($authoredFile)) $originalText 'original unit untouched'
+    $secondEdit = Invoke-AetherFailure @('workspace', 'edit-line', $workspace, $editPacketPath,
+        '--output-new', $editedUnit)
+    Assert-Contains $secondEdit 'AE-EDIT-WRITE' 'no overwrite of first candidate'
+    Assert-Equal ([IO.File]::ReadAllText($editedUnit)) ($originalText.Replace($oldLine, $newLine)) 'existing candidate unchanged'
+    $staleEdit = Invoke-AetherFailure @('workspace', 'edit-line', $staleWorkspace,
+        $editPacketPath, '--output-new', $noCandidate)
+    Assert-Contains $staleEdit 'lock digest mismatch for journal.ae' 'stale locked file'
+    $editPacket.inspected.startByte += 1
+    Save-Evidence 'operator.tampered-edit.json' ($editPacket | ConvertTo-Json -Depth 5 -Compress)
+    $badEdit = Invoke-AetherFailure @('workspace', 'edit-line', $workspace,
+        (Join-Path $script:EvidenceRoot 'operator.tampered-edit.json'), '--output-new', $noCandidate)
+    Assert-Contains $badEdit 'inspection no longer agrees' 'tampered coordinate'
+    $editPacket.inspected = $editContext | ConvertFrom-Json
+    $editPacket.replacement = '    revise scaled <- not_an_operation folded 19'
+    Save-Evidence 'operator.invalid-edit.json' ($editPacket | ConvertTo-Json -Depth 5 -Compress)
+    $invalidEdit = Invoke-AetherFailure @('workspace', 'edit-line', $workspace,
+        (Join-Path $script:EvidenceRoot 'operator.invalid-edit.json'), '--output-new', $noCandidate)
+    Assert-Contains $invalidEdit 'AE-WORKSPACE-007' 'uncompilable candidate'
+    Save-Evidence 'operator.oversized-edit.json' ('x' * 8193)
+    $oversizedEdit = Invoke-AetherFailure @('workspace', 'edit-line', $workspace,
+        (Join-Path $script:EvidenceRoot 'operator.oversized-edit.json'), '--output-new', $noCandidate)
+    Assert-Contains $oversizedEdit 'line edit packet exceeds the byte limit' 'oversized edit packet'
+    if (Test-Path -LiteralPath $noCandidate) { throw 'failed edit exposed a candidate' }
+
+    $editedRoot = Join-Path $script:EvidenceRoot 'edited-workspace'
+    Copy-Item -LiteralPath $showcaseRoot -Destination $editedRoot -Recurse
+    [IO.File]::Copy($editedUnit, (Join-Path $editedRoot 'protocol/journal.ae'), $true)
+    $editedWorkspace = Join-Path $editedRoot 'aether.workspace.json'
+    $operatorCandidate = Join-Path $script:EvidenceRoot 'candidate-operator.aeth'
+    $editedProjectLock = Invoke-Aether @('project', 'lock',
+        (Join-Path $editedRoot 'protocol/aether.project.json'), '--write')
+    $editedWorkspaceLock = Invoke-Aether @('workspace', 'lock', $editedWorkspace, '--write')
+    $editedBuild = Invoke-Aether @('workspace', 'build', $editedWorkspace, '--package', 'operator',
+        '--output', $operatorCandidate)
+    $editedOutput = Join-Path $script:EvidenceRoot 'edited-receipt'
+    New-Item -ItemType Directory -Path $editedOutput | Out-Null
+    $editedRun = Invoke-Aether @('run', $operatorCandidate, '--grant-read', $fixtureRoot,
+        '--grant-write', $editedOutput)
+    $expectedFold = 17
+    foreach ($glyph in [IO.File]::ReadAllBytes((Join-Path $fixtureRoot 'atlas.journal'))) {
+        $expectedFold = ($expectedFold * 19 + $glyph) % 65521
+    }
+    Assert-Equal ([IO.File]::ReadAllText((Join-Path $editedOutput 'atlas.receipt'))) "ATLAS-ACCEPTED $expectedFold" 'real candidate receipt'
+    Save-Evidence 'operator.edited-run.txt' $editedRun
+    $editReportBytes = [Text.Encoding]::UTF8.GetByteCount($editContext.Trim())
+    $packetBytes = [Text.Encoding]::UTF8.GetByteCount($editPacketText)
+    Save-Evidence 'operator.edit-context-bytes.txt' "$editReportBytes inspection + $packetBytes packet UTF-8 bytes; $($original.Length) full unit bytes; resulting receipt $expectedFold"
 
     # Standalone source inspection still cannot resolve the dependency.
     $operatorStructure = Invoke-AetherFailure @('structure', $operatorSource)

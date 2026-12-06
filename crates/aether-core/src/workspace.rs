@@ -761,22 +761,25 @@ pub fn compile_workspace_package(
         })
 }
 
-/// Locate exactly one authored line in the pinned input catalog of a workspace
-/// package. This is source provenance, not an AST, reachability or an edit API.
-pub fn workspace_source_line(
+pub const MAX_WORKSPACE_LINE_EDIT_PACKET_BYTES: usize = 8192;
+const MAX_SOURCE_LINE_BYTES: usize = 512;
+const MAX_SOURCE_LINE_REPORT_BYTES: usize = 4096;
+
+fn source_line_error(message: impl Into<String>) -> WorkspaceError {
+    WorkspaceError::new("AE-WORKSPACE-007", message)
+}
+
+struct CapturedWorkspaceSource {
+    text: String,
+    catalog: crate::modules::SeedModuleCatalog,
+}
+
+fn capture_workspace_source(
     workspace_root: &Path,
-    manifest: &str,
+    document: &WorkspaceDocument,
     package_name: &str,
-    unit_key: &str,
-    line: usize,
-) -> Result<String, WorkspaceError> {
-    const MAX_LINE_BYTES: usize = 512;
-    const MAX_RESPONSE_BYTES: usize = 4096;
-    let fail = |message: &str| WorkspaceError::new("AE-WORKSPACE-007", message);
-    if line == 0 {
-        return Err(fail("source lines are one-based"));
-    }
-    let document = parse_workspace_document(manifest)?;
+) -> Result<CapturedWorkspaceSource, WorkspaceError> {
+    let fail = |message: &str| source_line_error(message);
     let lock = document
         .lock
         .as_ref()
@@ -786,7 +789,7 @@ pub fn workspace_source_line(
         .iter()
         .find(|package| package.name == package_name)
         .ok_or_else(|| fail("the requested package is not declared"))?;
-    verify_workspace(workspace_root, &document)?;
+    verify_workspace(workspace_root, document)?;
 
     let allowed: BTreeSet<_> = std::iter::once(selected.name.clone())
         .chain(selected.depends_on.iter().cloned())
@@ -860,39 +863,168 @@ pub fn workspace_source_line(
             "captured input catalog differs from locked unit identities",
         ));
     }
-    let unit = catalog
-        .units
-        .iter()
-        .find(|unit| unit.key == unit_key)
-        .ok_or_else(|| fail("the requested unit is not in this package input catalog"))?;
-    let (start, authored) = authored_line(&unit.source, line)
-        .ok_or_else(|| fail("the requested line is not in the authored unit"))?;
-    if authored.len() > MAX_LINE_BYTES {
-        return Err(fail("the authored line exceeds the response limit"));
-    }
-    let bytecode = crate::compile_product_seed_modules(&catalog_text)
-        .map_err(|error| WorkspaceError::new("AE-WORKSPACE-007", error.to_string()))?;
-    crate::verify_bytecode(&bytecode)
-        .map_err(|error| WorkspaceError::new("AE-WORKSPACE-007", error.to_string()))?;
-    verify_workspace(workspace_root, &document)?;
-    let report = serde_json::json!({
-        "schema": "aether.workspace-source-line/v1",
-        "workspaceManifestSha256": sha256_hex(manifest.as_bytes()),
-        "package": package_name,
-        "catalogSha256": sha256_hex(catalog_text.as_bytes()),
-        "artifactSha256": sha256_hex(&bytecode),
-        "unit": unit_key,
-        "unitSha256": expected[unit_key].0,
-        "line": line,
-        "startByte": start,
-        "endByte": start + authored.len(),
-        "source": authored,
+    Ok(CapturedWorkspaceSource {
+        text: catalog_text,
+        catalog,
     })
-    .to_string();
-    if report.len() > MAX_RESPONSE_BYTES {
-        return Err(fail("the source location exceeds the response limit"));
+}
+
+fn compile_captured_source(text: &str) -> Result<Vec<u8>, WorkspaceError> {
+    let bytecode = crate::compile_product_seed_modules(text)
+        .map_err(|error| source_line_error(error.to_string()))?;
+    crate::verify_bytecode(&bytecode).map_err(|error| source_line_error(error.to_string()))?;
+    Ok(bytecode)
+}
+
+impl CapturedWorkspaceSource {
+    fn unit_index(&self, unit_key: &str) -> Result<usize, WorkspaceError> {
+        self.catalog
+            .units
+            .iter()
+            .position(|unit| unit.key == unit_key)
+            .ok_or_else(|| {
+                source_line_error("the requested unit is not in this package input catalog")
+            })
     }
-    Ok(report)
+
+    fn inspect(
+        &self,
+        manifest: &str,
+        package: &str,
+        index: usize,
+        line: usize,
+    ) -> Result<WorkspaceSourceLine, WorkspaceError> {
+        if line == 0 {
+            return Err(source_line_error("source lines are one-based"));
+        }
+        let unit = &self.catalog.units[index];
+        let (start, authored) = authored_line(&unit.source, line)
+            .ok_or_else(|| source_line_error("the requested line is not in the authored unit"))?;
+        if authored.len() > MAX_SOURCE_LINE_BYTES {
+            return Err(source_line_error(
+                "the authored line exceeds the response limit",
+            ));
+        }
+        let bytecode = compile_captured_source(&self.text)?;
+        Ok(WorkspaceSourceLine {
+            schema: "aether.workspace-source-line/v1".to_owned(),
+            workspace_manifest_sha256: sha256_hex(manifest.as_bytes()),
+            package: package.to_owned(),
+            catalog_sha256: sha256_hex(self.text.as_bytes()),
+            artifact_sha256: sha256_hex(&bytecode),
+            unit: unit.key.clone(),
+            unit_sha256: sha256_hex(unit.source.as_bytes()),
+            line,
+            start_byte: start,
+            end_byte: start + authored.len(),
+            source: authored.to_owned(),
+        })
+    }
+}
+
+#[derive(Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct WorkspaceSourceLine {
+    schema: String,
+    workspace_manifest_sha256: String,
+    package: String,
+    catalog_sha256: String,
+    artifact_sha256: String,
+    unit: String,
+    unit_sha256: String,
+    line: usize,
+    start_byte: usize,
+    end_byte: usize,
+    source: String,
+}
+
+/// Locate exactly one authored line in the pinned input catalog of a workspace
+/// package. This is source provenance, not an AST, reachability or an edit API.
+pub fn workspace_source_line(
+    workspace_root: &Path,
+    manifest: &str,
+    package_name: &str,
+    unit_key: &str,
+    line: usize,
+) -> Result<String, WorkspaceError> {
+    let document = parse_workspace_document(manifest)?;
+    let captured = capture_workspace_source(workspace_root, &document, package_name)?;
+    let report = captured.inspect(manifest, package_name, captured.unit_index(unit_key)?, line)?;
+    verify_workspace(workspace_root, &document)?;
+    let json =
+        serde_json::to_string(&report).map_err(|error| source_line_error(error.to_string()))?;
+    if json.len() > MAX_SOURCE_LINE_REPORT_BYTES {
+        return Err(source_line_error(
+            "the source location exceeds the response limit",
+        ));
+    }
+    Ok(json)
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WorkspaceLineEdit {
+    schema: String,
+    inspected: WorkspaceSourceLine,
+    replacement: String,
+}
+
+/// Construct a guarded candidate for one declared foreign library unit.
+/// Compiles the exact proposed input catalog; never changes a file or a lock.
+pub fn workspace_edit_line(
+    workspace_root: &Path,
+    manifest: &str,
+    packet: &str,
+) -> Result<String, WorkspaceError> {
+    if packet.len() > MAX_WORKSPACE_LINE_EDIT_PACKET_BYTES {
+        return Err(source_line_error("line edit packet exceeds the byte limit"));
+    }
+    let edit: WorkspaceLineEdit =
+        serde_json::from_str(packet).map_err(|_| source_line_error("invalid line edit packet"))?;
+    if edit.schema != "aether.workspace-line-edit/v1" {
+        return Err(source_line_error("unsupported line edit schema"));
+    }
+    if edit.replacement.is_empty()
+        || edit.replacement.len() > MAX_SOURCE_LINE_BYTES
+        || edit.replacement.contains(['\r', '\n'])
+    {
+        return Err(source_line_error(
+            "replacement must be one non-empty bounded line",
+        ));
+    }
+    let document = parse_workspace_document(manifest)?;
+    let package = &edit.inspected.package;
+    let mut captured = capture_workspace_source(workspace_root, &document, package)?;
+    let index = captured.unit_index(&edit.inspected.unit)?;
+    let unit_key = &captured.catalog.units[index].key;
+    match unit_key.split_once("::") {
+        Some((owner, _)) if owner != package => {}
+        _ => {
+            return Err(source_line_error(
+                "line edits currently support only a declared foreign library unit",
+            ))
+        }
+    }
+    let actual = captured.inspect(manifest, package, index, edit.inspected.line)?;
+    if actual != edit.inspected {
+        return Err(source_line_error(
+            "inspection no longer agrees with the locked compiler inputs",
+        ));
+    }
+    if actual.source == edit.replacement {
+        return Err(source_line_error("line edit does not change the source"));
+    }
+    let source = &mut captured.catalog.units[index].source;
+    source.replace_range(actual.start_byte..actual.end_byte, &edit.replacement);
+    let edited = source.clone();
+    let candidate = crate::modules::encode_seed_module_catalog(
+        &captured.catalog.entry_key,
+        &captured.catalog.allowed_packages,
+        &captured.catalog.units,
+    )?;
+    compile_captured_source(&candidate)?;
+    verify_workspace(workspace_root, &document)?;
+    Ok(edited)
 }
 
 // Identify one LF-delimited line in original UTF-8. A CR immediately before

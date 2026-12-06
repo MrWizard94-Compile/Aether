@@ -58,14 +58,14 @@
         "path": "protocol",
         "project_name": "atlas_protocol",
         "project_version": "0.1.0",
-        "project_sha256": "40f909a498808048b9b26022f41de7044f6e9bb6594b5f0126ed397db3ca1e3c"
+        "project_sha256": "c6f4bfc601f44ddb0f356593ad665da99f96192fd7bb10bb87b5fd228aae89ba"
       },
       {
         "name": "operator",
         "path": "operator",
         "project_name": "atlas_operator",
         "project_version": "0.1.0",
-        "project_sha256": "cb00bb70ab2c5345533762fe628ae1dd02c32f199e6ed40e63f8e2427b45053b"
+        "project_sha256": "e885b408ab7d6f020fff46e5f7fb49881a72f4ff8451f27c44ffad1ae38357f0"
       },
       {
         "name": "policy",

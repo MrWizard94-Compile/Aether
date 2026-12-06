@@ -9,4 +9,16 @@ weave main [] -> Whole:
   bind rejected <- call journal.replay_journal borrow corrupt
   bind valid_delta <- difference actual 137692
   bind rejected_delta <- difference rejected -100
-  yield sum valid_delta rejected_delta
+  bind baseline_delta <- sum valid_delta rejected_delta
+  bind accept_flag <- call journal.journal_is_accepted borrow fixture
+  bind corrupt_flag <- call journal.journal_is_accepted borrow corrupt
+  bind oversized <- join borrow fixture "x"
+  bind oversized_flag <- call journal.journal_is_accepted borrow oversized
+  bind mutable result <- 1
+  choose accept_flag:
+    revise result <- baseline_delta
+  choose corrupt_flag:
+    revise result <- 2
+  choose oversized_flag:
+    revise result <- 3
+  yield result

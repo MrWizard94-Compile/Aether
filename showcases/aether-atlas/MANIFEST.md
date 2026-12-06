@@ -83,8 +83,8 @@ Observed Atlas evidence:
   authentication.
 - There is no ambient I/O, network, database, fsync, or crash-recovery claim.
 - The operator uses its locked protocol dependency and the existing file
-  grants. The scoped source location is not semantic symbol resolution or a
-  workspace edit transaction.
+  grants. A locked foreign-library line can produce a compiler-checked new
+  candidate. This is not semantic symbol resolution or a workspace transaction.
 
 ## Next actions for human
 

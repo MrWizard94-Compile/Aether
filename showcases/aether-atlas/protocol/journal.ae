@@ -166,3 +166,7 @@ export weave replay_journal [borrow journal: Text] -> Whole:
   choose same checks8 1:
     revise result <- score
   yield result
+
+export weave journal_is_accepted [borrow journal: Text] -> Truth:
+  bind replay_score <- call replay_journal borrow journal
+  yield less -100 replay_score

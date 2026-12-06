@@ -407,6 +407,22 @@ class StageZero(unittest.TestCase):
                 self.assertEqual(report["source"].encode("utf-8"),
                                  authored.splitlines()[3])
 
+    @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"),
+                         "requires the product comparator")
+    def test_actual_atlas_operator_remains_outside_the_independent_pure_profile(self):
+        # Exercise the real host boundary, not a look-alike synthetic artifact.
+        # The independent pure VM must not silently supply ambient file IO.
+        root = HERE.parents[1] / "showcases" / "aether-atlas"
+        with tempfile.TemporaryDirectory() as temp:
+            operator = Path(temp) / "operator.aeth"
+            result = subprocess.run(
+                [os.environ["AETHER_STAGE0_REFERENCE"], "workspace", "build",
+                 str(root / "aether.workspace.json"), "--package", "operator",
+                 "--output", str(operator)], capture_output=True, timeout=45)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            with self.assertRaisesRegex(ProfileError, "only total guest weaves"):
+                run_primitive(operator.read_bytes())
+
     def test_forge_checks_scalar_index_and_signed_arithmetic(self):
         good = program(weave(b"main", whole(42) + b"\x09"))
         checks = (
