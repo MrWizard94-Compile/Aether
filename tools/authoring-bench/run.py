@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Offline mechanism check for a matched Aether nested edit."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+FIXTURE = Path(__file__).with_name("nested-edit.ae")
+OLD = "    revise value <- 1\n"
+TARGET = "  choose same mode 0:\n" + OLD
+INSTRUCTION = (
+    "In select, change only the value assigned when mode is zero from 1 to 7. "
+    "Keep the sibling and fallback branches, and all other statements, unchanged."
+)
+EXPECTED_RESULT = 119  # 16 * 7 + 4 * 1 + 3; detects sibling/fallback changes.
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def run(binary, root, *args, check=True):
+    result = subprocess.run(
+        [str(binary), *args], cwd=root, capture_output=True, text=True,
+        encoding="utf-8", timeout=30, check=False,
+    )
+    if check and result.returncode != 0:
+        raise RuntimeError(f"{args[0]} failed: {result.stderr.strip()}")
+    return result
+
+
+def structure(binary, root, source_name):
+    return json.loads(run(binary, root, "structure", "--bootstrap", source_name).stdout)
+
+
+def one(items):
+    items = list(items)
+    if len(items) != 1:
+        raise ValueError(f"expected one structural match, found {len(items)}")
+    return items[0]
+
+
+def target_node(doc, branch="whenBright"):
+    select = one(w for w in doc["program"]["weaves"] if w["name"] == "select")
+    def is_mode_zero(node):
+        test = node.get("condition", {})
+        return (test.get("operation"), test.get("left", {}).get("name"),
+                test.get("right", {}).get("value")) == ("same", "mode", 0)
+
+    inner = one(s for s in select["body"] if s["kind"] == "Choose" and is_mode_zero(s))
+    return one(s for s in inner[branch] if s["kind"] == "Revise" and s["name"] == "value")
+
+
+def patch_text(source):
+    if source.count(TARGET) != 1:
+        raise ValueError("ambiguous text target")
+    return source.replace(TARGET, TARGET.replace("<- 1", "<- 7"), 1)
+
+
+def patch_structured_read(source, doc):
+    lines = source.splitlines(keepends=True)
+    line = target_node(doc)["span"]["line"] - 1
+    if lines[line] != OLD:
+        raise ValueError("structured span does not match source")
+    lines[line] = OLD.replace("<- 1", "<- 7")
+    return "".join(lines)
+
+
+def edit_path(node_id):
+    # Inspection names and edit path names are distinct in v8.
+    names = {"bright": "whenBright", "dim": "whenDim"}
+    return "/".join(names.get(part, part) for part in node_id.split("/"))
+
+
+def packet(doc, branch="whenBright"):
+    return {
+        "protocol": "aether.edit/v8",
+        "schema": doc["schema"],
+        "baseSource": doc["canonicalSource"],
+        "operations": [{
+            "op": "replaceStatement", "path": edit_path(target_node(doc, branch)["id"]),
+            "statement": {"kind": "Revise", "name": "value", "value": {
+                "kind": "Atom", "atom": {"kind": "Whole", "value": 7},
+            }},
+        }],
+    }
+
+
+def apply_packet(binary, root, edit, input_name="input.ae", check=True):
+    (root / "packet.json").write_text(json.dumps(edit, sort_keys=True), encoding="utf-8")
+    return run(binary, root, "apply-edit", input_name, "packet.json",
+               "--output", "candidate.ae", check=check)
+
+
+def write_source(root, name, source):
+    (root / name).write_bytes(source.encode("utf-8"))
+
+
+def judge(binary, root, expected):
+    # Do not use the editing adapter's success signal or target ID as the oracle.
+    result = run(binary, root, "check", "candidate.ae", check=False)
+    if result.returncode != 0:
+        return {"outcome": "compile_rejected"}
+    run(binary, root, "compile", "candidate.ae", "--output", "candidate.aeth")
+    result = run(binary, root, "run", "candidate.aeth")
+    match = re.search(r"exited with (-?\d+)\s*$", result.stdout)
+    if match is None:
+        raise RuntimeError("Aether run did not report the program result")
+    observed = int(match[1])
+    canonical = structure(binary, root, "candidate.ae")["canonicalSource"]
+    outcome = "wrong_behavior" if observed != EXPECTED_RESULT else (
+        "pass" if canonical == expected else "unintended_edit"
+    )
+    return {"outcome": outcome, "program_result": observed,
+            "candidate_sha256": digest(canonical.encode()),
+            "aeth_sha256": digest((root / "candidate.aeth").read_bytes())}
+
+
+def trial(binary, source, expected, case):
+    with tempfile.TemporaryDirectory(prefix="aether-authoring-") as folder:
+        root = Path(folder)
+        write_source(root, "input.ae", source)
+        doc = None if case == "text_read_text_write" else structure(binary, root, "input.ae")
+        if case == "text_read_text_write":
+            write_source(root, "candidate.ae", patch_text(source))
+        elif case == "structured_read_text_write":
+            write_source(root, "candidate.ae", patch_structured_read(source, doc))
+        elif case == "structured_read_structured_write":
+            apply_packet(binary, root, packet(doc))
+        elif case == "wrong_sibling":
+            apply_packet(binary, root, packet(doc, "whenDim"))
+        elif case == "no_edit":
+            write_source(root, "candidate.ae", source)
+        elif case == "collateral_edit":
+            altered = expected.replace("bind mutable value <- 3", "bind mutable value <- 4", 1)
+            write_source(root, "candidate.ae", altered)
+        elif case == "invalid_source":
+            write_source(root, "candidate.ae", expected + "unexpected command\n")
+        elif case == "stale_edit":
+            current = source.replace("    revise value <- 3", "    revise value <- 4", 1)
+            write_source(root, "newer.ae", current)
+            refusal = apply_packet(binary, root, packet(doc), "newer.ae", check=False)
+            unchanged = (root / "newer.ae").read_bytes() == current.encode()
+            if (refusal.returncode == 0 or "[AE-EDIT-003]" not in refusal.stderr
+                    or not unchanged or (root / "candidate.ae").exists()):
+                raise RuntimeError(f"stale write check failed: {refusal.returncode}, {unchanged}, {refusal.stderr.strip()}")
+            return {"case": case, "outcome": "stale_rejected"}
+        else:
+            raise ValueError(f"unknown case: {case}")
+        if (root / "input.ae").read_bytes() != source.encode():
+            raise RuntimeError("source fixture mutated")
+        return {"case": case, **judge(binary, root, expected)}
+
+
+def depth_boundary(binary):
+    source = FIXTURE.with_name("deep-edit.ae").read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory(prefix="aether-authoring-depth-") as folder:
+        root = Path(folder)
+        write_source(root, "input.ae", source)
+        run(binary, root, "check", "input.ae")
+        doc = structure(binary, root, "input.ae")
+        select = one(w for w in doc["program"]["weaves"] if w["name"] == "select")
+        outer = one(s for s in select["body"] if s["kind"] == "Choose")
+        inner = one(s for s in outer["whenBright"] if s["kind"] == "Choose")
+        statement = one(inner["whenBright"])
+        edit = {"protocol": "aether.edit/v8", "schema": doc["schema"],
+                "baseSource": doc["canonicalSource"], "operations": [{
+                    "op": "replaceStatement", "path": edit_path(statement["id"]),
+                    "statement": {"kind": "Revise", "name": "value", "value": {
+                        "kind": "Atom", "atom": {"kind": "Whole", "value": 7},
+                    }},
+                }]}
+        refusal = apply_packet(binary, root, edit, check=False)
+        if (refusal.returncode == 0 or "[AE-EDIT-010]" not in refusal.stderr
+                or (root / "candidate.ae").exists()
+                or (root / "input.ae").read_bytes() != source.encode()):
+            raise RuntimeError("deep path behavior changed; reassess benchmark scope")
+    return {"case": "deep_edit_boundary", "outcome": "unsupported_edit_depth"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--aether", type=Path, required=True, help="Path to the built Aether CLI")
+    args = parser.parse_args()
+    binary = args.aether.resolve(strict=True)
+    source = FIXTURE.read_text(encoding="utf-8")
+    # Independent reference changes the named source line, not an adapter's selector.
+    reference = source.splitlines(keepends=True)
+    if reference[5] != OLD:
+        raise ValueError("reference target line changed; review the fixture and oracle")
+    reference[5] = "    revise value <- 7\n"
+    expected = "".join(reference)
+    checks = {
+        "text_read_text_write": "pass",
+        "structured_read_text_write": "pass",
+        "structured_read_structured_write": "pass",
+        "wrong_sibling": "wrong_behavior",
+        "no_edit": "wrong_behavior",
+        "collateral_edit": "unintended_edit",
+        "invalid_source": "compile_rejected",
+        "stale_edit": "stale_rejected",
+    }
+    rows = [trial(binary, source, expected, case) for case in checks]
+    if any(row["outcome"] != checks[row["case"]] for row in rows):
+        raise RuntimeError(f"judge self-test failed: {rows}")
+    if len({row["aeth_sha256"] for row in rows if row["outcome"] == "pass"}) != 1:
+        raise RuntimeError("successful adapters produced different AETH")
+    print(json.dumps({
+        "schema": "aether.authoring-mechanics/v1", "mode": "scripted_no_model",
+        "fixture_sha256": digest(source.encode()), "instruction": INSTRUCTION,
+        "cases": rows + [depth_boundary(binary)],
+    }, indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,20 @@
+world authoring_bench
+
+weave select [mode: Whole] -> Whole:
+  bind mutable value <- 3
+  choose same mode 0:
+    revise value <- 1
+  otherwise:
+    revise value <- 1
+  choose same mode 2:
+    revise value <- 3
+  yield value
+
+weave main [] -> Whole:
+  bind target <- call select 0
+  bind sibling <- call select 1
+  bind fallback <- call select 2
+  bind a <- product target 16
+  bind b <- product sibling 4
+  bind c <- sum a b
+  yield sum c fallback

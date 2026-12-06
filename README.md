@@ -319,6 +319,10 @@ byte-identical repeat builds, source preservation and refusal of a stale edit
 without overwriting an existing output. This is workflow evidence, not a
 comparative AI benchmark or a seed-only typed AST claim.
 
+The [offline authoring mechanics runner](tools/authoring-bench/README.md)
+checks the same nested edit through three scripted paths and catches wrong
+targets, unrelated changes, and stale writes. It makes no live-model claim.
+
 ## Command Line
 
 ```powershell
