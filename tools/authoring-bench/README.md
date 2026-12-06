@@ -49,19 +49,28 @@ python3 tools/authoring-bench/compare_rust.py \
 ```
 
 Use `--linker` if the linker is not `/usr/bin/cc`. Rust uses hand-written
-equivalent fixtures, not transpilation from Aether. The runner probes modes 0,
-1 and 2 independently in each language for two task families:
+equivalent seed fixtures, not transpilation from Aether. The runner expands
+these to six fixed variants across **two** task families:
 
-- **Branch edit:** intended edit, wrong sibling, no edit, behavior-preserving
-  collateral edit, and syntax rejection. The intended result is `[7, 1, 3]`.
-  Keeping that vector while changing an unrelated line still fails.
+- **Branch edit:** change the zero or one branch, with equal or distinct
+  sibling values and a third fallback. Five controls cover the requested
+  edit, wrong sibling, no-op, behavior-preserving collateral and syntax
+  rejection.
 - **Coordinated edit:** change a helper's signature and its caller together.
-  The intended result is `[7, 8, 9]`; either half by itself must be rejected
-  without an artifact. The verdicts also distinguish a no-op and the wrong
-  argument. An additional Aether-only check passes both edits as one typed
-  request and verifies the same three inputs.
+  The helper cases cover addition, multiplication, and subtraction with
+  signed results. Five controls cover the requested edit, either half alone,
+  no-op, and the wrong argument.
 
-Only the shared text-edit tasks are compared against Rust. The Aether
-structured, stale and depth checks are separate. These are scripted controls,
-not model trials. They show the fixtures and judges agree, not which
-environment helps a model more.
+Each control tests modes 0, 1 and 2 in both languages when the program is
+valid. A rejected build must not write an artifact. The report distinguishes
+30 paired controls from six Aether structured-writer preflights. The latter
+prove the actual returned IDs or declarations can perform all intended
+edits. The corpus digest covers task identity, inputs, instructions, the
+source pairs, expected results and case order. Expected vectors are declared
+independently of source construction.
+
+The Rust reference applies only to the shared text-edit tasks. Aether's other
+structural, stale and depth checks remain separate. Numbers, branches and
+operators are useful variations, not six independent task families. These
+are scripted controls for the fixtures and judges, not model performance or
+token savings.
