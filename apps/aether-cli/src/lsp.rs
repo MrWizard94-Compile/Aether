@@ -17,7 +17,8 @@ use aether_core::{
     compile_source, format_source_product, lsp_product_diagnostics_primary,
     lsp_product_surface_hover_definition, parse_project_document, product_default_cli_toolchain,
     product_diagnostics, product_surface_symbols, product_surface_symbols_without_bootstrap,
-    structural_document_json, validate_unit_path, Diagnostic, LANGUAGE_NAME, LANGUAGE_VERSION,
+    source_imports, structural_document_json, validate_unit_path, Diagnostic, LANGUAGE_NAME,
+    LANGUAGE_VERSION,
 };
 use serde_json::{json, Value};
 
@@ -299,13 +300,18 @@ pub fn collect_diagnostics(text: &str) -> Vec<Value> {
     if text.is_empty() {
         return Vec::new();
     }
-    // Only top-level declarations get the project-build hint. Let the
-    // compiler diagnose malformed, indented declarations.
-    if text.lines().any(|line| line.starts_with("import unit ")) {
+    // Use the compiler's declaration boundary before choosing whether to
+    // offer project guidance or report an actual source error.
+    let imports = match source_imports(text) {
+        Ok(imports) => imports,
+        Err(error) => return vec![lsp_product_diagnostic(&error.diagnostic())],
+    };
+    if let Some(import) = imports.first() {
+        let line = import.line.saturating_sub(1);
         return vec![json!({
             "range": {
-                "start": { "line": 0, "character": 0 },
-                "end": { "line": 0, "character": 1 },
+                "start": { "line": line, "character": 0 },
+                "end": { "line": line, "character": 6 },
             },
             "severity": 3,
             "source": "aether",
@@ -481,35 +487,16 @@ pub fn formatting_edits(text: &str) -> Value {
     }
 }
 
-/// Parse `import unit "path" as alias` lines.
+/// Valid import aliases and their catalog identities (foreign units stay qualified).
 pub fn parse_imports(source: &str) -> Vec<(String, String)> {
-    let mut imports = Vec::new();
-    for line in source.lines() {
-        let Some(rest) = line.strip_prefix("import unit ") else {
-            continue;
-        };
-        let rest = rest.trim();
-        if !rest.starts_with('"') {
-            continue;
-        }
-        let after = &rest[1..];
-        let Some(end) = after.find('"') else {
-            continue;
-        };
-        let path = after[..end].to_owned();
-        if validate_unit_path(&path).is_err() {
-            continue;
-        }
-        let tail = after[end + 1..].trim_start();
-        let Some(alias) = tail.strip_prefix("as ") else {
-            continue;
-        };
-        let alias = alias.trim();
-        if !alias.is_empty() {
-            imports.push((alias.to_owned(), path));
-        }
-    }
-    imports
+    source_imports(source)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|import| {
+            let key = import.unit_key();
+            (import.alias, key)
+        })
+        .collect()
 }
 
 /// Word or `alias.weave` under cursor.
@@ -615,6 +602,9 @@ fn load_unit_source(
     project_root: Option<&Path>,
     documents: &BTreeMap<String, String>,
 ) -> Option<String> {
+    // Workspace-qualified catalog keys are not local paths. Until a
+    // workspace resolver is available, never open a same-named local unit.
+    validate_unit_path(unit_path).ok()?;
     if let Some(root) = project_root {
         let full = join_unit(root, unit_path);
         let uri = path_to_uri(&full);
@@ -853,6 +843,9 @@ pub fn definition_at(
                         return Value::Null;
                     }
                 }
+                if validate_unit_path(&unit_path).is_err() {
+                    return Value::Null;
+                }
                 if let Some(root) = project_root {
                     let target = join_unit(root, &unit_path);
                     return json!({
@@ -984,6 +977,26 @@ mod tests {
             diagnostics[0]["severity"], 1,
             "malformed source is an error"
         );
+    }
+
+    #[test]
+    fn module_navigation_shares_compiler_validation_and_package_identity() {
+        let source = "world app\n\nimport unit \"lib/math.ae\" from package numbers as math\n\nweave main [] -> Whole:\n  yield 0\n";
+        assert_eq!(
+            parse_imports(source),
+            vec![("math".into(), "numbers::lib/math.ae".into())]
+        );
+        assert_eq!(collect_diagnostics(source)[0]["range"]["start"]["line"], 2);
+
+        let invalid = source.replace(" as math", " as Invalid alias");
+        assert!(parse_imports(&invalid).is_empty());
+        let diagnostics = collect_diagnostics(&invalid);
+        assert_eq!(diagnostics[0]["code"], "AE-MOD-001");
+        assert_eq!(diagnostics[0]["severity"], 1);
+        assert_eq!(diagnostics[0]["range"]["start"]["line"], 2);
+
+        let literal = "world app\n\nweave main [] -> Whole:\n  bind label <- \"import unit marker\"\n  yield measure borrow label\n";
+        assert!(parse_imports(literal).is_empty());
     }
 
     #[test]

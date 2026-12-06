@@ -56,7 +56,7 @@ class StageZero(unittest.TestCase):
         raw = SEED.read_bytes()
         inventory = inspect(raw)
         self.assertEqual(inventory["weaves"], 72)
-        self.assertEqual(inventory["instruction_count"], 24828)
+        self.assertEqual(inventory["instruction_count"], 24880)
         self.assertEqual(inventory["max_local_slots"], 133)
         self.assertEqual(len(inventory["opcodes"]), 40)
         plain = inventory["entrypoints"]["compile"]
@@ -66,7 +66,7 @@ class StageZero(unittest.TestCase):
         self.assertEqual(run(raw), 0)
 
     def test_real_seed_typechecks_all_encoded_weaves(self):
-        self.assertEqual(verify(SEED.read_bytes()), (72, 24828))
+        self.assertEqual(verify(SEED.read_bytes()), (72, 24880))
 
     def test_typed_control_flow_and_call(self):
         # Conditional and unconditional edges join with the same Whole stack.
@@ -171,6 +171,21 @@ class StageZero(unittest.TestCase):
         self.assertEqual(run(first), 42)
         with self.assertRaisesRegex(ProfileError, "AE-SEED-010"):
             forge(seed, INVALID_SOURCE)
+
+    def test_actual_seed_recognizes_only_import_statement_tokens(self):
+        seed = SEED.read_bytes()
+        source = (b'world literal\n\nweave main [] -> Whole:\n'
+                  b'  bind label <- "import unit \\"lib.ae\\" as lib"\n'
+                  b'  yield measure borrow label\n')
+        malformed = (b'import unit', b'import unit lib.ae', b'import"lib.ae"',
+                     b'  import unit "lib.ae" as lib', b'  import\tunit "lib.ae" as lib')
+        for ending in (b"\n", b"\r\n"):
+            with self.subTest(ending=ending):
+                self.assertEqual(run_primitive(forge(seed, source.replace(b"\n", ending))), (27, b""))
+                for declaration in (b'import unit "lib.ae" as lib', *malformed):
+                    raw = b"world witness\n" + declaration + b"\n\nweave main [] -> Whole:\n  yield 42\n"
+                    with self.assertRaisesRegex(ProfileError, "AE-SEED-012"):
+                        forge(seed, raw.replace(b"\n", ending))
 
     def test_forge_rejects_invalid_compiler_result_and_exhausted_budgets(self):
         good = program(weave(b"main", whole(42) + b"\x09"))

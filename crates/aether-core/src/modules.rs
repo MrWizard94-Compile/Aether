@@ -16,7 +16,7 @@ use crate::project::{
 };
 use crate::{
     compile_product_bytecode, run_bytecode, run_bytecode_with_grants, verify_bytecode,
-    HostGrantConfig, LANGUAGE_NAME, LANGUAGE_VERSION,
+    CompilerError, HostGrantConfig, Span, LANGUAGE_NAME, LANGUAGE_VERSION,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,11 +30,101 @@ struct ModuleImport {
 
 impl ModuleImport {
     fn graph_key(&self) -> String {
-        match &self.package {
-            Some(package) => format!("{package}::{}", self.path),
-            None => self.path.clone(),
-        }
+        unit_key(&self.path, self.package.as_deref())
     }
+}
+
+/// A syntactically valid top-level import, located in the original source.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceImport {
+    /// One-based physical source line.
+    pub line: usize,
+    /// Identifier bound by this import.
+    pub alias: String,
+    /// Project-relative unit path, without the optional package qualifier.
+    pub path: String,
+    /// Workspace package when explicitly named.
+    pub package: Option<String>,
+}
+
+impl SourceImport {
+    /// Catalog unit identity. A foreign unit cannot silently resolve as local.
+    #[must_use]
+    pub fn unit_key(&self) -> String {
+        unit_key(&self.path, self.package.as_deref())
+    }
+}
+
+fn unit_key(path: &str, package: Option<&str>) -> String {
+    match package {
+        Some(package) => format!("{package}::{path}"),
+        None => path.to_owned(),
+    }
+}
+
+fn starts_import_token(line: &str) -> bool {
+    line.strip_prefix("import").is_some_and(|rest| {
+        !rest
+            .as_bytes()
+            .first()
+            .is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+    })
+}
+
+/// Inspect the import declaration header without loading units or compiling source.
+/// Text and comments are not declarations. A declaration-shaped line must have
+/// legal placement, indentation and import syntax before it selects module mode.
+pub fn source_imports(source: &str) -> Result<Vec<SourceImport>, CompilerError> {
+    let mut imports = Vec::new();
+    let mut aliases = BTreeSet::new();
+    let mut first = true;
+    let mut header = false;
+    for (index, line) in source.lines().enumerate() {
+        if line.is_empty() {
+            continue;
+        }
+        let trimmed = line.trim_start_matches([' ', '\t']);
+        if starts_import_token(trimmed) {
+            let span = Span::new(index + 1, line.len() - trimmed.len() + 1);
+            if trimmed.len() != line.len() {
+                return Err(CompilerError::new(
+                    span,
+                    "AE-MOD-001: import unit must begin at indentation level zero",
+                ));
+            }
+            if line.contains(['\r', '\t']) || line.ends_with(' ') {
+                return Err(CompilerError::new(
+                    span,
+                    "AE-MOD-001: import unit requires canonical spaces and physical LF or CRLF",
+                ));
+            }
+            if !header {
+                return Err(CompilerError::new(
+                    span,
+                    "AE-MOD-001: import unit declarations must appear immediately after world",
+                ));
+            }
+            let parsed = parse_import_line(line, "source").map_err(|error| {
+                CompilerError::new(span, format!("{}: {}", error.code, error.message))
+            })?;
+            if !aliases.insert(parsed.alias.clone()) {
+                return Err(CompilerError::new(
+                    span,
+                    format!("AE-MOD-005: duplicate import alias {}", parsed.alias),
+                ));
+            }
+            imports.push(SourceImport {
+                line: index + 1,
+                alias: parsed.alias,
+                path: parsed.path,
+                package: parsed.package,
+            });
+        } else {
+            header = first && line.starts_with("world ");
+        }
+        first = false;
+    }
+    Ok(imports)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -104,36 +194,35 @@ fn parse_module_source(
         ));
     }
 
-    let mut imports = Vec::new();
-    let mut body_lines = Vec::new();
-    let mut index = 1;
-    while index < lines.len() {
-        let content = lines[index].trim_start();
-        if content.starts_with("import unit ") {
-            if lines[index].starts_with(' ') || lines[index].starts_with('\t') {
-                return Err(module_error(
-                    "AE-MOD-001",
-                    format!("import unit in {path} must be at indentation zero"),
-                ));
-            }
-            imports.push(parse_import_line(content, path)?);
-            index += 1;
-            continue;
-        }
-        break;
-    }
-    while index < lines.len() {
-        body_lines.push(lines[index]);
-        index += 1;
-    }
+    let imports = source_imports(source)
+        .map_err(|error| {
+            let diagnostic = error.diagnostic();
+            module_error(
+                diagnostic.code,
+                format!(
+                    "{path}:{}:{}: {}",
+                    diagnostic.span.line, diagnostic.span.column, diagnostic.message
+                ),
+            )
+        })?
+        .into_iter()
+        .map(|import| ModuleImport {
+            path: import.path,
+            package: import.package,
+            alias: import.alias,
+        })
+        .collect::<Vec<_>>();
+    // Validated imports form one consecutive header after the world. Empty
+    // physical lines were already omitted from this parser's line view.
+    let body_lines = &lines[1 + imports.len()..];
 
     let mut weaves = BTreeMap::new();
     let mut has_records_or_shapes_or_host = false;
-    for line in &body_lines {
-        let content = line.trim_start();
-        if line.starts_with(' ') {
+    for &line in body_lines {
+        if line.starts_with([' ', '\t']) {
             continue;
         }
+        let content = line;
         if content.starts_with("record ")
             || content.starts_with("shape ")
             || content.starts_with("host ")
@@ -359,13 +448,12 @@ pub fn validate_lib_module_source(path: &str, source: &str) -> Result<(), Projec
     Ok(())
 }
 
-/// True when source uses M11 module surface that blocks single-file seed compile.
+/// True for valid imports or an export prefix at column zero.
+/// Fallible callers should first use [`source_imports`] to reject malformed imports.
 #[must_use]
 pub fn source_requires_project_modules(source: &str) -> bool {
-    source.lines().any(|line| {
-        let t = line.trim_start();
-        t.starts_with("import unit ") || t.starts_with("export weave ")
-    })
+    source_imports(source).is_ok_and(|imports| !imports.is_empty())
+        || source.lines().any(|line| line.starts_with("export weave "))
 }
 
 fn load_graph(
@@ -2443,6 +2531,58 @@ mod tests {
             std::env::temp_dir().join(format!("aether-modules-{}-{sequence}", std::process::id()));
         fs::create_dir_all(&path).expect("temp");
         path
+    }
+
+    #[test]
+    fn import_surface_only_routes_valid_declarations() {
+        let ordinary = concat!(
+            "world app\n",
+            "# import unit \"lib/math.ae\" as comment\n",
+            "weave main [] -> Whole:\n",
+            "  bind label <- \"import unit and export weave are Text\"\n",
+            "  yield measure borrow label\n",
+        );
+        assert!(source_imports(ordinary).unwrap().is_empty());
+        assert!(!source_requires_project_modules(ordinary));
+        assert!(source_imports("world app\nimported_unit\n")
+            .unwrap()
+            .is_empty());
+        let valid = "world app\r\n\r\nimport unit \"lib/math.ae\" from package numbers as math\r\n";
+        let imports = source_imports(valid).unwrap();
+        assert_eq!(imports[0].line, 3);
+        assert_eq!(imports[0].unit_key(), "numbers::lib/math.ae");
+        assert!(source_requires_project_modules(valid));
+        assert!(source_requires_project_modules(
+            "world math\nexport weave double [n: Whole] -> Whole:\n  yield product n 2\n",
+        ));
+        for (tail, expected, line, column) in [
+            ("  import unit \"lib/math.ae\" as math", "AE-MOD-001", 3, 3),
+            ("import", "AE-MOD-001", 3, 1),
+            ("import unit", "AE-MOD-001", 3, 1),
+            ("import unit \"lib/math.ae\" as Never", "AE-MOD-001", 3, 1),
+            ("import unit \"../math.ae\" as math", "AE-MOD-002", 3, 1),
+            (
+                "weave id [] -> Whole:\n  yield 0\nimport unit \"lib/math.ae\" as math",
+                "AE-MOD-001",
+                5,
+                1,
+            ),
+            (
+                "import unit \"lib/a.ae\" as a\nimport unit \"lib/b.ae\" as a",
+                "AE-MOD-005",
+                4,
+                1,
+            ),
+        ] {
+            let source = format!("world app\n\n{tail}\n");
+            let diagnostic = source_imports(&source).unwrap_err().diagnostic();
+            assert_eq!(diagnostic.code, expected, "{tail}");
+            assert_eq!(
+                (diagnostic.span.line, diagnostic.span.column),
+                (line, column)
+            );
+            assert!(!source_requires_project_modules(&source));
+        }
     }
 
     #[test]

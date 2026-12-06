@@ -57,10 +57,11 @@ pub use modules::{
     encode_seed_bundle_chain, encode_seed_bundle_fanin, encode_seed_module_catalog, mangle_weave,
     multi_module_authority_note, product_multi_source_unit_digests_api,
     product_multi_source_unit_surface, product_multi_source_unit_surface_api, run_project_tests,
-    run_project_tests_with_grants, source_requires_project_modules, validate_lib_module_source,
-    validate_seed_module_catalog, MultiSourceEnvelopeSurface, MultiSourceUnitSurface,
-    ProjectTestReport, ProjectTestResult, SeedBundle, SeedModuleCatalog, SeedModuleUnit,
-    MULTI_SOURCE_ENVELOPE_SCHEMA, SEED_BUNDLE_CHAIN_MAX_TOTAL_SCALARS, SEED_BUNDLE_CHAIN_MAX_UNITS,
+    run_project_tests_with_grants, source_imports, source_requires_project_modules,
+    validate_lib_module_source, validate_seed_module_catalog, MultiSourceEnvelopeSurface,
+    MultiSourceUnitSurface, ProjectTestReport, ProjectTestResult, SeedBundle, SeedModuleCatalog,
+    SeedModuleUnit, SourceImport, MULTI_SOURCE_ENVELOPE_SCHEMA,
+    SEED_BUNDLE_CHAIN_MAX_TOTAL_SCALARS, SEED_BUNDLE_CHAIN_MAX_UNITS,
     SEED_BUNDLE_CHAIN_MAX_WIRE_SCALARS, SEED_BUNDLE_CHAIN_SCHEMA,
     SEED_BUNDLE_FANIN_MAX_TOTAL_SCALARS, SEED_BUNDLE_FANIN_MAX_UNITS,
     SEED_BUNDLE_FANIN_MAX_WIRE_SCALARS, SEED_BUNDLE_FANIN_SCHEMA, SEED_BUNDLE_MAX_TOTAL_SCALARS,
@@ -300,6 +301,14 @@ fn diagnostic_code(message: &str) -> &'static str {
     let normalized = message.to_ascii_lowercase();
     if normalized.starts_with("source is empty") || normalized.contains("source exceeds") {
         "AE-SOURCE-001"
+    } else if normalized.starts_with("ae-mod-001:") {
+        "AE-MOD-001"
+    } else if normalized.starts_with("ae-mod-002:") {
+        "AE-MOD-002"
+    } else if normalized.starts_with("ae-mod-005:") {
+        "AE-MOD-005"
+    } else if normalized.starts_with("ae-mod-007:") {
+        "AE-MOD-007"
     } else if normalized.contains("ae-seed-014") {
         "AE-SEED-014"
     } else if normalized.contains("ae-seed-012") {
@@ -2626,20 +2635,13 @@ pub fn compile_source(source: &str) -> Result<Program, CompilerError> {
     }
 
     let world = parse_world(lines[0])?;
-    let mut index = 1;
-    if index < lines.len() && lines[index].content.starts_with("import unit ") {
-        let line = lines[index];
-        if line.indentation != 0 {
-            return Err(CompilerError::new(
-                line.span(1),
-                "AE-MOD-001: import unit must begin at indentation level zero",
-            ));
-        }
+    if let Some(import) = source_imports(source)?.first() {
         return Err(CompilerError::new(
-            line.span(1),
+            Span::new(import.line, 1),
             "AE-MOD-007: import unit requires aether project build (multi-module); single-file compile rejects imports",
         ));
     }
+    let mut index = 1;
     let mut records = Vec::new();
     while index < lines.len() && lines[index].content.starts_with("record ") {
         let line = lines[index];
@@ -2720,12 +2722,6 @@ pub fn compile_source(source: &str) -> Result<Program, CompilerError> {
             return Err(CompilerError::new(
                 line.span(1),
                 "AE-FFI-001: foreign declarations must use foreign weave name [params] -> Type from \"lib\" symbol \"name\"",
-            ));
-        }
-        if line.content.starts_with("import unit ") {
-            return Err(CompilerError::new(
-                line.span(1),
-                "AE-MOD-001: import unit declarations must appear immediately after world",
             ));
         }
         let (name, parameters, result, effect, task) = parse_weave_header(line, &record_types)?;
@@ -2831,9 +2827,7 @@ pub fn compile_product_bytecode(source: &str) -> Result<Vec<u8>, CompilerError> 
         if let Some(message) = seed_reject_empty_source(source) {
             return Err(CompilerError::new(Span::synthetic(), message));
         }
-        if let Some(message) = seed_reject_raw_import_unit(source) {
-            return Err(CompilerError::new(Span::synthetic(), message));
-        }
+        seed_reject_raw_import_unit(source)?;
         if let Some(message) = seed_reject_missing_world(source) {
             return Err(CompilerError::new(Span::synthetic(), message));
         }
@@ -2923,7 +2917,7 @@ fn choose_checked_rejection(
     bootstrap_error: CompilerError,
     source: &str,
 ) -> CompilerError {
-    if seed_error_is_stable_preflight(&seed_error) {
+    if seed_error_is_stable_preflight(&seed_error) || seed_error.message.starts_with("AE-MOD-") {
         locate_error(seed_error, source)
     } else {
         locate_error(bootstrap_error, source)
@@ -3426,23 +3420,22 @@ fn seed_reject_reserved_task_future_surface(source: &str) -> Option<String> {
 /// Unframed single-file product input rejects raw M11/M22 imports. Use a project,
 /// workspace, multi-source envelope, or explicit GSM-001 catalog so the host can
 /// frame selected source and the seed can own graph elaboration.
-fn seed_reject_raw_import_unit(source: &str) -> Option<String> {
-    for (line_index, line) in source.lines().enumerate() {
-        let trimmed = line.trim_start();
-        if trimmed.starts_with("import unit ") {
-            return Some(format_seed_product_error(
+fn seed_reject_raw_import_unit(source: &str) -> Result<(), CompilerError> {
+    if let Some(import) = source_imports(source)?.first() {
+        return Err(CompilerError::new(
+            Span::new(import.line, 1),
+            format_seed_product_error(
                 "AE-SEED-012",
                 &format!(
-                    "line {}: raw import unit requires a closed module catalog — use `aether project build`, `aether workspace build`, or `aether forge-modules`; the seed elaborates catalog-framed multi-module graphs",
-                    line_index + 1
+                    "line {}: raw import unit requires a closed module catalog - use `aether project build`, `aether workspace build`, or `aether forge-modules`; the seed elaborates catalog-framed multi-module graphs",
+                    import.line
                 ),
-            ));
-        }
+            ),
+        ));
     }
-    None
+    Ok(())
 }
 
-/// BARP Phase 3b (ADR-050): require a top-level `world` declaration line.
 fn seed_reject_missing_world(source: &str) -> Option<String> {
     let has_world = source.lines().any(|line| {
         let trimmed = line.trim_start();

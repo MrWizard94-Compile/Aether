@@ -3802,16 +3802,6 @@ fn barp_phase3b_product_path_rejects_empty_missing_world_and_legacy() {
 }
 
 #[test]
-fn seed_source_keeps_import_unit_needle_out_of_its_own_text() {
-    // ADR-098/132: AE-SEED-012 seeks the contiguous needle across the whole
-    // buffer. A literal in the compiler source is a self-host false positive.
-    assert!(
-        !SEED_SOURCE.contains("import unit "),
-        "construct the import-unit needle at runtime; do not embed it in seed/aether_seed.ae"
-    );
-}
-
-#[test]
 fn product_path_rebuilds_seed_compiler_byte_identically() {
     // Aether independence: the embedded seed forges its own source to the
     // checked-in artifact without bootstrap emit (oracle still dual-compared).
@@ -3849,19 +3839,67 @@ fn seed_resolves_source_in_first_parameter_and_later_local_slots() {
 }
 
 #[test]
-fn seed_raw_import_needle_remains_whole_buffer_for_unframed_text() {
+fn raw_seed_and_product_preserve_import_words_inside_text() {
     let source = concat!(
         "world literal\n\n",
         "weave main [] -> Whole:\n",
-        "  bind label <- \"import unit marker\"\n",
+        "  bind label <- \"import unit \\\"lib.ae\\\" as lib\"\n",
         "  yield measure borrow label\n",
     );
-    assert!(
-        compile_to_bytecode(source).is_ok(),
-        "literal is valid source"
-    );
-    let error = compile_product_bytecode(source).expect_err("conservative seed scan");
-    assert!(error.to_string().contains("AE-SEED-012"), "{error}");
+    for source in [source.to_owned(), source.replace('\n', "\r\n")] {
+        let expected = compile_to_bytecode(&source)
+            .expect("bootstrap accepts Text")
+            .bytecode;
+        let guest = forge_bytecode(CHECKED_IN_SEED_ARTIFACT, &source).expect("raw seed runs");
+        assert!(
+            guest.stdout.is_empty(),
+            "unexpected seed diagnostics: {}",
+            guest.stdout
+        );
+        let emitted = bytes(guest);
+        assert_eq!(emitted, expected);
+        assert_eq!(
+            compile_product_bytecode(&source).expect("product accepts Text"),
+            expected
+        );
+        assert_eq!(
+            run_bytecode(&emitted)
+                .expect("verified Text fixture runs")
+                .exit_code,
+            27
+        );
+    }
+}
+
+#[test]
+fn raw_seed_refuses_unframed_import_statements_instead_of_dropping_them() {
+    for declaration in [
+        "import unit \"lib.ae\" as lib",
+        "import unit",
+        "import unit lib.ae",
+        "import\"lib.ae\"",
+        "  import unit \"lib.ae\" as lib",
+        "  import\tunit \"lib.ae\" as lib",
+    ] {
+        let source =
+            format!("world witness\n{declaration}\n\nweave main [] -> Whole:\n  yield 42\n");
+        for source in [source.clone(), source.replace('\n', "\r\n")] {
+            let guest = forge_bytecode(CHECKED_IN_SEED_ARTIFACT, &source).expect("raw seed runs");
+            assert!(
+                guest.stdout.contains("AE-SEED-012"),
+                "{declaration:?}: {}",
+                guest.stdout
+            );
+            assert!(
+                bytes(guest).is_empty(),
+                "{declaration:?} emitted artifact bytes"
+            );
+            assert!(
+                compile_product_bytecode(&source).is_err(),
+                "{declaration:?}"
+            );
+        }
+    }
 }
 
 #[test]

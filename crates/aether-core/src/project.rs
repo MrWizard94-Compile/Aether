@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::modules::{source_requires_project_modules, validate_lib_module_source};
+use crate::modules::{source_imports, source_requires_project_modules, validate_lib_module_source};
 use crate::{
     compile_product_bytecode, verify_bytecode, CompilerError, LANGUAGE_NAME, LANGUAGE_VERSION,
 };
@@ -486,6 +486,7 @@ pub fn verify_project(
                 format!("unit {} is not valid UTF-8", unit.path),
             )
         })?;
+        validate_import_declarations(&unit.path, &source)?;
         // M11: lib units without main (or any unit using import/export) are not
         // independently seed-compiled; validate module surface instead.
         let module_surface = source_requires_project_modules(&source)
@@ -633,6 +634,19 @@ pub fn format_source_product(source: &str) -> Result<String, CompilerError> {
     Ok(normalized)
 }
 
+fn validate_import_declarations(path: &str, source: &str) -> Result<(), ProjectError> {
+    source_imports(source).map(|_| ()).map_err(|error| {
+        let diagnostic = error.diagnostic();
+        ProjectError::new(
+            diagnostic.code,
+            format!(
+                "{path}:{}:{}: {}",
+                diagnostic.span.line, diagnostic.span.column, diagnostic.message
+            ),
+        )
+    })
+}
+
 /// Product project-unit format (ADR-054): LF normalize + role-aware product accept.
 ///
 /// - Standalone main/test (no module surface): [`format_source_product`]
@@ -645,6 +659,7 @@ fn format_unit_product(
     source: &str,
 ) -> Result<String, ProjectError> {
     let normalized = source.replace("\r\n", "\n").replace('\r', "\n");
+    validate_import_declarations(unit_path, &normalized)?;
     if role == ProjectUnitRole::Lib {
         // M10 multi-unit libs may still ship `weave main` as independent units;
         // M11 export-only libs use the product lib probe (no main).
@@ -702,6 +717,43 @@ mod tests {
             std::env::temp_dir().join(format!("aether-project-{}-{sequence}", std::process::id()));
         fs::create_dir_all(&path).expect("temp dir");
         path
+    }
+
+    #[test]
+    fn project_verify_and_format_reject_malformed_imports_before_mode_routing() {
+        let root = temp_dir();
+        let document = parse_project_document(
+            r#"{
+  "schema": "aether.project/v1",
+  "name": "import_diagnostics",
+  "version": "0.1.0",
+  "units": [
+    { "path": "main.ae", "role": "main" },
+    { "path": "check_test.ae", "role": "test" }
+  ]
+}"#,
+        )
+        .expect("project parses");
+        let ordinary = "world app\n\nweave main [] -> Whole:\n  yield 0\n";
+        fs::write(root.join("main.ae"), ordinary).unwrap();
+        fs::write(
+            root.join("check_test.ae"),
+            concat!(
+                "world test_case\n",
+                "import unit \"lib/valid.ae\" as valid\n",
+                "  import unit \"lib/invalid.ae\" as invalid\n",
+                "weave main [] -> Whole:\n",
+                "  yield 0\n",
+            ),
+        )
+        .unwrap();
+        let verification = verify_project(&root, &document).expect_err("test no bypass");
+        assert_eq!(verification.code, "AE-MOD-001");
+        assert!(verification.message.contains("check_test.ae:3:3"));
+        let formatting = format_project(&root, &document, true).expect_err("format no bypass");
+        assert_eq!(formatting.code, "AE-MOD-001");
+        assert!(formatting.message.contains("check_test.ae:3:3"));
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
