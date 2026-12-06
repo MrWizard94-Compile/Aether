@@ -20,11 +20,11 @@ use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::{json, Map, Number, Value};
 
 use crate::{
-    compile_product_bytecode, compile_source, format_program, Atom, AtomKind, BinaryOperation,
-    BufferElement, CompilerError, Diagnostic, Effect, Expression, ExpressionKind, HostWeave,
-    Parameter, ParameterMode, Program, RecordDeclaration, RecordField, ResourceOperation,
-    ShapeDeclaration, Span, Statement, TableLayout, TernaryOperation, UnaryOperation, ValueType,
-    Weave, LANGUAGE_NAME, LANGUAGE_VERSION,
+    compile_product_bytecode, compile_source, format_program, sha256_hex, Atom, AtomKind,
+    BinaryOperation, BufferElement, CompilerError, Diagnostic, Effect, Expression, ExpressionKind,
+    HostWeave, Parameter, ParameterMode, Program, RecordDeclaration, RecordField,
+    ResourceOperation, ShapeDeclaration, Span, Statement, TableLayout, TernaryOperation,
+    UnaryOperation, ValueType, Weave, LANGUAGE_NAME, LANGUAGE_VERSION,
 };
 
 /// The JSON schema identifier emitted for a validated semantic document.
@@ -97,6 +97,125 @@ pub fn structural_document_json(source: &str) -> Result<String, CompilerError> {
     serialize_document(&canonical_source, &program).map_err(serialization_error)
 }
 
+/// Inspect one uniquely selected leaf statement without serializing unrelated
+/// AST nodes. Selection and returned spans use canonical LF source; the
+/// revision hash covers the exact original bytes, including raw line endings.
+pub fn inspect_statement_json(
+    source: &str,
+    weave_name: &str,
+    statement_line: &str,
+) -> Result<String, StructuralEditError> {
+    const MAX_SELECTOR_BYTES: usize = 1024;
+    const MAX_RESPONSE_BYTES: usize = 4096;
+    if source.len() > MAX_SOURCE_BYTES
+        || weave_name.len() > MAX_SELECTOR_BYTES
+        || !is_aether_name(weave_name)
+        || statement_line.is_empty()
+        || statement_line.len() > MAX_SELECTOR_BYTES
+        || statement_line.trim() != statement_line
+        || statement_line.contains(['\n', '\r'])
+    {
+        return Err(protocol_error(
+            "AE-INSPECT-001",
+            "use bounded UTF-8 source, a weave name and a single unindented canonical statement line",
+        ));
+    }
+
+    let (program, canonical_source) = canonicalize_source(source)?;
+    let weave = program
+        .weaves
+        .iter()
+        .find(|weave| weave.name == weave_name)
+        .ok_or_else(|| protocol_error("AE-INSPECT-002", "no ordinary weave matches the name"))?;
+    let lines: Vec<_> = canonical_source.lines().collect();
+    let mut matching = None;
+    find_statement(
+        &weave.body,
+        &format!("weave:{weave_name}/body"),
+        &lines,
+        statement_line,
+        &mut matching,
+    )?;
+    let (statement, id) = matching.ok_or_else(|| {
+        protocol_error(
+            "AE-INSPECT-002",
+            "no statement matches the canonical line in the named weave",
+        )
+    })?;
+    // A block would expose other statements as its subtree. Use the full
+    // structural document instead when deliberately inspecting an entire block.
+    if matches!(
+        statement,
+        Statement::Choose { .. } | Statement::While { .. } | Statement::Together { .. }
+    ) || parse_statement_path(&id).is_err()
+    {
+        return Err(protocol_error(
+            "AE-INSPECT-004",
+            "the selected statement is not an editable leaf within the supported body depth",
+        ));
+    }
+    let json = json!({
+        "schema": "aether.statement-inspection/v1",
+        "astSchema": STRUCTURAL_AST_SCHEMA_VERSION,
+        "sourceSha256": sha256_hex(source.as_bytes()),
+        "canonicalSourceSha256": sha256_hex(canonical_source.as_bytes()),
+        "statement": statement_value(statement, &id),
+    })
+    .to_string();
+    if json.len() > MAX_RESPONSE_BYTES {
+        return Err(protocol_error(
+            "AE-INSPECT-004",
+            "the selected statement exceeds the 4096-byte response limit",
+        ));
+    }
+    Ok(json)
+}
+
+fn find_statement<'a>(
+    list: &'a [Statement],
+    list_id: &str,
+    lines: &[&str],
+    wanted: &str,
+    matching: &mut Option<(&'a Statement, String)>,
+) -> Result<(), StructuralEditError> {
+    for (index, statement) in list.iter().enumerate() {
+        let id = format!("{list_id}/{index}");
+        if lines
+            .get(statement.span().line.saturating_sub(1))
+            .is_some_and(|line| line.trim_start() == wanted)
+        {
+            if matching.is_some() {
+                return Err(protocol_error(
+                    "AE-INSPECT-003",
+                    "more than one statement matches the canonical line in the named weave",
+                ));
+            }
+            *matching = Some((statement, id.clone()));
+        }
+        match statement {
+            Statement::Choose {
+                when_bright,
+                when_dim,
+                ..
+            } => {
+                find_statement(
+                    when_bright,
+                    &format!("{id}/bright"),
+                    lines,
+                    wanted,
+                    matching,
+                )?;
+                find_statement(when_dim, &format!("{id}/dim"), lines, wanted, matching)?;
+            }
+            Statement::While { body, .. } => {
+                find_statement(body, &format!("{id}/body"), lines, wanted, matching)?;
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// Product-path structure envelope (ADR-054): seed accept + LF source.
 ///
 /// Schema [`PRODUCT_STRUCTURE_SCHEMA_VERSION`]. Does **not** emit `aether.ast/v8`
@@ -132,6 +251,66 @@ pub fn diagnostic_json(diagnostic: &Diagnostic) -> String {
         "message": &diagnostic.message,
     })
     .to_string()
+}
+
+/// Expand an explicitly digest-bound edit packet using the local canonical
+/// source. Both digests are required; legacy strict operation validation and
+/// product acceptance remain authoritative after the expansion.
+pub fn apply_inspected_edit(
+    source: &str,
+    expected_raw_sha256: &str,
+    edit_json: &str,
+) -> Result<StructuralEditResult, StructuralEditError> {
+    if edit_json.len() > MAX_STRUCTURAL_EDIT_BYTES || source.len() > MAX_SOURCE_BYTES {
+        return Err(protocol_error(
+            "AE-EDIT-006",
+            "digest-bound edit input exceeds its byte limit",
+        ));
+    }
+    if sha256_hex(source.as_bytes()) != expected_raw_sha256 {
+        return Err(protocol_error(
+            "AE-INSPECT-005",
+            "the exact source revision changed; inspect again",
+        ));
+    }
+
+    let StrictJsonValue(root) = serde_json::from_str(edit_json).map_err(|error| {
+        protocol_error(
+            "AE-EDIT-001",
+            format!("structural edit is not valid strict JSON: {error}"),
+        )
+    })?;
+    let object = expect_object(&root, "digest-bound edit")?;
+    ensure_only_fields(
+        object,
+        &["protocol", "schema", "canonicalSourceSha256", "operations"],
+        "digest-bound edit",
+    )?;
+    let protocol = required_string(object, "protocol", "digest-bound edit")?;
+    let schema = required_string(object, "schema", "digest-bound edit")?;
+    if protocol != "aether.inspected-edit/v1" || schema != STRUCTURAL_AST_SCHEMA_VERSION {
+        return Err(protocol_error(
+            "AE-EDIT-002",
+            "unsupported digest-bound edit protocol or AST schema",
+        ));
+    }
+    let expected_canonical = required_string(object, "canonicalSourceSha256", "digest-bound edit")?;
+    let operations = required_array(object, "operations", "digest-bound edit")?;
+    let (_, canonical) = canonicalize_source(source)?;
+    if sha256_hex(canonical.as_bytes()) != expected_canonical {
+        return Err(protocol_error(
+            "AE-INSPECT-005",
+            "canonical source revision does not match the inspection; inspect again",
+        ));
+    }
+    let expanded = json!({
+        "protocol": STRUCTURAL_EDIT_PROTOCOL_VERSION,
+        "schema": STRUCTURAL_AST_SCHEMA_VERSION,
+        "baseSource": canonical,
+        "operations": operations,
+    })
+    .to_string();
+    apply_structural_edit(source, &expanded)
 }
 
 /// Apply one bounded `aether.edit/v8` document to matching source.

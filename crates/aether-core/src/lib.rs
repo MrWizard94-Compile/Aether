@@ -41,10 +41,10 @@ fn decode_foreign_function_name(name: &str) -> Option<(&str, &str, &str)> {
 }
 
 pub use authoring::{
-    apply_structural_edit, diagnostic_json, product_structure_json, structural_document_json,
-    StructuralEditError, StructuralEditResult, DIAGNOSTIC_SCHEMA_VERSION,
-    PRODUCT_EDIT_SCHEMA_VERSION, PRODUCT_STRUCTURE_SCHEMA_VERSION, STRUCTURAL_AST_SCHEMA_VERSION,
-    STRUCTURAL_EDIT_PROTOCOL_VERSION,
+    apply_inspected_edit, apply_structural_edit, diagnostic_json, inspect_statement_json,
+    product_structure_json, structural_document_json, StructuralEditError, StructuralEditResult,
+    DIAGNOSTIC_SCHEMA_VERSION, PRODUCT_EDIT_SCHEMA_VERSION, PRODUCT_STRUCTURE_SCHEMA_VERSION,
+    STRUCTURAL_AST_SCHEMA_VERSION, STRUCTURAL_EDIT_PROTOCOL_VERSION,
 };
 pub use modules::{
     compile_product_multi_source_envelope, compile_product_multi_unit, compile_project_entry,

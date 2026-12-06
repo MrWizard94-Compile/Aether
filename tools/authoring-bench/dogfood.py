@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce a real Aether example change via raw text and guarded structural editing."""
+"""Reproduce a real Aether example change via text, full AST and focused inspection."""
 import argparse
 import json
 from pathlib import Path
@@ -13,6 +13,7 @@ RELATIVE_SOURCE = "examples/control-flow.ae"
 BASE_SHA256 = "0cd10856c36f7f5b32c098bfe9d5d34c905307821a02284c136ccfc85eb39f0c"
 ANCHOR = b'    speak "unexpected"\n'
 INSERTED = b'    revise count <- -1\n'
+SELECTOR = ANCHOR.decode("utf-8").strip()
 TASK = "Keep the normal result and speech; after speaking unexpected, report -1."
 
 
@@ -52,10 +53,13 @@ def structural_packet(document):
     fallback = one(s for s in decision["whenDim"] if s["kind"] == "Speak" and
                    s["value"]["atom"].get("value") == "unexpected")
     return {"protocol": "aether.edit/v8", "schema": document["schema"],
-            "baseSource": document["canonicalSource"], "operations": [{
-                "op": "insertStatementAfter", "path": fallback["id"],
-                "statement": {"kind": "Revise", "name": "count", "value": {
-                    "kind": "Atom", "atom": {"kind": "Whole", "value": -1}}}}]}
+            "baseSource": document["canonicalSource"], "operations": edit_operations(fallback)}
+
+
+def edit_operations(statement):
+    return [{"op": "insertStatementAfter", "path": statement["id"],
+             "statement": {"kind": "Revise", "name": "count", "value": {
+                 "kind": "Atom", "atom": {"kind": "Whole", "value": -1}}}}]
 
 
 def publish(binary, root, destination, check=True):
@@ -69,6 +73,87 @@ def judge(binary, root, candidate, approved):
     # edit scope. A sibling or unrelated edit cannot pass on behavior alone.
     require(candidate == approved, "candidate changed source outside the approved edit")
     return observed
+
+
+def exercise_focused(binary, root, original, approved, full_packet):
+    root.mkdir()
+    input_path, packet_path = root / "input.ae", root / "edit.json"
+    input_path.write_bytes(original)
+
+    def inspect(line=SELECTOR, weave="main", check=True):
+        return run(binary, root, "inspect-statement", "--bootstrap", "input.ae",
+                   "--weave", weave, "--line", line, check=check)
+
+    def apply(destination, digest_value=BASE_SHA256, opt_in=True, check=True):
+        flags = ("--from-inspection",) if opt_in else ()
+        return run(binary, root, "apply-edit", "input.ae", "edit.json", "--output-new",
+                   destination, "--expect-source-sha256", digest_value, *flags, check=check)
+
+    def refuse(result, diagnostic):
+        require(result.returncode != 0 and result.stdout == "" and diagnostic in result.stderr,
+                f"expected {diagnostic}, got {result.stderr.strip()!r}")
+
+    answer = inspect().stdout
+    document = json.loads(answer)
+    require(answer == inspect().stdout, "focused answer was not deterministic")
+    require(set(document) == {"schema", "astSchema", "sourceSha256",
+                              "canonicalSourceSha256", "statement"}, "unbounded or unknown fields")
+    require(document["schema"] == "aether.statement-inspection/v1" and
+            document["astSchema"] == full_packet["schema"], "unexpected inspection schema")
+    require(document["sourceSha256"] == BASE_SHA256 and
+            document["canonicalSourceSha256"] == digest(full_packet["baseSource"].encode("utf-8")),
+            "raw or canonical revision did not match independent hashes")
+    statement = document["statement"]
+    require(statement["kind"] == "Speak" and statement["value"]["atom"]["value"] == "unexpected",
+            "focused read did not identify the expected typed statement")
+    concise = {"protocol": "aether.inspected-edit/v1", "schema": document["astSchema"],
+               "canonicalSourceSha256": document["canonicalSourceSha256"],
+               "operations": edit_operations(statement)}
+    require(concise["operations"] == full_packet["operations"], "focused lookup disagrees with full AST")
+    packet = json.dumps(concise, sort_keys=True).encode("utf-8")
+    packet_path.write_bytes(packet)
+    apply("candidate.ae", document["sourceSha256"])
+    require(input_path.read_bytes() == original, "focused apply changed input")
+    validated = judge(binary, root, (root / "candidate.ae").read_bytes(), approved)
+    refuse(apply("candidate.ae", check=False), "AE-EDIT-WRITE-002")
+    require((root / "candidate.ae").read_bytes() == approved, "existing candidate overwritten")
+
+    # Raw CRLF-only changes must fail even though the canonical digest agrees.
+    crlf = original.replace(b"\n", b"\r\n")
+    input_path.write_bytes(crlf)
+    crlf_doc = json.loads(inspect().stdout)
+    require(crlf_doc["sourceSha256"] == digest(crlf) and
+            crlf_doc["canonicalSourceSha256"] == document["canonicalSourceSha256"],
+            "focused hash collapsed distinct raw revisions")
+    refuse(apply("refused.ae", check=False), "AE-EDIT-WRITE-001")
+    require(input_path.read_bytes() == crlf, "stale focused apply changed input")
+    apply("crlf.ae", digest(crlf))
+    require((root / "crlf.ae").read_bytes() == approved, "correctly rebound CRLF revision diverged")
+    input_path.write_bytes(original)
+
+    refuse(inspect(line='speak "not here"', check=False), "AE-INSPECT-002")
+    refuse(inspect(weave="missing", check=False), "AE-INSPECT-002")
+    refuse(inspect(line='while less count 3:', check=False), "AE-INSPECT-004")
+    refuse(inspect(line="x" * 1025, check=False), "AE-INSPECT-001")
+    refuse(apply("refused.ae", opt_in=False, check=False), "AE-EDIT-001")
+    packet_path.write_bytes(packet.replace(document["canonicalSourceSha256"].encode(), b"0" * 64))
+    refuse(apply("refused.ae", check=False), "AE-INSPECT-005")
+    packet_path.write_bytes(b'{"schema":"duplicate",' + packet[1:])
+    refuse(apply("refused.ae", check=False), "AE-EDIT-001")
+    require(not (root / "refused.ae").exists(), "rejected focused request created a file")
+
+    duplicate = original.replace(b"    speak borrow output\n", ANCHOR)
+    input_path.write_bytes(duplicate)
+    refuse(inspect(check=False), "AE-INSPECT-003")
+    input_path.write_bytes(b"x" * 1_000_001)
+    refuse(inspect(check=False), "AE-INSPECT-001")
+    input_path.write_bytes(original)
+
+    # Count full emitted stdout, not just fields retained by the caller.
+    selector_args = ["--weave", "main", "--line", SELECTOR]
+    return {"validated": validated, "inspection_normalized_utf8_bytes": len(answer.encode("utf-8")),
+            "selector_arguments_utf8_bytes": sum(len(arg.encode("utf-8")) for arg in selector_args),
+            "edit_packet_bytes": len(packet), "no_full_source_exposed": True}
 
 
 def evaluate(binary, root):
@@ -93,7 +178,10 @@ def evaluate(binary, root):
     publish(binary, typed_root, "candidate.ae")
     typed_edit = (typed_root / "candidate.ae").read_bytes()
     typed_result = judge(binary, typed_root, typed_edit, approved)
-    require(text_result == typed_result, "verified artifact comparisons differed")
+    focused = exercise_focused(binary, root / "focused", original, approved, json.loads(packet))
+    require(text_result == typed_result == focused["validated"], "verified artifact comparisons differed")
+    require(focused["inspection_normalized_utf8_bytes"] < len(snapshot.encode("utf-8")),
+            "focused response did not reduce bytes exposed")
     require((typed_root / "input.ae").read_bytes() == original, "guarded write touched the input")
 
     changed = original.replace(b"\n", b"\r\n")
@@ -117,7 +205,7 @@ def evaluate(binary, root):
             "path": RELATIVE_SOURCE, "task": TASK, "base_source_sha256": BASE_SHA256,
             "approved_source_sha256": digest(approved), "text_read_bytes": len(text_read),
             "typed_inspection_normalized_utf8_bytes": len(snapshot.encode("utf-8")),
-            "typed_packet_bytes": len(packet), "validated": typed_result,
+            "typed_packet_bytes": len(packet), "focused": focused, "validated": typed_result,
             "identical_candidate_bytes": True, "stale_snapshot_refused": True,
             "behavior_preserving_collateral_refused": True}
 

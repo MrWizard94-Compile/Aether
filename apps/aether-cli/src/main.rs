@@ -11,13 +11,14 @@ mod lsp;
 mod test_runner;
 
 use aether_core::{
-    apply_edit_cli_trusts_product_accept, apply_structural_edit, canonical_ast,
-    compile_product_bytecode, compile_product_checked, compile_project_modules, compile_source,
-    compile_to_bytecode, compile_workspace_package, encode_x509_lite_pem, fetch_signed_package,
-    forge_bundle_bytecode, forge_bytecode, forge_modules_bytecode, format_project, format_source,
-    format_source_product, install_certified_signing_key, install_package_bundle,
-    install_package_from_cache, install_trust_key, install_trust_root, issue_x509_lite_certificate,
-    lower_verified_aeth_to_c, lower_verified_aeth_to_llvm_ir, lower_verified_aeth_to_llvm_object,
+    apply_edit_cli_trusts_product_accept, apply_inspected_edit, apply_structural_edit,
+    canonical_ast, compile_product_bytecode, compile_product_checked, compile_project_modules,
+    compile_source, compile_to_bytecode, compile_workspace_package, encode_x509_lite_pem,
+    fetch_signed_package, forge_bundle_bytecode, forge_bytecode, forge_modules_bytecode,
+    format_project, format_source, format_source_product, inspect_statement_json,
+    install_certified_signing_key, install_package_bundle, install_package_from_cache,
+    install_trust_key, install_trust_root, issue_x509_lite_certificate, lower_verified_aeth_to_c,
+    lower_verified_aeth_to_llvm_ir, lower_verified_aeth_to_llvm_object,
     lower_verified_aeth_to_native_exe, lower_verified_aeth_to_native_exe_for_target,
     lower_verified_aeth_to_native_object, multi_module_authority_note, native_target_is_host,
     pack_project, parse_project_document, parse_workspace_document, pin_local_package,
@@ -40,7 +41,7 @@ fn usage_text() -> String {
         "M32a/M32b verified-execution benchmarks:\n  aether bench <all|welcome|arena-buffer|task-loop> [--warmup <0..=100>] [--iterations <1..=1000>] [--profile <lowercase-ascii-id>] [--report <file.json>]\n  aether bench compare <baseline-report.json> <candidate-report.json> [--report <file.json>]\n  aether bench --list\nBenchmark workloads are embedded, pure, and bounded; no caller source/artifact input or grants are accepted. --profile emits a comparison-ready v2 report; use a non-secret label describing the pinned local context. compare reads bounded v2 data only and never executes it.",
         "M24f/g key setup:\n  aether registry trust-root <cache-root> --key-id <id> --seed-file <32-byte-path>\n  aether registry certify-ed25519-key <cache-root> --key-id <id> --seed-file <32-byte-path> --parent-key-id <id>\nThe supplied Ed25519 seed files remain local and must be exactly 32 bytes.",
         "M25 offline local packages:\n  aether pkg pack <aether.project.json> --output <bundle-dir>\n  aether pkg verify <bundle-dir>\n  aether pkg publish <bundle-dir> --cache <cache-dir>\n  aether pkg install <bundle-dir> --output <package-dir>\n  aether pkg install --cache <cache-dir> --name <name> --version <version> --output <package-dir>\n  aether pkg verify-cache <cache-dir>\nBundles contain verified Aether source only; cache and install paths stay local and are never network-resolved.",
-        "Usage:\n  aether help [command]\n  aether <command> --help\n  aether check <source-file>\n  aether check --bootstrap <source-file>\n  aether structure <source-file>\n  aether structure --bootstrap <source-file>\n  aether apply-edit <source-file> <edit-file> --output <source-file>\n  aether apply-edit <source-file> <edit-file> --output-new <candidate-file> --expect-source-sha256 <hex>\n  aether format <source-file> [--output <source-file>]\n  aether format --bootstrap <source-file> [--output <source-file>]\n  aether project verify <project-file> [--output-dir <dir>]\n  aether project format <project-file> [--write] [--bootstrap]\n  aether project lock <project-file> [--write]\n  aether project build <project-file> --output <artifact-file>\n  aether project test <project-file>\n  aether workspace verify <workspace-file>\n  aether workspace lock <workspace-file> [--write]\n  aether workspace build <workspace-file> --package <name> --output <artifact-file>\n  aether compile <source-file> --output <artifact-file> [--bootstrap|--native-c|--native-exe [--target <triple>]]\n  aether native probe\n  aether registry verify-cache <cache-root>\n  aether registry pin-local <cache-root> --name <n> --version <v> --artifact <path>\n  aether registry trust-key <cache-root> --key-id <id> --key-file <path>\n  aether registry pin-local-signed <cache-root> --name <n> --version <v> --artifact <path> --key-id <id>\n  aether registry fetch-signed <cache-root> --name <n> --version <v> --url <url> --signature <hex> --key-id <id>\n  aether registry issue-x509-lite <cache-root> --issuer <id> --subject <id> --serial <s> --not-before <YYYY-MM-DD> --not-after <YYYY-MM-DD> [--output <pem>]\n  aether registry store-x509-lite <cache-root> --issuer <id> --subject <id> --serial <s> --not-before <YYYY-MM-DD> --not-after <YYYY-MM-DD> [--output <pem>]\n  aether registry verify-x509-lite-store <cache-root>\n  aether forge <compiler-artifact> <source-file> --output <artifact-file>\n  aether forge-bundle <compiler-artifact> <bundle-file> --output <artifact-file>\n  aether forge-modules <compiler-artifact> <catalog-file> --output <artifact-file>\n  aether run <artifact-file> [--grant-read <dir>]... [--grant-write <dir>]... [--grant-env <NAME>]... [--grant-lib KEY=PATH]...\n  aether test [path...] [--grant-read <dir>]... [--grant-write <dir>]... [--grant-env <NAME>]... [--grant-lib KEY=PATH]... [--report <file.json>] [--report-junit <file.xml>]\n  aether lsp\n  aether version\n\nADR-064: product seed path is default for check/format/structure/project format.\ncheck --bootstrap: full bootstrap AST diagnostics (recovery).\nformat --bootstrap: AST-canonical rewrite (recovery).\nstructure --bootstrap: aether.ast/v8 (recovery).\nDefault check/format/structure use seed product path only.\ncompile uses the Aether-written seed compiler by default for single-file sources and recognizes the bounded ADR-128/129/130 seed-bundle profiles plus GSM-001 aether.seed-modules/v1 catalogs.\nforge-bundle invokes only compile_bundle [borrow bundle: Text] -> Bytes; forge-modules invokes only compile_modules [borrow catalog: Text] -> Bytes, each on a caller-selected verified compiler artifact.\nM19e task source emits AETH v12; source without task frames retains AETH v11.\nDefault structure emits aether.product-structure/v1; --bootstrap emits aether.ast/v8.\napply-edit accepts aether.edit/v8 (including statement-level ops), bootstrap-canonical base parse, product seed accept in core before write (CLI does not re-forge).\napply-edit: --output-new requires a new .ae path and lowercase SHA-256 of the exact input bytes; never replaces an existing path.\nproject verify is offline: schema, nested path confinement, optional SHA-256 lock; module units validated for M11.\nproject lock derives a complete local unit lock after verification; --write is required to replace the project manifest.\nproject build frames its manifest-selected source catalog; the seed resolves import unit / export weave graphs and emits AETH (GSM-001; dual-compare is test/oracle only).\nproject test frames each role:test entry catalog, pure-runs; pass requires exit 0 (M17b); optional --grant-* (M17c); optional --report / --report-junit (M17d).\nproject format defaults to product unit format; --bootstrap uses AST-canonical format; --write overwrites unit paths.\nworkspace verify is offline multi-package integrity (aether.workspace/v1): path-jail package roots, acyclic depends_on, nested project verify (M18).\nworkspace lock pins every package's project identity and requires nested project locks; --write is required to replace the workspace manifest.\nworkspace build frames one package main catalog with M22 import unit from package (depends_on only); the seed resolves the graph and locked workspaces verify before artifact output.\naether test discovers *_test.ae under directories (or runs explicit .ae files), seed-compiles, pure-runs; pass requires exit 0 (M17); optional --grant-* (M17c); optional --report / --report-junit (M17d).\naether lsp [--project <aether.project.json>] is an offline stdio Language Server (product-primary diagnostics ADR-058; product-surface symbols/hover/definition ADR-063/066; product format ADR-064; project-aware import definition/hover; no product AETH emit; no silent disk writes).\naether run grants: M14 I/O roots/names and M21 --grant-lib KEY=PATH (explicit library file; no PATH search). Empty grants keep pure fixtures only.\nPass --bootstrap for recovery AST diagnostics / dual-compare oracle emit (product seed rebuild needs no --bootstrap; ADR-067).\nPass --native-exe --target <triple> for the closed F-NATIVE M35j matrix; host targets retain dual-run and cross targets are link-only.\nregistry pin-local/verify-cache are offline F-REGISTRY M24a; trust-key/pin-local-signed/fetch-signed are M24b+; issue-x509-lite is M24h; store-x509-lite / verify-x509-lite-store are M24i (not full RFC 5280).",
+        "Usage:\n  aether help [command]\n  aether <command> --help\n  aether check <source-file>\n  aether check --bootstrap <source-file>\n  aether structure <source-file>\n  aether structure --bootstrap <source-file>\n  aether inspect-statement --bootstrap <source-file> --weave <name> --line <canonical-statement>\n  aether apply-edit <source-file> <edit-file> --output <source-file>\n  aether apply-edit <source-file> <edit-file> --output-new <candidate-file> --expect-source-sha256 <hex> [--from-inspection]\n  aether format <source-file> [--output <source-file>]\n  aether format --bootstrap <source-file> [--output <source-file>]\n  aether project verify <project-file> [--output-dir <dir>]\n  aether project format <project-file> [--write] [--bootstrap]\n  aether project lock <project-file> [--write]\n  aether project build <project-file> --output <artifact-file>\n  aether project test <project-file>\n  aether workspace verify <workspace-file>\n  aether workspace lock <workspace-file> [--write]\n  aether workspace build <workspace-file> --package <name> --output <artifact-file>\n  aether compile <source-file> --output <artifact-file> [--bootstrap|--native-c|--native-exe [--target <triple>]]\n  aether native probe\n  aether registry verify-cache <cache-root>\n  aether registry pin-local <cache-root> --name <n> --version <v> --artifact <path>\n  aether registry trust-key <cache-root> --key-id <id> --key-file <path>\n  aether registry pin-local-signed <cache-root> --name <n> --version <v> --artifact <path> --key-id <id>\n  aether registry fetch-signed <cache-root> --name <n> --version <v> --url <url> --signature <hex> --key-id <id>\n  aether registry issue-x509-lite <cache-root> --issuer <id> --subject <id> --serial <s> --not-before <YYYY-MM-DD> --not-after <YYYY-MM-DD> [--output <pem>]\n  aether registry store-x509-lite <cache-root> --issuer <id> --subject <id> --serial <s> --not-before <YYYY-MM-DD> --not-after <YYYY-MM-DD> [--output <pem>]\n  aether registry verify-x509-lite-store <cache-root>\n  aether forge <compiler-artifact> <source-file> --output <artifact-file>\n  aether forge-bundle <compiler-artifact> <bundle-file> --output <artifact-file>\n  aether forge-modules <compiler-artifact> <catalog-file> --output <artifact-file>\n  aether run <artifact-file> [--grant-read <dir>]... [--grant-write <dir>]... [--grant-env <NAME>]... [--grant-lib KEY=PATH]...\n  aether test [path...] [--grant-read <dir>]... [--grant-write <dir>]... [--grant-env <NAME>]... [--grant-lib KEY=PATH]... [--report <file.json>] [--report-junit <file.xml>]\n  aether lsp\n  aether version\n\nADR-064: product seed path is default for check/format/structure/project format.\ncheck --bootstrap: full bootstrap AST diagnostics (recovery).\nformat --bootstrap: AST-canonical rewrite (recovery).\nstructure --bootstrap: aether.ast/v8 (recovery).\nDefault check/format/structure use seed product path only.\ncompile uses the Aether-written seed compiler by default for single-file sources and recognizes the bounded ADR-128/129/130 seed-bundle profiles plus GSM-001 aether.seed-modules/v1 catalogs.\nforge-bundle invokes only compile_bundle [borrow bundle: Text] -> Bytes; forge-modules invokes only compile_modules [borrow catalog: Text] -> Bytes, each on a caller-selected verified compiler artifact.\nM19e task source emits AETH v12; source without task frames retains AETH v11.\nDefault structure emits aether.product-structure/v1; --bootstrap emits aether.ast/v8.\napply-edit accepts aether.edit/v8 (including statement-level ops), bootstrap-canonical base parse, product seed accept in core before write (CLI does not re-forge).\napply-edit: --output-new requires a new .ae path and lowercase SHA-256 of the exact input bytes; never replaces an existing path. --from-inspection accepts aether.inspected-edit/v1 only and verifies the canonical source SHA-256 too.\nproject verify is offline: schema, nested path confinement, optional SHA-256 lock; module units validated for M11.\nproject lock derives a complete local unit lock after verification; --write is required to replace the project manifest.\nproject build frames its manifest-selected source catalog; the seed resolves import unit / export weave graphs and emits AETH (GSM-001; dual-compare is test/oracle only).\nproject test frames each role:test entry catalog, pure-runs; pass requires exit 0 (M17b); optional --grant-* (M17c); optional --report / --report-junit (M17d).\nproject format defaults to product unit format; --bootstrap uses AST-canonical format; --write overwrites unit paths.\nworkspace verify is offline multi-package integrity (aether.workspace/v1): path-jail package roots, acyclic depends_on, nested project verify (M18).\nworkspace lock pins every package's project identity and requires nested project locks; --write is required to replace the workspace manifest.\nworkspace build frames one package main catalog with M22 import unit from package (depends_on only); the seed resolves the graph and locked workspaces verify before artifact output.\naether test discovers *_test.ae under directories (or runs explicit .ae files), seed-compiles, pure-runs; pass requires exit 0 (M17); optional --grant-* (M17c); optional --report / --report-junit (M17d).\naether lsp [--project <aether.project.json>] is an offline stdio Language Server (product-primary diagnostics ADR-058; product-surface symbols/hover/definition ADR-063/066; product format ADR-064; project-aware import definition/hover; no product AETH emit; no silent disk writes).\naether run grants: M14 I/O roots/names and M21 --grant-lib KEY=PATH (explicit library file; no PATH search). Empty grants keep pure fixtures only.\nPass --bootstrap for recovery AST diagnostics / dual-compare oracle emit (product seed rebuild needs no --bootstrap; ADR-067).\nPass --native-exe --target <triple> for the closed F-NATIVE M35j matrix; host targets retain dual-run and cross targets are link-only.\nregistry pin-local/verify-cache are offline F-REGISTRY M24a; trust-key/pin-local-signed/fetch-signed are M24b+; issue-x509-lite is M24h; store-x509-lite / verify-x509-lite-store are M24i (not full RFC 5280).",
         "Bounded seed-bundle profiles: ADR-128 v1 accepts one pure Whole library -> entry; ADR-129 v2 accepts foundation -> bridge -> entry; ADR-130 v3 accepts left leaf + right leaf -> two-import merge -> entry. GSM-001 is the separate general bounded seed-native M11/M22 catalog path.",
     ]
     .join("\n")
@@ -556,35 +557,34 @@ const GUARDED_EDIT_LIMIT: u64 = 4_000_000;
 static NEXT_EDIT_STAGE: AtomicU64 = AtomicU64::new(0);
 
 fn guarded_edit_input(path: &Path, limit: u64) -> Result<String, String> {
-    let metadata = fs::metadata(path).map_err(|error| {
-        format!(
-            "AE-EDIT-WRITE-003: could not inspect {}: {error}",
-            path.display()
-        )
-    })?;
+    read_bounded_regular_utf8(path, limit, "AE-EDIT-WRITE-003", "guarded edit input")
+}
+
+fn read_bounded_regular_utf8(
+    path: &Path,
+    limit: u64,
+    code: &str,
+    label: &str,
+) -> Result<String, String> {
+    let metadata = fs::metadata(path)
+        .map_err(|error| format!("{code}: could not inspect {}: {error}", path.display()))?;
     if !metadata.is_file() {
         return Err(format!(
-            "AE-EDIT-WRITE-003: guarded edit input {} must be a regular file",
+            "{code}: {label} {} must be a regular file",
             path.display(),
         ));
     }
     let mut bytes = Vec::new();
     fs::File::open(path)
         .and_then(|file| file.take(limit + 1).read_to_end(&mut bytes))
-        .map_err(|error| {
-            format!(
-                "AE-EDIT-WRITE-003: could not read {}: {error}",
-                path.display()
-            )
-        })?;
+        .map_err(|error| format!("{code}: could not read {}: {error}", path.display()))?;
     if bytes.len() as u64 > limit {
         return Err(format!(
-            "AE-EDIT-WRITE-003: guarded edit input {} exceeds the {limit}-byte limit",
+            "{code}: {label} {} exceeds the {limit}-byte limit",
             path.display(),
         ));
     }
-    String::from_utf8(bytes)
-        .map_err(|_| format!("AE-EDIT-WRITE-003: {} is not UTF-8", path.display()))
+    String::from_utf8(bytes).map_err(|_| format!("{code}: {} is not UTF-8", path.display()))
 }
 
 fn check_edit_revision(path: &Path, source: &str, expected: &str) -> Result<(), String> {
@@ -677,6 +677,7 @@ fn apply_edit(
     edit_path: &Path,
     output_path: &Path,
     expected_source_digest: Option<&str>,
+    from_inspection: bool,
 ) -> Result<(), String> {
     let (source, edit) = if let Some(expected) = expected_source_digest {
         let source = guarded_edit_input(source_path, GUARDED_SOURCE_LIMIT)?;
@@ -690,7 +691,15 @@ fn apply_edit(
         apply_edit_cli_trusts_product_accept(),
         "ADR-053: apply-edit CLI must trust core product accept"
     );
-    let result = apply_structural_edit(&source, &edit).map_err(|error| error.to_string())?;
+    let result = if from_inspection {
+        let expected = expected_source_digest.ok_or_else(|| {
+            "AE-INSPECT-001: --from-inspection requires guarded --output-new".to_owned()
+        })?;
+        apply_inspected_edit(&source, expected, &edit)
+    } else {
+        apply_structural_edit(&source, &edit)
+    }
+    .map_err(|error| error.to_string())?;
     if let Some(expected) = expected_source_digest {
         publish_new_edit(output_path, &result.source, || {
             let current = guarded_edit_input(source_path, GUARDED_SOURCE_LIMIT)?;
@@ -1701,6 +1710,36 @@ fn dispatch(arguments: impl IntoIterator<Item = OsString>) -> Result<(), String>
                 parse_product_default_source_flag(&mut arguments, "structure")?;
             structure(Path::new(&source), bootstrap)
         }
+        "inspect-statement" => {
+            const USAGE: &str = "AE-INSPECT-001: inspect-statement requires --bootstrap <source-file> --weave <name> --line <canonical-statement>";
+            let Some(bootstrap) = arguments.next() else {
+                return Err(USAGE.to_owned());
+            };
+            let source = next_argument(&mut arguments, "source file")?;
+            let weave_flag = next_argument(&mut arguments, "--weave flag")?;
+            let weave = next_argument(&mut arguments, "weave name")?;
+            let line_flag = next_argument(&mut arguments, "--line flag")?;
+            let line = next_argument(&mut arguments, "canonical statement line")?;
+            if bootstrap != "--bootstrap"
+                || weave_flag != "--weave"
+                || line_flag != "--line"
+                || arguments.next().is_some()
+            {
+                return Err(USAGE.to_owned());
+            }
+            let weave = weave.to_str().ok_or_else(|| USAGE.to_owned())?;
+            let line = line.to_str().ok_or_else(|| USAGE.to_owned())?;
+            let source = read_bounded_regular_utf8(
+                Path::new(&source),
+                GUARDED_SOURCE_LIMIT,
+                "AE-INSPECT-001",
+                "inspection input",
+            )?;
+            let answer =
+                inspect_statement_json(&source, weave, line).map_err(|error| error.to_string())?;
+            println!("{answer}");
+            Ok(())
+        }
         "apply-edit" => {
             let source = next_argument(&mut arguments, "source file")?;
             let edit = next_argument(&mut arguments, "edit file")?;
@@ -1734,14 +1773,27 @@ fn dispatch(arguments: impl IntoIterator<Item = OsString>) -> Result<(), String>
             } else {
                 return Err("apply-edit requires --output <source-file> or guarded --output-new <candidate-file>".to_owned());
             };
-            if arguments.next().is_some() {
-                return Err("unexpected apply-edit option; see aether apply-edit --help".to_owned());
-            }
+            let from_inspection = match arguments.next() {
+                None => false,
+                Some(flag)
+                    if flag == "--from-inspection"
+                        && expected.is_some()
+                        && arguments.next().is_none() =>
+                {
+                    true
+                }
+                _ => {
+                    return Err(
+                        "unexpected apply-edit option; see aether apply-edit --help".to_owned()
+                    )
+                }
+            };
             apply_edit(
                 Path::new(&source),
                 Path::new(&edit),
                 Path::new(&output),
                 expected.as_deref(),
+                from_inspection,
             )
         }
         "compile" => {
@@ -2889,7 +2941,7 @@ mod tests {
         fs::write(&source_path, source).expect("source fixture should write");
         fs::write(&edit_path, edit).expect("edit fixture should write");
 
-        apply_edit(&source_path, &edit_path, &output_path, None)
+        apply_edit(&source_path, &edit_path, &output_path, None, false)
             .expect("validated structural edit should write");
 
         let written = fs::read_to_string(&output_path).expect("edited source should be readable");
