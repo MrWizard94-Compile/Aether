@@ -51,6 +51,8 @@ python3 -B tools/stage0/aeth11.py seed/aether_seed.aeth
 python3 -B tools/stage0/verify_primitive.py seed/aether_seed.aeth
 python3 -B tools/stage0/run_whole.py seed/aether_seed.aeth
 python3 -B tools/stage0/forge_primitive.py seed/aether_seed.aeth seed/aether_seed.ae --output rebuilt.aeth
+python3 -B tools/stage0/forge_primitive.py seed/aether_seed.aeth examples/seed-bundle-fanin.aeb --bundle --output fanin.aeth
+python3 -B tools/stage0/run_primitive.py fanin.aeth
 AETHER_STAGE0_FIXED_POINT=1 python3 -B tools/stage0/test_stage0.py
 ```
 
@@ -61,8 +63,8 @@ referenced weaves and their encoded opcodes. It does not claim that every
 instruction runs. The ordinary `compile` entry is self-contained: one
 weave, no call sites, and 39 distinct opcodes. `compile_bundle` and
 `compile_modules` have larger call graphs (14 and 58 weaves respectively).
-This makes ordinary forge the narrower first compiler execution target;
-it cannot substitute for bundle or module verification.
+Ordinary forge is the narrower compiler entry. The separate bundle check
+exercises nested calls; it cannot substitute for module verification.
 
 The separate Whole executor runs the real seed's **`main`** and compatible
 straight-line Whole programs. It checks the selected entry's stack shape and
@@ -87,7 +89,9 @@ bounds for arithmetic or Text/Bytes operators.
 ### Independent forge and self-host evidence
 
 `forge_primitive.py` runs the real seed's single, call-free `compile` weave
-after typed verification. It checks signed Whole and range operations,
+or, only when `--bundle` is specified, its `compile_bundle` weave after typed
+verification. In bundle mode, it passes the supplied UTF-8 bundle as opaque
+Text. There is no fallback to ordinary forge, module forge, or Rust. It checks signed Whole and range operations,
 manipulates immutable Text and Bytes, and captures guest diagnostics without
 exposing guest services. It rejects a diagnostic result or an output that
 fails the same primitive verifier. Only an accepted artifact is written;
@@ -110,6 +114,14 @@ Work is charged conservatively for operations such as concatenation, search,
 copy and conversion; payload accounts for references in slots and operand
 stack and is not a measure of total Python RSS. These are runtime bounds,
 not a general OS sandbox or a networking test. Diagnostic text is escaped
-before reporting. Independent execution of `compile_bundle` and
-`compile_modules`, non-primitive AETH and full authoring workflows remain
-out of scope. The production `aether` CLI and release are unchanged.
+before reporting. The nested call engine uses at most 64 live frames and shares instruction,
+byte-work, live-payload and diagnostic budgets across all frames. Locals and
+operand stacks are isolated; arguments transfer in order, and the caller
+resumes only after a value returns. Tests cover the checked-in whole, chain,
+and fan-in bundles with no external tool path, independently running each
+result to 84; a same-length input change produces 88. The optional Rust
+reference also checks exact artifact bytes. A malformed bundle is refused
+without an output file.
+
+Independent execution of `compile_modules`, non-primitive AETH and full
+authoring workflows remain out of scope. The production `aether` CLI and release are unchanged.

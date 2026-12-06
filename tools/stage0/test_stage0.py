@@ -8,6 +8,7 @@ import unittest
 
 from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect
 from forge_primitive import forge
+from run_primitive import run as run_primitive
 from run_whole import run
 from verify_primitive import verify
 
@@ -192,19 +193,80 @@ class StageZero(unittest.TestCase):
             with self.subTest(reason=reason), self.assertRaisesRegex(ProfileError, reason):
                 forge(artifact, source, **limits)
 
-    def test_typed_compile_loop_and_compiler_call_are_not_unbounded(self):
+    def test_typed_compile_loop_is_not_unbounded(self):
         output = program(weave(b"main", whole(42) + b"\x09"))
-        # Published seed compile has no calls. A well-typed compile weave
-        # with a call still cannot inherit another frame's execution budget.
-        callee = weave(b"helper", literal(output) + b"\x09", result=4)
-        compile_call = weave(b"compile", b"\x15\x02\x00\x00\x09", params=b"\x01\x02",
-                             result=4, locals_=b"\x01\x00")
-        with self.assertRaisesRegex(ProfileError, "call-free"):
-            forge(program(weave(b"main", whole(0) + b"\x09"), compile_call, callee), SOURCE_42)
         # Both edges typecheck, but only the backward edge executes.
         loop = b"\x03\x00\x16" + uint(0, 4) + literal(output) + b"\x09"
         with self.assertRaisesRegex(ProfileError, "fuel exhausted"):
             forge(compiler(loop), SOURCE_42, fuel=20)
+
+    def test_call_order_and_caller_stack(self):
+        callee = weave(b"difference_case", b"\x05\0\0\x05\x01\0\x0b\x09",
+                       params=b"\x02\x01" * 2, locals_=b"\x02\0" * 2)
+        code = whole(100) + whole(9) + whole(3) + b"\x15\x01\0\x02\x0b\x09"
+        self.assertEqual(run_primitive(program(weave(b"main", code), callee)), (94, b""))
+        recursive = weave(b"main", b"\x15\0\0\0\x09")
+        with self.assertRaisesRegex(ProfileError, "call-frame limit"):
+            run_primitive(program(recursive), frame_limit=3)
+
+    def test_nested_frames_share_fuel_work_and_live_payload(self):
+        # Store data in the caller, then execute the same allocating
+        # helper twice. Its output stays on the caller operand stack.
+        main = weave(b"main", literal(b"." * 8) + b"\x04\0\0" +
+                     b"\x15\x01\0\0" * 2 + b"\x0a\x09", locals_=b"\x04\0")
+        helper_code = literal(b"abc") + literal(b"def") + b"\x1b\x1d\x09"
+        artifact = program(main, weave(b"size", helper_code))
+        self.assertEqual(run_primitive(artifact, fuel=16, work=24, live_limit=14), (12, b""))
+        for limits, diagnostic in (({"fuel": 15}, "fuel"), ({"work": 23}, "byte-work"),
+                                   ({"live_limit": 13}, "live payload")):
+            with self.subTest(limits=limits), self.assertRaisesRegex(ProfileError, diagnostic):
+                run_primitive(artifact, **limits)
+
+    def test_frame_return_releases_local_payload_and_keeps_speak(self):
+        main = weave(b"main", b"\x15\x01\0\0" * 2 + b"\x0a\x09")
+        code = literal(b"a" * 40) + b"\x04\0\0" + literal("word") + b"\x08" + whole(21) + b"\x09"
+        artifact = program(main, weave(b"worker", code, locals_=b"\x04\0"))
+        self.assertEqual(run_primitive(artifact, live_limit=48), (42, b"wordword"))
+        with self.assertRaisesRegex(ProfileError, "live payload"):
+            run_primitive(artifact, live_limit=47)
+
+    def test_real_bundles_forge_and_run_with_no_tool_path(self):
+        forge_cli = [sys.executable, "-E", "-S", "-B", str(HERE / "forge_primitive.py"), str(SEED)]
+        run_cli = [sys.executable, "-E", "-S", "-B", str(HERE / "run_primitive.py")]
+        reference = os.environ.get("AETHER_STAGE0_REFERENCE")
+        reference = str(Path(reference).resolve(strict=True)) if reference else None
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            env = {key: os.environ[key] for key in ("SystemRoot",) if key in os.environ}
+            env["PATH"] = str(root / "no-tools")
+            for name in ("whole", "chain", "fanin"):
+                with self.subTest(name=name):
+                    fixture = HERE.parents[1] / "examples" / f"seed-bundle-{name}.aeb"
+                    artifact = root / f"{name}.aeth"
+                    subprocess.run([*forge_cli, str(fixture), "--bundle", "--output", str(artifact)],
+                                   capture_output=True, check=True, timeout=30, env=env)
+                    output = subprocess.check_output([*run_cli, str(artifact)], timeout=30, env=env)
+                    self.assertEqual(output.strip(), b"AETH stage-0 primitive main returned 84")
+                    self.assertEqual(forge(SEED.read_bytes(), fixture.read_bytes(), bundle=True),
+                                     artifact.read_bytes())
+                    if reference:
+                        other = root / f"{name}-ref.aeth"
+                        subprocess.run([reference, "forge-bundle", str(SEED), str(fixture),
+                                        "--output", str(other)], capture_output=True, check=True, timeout=30)
+                        self.assertEqual(other.read_bytes(), artifact.read_bytes())
+            fanin = (HERE.parents[1] / "examples" / "seed-bundle-fanin.aeb").read_bytes()
+            changed = fanin.replace(b"increment 41", b"increment 43", 1)
+            self.assertNotEqual(changed, fanin)  # lengths remain valid
+            value, spoken = run_primitive(forge(SEED.read_bytes(), changed, bundle=True))
+            self.assertEqual((value, spoken), (88, b""))
+            bad = root / "bad.aeb"
+            bad.write_bytes(b"aether.seed-bundle/v1\n")
+            refused = root / "bad.aeth"
+            process = subprocess.run([*forge_cli, str(bad), "--bundle", "--output", str(refused)],
+                                     capture_output=True, timeout=15, env=env)
+            self.assertNotEqual(process.returncode, 0)
+            self.assertIn(b"AE-SEED-016", process.stderr)
+            self.assertFalse(refused.exists())
 
     def test_forge_checks_scalar_index_and_signed_arithmetic(self):
         good = program(weave(b"main", whole(42) + b"\x09"))
@@ -273,7 +335,7 @@ class StageZero(unittest.TestCase):
             path = Path(directory) / "malformed.aeth"
             path.write_bytes(b"AETH")
             for cmd in (cli, *([sys.executable, "-B", str(HERE / module)] for module in
-                               ("run_whole.py", "verify_primitive.py"))):
+                               ("run_whole.py", "run_primitive.py", "verify_primitive.py"))):
                 response = subprocess.run([*cmd, str(path)], capture_output=True, timeout=10)
                 self.assertNotEqual(response.returncode, 0)
                 self.assertEqual(response.stdout, b"")

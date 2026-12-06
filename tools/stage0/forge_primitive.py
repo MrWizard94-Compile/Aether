@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forge one primitive AETH v11 source with a verified, call-free compile weave."""
+"""Forge verified primitive AETH v11 from ordinary source or an explicit seed bundle."""
 import argparse
 from pathlib import Path
 import re
@@ -11,6 +11,7 @@ MAX_FUEL = 100_000_000
 MAX_WORK = 32 * 1024**3  # conservative aggregate bytes scanned/copied
 MAX_LIVE = 32 * 1024**2  # conservative charged stack/local/output payload
 MAX_DIAGNOSTICS = 64 * 1024
+MAX_FRAMES = 64
 MIN_WHOLE = -(1 << 63)
 MAX_WHOLE = (1 << 63) - 1
 DECIMAL = re.compile(r"0|-?[1-9][0-9]{0,18}", re.ASCII)
@@ -58,10 +59,9 @@ def bounded_utf8(text):
     return text
 
 
-def execute(weave, source, *, fuel=MAX_FUEL, work=MAX_WORK, live_limit=MAX_LIVE):
-    if weave.calls:
-        raise ProfileError("compile execution currently requires a call-free weave")
-    # Restore literals once from the verified wire plan, not on every loop.
+def prepare(weave):
+    # Restore literals once from the verified wire plan, not on every loop
+    # or invocation of the same weave.
     code = {}
     for pc, (following, op, args) in weave.instructions.items():
         if op in (1, 24):
@@ -72,10 +72,29 @@ def execute(weave, source, *, fuel=MAX_FUEL, work=MAX_WORK, live_limit=MAX_LIVE)
         elif op == 3:
             args = (bool(weave.code[pc + 1]),)
         code[pc] = (following, op, args)
-    locals_ = [None] * weave.slots
-    locals_[0] = source
-    stack, spoken = [], bytearray()
-    live = weight(source)
+    return code
+
+
+def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
+            live_limit=MAX_LIVE, frame_limit=MAX_FRAMES):
+    # Internal boundary: callers obtain the weaves via verified_program and
+    # supply arguments to a fixed, validated host entry ABI.
+    if not 1 <= frame_limit <= MAX_FRAMES:
+        raise ProfileError("invalid live call-frame limit")
+    plans = {}
+
+    def frame(index, values):
+        weave = weaves[index]
+        if index not in plans:
+            plans[index] = prepare(weave)
+        locals_ = [None] * weave.slots
+        locals_[:len(values)] = values
+        return weave, plans[index], locals_, []
+
+    weave, code, locals_, stack = frame(entry, arguments)
+    callers = []
+    spoken = bytearray()
+    live = sum(weight(value) for value in arguments)
     if live > live_limit:
         raise ProfileError("live payload budget exhausted")
 
@@ -128,7 +147,14 @@ def execute(weave, source, *, fuel=MAX_FUEL, work=MAX_WORK, live_limit=MAX_LIVE)
                 change(len(encoded))
                 spoken.extend(encoded)
             elif op == 9:
-                return stack[-1], bytes(spoken)
+                value = stack[-1]
+                if not callers:
+                    return value, bytes(spoken)
+                # Drop only the callee locals. Its single yielded stack item
+                # moves to the suspended caller without a second charge.
+                change(-sum(weight(item) for item in locals_))
+                weave, code, locals_, stack, following = callers.pop()
+                stack.append(value)
             elif op in (10, 11, 12, 13, 14, 25, 26):
                 right, left = pop(), pop()
                 if op == 10:
@@ -170,6 +196,19 @@ def execute(weave, source, *, fuel=MAX_FUEL, work=MAX_WORK, live_limit=MAX_LIVE)
             elif op == 20:
                 value = pop()
                 push(("bright" if value else "dim") if type(value) is bool else str(value))
+            elif op == 21:
+                target, count = args
+                if len(callers) + 1 >= frame_limit:
+                    raise ProfileError("live call-frame limit exhausted")
+                # Argument references transfer to the new frame, in order.
+                # Count zero intentionally leaves the whole caller stack intact.
+                values = stack[-count:] if count else []
+                if count:
+                    del stack[-count:]
+                callers.append((weave, code, locals_, stack, following))
+                weave, code, locals_, stack = frame(target, values)
+                del values
+                following = 0
             elif op == 22:
                 if not pop():
                     following = args[0]
@@ -219,7 +258,7 @@ def execute(weave, source, *, fuel=MAX_FUEL, work=MAX_WORK, live_limit=MAX_LIVE)
     raise ProfileError("instruction fuel exhausted")
 
 
-def forge(compiler, source, **limits):
+def forge(compiler, source, *, bundle=False, **limits):
     if len(source) > MAX_ARTIFACT:
         raise ProfileError("source exceeds stage-0 limit")
     try:
@@ -227,16 +266,17 @@ def forge(compiler, source, **limits):
     except UnicodeDecodeError:
         raise ProfileError("source is not UTF-8") from None
     weaves, names, _ = verified_program(compiler)
-    entry = names.get("compile")
+    name = "compile_bundle" if bundle else "compile"
+    entry = names.get(name)
     if entry is None:
-        raise ProfileError("missing compile entry")
-    artifact, diagnostics = execute(weaves[entry], text, **limits)
+        raise ProfileError(f"missing {name} entry")
+    artifact, diagnostics = execute(weaves, entry, (text,), **limits)
     if diagnostics:
         # Guest strings are evidence, not terminal commands or trusted status.
         summary = ascii(diagnostics[:2048].decode("utf-8", errors="replace"))
         if len(diagnostics) > 2048:
             summary += " (truncated)"
-        raise ProfileError(f"compile returned guest diagnostics: {summary}")
+        raise ProfileError(f"{name} returned guest diagnostics: {summary}")
     verified_program(artifact)
     return artifact
 
@@ -250,11 +290,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("compiler", type=Path)
     parser.add_argument("source", type=Path)
+    parser.add_argument("--bundle", action="store_true",
+                        help="invoke compile_bundle explicitly; source is an opaque bundle")
     parser.add_argument("--output", type=Path, required=True,
                         help="new path; existing files are never overwritten")
     args = parser.parse_args()
     try:
-        artifact = forge(bounded_read(args.compiler), bounded_read(args.source))
+        artifact = forge(bounded_read(args.compiler), bounded_read(args.source), bundle=args.bundle)
         # A failed forge or verification never opens the destination.
         with args.output.open("xb") as output:
             output.write(artifact)
