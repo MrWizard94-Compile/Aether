@@ -43,3 +43,36 @@ host while it is still available. Do not switch default compilation, editing,
 or diagnostics until their own acceptance corpus passes. A second
 implementation that still invokes Rust to verify or execute the result does
 not satisfy the replacement-host milestone.
+
+## Stage-0 reference slice
+
+```sh
+python3 -B tools/stage0/aeth11.py seed/aether_seed.aeth
+python3 -B tools/stage0/run_whole.py seed/aether_seed.aeth
+AETHER_STAGE0_REFERENCE=/path/to/aether python3 -B tools/stage0/test_stage0.py
+```
+
+These standard-library Python tools read the real checked-in AETH v11 seed
+without invoking Rust. The scanner found **72 weaves, 24,828 instructions,
+40 distinct opcodes and up to 133 local slots**. It maps statically
+referenced weaves and their encoded opcodes. It does not claim that every
+instruction runs. The ordinary `compile` entry is self-contained: one
+weave, no call sites, and 39 distinct opcodes. `compile_bundle` and
+`compile_modules` have larger call graphs (14 and 58 weaves respectively).
+This makes ordinary forge the narrower first compiler execution target;
+it cannot substitute for bundle or module verification.
+
+The independent executor runs only the real seed's **`main`** and compatible
+straight-line Whole programs. It checks the selected entry's stack shape and
+termination before executing it, then checks signed arithmetic overflow.
+It has no guest services, no jumps or calls, and no compiler invocation.
+It returned the same Whole as the existing host for the seed's `main`
+and for three arithmetic artifacts compiled using the real seed. Omit the
+optional reference path to run the Rust-independent checks alone.
+
+The scanner rejects unsupported format features, invalid operand encodings,
+invalid local/call indices, and branch targets outside instruction boundaries.
+It does not verify full types, lifetimes, control-flow merges, or invocation
+semantics. This slice **cannot yet run `compile`** and is not a replacement
+product host. Use the inventory to build operand, control-flow, and
+Text/Bytes verification before enabling compiler execution.
