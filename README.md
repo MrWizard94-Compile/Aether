@@ -304,6 +304,9 @@ bundled hermetic native toolchain.
   `tools/examples-smoke.py`, the seed self-host fixpoint, and
   `tools/aether-gate.ps1 -Mode full` (PowerShell on both runners).
 
+See the [Rust-independence milestones](docs/Current%20state/RUST-INDEPENDENCE.md)
+for the current seed reproduction proof and the remaining host transition.
+
 ## Agent authoring quick path
 
 For a single file, start with `aether structure --bootstrap input.ae` to read the

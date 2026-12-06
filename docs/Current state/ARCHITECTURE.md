@@ -284,8 +284,11 @@ and [ADR-105](../historical%20docs/ADR-105-m32b-profile-bound-comparisons.md).
 
 ## Bootstrap Boundary
 
-The Rust core remains the Aether 0.37 bootstrap implementation and VM, required
-to rebuild the seed artifact and diagnose invalid source. Product compilation is
-seed-hosted after the narrow M23 materialization bridge where applicable. Future
-language extensions must keep self-host, example, canonical-surface, and
-applicable dual-compare proofs green before entering the product path.
+The Rust core remains the Aether 0.37 native host, including the VM and
+verifier, the bootstrap compiler, and the single-file rejection oracle.
+Building that host from source still requires Rust. The packaged Aether host
+can reproduce the seed through named forge without an installed Rust
+toolchain; this is not a Rust-independent host. See
+[the Rust-independence milestones](RUST-INDEPENDENCE.md). Future language
+extensions must preserve the self-host, example, canonical-surface, and
+applicable dual-compare proofs before entering the product path.
