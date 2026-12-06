@@ -408,6 +408,81 @@ class StageZero(unittest.TestCase):
                 self.assertEqual(report["source"].encode("utf-8"),
                                  authored.splitlines()[3])
 
+    def atlas_operator_catalog(self, root):
+        # Independent encoding of the exact shipped Atlas operator cone, not
+        # a general workspace resolver or a catalog supplied by the product.
+        workspace = json.loads((root / "aether.workspace.json").read_bytes())
+        packages = {package["name"]: package for package in workspace["packages"]}
+        pins = {entry["name"]: entry for entry in workspace["lock"]["packages"]}
+        self.assertEqual(packages["operator"]["depends_on"], ["protocol"])
+        keys = []
+        for name in ("operator", "protocol"):
+            self.assertEqual((packages[name]["path"], pins[name]["path"]), (name, name))
+            base = root / name
+            manifest = (base / "aether.project.json").read_bytes()
+            self.assertEqual(sha256(manifest).hexdigest(), pins[name]["project_sha256"])
+            project = json.loads(manifest)
+            unit_pins = {entry["path"]: entry["sha256"] for entry in project["lock"]["units"]}
+            for unit in project["units"]:
+                role, path = unit["role"], unit["path"]
+                if name == "protocol" and role != "lib":
+                    continue
+                self.assertIn(path, ("main.ae", "fingerprint.ae", "journal.ae"))
+                original = (base / path).read_bytes()
+                self.assertEqual(sha256(original).hexdigest(), unit_pins[path])
+                key = path if name == "operator" else f"protocol::{path}"
+                keys.append((key, role, original.decode("utf-8")))
+        keys.sort()
+        self.assertEqual([(key, role) for key, role, _ in keys],
+                         [("main.ae", "main"), ("protocol::fingerprint.ae", "lib"),
+                          ("protocol::journal.ae", "lib")])
+        header = ("aether.seed-modules/v1\nentry main.ae\npackages 2\n"
+                  "package operator\npackage protocol\nunits 3\n")
+        header += "".join(f"unit {key} {role} {len(source)}\n" for key, role, source in keys)
+        return (header + "source\n" + "".join(source for _, _, source in keys)).encode("utf-8")
+
+    def test_atlas_operator_independently_compiles_with_no_tool_path(self):
+        root = HERE.parents[1] / "showcases" / "aether-atlas"
+        catalog = self.atlas_operator_catalog(root)
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            input_file = work / "operator.module-catalog"
+            input_file.write_bytes(catalog)
+            output_file = work / "operator.aeth"
+            env = {**os.environ, "PATH": ""}
+            command = [sys.executable, "-B", str(HERE / "forge_primitive.py"),
+                       str(SEED), str(input_file)]
+            refused = subprocess.run(command + ["--modules", "--output", str(output_file)],
+                                     env=env, capture_output=True, timeout=180)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn(b"only total guest weaves", refused.stderr)
+            self.assertFalse(output_file.exists())
+            forged = subprocess.run(command + ["--atlas-memory-modules", "--output", str(output_file)],
+                                    env=env, capture_output=True, timeout=180)
+            self.assertEqual(forged.returncode, 0, forged.stderr)
+            independently_forged = output_file.read_bytes()
+            canonical = (root / "fixtures" / "atlas.journal").read_bytes()
+            self.assertEqual(run_atlas_memory(independently_forged, journal=canonical,
+                                            permit_receipt=True),
+                             (20, b"ATLAS-ACCEPTED 10650", b""))
+            reference = os.environ.get("AETHER_STAGE0_REFERENCE")
+            if reference:
+                workspace = str(root / "aether.workspace.json")
+                product_artifact = work / "product.aeth"
+                product = subprocess.run(
+                    [reference, "workspace", "build", workspace, "--package", "operator",
+                     "--output", str(product_artifact)], capture_output=True, timeout=45)
+                self.assertEqual(product.returncode, 0, product.stderr)
+                self.assertEqual(independently_forged, product_artifact.read_bytes())
+                source_span = subprocess.run(
+                    [reference, "workspace", "source-line", workspace, "--package", "operator",
+                     "--unit", "protocol::journal.ae", "--line", "4"],
+                    capture_output=True, timeout=45)
+                self.assertEqual(source_span.returncode, 0, source_span.stderr)
+                report = json.loads(source_span.stdout)
+                self.assertEqual(report["catalogSha256"], sha256(catalog).hexdigest())
+                self.assertEqual(report["artifactSha256"], sha256(independently_forged).hexdigest())
+
     @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"),
                          "requires the product comparator")
     def test_actual_atlas_operator_matches_the_independent_memory_port_profile(self):

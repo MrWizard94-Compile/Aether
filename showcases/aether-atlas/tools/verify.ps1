@@ -224,7 +224,16 @@ try {
     Assert-Equal $hits.Count 1 'one authored target'
     $targetLine = $hits[0].LineNumber
     $editContext = Invoke-Aether @('workspace', 'source-line', $workspace, '--package',
+        'operator', '--unit', 'protocol::journal.ae', '--weave', 'text_fingerprint',
+        '--statement', $oldLine.Trim())
+    $coordinateContext = Invoke-Aether @('workspace', 'source-line', $workspace, '--package',
         'operator', '--unit', 'protocol::journal.ae', '--line', "$targetLine")
+    Assert-Equal $editContext $coordinateContext 'scoped selection finds the same exact authored bytes'
+    $wrongWeave = Invoke-AetherFailure @('workspace', 'source-line', $workspace, '--package',
+        'operator', '--unit', 'protocol::journal.ae', '--weave', 'replay_journal',
+        '--statement', $oldLine.Trim())
+    Assert-Contains $wrongWeave 'authored statement not found in the selected weave' 'reject cross-weave selection'
+    if ($wrongWeave.Contains('aether.workspace-source-line/v1')) { throw 'invalid scope emitted usable context' }
     $editPacket = [ordered]@{ schema = 'aether.workspace-line-edit/v1';
         inspected = ($editContext | ConvertFrom-Json); replacement = $newLine }
     $editPacketText = $editPacket | ConvertTo-Json -Depth 5 -Compress

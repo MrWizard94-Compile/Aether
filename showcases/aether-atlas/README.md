@@ -159,6 +159,14 @@ with its original bytes, compares the artifact hash with the ordinary build,
 and measures response bytes against the original unit. That is an exposure
 measurement, not model or token-efficiency evidence.
 
+The same report can be selected without a line number by supplying
+**--weave** and **--statement** with the exact trimmed statement text. The
+statement must be unique inside the selected authored weave. For example,
+the real dependency edit selects **text_fingerprint** and
+**revise scaled <- product folded 17**; that statement is not selectable
+inside **replay_journal**. This is scoped source matching, not name binding,
+AST lookup, or inferred call reachability.
+
 ### Preview a guarded line edit
 
 Save the inspection JSON as the value of **inspected** in a JSON edit packet
@@ -186,3 +194,11 @@ No grants, one missing grant, unknown object names, invalid UTF-8 and inputs
 above the independent port limit are refused. This is first-party evidence
 for the independent execution engine, not a claim that native disk-grant
 handling, the CLI, or the whole toolchain are Rust-independent.
+
+The independent stage-zero test also frames the checked-in operator catalog
+directly from the pinned source files and runs the checked seed compiler with
+an empty tool PATH. The pure compiler never receives host ports; only its
+newly emitted artifact is accepted with the explicit Atlas-memory output
+profile. The independent artifact matches the ordinary product build
+byte-for-byte and executes under the memory host. The pure forge output
+mode still refuses the same operator artifact without creating a file.

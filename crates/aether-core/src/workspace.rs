@@ -947,9 +947,89 @@ pub fn workspace_source_line(
     unit_key: &str,
     line: usize,
 ) -> Result<String, WorkspaceError> {
+    workspace_source_matching(workspace_root, manifest, package_name, unit_key, |_| {
+        Ok(line)
+    })
+}
+
+/// Select a unique authored line by exact statement text within a named weave.
+/// Resolve only the source scope, never infer symbol bindings or reachability.
+pub fn workspace_source_statement(
+    workspace_root: &Path,
+    manifest: &str,
+    package_name: &str,
+    unit_key: &str,
+    weave: &str,
+    statement: &str,
+) -> Result<String, WorkspaceError> {
+    workspace_source_matching(workspace_root, manifest, package_name, unit_key, |source| {
+        find_weave_statement(source, weave, statement)
+    })
+}
+
+fn find_weave_statement(
+    source: &str,
+    weave: &str,
+    statement: &str,
+) -> Result<usize, WorkspaceError> {
+    if weave.is_empty()
+        || weave.len() > 128
+        || !weave
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        || statement.is_empty()
+        || statement.len() > MAX_SOURCE_LINE_BYTES
+        || statement.contains(['\r', '\n'])
+        || statement.trim() != statement
+        || statement.starts_with('#')
+    {
+        return Err(source_line_error(
+            "invalid weave or authored statement selector",
+        ));
+    }
+    let mut in_weave = false;
+    let mut seen_weave = false;
+    let mut matched = None;
+    for (index, line) in source.lines().enumerate() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if line.starts_with([' ', '\t']) {
+            if in_weave && trimmed == statement && matched.replace(index + 1).is_some() {
+                return Err(source_line_error(
+                    "authored statement is ambiguous in this weave",
+                ));
+            }
+            continue;
+        }
+        let header = line.strip_prefix("export ").unwrap_or(line);
+        let header = header.strip_prefix("task ").unwrap_or(header);
+        in_weave = header
+            .strip_prefix("weave ")
+            .and_then(|rest| rest.split_once('['))
+            .is_some_and(|(name, _)| name.trim() == weave);
+        if in_weave && std::mem::replace(&mut seen_weave, true) {
+            return Err(source_line_error(
+                "authored weave is ambiguous in this unit",
+            ));
+        }
+    }
+    matched.ok_or_else(|| source_line_error("authored statement not found in the selected weave"))
+}
+
+fn workspace_source_matching(
+    workspace_root: &Path,
+    manifest: &str,
+    package_name: &str,
+    unit_key: &str,
+    select: impl FnOnce(&str) -> Result<usize, WorkspaceError>,
+) -> Result<String, WorkspaceError> {
     let document = parse_workspace_document(manifest)?;
     let captured = capture_workspace_source(workspace_root, &document, package_name)?;
-    let report = captured.inspect(manifest, package_name, captured.unit_index(unit_key)?, line)?;
+    let index = captured.unit_index(unit_key)?;
+    let line = select(&captured.catalog.units[index].source)?;
+    let report = captured.inspect(manifest, package_name, index, line)?;
     verify_workspace(workspace_root, &document)?;
     let json =
         serde_json::to_string(&report).map_err(|error| source_line_error(error.to_string()))?;
@@ -1231,6 +1311,23 @@ mod tests {
 }}"#
         );
         fs::write(pkg.join("aether.project.json"), project).expect("project");
+    }
+
+    #[test]
+    fn authored_statement_is_scoped_and_ambiguity_fails_closed() {
+        let source = "world test\nweave first [] -> Whole:\n  yield 1\nexport weave second [] -> Whole:\n  # yield 1\n  yield 2\n";
+        assert_eq!(find_weave_statement(source, "first", "yield 1").unwrap(), 3);
+        assert_eq!(
+            find_weave_statement(source, "second", "yield 2").unwrap(),
+            6
+        );
+        assert!(find_weave_statement(source, "second", "yield 1").is_err());
+        assert!(find_weave_statement(source, "first", "yield 1\n").is_err());
+        let duplicate = "weave first [] -> Whole:\n  yield 1\n  yield 1\n";
+        assert!(find_weave_statement(duplicate, "first", "yield 1")
+            .unwrap_err()
+            .message
+            .contains("ambiguous"));
     }
 
     #[test]
