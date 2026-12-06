@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 import re
 
-from aeth11 import MAX_ARTIFACT, OPS, ProfileError
+from aeth11 import ATLAS_HOST_CALL, MAX_ARTIFACT, OPS, ProfileError
 from verify_primitive import verified_program
 
 MAX_FUEL = 100_000_000
@@ -76,7 +76,7 @@ def prepare(weave):
 
 
 def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
-            live_limit=MAX_LIVE, frame_limit=MAX_FRAMES):
+            live_limit=MAX_LIVE, frame_limit=MAX_FRAMES, atlas_ports=None):
     # Internal boundary: callers obtain the weaves via verified_program and
     # supply arguments to a fixed, validated host entry ABI.
     if not 1 <= frame_limit <= MAX_FRAMES:
@@ -209,6 +209,15 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
                 weave, code, locals_, stack = frame(target, values)
                 del values
                 following = 0
+            elif op == ATLAS_HOST_CALL:
+                if atlas_ports is None:
+                    raise ProfileError("Atlas memory ports were not supplied")
+                target, count = args
+                values = [pop() for _ in range(count)][::-1]
+                charge(sum(weight(value) for value in values))
+                value = atlas_ports(weaves[target].name, values)
+                charge(weight(value))
+                push(value)
             elif op == 22:
                 if not pop():
                     following = args[0]
@@ -254,7 +263,8 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
             else:
                 raise ProfileError("unsupported execution instruction")
         except (ProfileError, UnicodeError) as error:
-            raise ProfileError(f"{weave.name}+{pc} {OPS[op]}: {error}") from None
+            opcode = "atlas_host_call" if op == ATLAS_HOST_CALL else OPS[op]
+            raise ProfileError(f"{weave.name}+{pc} {opcode}: {error}") from None
     raise ProfileError("instruction fuel exhausted")
 
 

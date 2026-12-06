@@ -9,6 +9,7 @@ import unittest
 
 from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect, load
 from forge_primitive import forge
+from run_atlas_memory import run as run_atlas_memory
 from run_primitive import run as run_primitive
 from run_whole import run
 from verify_primitive import verify
@@ -409,19 +410,59 @@ class StageZero(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"),
                          "requires the product comparator")
-    def test_actual_atlas_operator_remains_outside_the_independent_pure_profile(self):
-        # Exercise the real host boundary, not a look-alike synthetic artifact.
-        # The independent pure VM must not silently supply ambient file IO.
+    def test_actual_atlas_operator_matches_the_independent_memory_port_profile(self):
+        reference = os.environ["AETHER_STAGE0_REFERENCE"]
         root = HERE.parents[1] / "showcases" / "aether-atlas"
         with tempfile.TemporaryDirectory() as temp:
-            operator = Path(temp) / "operator.aeth"
+            work = Path(temp)
+            operator = work / "operator.aeth"
             result = subprocess.run(
-                [os.environ["AETHER_STAGE0_REFERENCE"], "workspace", "build",
-                 str(root / "aether.workspace.json"), "--package", "operator",
-                 "--output", str(operator)], capture_output=True, timeout=45)
+                [reference, "workspace", "build", str(root / "aether.workspace.json"),
+                 "--package", "operator", "--output", str(operator)],
+                capture_output=True, timeout=45)
             self.assertEqual(result.returncode, 0, result.stderr)
+            artifact = operator.read_bytes()
             with self.assertRaisesRegex(ProfileError, "only total guest weaves"):
-                run_primitive(operator.read_bytes())
+                run_primitive(artifact)
+            canonical = (root / "fixtures" / "atlas.journal").read_bytes()
+            corpora = (
+                (canonical, b"ATLAS-ACCEPTED 10650", b""),
+                ((root / "fixtures/alternate/atlas.journal").read_bytes(),
+                 b"ATLAS-ACCEPTED 21316", b""),
+                ((root / "fixtures/corrupt/atlas.journal").read_bytes(),
+                 b"ATLAS-REJECTED", b"ATLAS: invalid journal framing, event or commit"),
+                (canonical + b"x", b"ATLAS-REJECTED", b"ATLAS: journal exceeds 62 scalars"),
+            )
+            for journal, expected, diagnostic in corpora:
+                with self.subTest(expected=expected, diagnostic=diagnostic):
+                    (work / "atlas.journal").write_bytes(journal)
+                    product = subprocess.run(
+                        [reference, "run", str(operator), "--grant-read", str(work),
+                         "--grant-write", str(work)], capture_output=True, timeout=45)
+                    self.assertEqual(product.returncode, 0, product.stderr)
+                    receipt_file = work / "atlas.receipt"
+                    self.assertEqual(receipt_file.read_bytes(), expected)
+                    status, receipt, output = run_atlas_memory(
+                        artifact, journal=journal, permit_receipt=True)
+                    self.assertEqual((status, receipt), (len(expected), receipt_file.read_bytes()))
+                    self.assertIn(f"exited with {status}".encode("ascii"), product.stdout)
+                    self.assertEqual(output, diagnostic)
+                    self.assertTrue(product.stdout.startswith(diagnostic + b"Aether "),
+                                    product.stdout)
+                    receipt_file.unlink()
+            self.assertIn(b"atlas.journal", artifact)
+            wrong_object = artifact.replace(b"atlas.journal", b"atlas.unknown", 1)
+            with self.assertRaisesRegex(ProfileError, "memory read refused"):
+                run_atlas_memory(wrong_object, journal=canonical, permit_receipt=True)
+            for options, message in (
+                ({}, "memory read refused"),
+                ({"permit_receipt": True}, "memory read refused"),
+                ({"journal": canonical}, "memory write refused"),
+                ({"journal": bytes(4097)}, "bounded caller-provided bytes"),
+                ({"journal": b"\xff"}, "invalid UTF-8 Atlas journal"),
+            ):
+                with self.subTest(options=options), self.assertRaisesRegex(ProfileError, message):
+                    run_atlas_memory(artifact, **options)
 
     def test_forge_checks_scalar_index_and_signed_arithmetic(self):
         good = program(weave(b"main", whole(42) + b"\x09"))

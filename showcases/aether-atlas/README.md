@@ -173,3 +173,16 @@ replace existing files, or promise a multi-package transaction. The
 Atlas verification re-locks a scratch workspace and runs the actual
 operator with the candidate, compares with an independent text edit,
 and records exposure bytes without claiming measured model efficiency.
+
+### Independently execute the operator over memory
+
+The stage-zero comparison runs the same shipped operator artifact with two
+explicit, in-memory ports, one journal input and one receipt sink. It never
+opens guest-supplied paths. Python re-verifies the restricted AETH v11
+instruction and port types before execution, then compares four real inputs
+against the product file-grant path: canonical, alternate, malformed, and
+oversized. It checks both receipts and separate framing/size diagnostics.
+No grants, one missing grant, unknown object names, invalid UTF-8 and inputs
+above the independent port limit are refused. This is first-party evidence
+for the independent execution engine, not a claim that native disk-grant
+handling, the CLI, or the whole toolchain are Rust-independent.

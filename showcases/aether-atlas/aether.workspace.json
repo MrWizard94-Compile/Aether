@@ -65,7 +65,7 @@
         "path": "operator",
         "project_name": "atlas_operator",
         "project_version": "0.1.0",
-        "project_sha256": "e885b408ab7d6f020fff46e5f7fb49881a72f4ff8451f27c44ffad1ae38357f0"
+        "project_sha256": "6faddbf9c465e4e0b624c63dde49bb7b85031bcd3630bd35d19eecafc1db84a8"
       },
       {
         "name": "policy",

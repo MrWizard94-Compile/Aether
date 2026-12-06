@@ -4,7 +4,7 @@ import argparse
 from collections import deque
 from pathlib import Path
 
-from aeth11 import MAX_ARTIFACT, OPS, ProfileError, load
+from aeth11 import ATLAS_HOST_CALL, MAX_ARTIFACT, OPS, ProfileError, load
 
 TEXT, WHOLE, TRUTH, BYTES = range(1, 5)
 MAX_STACK = 256
@@ -48,7 +48,7 @@ def verify_weave(weave, functions):
         next_offset, op, args = weave.instructions[offset]
 
         def fail(reason):
-            raise ProfileError(f"{weave.name}+{offset} {OPS[op]}: {reason}")
+            raise ProfileError(f"{weave.name}+{offset} {'atlas_host_call' if op == ATLAS_HOST_CALL else OPS[op]}: {reason}")
 
         def transfer(inputs, outputs):
             if inputs and (len(stack) < len(inputs) or stack[-len(inputs):] != inputs):
@@ -95,7 +95,7 @@ def verify_weave(weave, functions):
             if not stack or stack[-1] not in (TEXT, WHOLE, TRUTH):
                 fail("render requires Text, Whole, or Truth")
             stack = stack[:-1] + (TEXT,)
-        elif op == 21:
+        elif op in (21, ATLAS_HOST_CALL):
             callee = functions[args[0]]
             stack = transfer(tuple(t for t, _ in callee.parameters), (callee.result,))
         elif op == 22:
@@ -126,19 +126,19 @@ def verify_weave(weave, functions):
     return len(reached)
 
 
-def verified_program(data: bytes):
-    weaves, names = load(data)
+def verified_program(data: bytes, *, atlas_ports=False):
+    weaves, names = load(data, atlas_ports=atlas_ports)
     if "main" not in names:
         raise ProfileError("missing main")
     main = weaves[names["main"]]
-    if main.parameters or main.result != WHOLE:
+    if main.host or main.parameters or main.result != WHOLE:
         raise ProfileError("invalid main signature")
     for name in ("compile", "compile_bundle", "compile_modules"):
         if name in names:
             entry = weaves[names[name]]
             if entry.parameters != ((TEXT, 2),) or entry.result != BYTES:
                 raise ProfileError(f"invalid {name} signature")
-    return weaves, names, sum(verify_weave(w, weaves) for w in weaves)
+    return weaves, names, sum(verify_weave(w, weaves) for w in weaves if not w.host)
 
 
 def verify(data: bytes):

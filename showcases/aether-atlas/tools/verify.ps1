@@ -321,6 +321,7 @@ try {
     Assert-Contains $corruptOperator 'exited with 14' 'corrupt operator exit'
     $corruptReceipt = [System.IO.File]::ReadAllText((Join-Path $corruptOutputRoot 'atlas.receipt'))
     Assert-Equal $corruptReceipt 'ATLAS-REJECTED' 'corrupt operator receipt'
+    Assert-Contains $corruptOperator 'ATLAS: invalid journal framing, event or commit' 'malformed diagnostic'
     Save-Evidence 'operator-corrupt-run.txt' $corruptOperator
 
     $alternateOutputRoot = Join-Path $script:EvidenceRoot 'operator-alternate'
@@ -348,6 +349,7 @@ try {
     $tooLong = Invoke-Aether @('run', $operatorArtifact, '--grant-read', $oversizeRoot, '--grant-write', $oversizeRoot)
     Assert-Contains $tooLong 'exited with 14' 'oversize input rejected'
     Assert-Equal ([System.IO.File]::ReadAllText((Join-Path $oversizeRoot 'atlas.receipt'))) 'ATLAS-REJECTED' 'oversize receipt'
+    Assert-Contains $tooLong 'ATLAS: journal exceeds 62 scalars' 'oversize diagnostic'
     Save-Evidence 'operator-oversize-run.txt' $tooLong
 
     $faultArtifact = Join-Path $script:EvidenceRoot 'fault.aeth'

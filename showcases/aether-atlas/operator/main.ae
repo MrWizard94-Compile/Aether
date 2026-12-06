@@ -14,10 +14,16 @@ weave main [] -> Whole:
   bind mutable accepted <- dim
   bind mutable score <- 0
   bind mutable rendered <- ""
+  bind mutable rejection <- "ATLAS: journal exceeds 62 scalars"
+  bind mutable report_rejection <- bright
   choose same first_excess -1:
+    revise rejection <- "ATLAS: invalid journal framing, event or commit"
     revise accepted <- call journal_protocol.journal_is_accepted borrow journal
     choose accepted:
       revise score <- call journal_protocol.text_fingerprint borrow journal
       revise rendered <- render score
       revise receipt <- join "ATLAS-ACCEPTED " borrow rendered
+      revise report_rejection <- dim
+  choose report_rejection:
+    speak borrow rejection
   yield call write_text borrow output_path borrow receipt
