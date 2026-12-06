@@ -3825,6 +3825,46 @@ fn product_path_rebuilds_seed_compiler_byte_identically() {
 }
 
 #[test]
+fn seed_resolves_source_in_first_parameter_and_later_local_slots() {
+    let source = concat!(
+        "world local_name\n\n",
+        "weave first [source: Whole] -> Whole:\n",
+        "  yield source\n\n",
+        "weave later [input: Whole] -> Whole:\n",
+        "  bind mutable source <- 1\n",
+        "  revise source <- sum source input\n",
+        "  yield source\n\n",
+        "weave main [] -> Whole:\n",
+        "  bind left <- call first 11\n",
+        "  bind right <- call later 30\n",
+        "  yield sum left right\n",
+    );
+    let bootstrap = compile_to_bytecode(source).expect("bootstrap").bytecode;
+    let product = compile_product_bytecode(source).expect("product");
+    assert_eq!(
+        product, bootstrap,
+        "source must resolve as an ordinary local"
+    );
+    assert_eq!(run_bytecode(&product).expect("run").exit_code, 42);
+}
+
+#[test]
+fn seed_raw_import_needle_remains_whole_buffer_for_unframed_text() {
+    let source = concat!(
+        "world literal\n\n",
+        "weave main [] -> Whole:\n",
+        "  bind label <- \"import unit marker\"\n",
+        "  yield measure borrow label\n",
+    );
+    assert!(
+        compile_to_bytecode(source).is_ok(),
+        "literal is valid source"
+    );
+    let error = compile_product_bytecode(source).expect_err("conservative seed scan");
+    assert!(error.to_string().contains("AE-SEED-012"), "{error}");
+}
+
+#[test]
 fn seed_profile_compiler_forges_m19a_release_raise_byte_identically() {
     let bootstrap = compile_to_bytecode(M19A_RELEASE_RAISE_SOURCE)
         .expect("M19a release-raise must bootstrap")

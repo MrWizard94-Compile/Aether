@@ -198,6 +198,12 @@ the whole buffer (ADR-098). Catalog parsers that need that prefix join
 `seed/aether_seed.ae` makes the seed reject its own source. The seed resolves
 the local name `source` from its local table; it is not fixed at slot 0.
 
+The whole-buffer check also rejects a quoted Text literal containing that exact
+phrase in ordinary product compilation. This is a current seed limitation, not
+an import declaration. The language server only shows project-build guidance
+and import symbols for lines beginning with the declaration at indentation
+zero; malformed indented imports remain errors.
+
 ADR-128/129/130 add bounded source-bundle profiles inside the seed artifact
 without changing the package language or AETH contract. They are intentionally a
 second named forge weave, not relaxed raw-source parsing: ordinary source with

@@ -299,11 +299,9 @@ pub fn collect_diagnostics(text: &str) -> Vec<Value> {
     if text.is_empty() {
         return Vec::new();
     }
-    // Multi-module sources reject single-file compile by design; surface honesty.
-    if text
-        .lines()
-        .any(|line| line.trim_start().starts_with("import unit "))
-    {
+    // Only top-level declarations get the project-build hint. Let the
+    // compiler diagnose malformed, indented declarations.
+    if text.lines().any(|line| line.starts_with("import unit ")) {
         return vec![json!({
             "range": {
                 "start": { "line": 0, "character": 0 },
@@ -487,8 +485,7 @@ pub fn formatting_edits(text: &str) -> Value {
 pub fn parse_imports(source: &str) -> Vec<(String, String)> {
     let mut imports = Vec::new();
     for line in source.lines() {
-        let trimmed = line.trim_start();
-        let Some(rest) = trimmed.strip_prefix("import unit ") else {
+        let Some(rest) = line.strip_prefix("import unit ") else {
             continue;
         };
         let rest = rest.trim();
@@ -975,6 +972,18 @@ mod tests {
         let diags = collect_diagnostics(modules);
         assert_eq!(diags[0]["code"], "AE-SEED-012");
         assert_eq!(diags[0]["severity"], 3);
+    }
+
+    #[test]
+    fn indented_import_is_not_exposed_as_a_project_symbol_or_hint() {
+        let source = "world app\n\n  import unit \"lib/math.ae\" as phantom\n\nweave main [] -> Whole:\n  yield 0\n";
+        assert!(parse_imports(source).is_empty());
+        let diagnostics = collect_diagnostics(source);
+        assert_eq!(diagnostics.len(), 1);
+        assert_eq!(
+            diagnostics[0]["severity"], 1,
+            "malformed source is an error"
+        );
     }
 
     #[test]
