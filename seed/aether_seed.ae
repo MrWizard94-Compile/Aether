@@ -8748,6 +8748,28 @@ weave modules_worlds_unique [borrow catalog: Text, borrow order: Text] -> Truth:
     revise index <- sum index 1
   yield result
 
+weave modules_host_prelude_end [borrow body: Text] -> Whole:
+  bind length <- measure borrow body
+  bind mutable cursor <- 0
+  bind mutable boundary <- 0
+  bind mutable saw_host <- 0
+  bind mutable line <- ""
+  bind mutable ordinary <- -1
+  bind mutable host <- -1
+  while less cursor length:
+    revise line <- call modules_line borrow body cursor
+    revise ordinary <- seek borrow line "weave " 0
+    choose same ordinary 0:
+      choose same saw_host 1:
+        revise boundary <- cursor
+      revise cursor <- length
+    otherwise:
+      revise host <- seek borrow line "host weave " 0
+      choose same host 0:
+        revise saw_host <- 1
+      revise cursor <- call modules_line_after borrow body cursor
+  yield boundary
+
 weave modules_elaborate [borrow catalog: Text] -> Text:
   bind mutable output <- "!"
   bind mutable valid <- call modules_catalog_valid borrow catalog
@@ -8762,6 +8784,9 @@ weave modules_elaborate [borrow catalog: Text] -> Text:
   bind mutable key <- ""
   bind mutable body <- ""
   bind mutable body_length <- 0
+  bind mutable entry_body <- ""
+  bind mutable prelude_end <- 0
+  bind mutable prelude <- ""
   choose valid:
     revise order <- call modules_graph_order borrow catalog
     choose same borrow order "!":
@@ -8777,6 +8802,12 @@ weave modules_elaborate [borrow catalog: Text] -> Text:
           revise combined <- "world "
           revise combined <- join borrow combined borrow entry_world
           revise combined <- join borrow combined "\n"
+          revise entry_body <- call modules_transform borrow catalog borrow entry
+          revise prelude_end <- call modules_host_prelude_end borrow entry_body
+          choose less 0 prelude_end:
+            revise prelude <- cut borrow entry_body 0 prelude_end
+            revise combined <- join borrow combined "\n"
+            revise combined <- join borrow combined borrow prelude
       otherwise:
         revise valid <- dim
   otherwise:
@@ -8784,7 +8815,11 @@ weave modules_elaborate [borrow catalog: Text] -> Text:
   revise count <- call modules_set_count borrow order
   while less index count:
     revise key <- call modules_set_nth borrow order index
-    revise body <- call modules_transform borrow catalog borrow key
+    choose same borrow key borrow entry:
+      revise body_length <- measure borrow entry_body
+      revise body <- cut borrow entry_body prelude_end body_length
+    otherwise:
+      revise body <- call modules_transform borrow catalog borrow key
     choose same borrow body "!":
       revise valid <- dim
     otherwise:

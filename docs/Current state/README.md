@@ -11,9 +11,9 @@ direction; it does not replace the dated evidence in
 |---|---|
 | Product and CLI contract | [Aether 0.37](AETHER_0.37.md), [Architecture](ARCHITECTURE.md), [Forge contract](FORGE_CONTRACT.md) |
 | Language and authoring rules | [Aether 0.11 surface](AETHER_0.11.md), [Authoring protocol v8](AETHER_AUTHORING_PROTOCOL_v8.md), [Seed profile](SEED_PROFILE.md) |
-| Current status and order of work | [Progress report](PROGRESS_REPORT-FULL-PROJECT.md), [Roadmap](ROADMAP.md), [Mainstream program](MAINSTREAM-PROGRAM.md), [Core claims](CORE_CLAIMS.md), [North star](NORTH_STAR.md) |
+| Current status and order of work | [Progress report](PROGRESS_REPORT-FULL-PROJECT.md), [Roadmap](ROADMAP.md), [Mainstream program](MAINSTREAM-PROGRAM.md), [Core claims](CORE_CLAIMS.md), [North star](NORTH_STAR.md), [Development parity](DEVELOPMENT-PARITY.md) |
 | Compiler integrity | [Historical synchronization reconciliation](COMPILER-INTEGRITY-2026-12-06.md) |
-| Standard library | [Fixed-width ASCII decimal parsing](STDLIB-DECIMAL.md) |
+| Standard library | [Fixed-width ASCII decimal parsing](STDLIB-DECIMAL.md), [Signed input and application composition](PRACTICAL-LANGUAGE.md) |
 | Aether on Aether | [Real guarded authoring change](SELF-DEMONSTRATION-CONTROL-FLOW.md) |
 | Source navigation | [Committed source and test anchors](SOURCE-NAVIGATION.md) |
 | Development increment | [Module forge, guarded editing and authorability](AETHER-CONTINUATION-2026-12-06.md) |

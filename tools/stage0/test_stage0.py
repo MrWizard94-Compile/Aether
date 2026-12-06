@@ -55,18 +55,18 @@ class StageZero(unittest.TestCase):
     def test_real_seed_inventory_and_main(self):
         raw = SEED.read_bytes()
         inventory = inspect(raw)
-        self.assertEqual(inventory["weaves"], 72)
-        self.assertEqual(inventory["instruction_count"], 24880)
+        self.assertEqual(inventory["weaves"], 73)
+        self.assertEqual(inventory["instruction_count"], 24982)
         self.assertEqual(inventory["max_local_slots"], 133)
         self.assertEqual(len(inventory["opcodes"]), 40)
         plain = inventory["entrypoints"]["compile"]
         self.assertEqual((plain["weaves"], len(plain["opcodes"]), plain["direct_call_sites"]), (1, 39, 0))
         self.assertEqual(inventory["entrypoints"]["compile_bundle"]["weaves"], 14)
-        self.assertEqual(inventory["entrypoints"]["compile_modules"]["weaves"], 58)
+        self.assertEqual(inventory["entrypoints"]["compile_modules"]["weaves"], 59)
         self.assertEqual(run(raw), 0)
 
     def test_real_seed_typechecks_all_encoded_weaves(self):
-        self.assertEqual(verify(SEED.read_bytes()), (72, 24880))
+        self.assertEqual(verify(SEED.read_bytes()), (73, 24982))
 
     def test_typed_control_flow_and_call(self):
         # Conditional and unconditional edges join with the same Whole stack.
@@ -345,17 +345,19 @@ class StageZero(unittest.TestCase):
             self.assertIn(b"AE-SEED-017", refused.stderr)
             self.assertFalse(absent.exists())
 
-    def test_stdlib_decimal_consumer_runs_with_independent_modules(self):
-        # Use the actual Aether library and test unit instead of maintaining
-        # a second copy of the code as an AEM fixture.
+    def test_stdlib_integer_consumers_run_with_independent_modules(self):
+        # Use the actual Aether library and test units, not a copied AEM fixture.
         root = HERE.parents[1] / "stdlib"
-        units = [(name, role, (root / name).read_bytes().decode("utf-8")) for name, role in
-                 (("import_decimal_test.ae", "main"), ("text.ae", "lib"))]
-        catalog = "aether.seed-modules/v1\nentry import_decimal_test.ae\npackages 0\nunits 2\n"
-        catalog += "".join(f"unit {name} {role} {len(source)}\n" for name, role, source in units)
-        catalog += "source\n" + "".join(source for _, _, source in units)
-        self.assertEqual(run_primitive(forge(SEED.read_bytes(), catalog.encode("utf-8"), modules=True)),
-                         (0, b""))
+        for entry in ("import_decimal_test.ae", "import_integer_test.ae"):
+            with self.subTest(entry=entry):
+                units = [(name, role, (root / name).read_bytes().decode("utf-8"))
+                         for name, role in ((entry, "main"), ("text.ae", "lib"))]
+                catalog = f"aether.seed-modules/v1\nentry {entry}\npackages 0\nunits 2\n"
+                catalog += "".join(f"unit {name} {role} {len(source)}\n"
+                                   for name, role, source in units)
+                catalog += "source\n" + "".join(source for _, _, source in units)
+                artifact = forge(SEED.read_bytes(), catalog.encode("utf-8"), modules=True)
+                self.assertEqual(run_primitive(artifact), (0, b""))
 
     def test_forge_checks_scalar_index_and_signed_arithmetic(self):
         good = program(weave(b"main", whole(42) + b"\x09"))

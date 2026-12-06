@@ -148,6 +148,13 @@ jobs:
           & $cli project test stdlib/aether.project.json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
+      - name: Validate signed input in an Aether application
+        shell: pwsh
+        run: |
+          $cli = if ($IsWindows) { "./target/debug/aether.exe" } else { "./target/debug/aether" }
+          python -B tools/test-practical-language.py --aether $cli
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
       - name: Check real Aether authored edit
         shell: pwsh
         run: |

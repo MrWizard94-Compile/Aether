@@ -1,0 +1,59 @@
+world import_integer_test
+
+import unit "text.ae" as tx
+
+weave matches [borrow value: Text, expected: Whole] -> Whole:
+  bind actual <- call tx.parse_ascii_integer_or borrow value 77
+  bind mutable failed <- 1
+  choose same actual expected:
+    revise failed <- 0
+  yield failed
+
+weave main [] -> Whole:
+  bind mutable failed <- 0
+  bind zero <- call matches "0" 0
+  revise failed <- sum failed zero
+  bind negative_zero <- call matches "-000" 0
+  revise failed <- sum failed negative_zero
+  bind explicit_plus <- call matches "+008" 8
+  revise failed <- sum failed explicit_plus
+  bind ordinary_negative <- call matches "-42" -42
+  revise failed <- sum failed ordinary_negative
+  bind positive_max <- call matches "9223372036854775807" 9223372036854775807
+  revise failed <- sum failed positive_max
+  bind negative_min <- call matches "-9223372036854775808" -9223372036854775808
+  revise failed <- sum failed negative_min
+  bind positive_over <- call matches "9223372036854775808" 77
+  revise failed <- sum failed positive_over
+  bind negative_under <- call matches "-9223372036854775809" 77
+  revise failed <- sum failed negative_under
+  bind long_prefix <- call matches "9999999999999999999" 77
+  revise failed <- sum failed long_prefix
+  bind long_zero <- call matches "-00000000000000000000" 77
+  revise failed <- sum failed long_zero
+  bind max_width_zero <- call matches "+0000000000000000000" 0
+  revise failed <- sum failed max_width_zero
+  bind empty <- call matches "" 77
+  revise failed <- sum failed empty
+  bind lone_plus <- call matches "+" 77
+  revise failed <- sum failed lone_plus
+  bind lone_minus <- call matches "-" 77
+  revise failed <- sum failed lone_minus
+  bind wrong_sign <- call matches "+-4" 77
+  revise failed <- sum failed wrong_sign
+  bind unicode <- call matches "１２" 77
+  revise failed <- sum failed unicode
+  bind whitespace <- call matches " -2" 77
+  revise failed <- sum failed whitespace
+  bind trailing_space <- call matches "1 " 77
+  revise failed <- sum failed trailing_space
+  bind fraction <- call matches "3.0" 77
+  revise failed <- sum failed fraction
+  bind valid_fallback_value <- call matches "77" 77
+  revise failed <- sum failed valid_fallback_value
+  bind custom <- call tx.parse_ascii_integer_or "?" -123
+  choose less custom -123:
+    revise failed <- sum failed 1
+  choose less -123 custom:
+    revise failed <- sum failed 1
+  yield failed

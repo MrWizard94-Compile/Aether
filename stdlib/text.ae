@@ -41,3 +41,47 @@ export weave parse_ascii_decimal [borrow value: Text, width: Whole] -> Whole:
     choose same valid 1:
       revise result <- accumulated
   yield result
+
+export weave parse_ascii_integer_or [borrow value: Text, fallback: Whole] -> Whole:
+  bind first <- glyph borrow value 0
+  bind mutable start <- 0
+  bind mutable last_allowed <- 7
+  choose same first 43:
+    revise start <- 1
+  choose same first 45:
+    revise start <- 1
+    revise last_allowed <- 8
+  bind mutable cursor <- start
+  bind limit <- sum start 19
+  bind mutable accumulated <- 0
+  bind mutable digit <- 0
+  bind mutable result <- fallback
+  bind mutable running <- 1
+  while same running 1:
+    revise digit <- glyph borrow value cursor
+    choose same digit -1:
+      revise running <- 0
+      choose less start cursor:
+        choose same first 45:
+          revise result <- accumulated
+        otherwise:
+          revise result <- difference 0 accumulated
+    otherwise:
+      choose same cursor limit:
+        revise running <- 0
+      choose less digit 48:
+        revise running <- 0
+      choose less 57 digit:
+        revise running <- 0
+      choose same running 1:
+        revise digit <- difference digit 48
+        choose less accumulated -922337203685477580:
+          revise running <- 0
+        choose same accumulated -922337203685477580:
+          choose less last_allowed digit:
+            revise running <- 0
+        choose same running 1:
+          revise accumulated <- product accumulated 10
+          revise accumulated <- difference accumulated digit
+          revise cursor <- sum cursor 1
+  yield result

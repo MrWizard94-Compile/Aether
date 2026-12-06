@@ -1,0 +1,9 @@
+{
+  "schema": "aether.project/v1",
+  "name": "level_adjustment",
+  "version": "0.1.0",
+  "units": [
+    { "path": "level-adjustment.ae", "role": "main" },
+    { "path": "text.ae", "role": "lib" }
+  ]
+}
