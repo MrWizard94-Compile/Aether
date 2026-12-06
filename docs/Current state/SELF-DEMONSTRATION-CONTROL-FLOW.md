@@ -53,3 +53,38 @@ The bound Constitution at the time of the change was [v7.5.2 at exact
 `087717b0f06d`](https://github.com/MrWizard94-Compile/Agents-Constitution/tree/087717b0f06d01fc41cdf01b18490817964e24f2).
 Find the exact integration checks with
 `gh run list --repo MrWizard94-Compile/Aether --commit "$(git rev-parse HEAD)"`.
+
+## Focused follow-up: inspect one editable statement
+
+The first-party lookup selects a unique canonical statement line within a
+named weave:
+
+```sh
+aether inspect-statement --bootstrap input.ae --weave main --line 'speak "unexpected"'
+```
+
+It emits one typed leaf (type, edit identifier and canonical span), exact
+raw-source and canonical-source hashes, and schema identifiers. Missing,
+ambiguous, oversized, or unsupported selections are rejected. It does
+not emit the full AST, unrelated statements, or the canonical source.
+Input and output are capped; the tool may still parse the whole local
+file internally. This remains single-source bootstrap inspection.
+
+With `--from-inspection`, guarded new-file application accepts a dedicated
+digest-bound packet. It checks the exact raw revision and canonical
+revision before locally reconstructing the normal strict edit packet,
+validating its operations and seed acceptance, and publishing the new
+candidate without replacing a path. The hashes identify a revision, not
+permission to edit or a restriction to the inspected node. Keep a separate
+scope review. The original full-source protocol still works.
+
+On the same frozen example, the first-party command emitted 542 UTF-8
+bytes (normalized newlines), against 10,785 for full structural output.
+Its two selector argument values used another 35 bytes; the edit packet
+used 360 bytes instead of 665. The raw-source route read just 367 bytes,
+so this is not proof that the typed route is smaller than text-first.
+All three produced identical source and verified bytecode; the script
+still checked the ordinary and failure branches. Stale revisions,
+a mismatched canonical digest, and ambiguous selection were rejected.
+These are fixture-scoped measurements, not measured token use, model
+accuracy, time savings, or general project-aware authoring.
