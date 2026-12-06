@@ -1,5 +1,7 @@
 # ADR-005: Versioned structural authoring contract
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Accepted
 **Date:** 2026-07-31
 **Decision makers:** WPAI product direction; implementation authorized by the human director
@@ -90,5 +92,5 @@ the identity of its predecessor.
 
 * Related ADRs: [ADR-002](ADR-002-ai-first-design-foundation.md), [ADR-003](ADR-003-value-resource-semantics.md), [ADR-004](ADR-004-aeth-v6-bounded-resources.md).
 * Related direction: [NORTH_STAR.md](../Current%20state/NORTH_STAR.md), [CORE_CLAIMS.md](../Current%20state/CORE_CLAIMS.md), [ROADMAP.md](../Current%20state/ROADMAP.md).
-* Related implementation: `crates/xlang-core/src/authoring.rs`, `apps/xlang-cli/src/main.rs`.
+* Related implementation: `crates/aether-core/src/authoring.rs`, `apps/aether-cli/src/main.rs`.
 * Related product decision: [ADR-006: Retire Aether Studio](ADR-006-retire-aether-studio.md).

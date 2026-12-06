@@ -1,5 +1,7 @@
 # Delivery Report — BARP reserved-task seed-SPEAK pilot
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-11
 **Status:** Delivered — full gate PASS
 **Scope:** ADR-103, bounded seed-side diagnostic authority reduction
@@ -37,8 +39,8 @@ multi-file elaboration remain residual.
 | --- | --- |
 | `seed/aether_seed.ae` | Canonical line-aware `AE-SEED-014` scanner after the established seed pilots |
 | `seed/aether_seed.aeth` | Regenerated checked-in product seed artifact |
-| `crates/xlang-core/src/lib.rs` | Pilot tracker, direct-forge behavior, priority, and literal-safety regressions |
-| `crates/xlang-core/tests/seed_self_host.rs` | Self-host ABI assertion for the ADR-103 pilot |
+| `crates/aether-core/src/lib.rs` | Pilot tracker, direct-forge behavior, priority, and literal-safety regressions |
+| `crates/aether-core/tests/seed_self_host.rs` | Self-host ABI assertion for the ADR-103 pilot |
 | `docs/ADR-103-barp-seed-speak-reserved-task-pilot.md` | Decision, scope, alternatives, and honesty boundary |
 | `docs/BARP-VALIDATION-MATRIX.md` | Five-prefix behavior, literal negative, and precedence evidence; duplicate prior matrix row repaired |
 | `docs/DESIGN-BARP-001-BOOTSTRAP-AUTHORITY-REDUCTION.md` | BARP authority map through ADR-103 |

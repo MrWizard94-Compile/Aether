@@ -1,5 +1,7 @@
 # Delivery Report — BARP root nursery exact dim Truth spawn unknown-target seed-SPEAK pilot
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-14
 **Status:** Implementation and release verification complete
 **Summary:** ADR-125 extends the bounded `AE-SEED-011` nursery witness with one exact `dim` `Truth` literal without turning the seed into an M7 parser, task checker, or scheduler.
@@ -28,8 +30,8 @@ verified, and executable with `dim`.
 | Artifact | Purpose |
 |---|---|
 | `seed/aether_seed.ae` and `seed/aether_seed.aeth` | Exact `dim into ` branch after ADR-124 and rebuilt checked-in seed |
-| `crates/xlang-core/src/lib.rs` | Explicit ADR-125 tracker and bounded exact-Truth nursery-call contract documentation |
-| `crates/xlang-core/tests/seed_self_host.rs` | Red/green direct, packet, product-origin, valid identity/run, predecessor, lexical/signature/caller-state/delimiter/priority tests |
+| `crates/aether-core/src/lib.rs` | Explicit ADR-125 tracker and bounded exact-Truth nursery-call contract documentation |
+| `crates/aether-core/tests/seed_self_host.rs` | Red/green direct, packet, product-origin, valid identity/run, predecessor, lexical/signature/caller-state/delimiter/priority tests |
 | ADR-125 and BARP matrix | Decision plus direct, valid, boundary, priority, and product evidence |
 | Current program, claims, roadmap, and progress docs | Current maturity ordering and residual status |
 

@@ -1,4 +1,6 @@
-# Aether in XLang
+# Aether
+
+Canonical repository: [MrWizard94-Compile/Aether](https://github.com/MrWizard94-Compile/Aether).
 
 This repository hosts Aether, a local-first language and CLI toolchain for
 deterministic, AI-primary authorship. Aether toolchain package **0.37.0**
@@ -290,9 +292,9 @@ bundled hermetic native toolchain.
 
 ## Workspace
 
-- `crates/xlang-core` — bootstrap parser, typed resource semantic plan,
+- `crates/aether-core` — bootstrap parser, typed resource semantic plan,
   emitter/verifier/VM, forge API, seed path
-- `apps/xlang-cli` — `aether` CLI (seed compile by default)
+- `apps/aether-cli` — `aether` CLI (seed compile by default)
 - `seed/` — Aether-written compiler source + checked-in artifact
 - `rust-toolchain.toml` — pins Rust **1.88.0** (workspace MSRV) plus clippy and rustfmt
 - `examples/` — programs proven behaviorally and, where claimed,
@@ -329,7 +331,7 @@ targets, unrelated changes, and stale writes. It makes no live-model claim.
 ## Command Line
 
 ```powershell
-Set-Location C:\WPAI\Software\XLang
+Set-Location C:\WPAI\Software\Aether
 cargo run -p aether-cli -- check (Resolve-Path .\examples\comptime-calls.ae)
 cargo run -p aether-cli -- structure (Resolve-Path .\examples\comptime-calls.ae)
 cargo run -p aether-cli -- compile (Resolve-Path .\examples\comptime-calls.ae) --output .\target\comptime-calls.aeth

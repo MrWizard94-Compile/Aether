@@ -1,6 +1,8 @@
 # Full project audit — 2026-08-10
 
-**Branch:** `codex/xlang-local-first-studio`  
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
+**Branch:** the then-default development branch
 **HEAD:** `dd61bdec74f06d36ec285c0433e429c1eccb932b`  
 **Package:** aether-core / aether-cli **0.36.0**  
 **Pack:** AGENTS Constitution 5.0.1 — `verify-pack.ps1` **PASS** (`GOV-INT-001`)  

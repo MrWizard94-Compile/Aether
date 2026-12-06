@@ -1,5 +1,7 @@
 # ADR-006: Retire the active Aether Studio workbench
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Accepted
 **Date:** 2026-08-01
 **Decision makers:** WPAI product direction; explicit human direction
@@ -8,7 +10,7 @@ CONST-DEP-001, ENG-WARN-001, SEC-INPUT-001, DEP-MIN-001
 
 ## Context
 
-The active `apps/xlang-studio` Tauri/React workbench was created to support
+The active `apps/aether-studio` Tauri/React workbench was created to support
 invention of the Aether language. The language now has an executable,
 seed-hosted compiler/VM, a CLI, an AETH verifier, an evidence-gated roadmap,
 and M3's versioned structural authoring contracts without needing an active
@@ -22,7 +24,7 @@ scrapped rather than retained as an active product surface.
 
 ## Decision
 
-Remove the active Studio package at `apps/xlang-studio`, its Tauri workspace
+Remove the active Studio package at `apps/aether-studio`, its Tauri workspace
 member, its frontend/host/model dependencies, its generated Windows installers,
 and its dedicated project-agent role. Remove active Studio, Tauri, and Ollama
 claims and gates from current product documentation.

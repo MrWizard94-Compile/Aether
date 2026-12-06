@@ -1,5 +1,7 @@
 # Delivery Report — M24i / M35j Operator Hardening
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-11
 
 **Status:** Complete local source increment; no release, commit, tag, push, or
@@ -40,9 +42,9 @@ from cross link-only output.
 
 | Path | Delivered behavior |
 | --- | --- |
-| `crates/xlang-core/src/registry.rs` | Certificate/date/store/chain hardening; whole-store validation in the cache gate. |
-| `crates/xlang-core/src/native.rs` | Host-target predicate and fail-before-write cross dual-run denial. |
-| `apps/xlang-cli/src/main.rs` | Native `--target`, CA-store commands, and explicit Ed25519 root/certified-key setup. |
+| `crates/aether-core/src/registry.rs` | Certificate/date/store/chain hardening; whole-store validation in the cache gate. |
+| `crates/aether-core/src/native.rs` | Host-target predicate and fail-before-write cross dual-run denial. |
+| `apps/aether-cli/src/main.rs` | Native `--target`, CA-store commands, and explicit Ed25519 root/certified-key setup. |
 | `docs/ADR-099-m35j-native-cross-compile-target-matrix.md` | CLI and cross-execution contract. |
 | `docs/ADR-100-m24i-registry-x509-lite-ca-store.md` | Store validity, operator flow, and error-boundary contract. |
 | `docs/M24A-VALIDATION-MATRIX.md`, `docs/M35A-VALIDATION-MATRIX.md` | New negative and CLI coverage rows. |

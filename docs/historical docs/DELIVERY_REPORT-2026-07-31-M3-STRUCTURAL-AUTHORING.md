@@ -1,5 +1,7 @@
 # Delivery Report: Aether M3 structural authoring
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Verified implementation evidence; not a packaged desktop release
 **Date:** 2026-07-31
 **Scope:** Aether 0.6 tooling metadata; no source-grammar or AETH change
@@ -70,15 +72,15 @@ All commands below exited zero after the final protocol correction:
 | Path | Purpose |
 | --- | --- |
 | `Cargo.lock` | Records the pinned JSON serialization dependencies for the core crate. |
-| `crates/xlang-core/Cargo.toml` | Pins `serde` and `serde_json` for strict local protocol handling. |
-| `crates/xlang-core/src/lib.rs` | Exposes the structural-authoring and diagnostic public APIs. |
-| `crates/xlang-core/src/authoring.rs` | Implements the AST serializer, strict edit parser, validation, diagnostics, and behavior tests. |
-| `apps/xlang-cli/src/main.rs` | Adds local `structure` and seed-validated `apply-edit` commands. |
-| `apps/xlang-studio/src-tauri/src/main.rs` | Adds local structural commands and schema-shaped diagnostic responses. |
-| `apps/xlang-studio/src/services/desktopApi.ts` | Types and invokes the local Studio authoring commands. |
-| `apps/xlang-studio/src/App.tsx` | Adds Structure and Apply edit flows that update source only after success. |
-| `apps/xlang-studio/src/styles.css` | Styles the bounded authoring controls and results. |
-| `apps/xlang-studio/src/services/persistence.test.ts` | Proves the Studio persistence boundary remains local and limited. |
+| `crates/aether-core/Cargo.toml` | Pins `serde` and `serde_json` for strict local protocol handling. |
+| `crates/aether-core/src/lib.rs` | Exposes the structural-authoring and diagnostic public APIs. |
+| `crates/aether-core/src/authoring.rs` | Implements the AST serializer, strict edit parser, validation, diagnostics, and behavior tests. |
+| `apps/aether-cli/src/main.rs` | Adds local `structure` and seed-validated `apply-edit` commands. |
+| `apps/aether-studio/src-tauri/src/main.rs` | Adds local structural commands and schema-shaped diagnostic responses. |
+| `apps/aether-studio/src/services/desktopApi.ts` | Types and invokes the local Studio authoring commands. |
+| `apps/aether-studio/src/App.tsx` | Adds Structure and Apply edit flows that update source only after success. |
+| `apps/aether-studio/src/styles.css` | Styles the bounded authoring controls and results. |
+| `apps/aether-studio/src/services/persistence.test.ts` | Proves the Studio persistence boundary remains local and limited. |
 | `schemas/aether-ast-v1.schema.json` | Defines the semantic-document and editable payload wire shapes. |
 | `schemas/aether-edit-v1.schema.json` | Defines the bounded structural-edit request. |
 | `schemas/aether-diagnostic-v1.schema.json` | Defines the stable diagnostic envelope. |

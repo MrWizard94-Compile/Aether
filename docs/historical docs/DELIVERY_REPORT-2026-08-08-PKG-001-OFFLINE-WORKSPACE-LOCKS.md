@@ -1,5 +1,7 @@
 # Delivery Report: PKG-001 Offline Workspace Locks
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Delivered as package **0.35.0** working-tree evidence; no commit or
 publish action was performed
 **Date:** 2026-08-08
@@ -69,7 +71,7 @@ Lock structure and observed workspace-identity failures use
 
 ## 4. Gate evidence
 
-All commands below ran from `C:\WPAI\Software\XLang` on 2026-08-08 and passed:
+All commands below ran from `C:\WPAI\Software\Aether` on 2026-08-08 and passed:
 
 | Command | Result |
 | --- | --- |

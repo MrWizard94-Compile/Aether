@@ -1,5 +1,7 @@
 # Delivery Report — M23 pure comptime weave calls
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-07
 **Package:** Aether **0.33.0**
 **Decision:** [ADR-039](ADR-039-m23-comptime-pure-calls.md)
@@ -22,8 +24,8 @@
 ## Evidence
 
 - P1–P4, N1–N9, and H1 in [M23-VALIDATION-MATRIX.md](../Current%20state/M23-VALIDATION-MATRIX.md).
-- `crates/xlang-core/src/lib.rs` M23 evaluator and product materializer.
-- `crates/xlang-core/tests/seed_self_host.rs` M23 seed-hosted byte-identity
+- `crates/aether-core/src/lib.rs` M23 evaluator and product materializer.
+- `crates/aether-core/tests/seed_self_host.rs` M23 seed-hosted byte-identity
   proof, plus the complete shipped-example corpus.
 
 ## Verification

@@ -1,4 +1,4 @@
-# XLang / Aether — Grok agent kit
+# Aether — Grok agent kit
 
 Specialized subagents and personas for this repository. Discovered from
 `.grok/agents/` and `.grok/personas/` (see Grok user guide `16-subagents.md`).
@@ -16,7 +16,7 @@ the local project context but does not load or verify canonical law.
 | Agent | Mode | Use when |
 |-------|------|----------|
 | `aether-explorer` | read-only | Map compiler, seed, CLI, docs, or opcodes |
-| `aether-core-engineer` | full | Change Rust bootstrap (`crates/xlang-core`, CLI) |
+| `aether-core-engineer` | full | Change Rust bootstrap (`crates/aether-core`, CLI) |
 | `aether-seed-engineer` | full | Edit `seed/aether_seed.ae`, self-host proof, AETH emit |
 | `aether-spec-writer` | full | Specs, MANIFEST, honest Stage/self-host claims |
 | `aether-gate-runner` | execute | Run fmt/clippy/tests/seed forge; Section 0 mapping |
@@ -44,5 +44,5 @@ Manage in TUI: `/config-agents` or `/agents`.
 
 1. Project entry: `AGENTS.md`
 2. Product contract: `MANIFEST.md`, `docs/`
-3. No DigiChar remote/path mixing — canonical path `C:\WPAI\Software\XLang`
+3. No DigiChar remote/path mixing — canonical path `C:\WPAI\Software\Aether`
 4. Seed self-host claims only with multi-generation proof

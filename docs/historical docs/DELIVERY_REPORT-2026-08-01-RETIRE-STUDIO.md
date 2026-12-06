@@ -1,5 +1,7 @@
 # Delivery Report
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Title:** Retire active Aether Studio and make Aether CLI-only
 **Date:** 2026-08-01
 **One-sentence summary:** Removed the active Tauri/React workbench and its
@@ -8,7 +10,7 @@ toolchain.
 
 ## Scope
 
-- Removed all 75 tracked files under `apps/xlang-studio/`, including the Tauri
+- Removed all 75 tracked files under `apps/aether-studio/`, including the Tauri
   host, React frontend, package lock, icons, tests, and configuration.
 - Removed the active Studio agent, generated `aether-studio.exe`, and the
   Studio-only Windows installer bundle.
@@ -52,7 +54,7 @@ See [MANIFEST.md](../../MANIFEST.md) and
 ## How to verify
 
 ```powershell
-Set-Location C:\WPAI\Software\XLang
+Set-Location C:\WPAI\Software\Aether
 
 pwsh -File "../../AGENTS Constitution/tools/verify-pack.ps1"
 cargo fmt --all -- --check

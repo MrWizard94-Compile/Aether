@@ -1,5 +1,7 @@
 # M1 Validation Matrix: Value and Resource Semantics
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Active validation matrix — Aether 0.6 delivers the bounded M2
 subset; broader proposed rows remain future obligations
 **Date:** 2026-07-28; implementation record updated 2026-08-01
@@ -44,10 +46,10 @@ They remain a future design-and-proof obligation rather than a silent gap.
 
 | Current fact | Evidence location | M2 implication |
 | --- | --- | --- |
-| Source validation tracks `BindingState { value_type, mutable, moved }`. | `crates/xlang-core/src/lib.rs` | New forms need typed owner/loan/region state; a Boolean alone cannot prove loans or provenance. |
-| Artifact verification tracks initialized/moved locals and requires identical incoming control-flow state. | `crates/xlang-core/src/lib.rs` | New verifier states must encode resource-plan, region, loan, and outcome facts. |
-| `LOAD` and source `borrow` preserve existing 0.5 observable behavior; VM values currently clone on load. | `crates/xlang-core/src/lib.rs`, [AETHER_0.5.md](AETHER_0.5.md) | Do not advertise existing borrow as a general zero-copy reference or reinterpret v4/v5. |
-| `REVISE` requires a readable mutable local in the verifier. | `crates/xlang-core/src/lib.rs` | Source checker must also reject a self-move RHS before code emission. |
+| Source validation tracks `BindingState { value_type, mutable, moved }`. | `crates/aether-core/src/lib.rs` | New forms need typed owner/loan/region state; a Boolean alone cannot prove loans or provenance. |
+| Artifact verification tracks initialized/moved locals and requires identical incoming control-flow state. | `crates/aether-core/src/lib.rs` | New verifier states must encode resource-plan, region, loan, and outcome facts. |
+| `LOAD` and source `borrow` preserve existing 0.5 observable behavior; VM values currently clone on load. | `crates/aether-core/src/lib.rs`, [AETHER_0.5.md](AETHER_0.5.md) | Do not advertise existing borrow as a general zero-copy reference or reinterpret v4/v5. |
+| `REVISE` requires a readable mutable local in the verifier. | `crates/aether-core/src/lib.rs` | Source checker must also reject a self-move RHS before code emission. |
 | Current seed proof covers documented canonical 0.5 source only. | [SEED_PROFILE.md](../Current%20state/SEED_PROFILE.md) | Every accepted M2 source form needs its own bootstrap/seed byte-identity corpus. |
 | VM/forge accept verified AETH only and expose no host capability to guest code. | [ARCHITECTURE.md](../Current%20state/ARCHITECTURE.md), [MANIFEST.md](../../MANIFEST.md) | Arena instructions must remain VM-private and be verifier-gated before any run/write. |
 
@@ -178,7 +180,7 @@ After ADR-003 approval, M2 cannot be considered complete unless all relevant
 items below pass in the same delivery:
 
 ```powershell
-Set-Location C:\WPAI\Software\XLang
+Set-Location C:\WPAI\Software\Aether
 pwsh -File "..\..\AGENTS Constitution\tools\verify-pack.ps1"
 cargo fmt --all -- --check
 cargo test -p aether-core

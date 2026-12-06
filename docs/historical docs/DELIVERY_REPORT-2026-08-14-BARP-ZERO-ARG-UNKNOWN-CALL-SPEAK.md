@@ -1,5 +1,7 @@
 # Delivery Report — BARP zero-argument unknown-call seed-SPEAK pilot
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-14
 **Status:** Implementation and release verification complete
 **Summary:** ADR-116 extends the bounded AE-SEED-011 direct seed witness to
@@ -25,8 +27,8 @@ argument-bearing ADR-110/111 forms are unchanged.
 | Artifact | Purpose |
 |---|---|
 | seed/aether_seed.ae and seed/aether_seed.aeth | End-of-line zero-argument target recognition and rebuilt checked-in seed |
-| crates/xlang-core/src/lib.rs | Explicit ADR-116 tracker and bounded-call contract documentation |
-| crates/xlang-core/tests/seed_self_host.rs | Red/green direct, cardinality, blank-result, product-origin, valid identity/run, literal-boundary, and priority tests |
+| crates/aether-core/src/lib.rs | Explicit ADR-116 tracker and bounded-call contract documentation |
+| crates/aether-core/tests/seed_self_host.rs | Red/green direct, cardinality, blank-result, product-origin, valid identity/run, literal-boundary, and priority tests |
 | ADR-116 and BARP matrix | Decision plus direct/valid/boundary/priority evidence |
 | Current program/claims/roadmap/progress | Current maturity ordering and residual status |
 

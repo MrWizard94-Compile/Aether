@@ -1,4 +1,4 @@
-# AGENTS — Project Entry Point (XLang / Aether)
+# AGENTS — Project Entry Point (Aether)
 
 **Canonical Constitution:** [WPAI accepted source](https://github.com/MrWizard94-Compile/Agents-Constitution)
 
@@ -117,8 +117,8 @@ D2a body subset (`seed_interprets_m23_comptime_calls_natively`; ADR-043 Phase 1)
 | Layer | Pin |
 |-------|-----|
 | Language / package | Rust workspace, edition 2021, `rust-version = "1.88"` |
-| Core crate | `aether-core` at `crates/xlang-core` (package version **0.37.0**) |
-| CLI binary | `aether` via `apps/xlang-cli` (package `aether-cli` **0.37.0**) |
+| Core crate | `aether-core` at `crates/aether-core` (package version **0.37.0**) |
+| CLI binary | `aether` via `apps/aether-cli` (package `aether-cli` **0.37.0**) |
 | Artifact format | AETH **v4–v11** compatibility input + deterministic **v11** default / **v12** when M19e task frames present (`TASK_CHECKPOINT` 67; `RELEASE` 66) |
 | Product compile | Seed forge-first (ADR-049); GSM-001 bounded general M11/M22 catalog elaboration (host frames manifest-authorized opaque source only; seed parses/resolves/mangles/rewrites); legacy bounded ADR-128 v1, ADR-129 v2, and ADR-130 v3 bundle profiles; `AE-SEED-001`–`007` preflights plus coarse GSM `AE-SEED-017`; dual-compare tests/gate; M19e v12 |
 | Foreign ABI (M21) | Whole-only pilot; `--grant-lib KEY=PATH`; host load after verify; residual native risk accepted by human; seed dual-compare proven |
@@ -138,7 +138,7 @@ D2a body subset (`seed_interprets_m23_comptime_calls_natively`; ADR-043 Phase 1)
 
 ### Commands (quality gate)
 
-From repository root `C:\WPAI\Software\XLang` (or equivalent checkout):
+From repository root `C:\WPAI\Software\Aether` (or equivalent checkout):
 
 ```powershell
 # Preferred offline gate (TP-1 / day-to-day)

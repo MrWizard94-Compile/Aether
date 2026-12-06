@@ -76,7 +76,7 @@ class ConstitutionGate(unittest.TestCase):
                 "print('UNPINNED-VERIFIER-RAN')\n", encoding="utf-8",
             )
             result = self.gate(checkout)
-            self.assert_refused(result, "canonical verifier bytes do not match XLang's pin")
+            self.assert_refused(result, "canonical verifier bytes do not match Aether's pin")
             self.assertNotIn("UNPINNED-VERIFIER-RAN", result.stdout)
 
 

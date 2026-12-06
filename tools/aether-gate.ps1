@@ -57,7 +57,7 @@ function Invoke-Checked([string]$Label, [scriptblock]$Block) {
 }
 
 function Get-CliPackageVersion {
-    $manifestPath = Join-Path $RepoRoot "apps\xlang-cli\Cargo.toml"
+    $manifestPath = Join-Path $RepoRoot "apps\aether-cli\Cargo.toml"
     if (-not (Test-Path -LiteralPath $manifestPath)) {
         Fail "missing CLI manifest: $manifestPath"
     }

@@ -1,5 +1,7 @@
 # ADR-133: Honest default check
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Accepted — implemented<br>
 **Date:** 2026-10-21<br>
 **Related Rule IDs:** DOC-ADR-001, DOC-SYNC-001, ENG-WARN-001, TEST-BEHAVIOR-001, SEC-INPUT-001<br>
@@ -24,15 +26,15 @@ Rewriting the seed's statement walker until it matches the bootstrap validator
 would be the long-term BARP direction. It would not, by itself, prove that
 every program the validator rejects is rejected. The acceptance rule for this
 change is that proof: ordinary default check and compile must not accept a
-program [`compile_source`](../../crates/xlang-core/src/lib.rs) rejects, and the
+program [`compile_source`](../../crates/aether-core/src/lib.rs) rejects, and the
 text a person sees must name a file line without a raw VM unpack.
 
 ## Decision
 
 1. **Seed bytecode stays the artifact.** When both accept, `check` and
-   `compile` still return [`compile_product_bytecode`](../../crates/xlang-core/src/lib.rs)
+   `compile` still return [`compile_product_bytecode`](../../crates/aether-core/src/lib.rs)
    bytes. Bootstrap does not emit.
-2. **Single-file rejection oracle.** [`compile_product_checked`](../../crates/xlang-core/src/lib.rs)
+2. **Single-file rejection oracle.** [`compile_product_checked`](../../crates/aether-core/src/lib.rs)
    runs the seed forge and `compile_source`. Success requires both. Forge still
    runs first (`product_path_forges_before_bootstrap_validate` stays true).
 3. **What the user reads.**
@@ -86,7 +88,7 @@ the forge ABI. Neither is a claim that the seed names every fault.
 ## Links
 
 - ADR-044, ADR-046, ADR-051, ADR-064, DESIGN-BARP-001, SEED_PROFILE
-- Corpus: `crates/xlang-core/tests/honest_default_check.rs`
+- Corpus: `crates/aether-core/tests/honest_default_check.rs`
 
 ---
 

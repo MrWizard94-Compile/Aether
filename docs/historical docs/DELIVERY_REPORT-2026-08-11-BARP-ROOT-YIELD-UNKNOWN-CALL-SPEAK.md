@@ -1,5 +1,7 @@
 # Delivery Report — BARP canonical root-yield unknown-call seed-SPEAK pilot
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-11
 **Status:** Implementation and product release verification complete; approved Constitution scanner correction verified
 **Scope:** ADR-111 bounded direct-seed `AE-SEED-011` root-yield diagnostic authority reduction
@@ -26,8 +28,8 @@ No source syntax, AETH opcode/version, verifier, VM behavior, host grant, filesy
 | Artifact | Purpose |
 | --- | --- |
 | `seed/aether_seed.ae` / `.aeth` | Extended two-pass direct-call scan and regenerated checked-in seed |
-| `crates/xlang-core/src/lib.rs` | Expanded pilot boundary plus direct, valid, literal, and priority regressions |
-| `crates/xlang-core/tests/seed_self_host.rs` | Product root-yield seed-packet-origin contract |
+| `crates/aether-core/src/lib.rs` | Expanded pilot boundary plus direct, valid, literal, and priority regressions |
+| `crates/aether-core/tests/seed_self_host.rs` | Product root-yield seed-packet-origin contract |
 | `docs/ADR-111-barp-seed-speak-root-yield-unknown-call-pilot.md` | Decision, invariants, alternatives, and honesty boundary |
 | `docs/BARP-VALIDATION-MATRIX.md` | Root-yield direct, valid, priority, and product-origin evidence |
 | `docs/DESIGN-BARP-001-BOOTSTRAP-AUTHORITY-REDUCTION.md` | BARP map through ADR-111 |

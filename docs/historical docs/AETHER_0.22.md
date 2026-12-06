@@ -1,5 +1,7 @@
 # Aether 0.22 Toolchain Contract (M17 offline test runner)
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Historical package contract — language surface remains **0.11** / AETH **v11**; package **0.22** adds `aether test`; current package contract is [AETHER_0.35.md](AETHER_0.35.md)
 **Depends on:** seed-hosted compile, pure VM run, [ADR-021](ADR-021-m17-offline-test-runner.md)
 
@@ -33,6 +35,6 @@ No host grants in M17 (pure fixtures only).
 
 - Design: [DESIGN-M17-OFFLINE-TEST-RUNNER.md](DESIGN-M17-OFFLINE-TEST-RUNNER.md)
 - Matrix: [M17-VALIDATION-MATRIX.md](M17-VALIDATION-MATRIX.md)
-- CLI module: `apps/xlang-cli/src/test_runner.rs`
+- CLI module: `apps/aether-cli/src/test_runner.rs`
 
 *End of AETHER_0.22.md*

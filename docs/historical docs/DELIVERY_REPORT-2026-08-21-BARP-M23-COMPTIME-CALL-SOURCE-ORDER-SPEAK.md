@@ -1,5 +1,7 @@
 # Delivery Report — BARP M23 comptime-call source-order integrity
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-21
 **Status:** Release verified
 **Scope:** ADR-127 seed-native product-path M23 source-order correction
@@ -25,7 +27,7 @@ source-order packet.
 | --- | --- |
 | `seed/aether_seed.ae` | Prefix-bounded ordinary-header lookup plus deduplicated root/ordinary/total/non-erroring source-order guard |
 | `seed/aether_seed.aeth` | Rebuilt compiler artifact matching bootstrap, product, and independent forge output |
-| `crates/xlang-core/tests/seed_self_host.rs` | Direct, product, bootstrap, valid-source, identity, and boundary regression coverage |
+| `crates/aether-core/tests/seed_self_host.rs` | Direct, product, bootstrap, valid-source, identity, and boundary regression coverage |
 | ADR-127 and current contracts | Exact authority scope, diagnostic distinction, and residual limits |
 
 ## Focused verification evidence

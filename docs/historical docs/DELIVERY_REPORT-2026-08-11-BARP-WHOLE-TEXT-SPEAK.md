@@ -1,5 +1,7 @@
 # Delivery Report — BARP Whole Text-yield seed-SPEAK pilot
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-11
 **Status:** Implementation complete; product full/release gates PASS; approved Constitution scanner correction verified
 **Scope:** ADR-108 bounded direct-seed diagnostic authority reduction
@@ -31,8 +33,8 @@ grant, filesystem, process, network, shell, model, or guest authority changed.
 | Artifact | Purpose |
 | --- | --- |
 | `seed/aether_seed.ae` / `.aeth` | Canonical scanner and regenerated checked-in seed |
-| `crates/xlang-core/src/lib.rs` | Pilot tracker and direct/negative/priority regressions |
-| `crates/xlang-core/tests/seed_self_host.rs` | Product merge and residual host-classify contract |
+| `crates/aether-core/src/lib.rs` | Pilot tracker and direct/negative/priority regressions |
+| `crates/aether-core/tests/seed_self_host.rs` | Product merge and residual host-classify contract |
 | `docs/ADR-108-barp-seed-speak-whole-text-yield-pilot.md` | Decision, invariants, alternatives, honesty boundary |
 | `docs/BARP-VALIDATION-MATRIX.md` | Direct, negative, priority, and origin evidence |
 | `docs/DESIGN-BARP-001-BOOTSTRAP-AUTHORITY-REDUCTION.md` | BARP map through ADR-108 |

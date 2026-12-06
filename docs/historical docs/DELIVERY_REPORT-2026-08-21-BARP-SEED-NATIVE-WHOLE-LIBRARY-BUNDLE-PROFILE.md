@@ -1,5 +1,7 @@
 # Delivery Report — BARP seed-native Whole-library bundle profile
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-21<br>
 **Status:** Release verified<br>
 **Scope:** ADR-128 / SBP-001 bounded `aether.seed-bundle/v1` seed-native source profile<br>
@@ -36,11 +38,11 @@ seed-emitted; `seed_native_multi_module_elaboration() == false` remains true.
 | --- | --- |
 | `seed/aether_seed.ae` | Seed-side bounded frame parser, profile validator, M11-compatible mangler/call rewriter, and `compile_bundle` entry. |
 | `seed/aether_seed.aeth` | Rebuilt checked-in seed artifact, identical to bootstrap/product/forge rebuilds. |
-| `crates/xlang-core/src/modules.rs` | Source-opaque framing utilities, safe authoring/decode boundaries, and scalar/wire caps. |
-| `crates/xlang-core/src/lib.rs` | Closed product-route dispatch, explicit ABI forge helper, and honesty trackers. |
-| `apps/xlang-cli/src/main.rs` | `aether forge-bundle <compiler> <bundle> --output <artifact>` command and verified-write test. |
+| `crates/aether-core/src/modules.rs` | Source-opaque framing utilities, safe authoring/decode boundaries, and scalar/wire caps. |
+| `crates/aether-core/src/lib.rs` | Closed product-route dispatch, explicit ABI forge helper, and honesty trackers. |
+| `apps/aether-cli/src/main.rs` | `aether forge-bundle <compiler> <bundle> --output <artifact>` command and verified-write test. |
 | `examples/seed-bundle-whole.aeb` | Canonical two-unit arithmetic bundle fixture. |
-| `crates/xlang-core/tests/seed_self_host.rs` | Seed/product/bootstrap identity, VM execution, hostile frame/profile, and authority-boundary regressions. |
+| `crates/aether-core/tests/seed_self_host.rs` | Seed/product/bootstrap identity, VM execution, hostile frame/profile, and authority-boundary regressions. |
 | ADR-128 / SBP-001 / current contracts | Bounded scope, validation matrix, threat model, roadmap, claim register, architecture, and forge/seed contracts. |
 
 ## Focused verification evidence

@@ -1,5 +1,7 @@
 # Delivery Report — BARP Whole Truth-literal yield seed-SPEAK pilot
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-14
 **Status:** Implementation and release verification complete
 **One-sentence summary:** ADR-115 adds exact `yield bright` and `yield dim`
@@ -35,8 +37,8 @@ authority. A missing `world` remains the higher-priority `AE-SEED-006` outcome.
 | Artifact | Purpose |
 | --- | --- |
 | `seed/aether_seed.ae` / `.aeth` | Exact Truth-literal yield scan and regenerated checked-in seed |
-| `crates/xlang-core/src/lib.rs` | Expanded pilot contract, direct packet coverage, and missing-world priority regressions |
-| `crates/xlang-core/tests/seed_self_host.rs` | TDD direct, cardinality, blank-result, product-origin, valid-Truth-return identity/run, and priority regression |
+| `crates/aether-core/src/lib.rs` | Expanded pilot contract, direct packet coverage, and missing-world priority regressions |
+| `crates/aether-core/tests/seed_self_host.rs` | TDD direct, cardinality, blank-result, product-origin, valid-Truth-return identity/run, and priority regression |
 | `docs/ADR-115-barp-seed-speak-whole-truth-yield-pilot.md` | Decision, invariants, alternatives, and honesty boundary |
 | `docs/BARP-VALIDATION-MATRIX.md` | Direct bright/dim, valid boundary, priority, and product-origin evidence |
 | `docs/DESIGN-BARP-001-BOOTSTRAP-AUTHORITY-REDUCTION.md` | BARP map through ADR-115 |

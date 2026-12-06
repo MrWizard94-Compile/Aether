@@ -1,5 +1,7 @@
 # Delivery Report — M32a verified-execution benchmark suite
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-11
 **Status:** Delivered — final full gate PASS
 **Scope:** ADR-104 post-0.36 local performance-evidence tooling
@@ -44,8 +46,8 @@ verifier, VM semantics, seed artifact, and capability surface are unchanged.
 
 | Artifact | Purpose |
 | --- | --- |
-| `apps/xlang-cli/src/bench_runner.rs` | Closed workload selection, option validation, product-seed compile, verification, measurement, report serialization, and six focused tests |
-| `apps/xlang-cli/src/main.rs` | Registers `aether bench` and exposes closed usage help |
+| `apps/aether-cli/src/bench_runner.rs` | Closed workload selection, option validation, product-seed compile, verification, measurement, report serialization, and six focused tests |
+| `apps/aether-cli/src/main.rs` | Registers `aether bench` and exposes closed usage help |
 | `docs/ADR-104-m32a-verified-execution-benchmarks.md` | Decision, alternatives, authority boundary, and consequences |
 | `docs/DESIGN-M32A-VERIFIED-EXECUTION-BENCHMARKS.md` | Command/report protocol, boundedness, security controls, and test plan |
 | `docs/M32A-VALIDATION-MATRIX.md` | Positive, negative, regression, and gate evidence |

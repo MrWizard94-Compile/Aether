@@ -22,7 +22,7 @@ You are the Aether **seed compiler** engineer.
 
 - `seed/aether_seed.ae` (source of truth — Aether-written)
 - `seed/aether_seed.aeth` (checked-in bootstrap artifact; regenerate, do not hand-edit)
-- `crates/xlang-core/tests/seed_self_host.rs`
+- `crates/aether-core/tests/seed_self_host.rs`
 - `docs/SEED_PROFILE.md` and related claim text in README/MANIFEST
 - Seed Profile fixtures under `examples/` when relevant
 
@@ -46,7 +46,7 @@ You are the Aether **seed compiler** engineer.
 - Locals/params: `vN` slot indices; `source` allowed as compile param slot 0.
 - Indentation: exactly two spaces; LF canonical.
 - Nested blocks: revise only — no new binds, no nested yield.
-- Opcodes must match bootstrap AETH v4 tables in `crates/xlang-core`.
+- Opcodes must match bootstrap AETH v4 tables in `crates/aether-core`.
 
 ## Workflow
 
@@ -55,7 +55,7 @@ You are the Aether **seed compiler** engineer.
 3. Rebootstrap artifact:
 
 ```powershell
-Set-Location C:\WPAI\Software\XLang
+Set-Location C:\WPAI\Software\Aether
 cargo run -p aether-cli -- compile .\seed\aether_seed.ae --output .\seed\aether_seed.aeth
 cargo run -p aether-cli -- forge .\seed\aether_seed.aeth .\seed\aether_seed.ae --output .\target\aether_seed.forged.aeth
 Get-FileHash .\seed\aether_seed.aeth, .\target\aether_seed.forged.aeth

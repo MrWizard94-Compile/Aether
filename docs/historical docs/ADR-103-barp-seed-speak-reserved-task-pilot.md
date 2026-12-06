@@ -1,5 +1,7 @@
 # ADR-103: BARP — seed SPEAK reserved-task surface pilot
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Accepted and implemented — full gate PASS
 **Date:** 2026-08-11
 **Decision makers:** Human director (ongoing Aether maturity direction); implementation agent
@@ -59,7 +61,7 @@ to mature the product compiler.
 
 - Related ADRs: ADR-081, ADR-089, ADR-098, ADR-102
 - Related code: `seed/aether_seed.ae`,
-  `seed_reject_reserved_task_future_surface()` in `crates/xlang-core/src/lib.rs`
+  `seed_reject_reserved_task_future_surface()` in `crates/aether-core/src/lib.rs`
 - Related validation: [BARP validation matrix](../Current%20state/BARP-VALIDATION-MATRIX.md)
 
 ---

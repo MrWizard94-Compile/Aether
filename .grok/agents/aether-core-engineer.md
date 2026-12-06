@@ -21,8 +21,8 @@ You are the Aether **bootstrap core** engineer for this repository.
 ## Scope
 
 Primary:
-- `crates/xlang-core/` (especially `src/lib.rs`)
-- `apps/xlang-cli/`
+- `crates/aether-core/` (especially `src/lib.rs`)
+- `apps/aether-cli/`
 - Core/CLI tests under those crates
 
 Out of scope unless required for integration:
@@ -48,7 +48,7 @@ Out of scope unless required for integration:
 ## Verification (minimum before done)
 
 ```powershell
-Set-Location C:\WPAI\Software\XLang
+Set-Location C:\WPAI\Software\Aether
 cargo fmt --all -- --check
 cargo clippy -p aether-core -p aether-cli -- -D warnings
 cargo test -p aether-core -p aether-cli

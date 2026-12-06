@@ -18,8 +18,8 @@ structured nurseries; active Studio retirement; DOC-SYNC audit remediation)
 
 | Area | Result | Aether use |
 | --- | --- | --- |
-| `legacy/xlang-v1-prototype` | Experimental Rust implementations with known compile failures. | Preserve source spans, diagnostic discipline, and failure cases as reference; do not compile or emit its syntax. |
-| `legacy/xlang-v2-snapshot` | A former parser and type checker with a focused frontend test suite. | Preserve parser, semantic-check, and test-design lessons; do not promote its grammar or token stream. |
+| `legacy/aether-v1-prototype` | Experimental Rust implementations with known compile failures. | Preserve source spans, diagnostic discipline, and failure cases as reference; do not compile or emit its syntax. |
+| `legacy/aether-v2-snapshot` | A former parser and type checker with a focused frontend test suite. | Preserve parser, semantic-check, and test-design lessons; do not promote its grammar or token stream. |
 | `legacy/aether-genesis-ai-studio` | Historical AI Studio material with stale cloud metadata and JavaScript evaluation behavior. | Preserve as historical material; do not evaluate generated JavaScript or use cloud AI. |
 
 ## Production Boundary
@@ -90,7 +90,7 @@ claimed. Scope: [docs/SEED_PROFILE.md](docs/Current%20state/SEED_PROFILE.md).
 
 ## Retired Application Boundary
 
-The active `apps/xlang-studio` Tauri/React workbench, its loopback model-review
+The active `apps/aether-studio` Tauri/React workbench, its loopback model-review
 integration, and its generated Windows installers were removed. They are not a
 production build input or release requirement. The CLI keeps the same
 seed-hosted compiler and structural-edit safety boundary without an application

@@ -1,5 +1,7 @@
 # Delivery Report — BARP root nursery zero-argument spawn unknown-target seed-SPEAK pilot
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-14
 **Status:** Implementation and release verification complete
 **Summary:** ADR-121 extends the bounded `AE-SEED-011` direct seed witness to a
@@ -38,8 +40,8 @@ outside or above the scanner.
 | Artifact | Purpose |
 |---|---|
 | `seed/aether_seed.ae` and `seed/aether_seed.aeth` | One-line nursery parent state, exact immediate zero-argument spawn recognition, and rebuilt checked-in seed |
-| `crates/xlang-core/src/lib.rs` | Explicit ADR-121 tracker and bounded nursery-call contract documentation |
-| `crates/xlang-core/tests/seed_self_host.rs` | Red/green direct, complete packet contract, product-origin, valid identity/run, literal, caller-state, delimiter, and priority tests |
+| `crates/aether-core/src/lib.rs` | Explicit ADR-121 tracker and bounded nursery-call contract documentation |
+| `crates/aether-core/tests/seed_self_host.rs` | Red/green direct, complete packet contract, product-origin, valid identity/run, literal, caller-state, delimiter, and priority tests |
 | ADR-121 and BARP matrix | Decision plus direct, valid, boundary, priority, and product evidence |
 | Current program, claims, roadmap, and progress docs | Current maturity ordering and residual status |
 

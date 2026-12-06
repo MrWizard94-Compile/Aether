@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check an explicit offline checkout against XLang's reproducible gate pin."""
+"""Check an explicit offline checkout against Aether's reproducible gate pin."""
 import hashlib
 import os
 import re
@@ -21,7 +21,7 @@ def main():
         root = Path(location).resolve(strict=True)
         verifier = root / "tools" / "check-frozen-load.py"
         if verifier.is_symlink() or hashlib.sha256(verifier.read_bytes()).hexdigest() != digest:
-            raise ValueError("canonical verifier bytes do not match XLang's pin")
+            raise ValueError("canonical verifier bytes do not match Aether's pin")
         return subprocess.run(
             [sys.executable, "-I", "-B", str(verifier), "--root", str(root), "--sha", sha],
             check=False,

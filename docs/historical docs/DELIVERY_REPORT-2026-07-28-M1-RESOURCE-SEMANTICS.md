@@ -1,5 +1,7 @@
 # Delivery Report
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Title:** Aether M1 value and resource semantic decision package
 **Date:** 2026-07-28
 **One-sentence summary:** Delivered an evidence-backed, verifier-oriented
@@ -96,21 +98,21 @@ The package is **not** an accepted semantic change. M1's roadmap status is
 ## How to verify
 
 ```powershell
-Set-Location C:\WPAI\Software\XLang
+Set-Location C:\WPAI\Software\Aether
 pwsh -File "..\..\AGENTS Constitution\tools\verify-pack.ps1"
 cargo fmt --all -- --check
 cargo test -p aether-core
 cargo test -p aether-cli
 cargo clippy -p aether-core -p aether-cli -- -D warnings
 
-cargo run -p aether-cli -- check C:\WPAI\Software\XLang\examples\welcome.ae
-cargo run -p aether-cli -- compile C:\WPAI\Software\XLang\examples\welcome.ae --output C:\WPAI\Software\XLang\target\welcome.aeth
-cargo run -p aether-cli -- run C:\WPAI\Software\XLang\target\welcome.aeth
+cargo run -p aether-cli -- check C:\WPAI\Software\Aether\examples\welcome.ae
+cargo run -p aether-cli -- compile C:\WPAI\Software\Aether\examples\welcome.ae --output C:\WPAI\Software\Aether\target\welcome.aeth
+cargo run -p aether-cli -- run C:\WPAI\Software\Aether\target\welcome.aeth
 cargo run -p aether-cli -- compile .\seed\aether_seed.ae --output .\target\aether_seed.aeth --bootstrap
 cargo run -p aether-cli -- forge .\target\aether_seed.aeth .\seed\aether_seed.ae --output .\target\aether_seed.forged.aeth
 Get-FileHash -Algorithm SHA256 .\seed\aether_seed.aeth,.\target\aether_seed.aeth,.\target\aether_seed.forged.aeth
 
-Set-Location C:\WPAI\Software\XLang\apps\xlang-studio
+Set-Location C:\WPAI\Software\Aether\apps\aether-studio
 npm run lint
 npm test
 npm run build

@@ -1,5 +1,7 @@
 # Delivery Report — M32b profile-bound benchmark comparisons
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-11
 **Status:** Delivered — final full gate PASS
 **Scope:** ADR-105 post-0.36 local performance-evidence tooling
@@ -54,8 +56,8 @@ secret or identifying data.
 
 | Artifact | Purpose |
 | --- | --- |
-| `apps/xlang-cli/src/bench_runner.rs` | M32b parser, canonical profile validation, v1/v2 report serialization, capped strict reader, pair compatibility rules, data-only comparison, arithmetic, and twelve focused tests |
-| `apps/xlang-cli/src/main.rs` | Registers profile and comparison CLI help with the authority boundary |
+| `apps/aether-cli/src/bench_runner.rs` | M32b parser, canonical profile validation, v1/v2 report serialization, capped strict reader, pair compatibility rules, data-only comparison, arithmetic, and twelve focused tests |
+| `apps/aether-cli/src/main.rs` | Registers profile and comparison CLI help with the authority boundary |
 | `docs/ADR-105-m32b-profile-bound-comparisons.md` | Decision, alternatives, report compatibility, input boundary, and honesty limits |
 | `docs/DESIGN-M32B-PROFILE-BOUND-COMPARISONS.md` | Exact command/report protocol, validation, resource, security, and comparison semantics |
 | `docs/M32B-VALIDATION-MATRIX.md` | Positive, negative, regression, and gate evidence |

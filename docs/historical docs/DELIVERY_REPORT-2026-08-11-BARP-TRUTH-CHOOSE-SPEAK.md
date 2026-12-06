@@ -1,5 +1,7 @@
 # Delivery Report — BARP canonical truth-choose seed-SPEAK pilot
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-11
 **Status:** Implementation complete; product full/release gate PASS; approved Constitution scanner correction verified
 **Scope:** ADR-109 bounded direct-seed `AE-SEED-013` diagnostic authority reduction
@@ -32,8 +34,8 @@ grant, filesystem, process, network, shell, model, or guest authority changed.
 | Artifact | Purpose |
 | --- | --- |
 | `seed/aether_seed.ae` / `.aeth` | Canonical `choose same` state scan and regenerated checked-in seed |
-| `crates/xlang-core/src/lib.rs` | Pilot tracker plus direct, negative, priority, and resource regressions |
-| `crates/xlang-core/tests/seed_self_host.rs` | Product preflight packet-origin contract |
+| `crates/aether-core/src/lib.rs` | Pilot tracker plus direct, negative, priority, and resource regressions |
+| `crates/aether-core/tests/seed_self_host.rs` | Product preflight packet-origin contract |
 | `docs/ADR-109-barp-seed-speak-truth-choose-yield-pilot.md` | Decision, invariants, alternatives, and honesty boundary |
 | `docs/BARP-VALIDATION-MATRIX.md` | Direct, valid, priority, and product-origin evidence |
 | `docs/DESIGN-BARP-001-BOOTSTRAP-AUTHORITY-REDUCTION.md` | BARP map through ADR-109 |

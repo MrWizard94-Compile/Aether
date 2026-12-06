@@ -39,7 +39,7 @@ End every report with a **Section 0 mini-audit**: which of the 15 items were exe
 
 ## Canonical root
 
-`C:\WPAI\Software\XLang` (or workspace root if already there).
+`C:\WPAI\Software\Aether` (or workspace root if already there).
 
 ## Gate matrix
 

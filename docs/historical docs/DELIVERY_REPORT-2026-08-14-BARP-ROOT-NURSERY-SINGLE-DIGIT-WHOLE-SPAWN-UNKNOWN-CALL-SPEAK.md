@@ -1,5 +1,7 @@
 # Delivery Report — BARP root nursery single-digit Whole spawn unknown-target seed-SPEAK pilot
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-14
 **Status:** Implementation and release verification complete
 **Summary:** ADR-122 extends the bounded `AE-SEED-011` nursery witness from zero arguments to one exact single-digit decimal Whole argument without turning the seed into an M7 parser, task checker, or scheduler.
@@ -23,8 +25,8 @@ A later-declared checkpointed task with one `Whole` parameter remains valid, byt
 | Artifact | Purpose |
 |---|---|
 | `seed/aether_seed.ae` and `seed/aether_seed.aeth` | Exact single-digit branch after ADR-121 zero-argument recognition and rebuilt checked-in seed |
-| `crates/xlang-core/src/lib.rs` | Explicit ADR-122 tracker and bounded single-digit nursery-call contract documentation |
-| `crates/xlang-core/tests/seed_self_host.rs` | Red/green direct, packet, product-origin, valid identity/run, lexical/caller-state/delimiter/priority tests |
+| `crates/aether-core/src/lib.rs` | Explicit ADR-122 tracker and bounded single-digit nursery-call contract documentation |
+| `crates/aether-core/tests/seed_self_host.rs` | Red/green direct, packet, product-origin, valid identity/run, lexical/caller-state/delimiter/priority tests |
 | ADR-122 and BARP matrix | Decision plus direct, valid, boundary, priority, and product evidence |
 | Current program, claims, roadmap, and progress docs | Current maturity ordering and residual status |
 

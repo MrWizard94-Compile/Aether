@@ -1,5 +1,7 @@
 # Delivery Report — BARP canonical less-choose seed-SPEAK pilot
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-13
 **Status:** Implementation and release verification complete
 **One-sentence summary:** ADR-112 gives direct forge a bounded seed-native
@@ -34,8 +36,8 @@ authority. Resource `choose` remains outside this scanner.
 | Artifact | Purpose |
 | --- | --- |
 | `seed/aether_seed.ae` / `.aeth` | Bounded `choose less` scan and regenerated checked-in seed |
-| `crates/xlang-core/src/lib.rs` | Expanded direct-seed pilot contract and priority regressions |
-| `crates/xlang-core/tests/seed_self_host.rs` | Direct seed, product-origin, blank-result, valid identity regression |
+| `crates/aether-core/src/lib.rs` | Expanded direct-seed pilot contract and priority regressions |
+| `crates/aether-core/tests/seed_self_host.rs` | Direct seed, product-origin, blank-result, valid identity regression |
 | `docs/ADR-112-barp-seed-speak-less-choose-yield-pilot.md` | Decision, invariants, alternatives, and honesty boundary |
 | `docs/BARP-VALIDATION-MATRIX.md` | Direct, valid, priority, and product-origin evidence |
 | `docs/DESIGN-BARP-001-BOOTSTRAP-AUTHORITY-REDUCTION.md` | BARP map through ADR-112 |

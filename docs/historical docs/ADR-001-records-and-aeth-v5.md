@@ -1,5 +1,7 @@
 # ADR-001: Immutable nominal records and AETH v5
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Accepted
 **Date:** 2026-07-28
 **Decision makers:** WPAI product direction, with explicit human approval
@@ -50,5 +52,5 @@ inject or receive records until a separately designed ABI extension is accepted.
 ## Links
 
 * Related ADRs: none.
-* Related code: `crates/xlang-core/src/lib.rs`, `seed/aether_seed.ae`, `examples/records.ae`.
+* Related code: `crates/aether-core/src/lib.rs`, `seed/aether_seed.ae`, `examples/records.ae`.
 * Related specification: [AETHER_0.5.md](AETHER_0.5.md).

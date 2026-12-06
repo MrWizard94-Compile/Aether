@@ -1,5 +1,7 @@
 # Delivery Report: Aether M4 typed abortive error effect
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Verified Aether 0.7 language implementation; not a published or
 signed public release
 **Date:** 2026-08-01
@@ -80,11 +82,11 @@ All commands below exited zero on the final source tree.
 
 | Area | Purpose |
 | --- | --- |
-| `crates/xlang-core/src/lib.rs` | Implements the 0.7 grammar, semantic validation, AETH v7 emitter/parser/verifier, VM exits, hostile-artifact checks, and diagnostics. |
-| `crates/xlang-core/src/authoring.rs` | Implements effect-aware `aether.ast/v2`, `aether.edit/v2`, and `aether.diagnostic/v2` serialization and validation. |
-| `crates/xlang-core/tests/m4_error_effect_semantics.rs` | Adds the pure bounded two-exit semantic model and boundary tests. |
-| `crates/xlang-core/tests/seed_self_host.rs`, `seed/aether_seed.ae`, `seed/aether_seed.aeth` | Extends self-host proof and ships the rebuilt v7 seed compiler. |
-| `apps/xlang-cli/` and Cargo manifests/lockfile | Advances the CLI/core version to 0.7.0 and labels the v2 authoring contracts. |
+| `crates/aether-core/src/lib.rs` | Implements the 0.7 grammar, semantic validation, AETH v7 emitter/parser/verifier, VM exits, hostile-artifact checks, and diagnostics. |
+| `crates/aether-core/src/authoring.rs` | Implements effect-aware `aether.ast/v2`, `aether.edit/v2`, and `aether.diagnostic/v2` serialization and validation. |
+| `crates/aether-core/tests/m4_error_effect_semantics.rs` | Adds the pure bounded two-exit semantic model and boundary tests. |
+| `crates/aether-core/tests/seed_self_host.rs`, `seed/aether_seed.ae`, `seed/aether_seed.aeth` | Extends self-host proof and ships the rebuilt v7 seed compiler. |
+| `apps/aether-cli/` and Cargo manifests/lockfile | Advances the CLI/core version to 0.7.0 and labels the v2 authoring contracts. |
 | `schemas/aether-*-v2.schema.json` | Publishes strict local authoring wire contracts for the new nodes and diagnostics. |
 | `examples/error-effect.ae` | Supplies the shipped M4 behavior example. |
 | `docs/AETHER_0.7.md`, ADR-007, M4 design/matrix | Defines the released syntax, artifact rules, decisions, exclusions, and evidence. |

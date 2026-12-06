@@ -31,7 +31,7 @@ function Fail([string]$Message) {
 }
 
 function Get-CliPackageVersion([string]$RepoRoot) {
-    $manifestPath = Join-Path $RepoRoot "apps\xlang-cli\Cargo.toml"
+    $manifestPath = Join-Path $RepoRoot "apps\aether-cli\Cargo.toml"
     if (-not (Test-Path -LiteralPath $manifestPath)) {
         Fail "missing CLI manifest while locating a source-checkout package: $manifestPath"
     }
@@ -85,7 +85,7 @@ function Resolve-PackageRoot {
     }
 
     $sourceRootCandidate = Join-Path $scriptDirectory ".."
-    $sourceManifest = Join-Path $sourceRootCandidate "apps\xlang-cli\Cargo.toml"
+    $sourceManifest = Join-Path $sourceRootCandidate "apps\aether-cli\Cargo.toml"
     if (Test-Path -LiteralPath $sourceManifest -PathType Leaf) {
         $sourceRoot = (Resolve-Path -LiteralPath $sourceRootCandidate).Path
         $version = Get-CliPackageVersion $sourceRoot

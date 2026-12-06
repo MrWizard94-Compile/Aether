@@ -1,5 +1,7 @@
 # Aether 0.2 Historical Stage 1 Specification
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 ## Status
 
 Aether 0.2.0 was the executable Stage 1 language. It emitted AETH v2 bytecode
@@ -43,7 +45,7 @@ lowercase ASCII letters, digits, or underscores. Keywords cannot be names.
 - Canonical source uses LF line endings. CRLF input is accepted and formats to LF.
 - Each block level uses exactly two spaces. Tabs are invalid.
 - Trailing whitespace is invalid. A blank line may not contain whitespace.
-- Semicolons, braces, C-style declarations, `fn`, `let`, and legacy XLang forms
+- Semicolons, braces, C-style declarations, `fn`, `let`, and legacy Aether forms
   are not Aether syntax.
 - Text literals use double quotes and support only `\\`, `\"`, `\n`, `\r`,
   and `\t` escapes. A text literal is limited to 1,000,000 UTF-8 bytes.

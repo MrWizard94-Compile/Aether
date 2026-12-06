@@ -1,5 +1,7 @@
 # M4 typed error/effect validation matrix
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Implemented Aether 0.7 matrix. Final release-gate commands remain
 the required acceptance evidence; no broader effect claim is implied.
 
@@ -21,7 +23,7 @@ the required acceptance evidence; no broader effect claim is implied.
 
 ## Semantic-kernel scope
 
-`crates/xlang-core/tests/m4_error_effect_semantics.rs` is a pure, bounded
+`crates/aether-core/tests/m4_error_effect_semantics.rs` is a pure, bounded
 reference model. It has no parser, VM, AETH writer, host I/O, network access,
 or production compiler path. It executes the core two-exit operational model
 and validates static route/boundary rules. Its role remains to isolate the

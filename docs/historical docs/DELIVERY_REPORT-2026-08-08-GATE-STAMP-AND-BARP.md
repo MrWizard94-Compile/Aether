@@ -1,7 +1,9 @@
 # Delivery Report — Release gate stamp + BARP start
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-08  
-**Branch:** `codex/xlang-local-first-studio`  
+**Branch:** the then-default development branch
 
 ## Completed
 

@@ -1,5 +1,7 @@
 # Delivery Report: Aether M5 deterministic compile-time evaluation
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Verified Aether 0.8 language implementation; not a published or
 signed public release
 **Date:** 2026-08-03
@@ -80,11 +82,11 @@ All commands below exited zero on the final source tree (2026-08-03).
 
 | Area | Purpose |
 | --- | --- |
-| `crates/xlang-core/src/lib.rs` | Implements the 0.8 grammar, M5 evaluation budget, AETH v8 emitter/parser/verifier, VM provenance opcode, hostile-artifact checks, and diagnostics. |
-| `crates/xlang-core/src/authoring.rs` | Implements stage-aware `aether.ast/v3`, `aether.edit/v3`, and `aether.diagnostic/v3` serialization and validation. |
-| `crates/xlang-core/tests/m5_comptime_semantics.rs` | Adds the pure bounded evaluator model and budget/overflow tests. |
-| `crates/xlang-core/tests/seed_self_host.rs`, `seed/aether_seed.ae`, `seed/aether_seed.aeth` | Extends self-host proof and ships the rebuilt v8 seed compiler. |
-| `apps/xlang-cli/` and Cargo manifests/lockfile | Advances the CLI/core version to 0.8.0 and labels the v3 authoring contracts. |
+| `crates/aether-core/src/lib.rs` | Implements the 0.8 grammar, M5 evaluation budget, AETH v8 emitter/parser/verifier, VM provenance opcode, hostile-artifact checks, and diagnostics. |
+| `crates/aether-core/src/authoring.rs` | Implements stage-aware `aether.ast/v3`, `aether.edit/v3`, and `aether.diagnostic/v3` serialization and validation. |
+| `crates/aether-core/tests/m5_comptime_semantics.rs` | Adds the pure bounded evaluator model and budget/overflow tests. |
+| `crates/aether-core/tests/seed_self_host.rs`, `seed/aether_seed.ae`, `seed/aether_seed.aeth` | Extends self-host proof and ships the rebuilt v8 seed compiler. |
+| `apps/aether-cli/` and Cargo manifests/lockfile | Advances the CLI/core version to 0.8.0 and labels the v3 authoring contracts. |
 | `schemas/aether-*-v3.schema.json` | Publishes strict local authoring wire contracts for stage-bearing binds and comptime diagnostics. |
 | `examples/comptime.ae` | Supplies the shipped M5 behavior example. |
 | `docs/AETHER_0.8.md`, ADR-008, M5 design/matrix | Defines the released syntax, artifact rules, decisions, exclusions, and evidence. |

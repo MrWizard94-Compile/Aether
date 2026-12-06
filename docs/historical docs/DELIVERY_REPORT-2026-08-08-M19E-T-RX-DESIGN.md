@@ -1,5 +1,7 @@
 # Delivery Report: M19e T-RX Active-Frame Cancellation Design
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Historical design milestone. At the time of this report, **no
 compiler, VM, seed, source syntax, artifact, package, commit, or publish action
 had been performed**. It is superseded for current implementation status by the
@@ -80,7 +82,7 @@ from the unchanged 0.35/v11 product:
 
 ## 5. Verification performed
 
-All commands ran from `C:\WPAI\Software\XLang` on 2026-08-08:
+All commands ran from `C:\WPAI\Software\Aether` on 2026-08-08:
 
 | Command | Result |
 | --- | --- |

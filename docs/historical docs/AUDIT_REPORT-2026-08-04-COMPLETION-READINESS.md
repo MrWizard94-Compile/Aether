@@ -1,6 +1,8 @@
 # Audit Report — Aether Completion Readiness (TP-1)
 
-**Project / scope:** XLang / Aether package 0.12.0 (language surface 0.11 / AETH v11)  
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
+**Project / scope:** Aether package 0.12.0 (language surface 0.11 / AETH v11)
 **Date:** 2026-08-04  
 **Auditor:** Agent under AGENTS Constitution pack 5.0.1 + Level-4 AGENTS.md  
 **SOP phases covered:** 8 (audit + integrity fixes for TP-1)  

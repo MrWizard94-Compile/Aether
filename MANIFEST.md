@@ -504,7 +504,7 @@ M5 literal `comptime bind` / `COMPTIME_WHOLE`, M7 nursery forms, and M8
 host parser callback. Offline project documents (`aether.project/v1`) are host
 CLI tooling (M9), not seed surface.
 
-Proofs in `crates/xlang-core/tests/seed_self_host.rs`:
+Proofs in `crates/aether-core/tests/seed_self_host.rs`:
 
 1. Multi-generation self-host identity of the seed
 2. Distinct source variant yields a different artifact

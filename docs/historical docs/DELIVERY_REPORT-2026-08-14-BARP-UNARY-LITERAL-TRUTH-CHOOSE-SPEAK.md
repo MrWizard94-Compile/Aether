@@ -1,5 +1,7 @@
 # Delivery Report — BARP unary literal Truth choose seed-SPEAK pilot
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-14
 **Status:** Implementation and release verification complete
 **One-sentence summary:** ADR-114 adds exact unary-literal `choose not bright:`
@@ -37,8 +39,8 @@ this scanner.
 | Artifact | Purpose |
 | --- | --- |
 | `seed/aether_seed.ae` / `.aeth` | Exact unary literal scan and regenerated checked-in seed |
-| `crates/xlang-core/src/lib.rs` | Expanded pilot contract, direct packet coverage, and missing-world priority regressions |
-| `crates/xlang-core/tests/seed_self_host.rs` | TDD direct, cardinality, blank-result, product-origin, unary-literal identity/run, and nonliteral-boundary regression |
+| `crates/aether-core/src/lib.rs` | Expanded pilot contract, direct packet coverage, and missing-world priority regressions |
+| `crates/aether-core/tests/seed_self_host.rs` | TDD direct, cardinality, blank-result, product-origin, unary-literal identity/run, and nonliteral-boundary regression |
 | `docs/ADR-114-barp-seed-speak-unary-literal-truth-choose-yield-pilot.md` | Decision, invariants, alternatives, and honesty boundary |
 | `docs/BARP-VALIDATION-MATRIX.md` | Unary literal, valid, nonliteral-boundary, priority, and product-origin evidence |
 | `docs/DESIGN-BARP-001-BOOTSTRAP-AUTHORITY-REDUCTION.md` | BARP map through ADR-114 |

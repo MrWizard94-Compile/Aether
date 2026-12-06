@@ -1,7 +1,9 @@
-# Full Project Audit — Aether / XLang
+# Full Project Audit — Aether
+
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
 
 **Date:** 2026-08-11  
-**HEAD:** `12a2181` (`codex/xlang-local-first-studio`)  
+**HEAD:** `12a2181` (the then-default development branch)
 **Package:** Aether **0.36.0** (language surface 0.11 + M19e v12 + BARP/F-NATIVE/F-REGISTRY maturity)  
 **Constitution pack:** AGENTS Constitution **5.0.1** (`CONST-GATE-001`, `GOV-INT-001`)  
 **Auditor mode:** AGENTS Constitution enforce + gate  

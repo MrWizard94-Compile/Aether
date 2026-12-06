@@ -1,5 +1,7 @@
 # M4 Design: typed abortive error effect
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Status:** Implemented Aether 0.7 / M4 vertical slice. The bounded source,
 AETH v7, VM, seed-hosted compiler, and v2 authoring contracts are exercised by
 bootstrap-versus-seed proof tests.
@@ -34,7 +36,7 @@ Primary research sources, accessed 2026-08-01:
 - [OCaml effect-handler manual](https://ocaml.org/manual/effects.html)
 
 The current executable product is Aether 0.7. Its runnable reference model is
-`crates/xlang-core/tests/m4_error_effect_semantics.rs`; the product tests add
+`crates/aether-core/tests/m4_error_effect_semantics.rs`; the product tests add
 source, AETH, VM, seed, and authoring evidence around that model.
 
 ## Core claim and invariants

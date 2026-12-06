@@ -1,5 +1,7 @@
 # Delivery Report - BARP exact task-checkpoint seed-SPEAK pilot
 
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
 **Date:** 2026-08-11
 **Status:** Delivered - full gate PASS
 **Scope:** ADR-106 bounded direct-seed diagnostic authority reduction
@@ -38,8 +40,8 @@ network, shell, or task-runtime authority changed.
 | --- | --- |
 | seed/aether_seed.ae | Canonical stateful AE-SEED-015 direct seed-SPEAK scanner |
 | seed/aether_seed.aeth | Regenerated checked-in seed artifact |
-| crates/xlang-core/src/lib.rs | Exact host preflight, packet origin, pilot tracker, and direct-forge regressions |
-| crates/xlang-core/tests/seed_self_host.rs | Self-host ABI assertion for ADR-106 |
+| crates/aether-core/src/lib.rs | Exact host preflight, packet origin, pilot tracker, and direct-forge regressions |
+| crates/aether-core/tests/seed_self_host.rs | Self-host ABI assertion for ADR-106 |
 | docs/ADR-106-barp-seed-speak-checkpoint-pilot.md | Decision, invariants, alternatives, and honesty boundary |
 | docs/BARP-VALIDATION-MATRIX.md | Boundary, EOF, nested, typo, literal, priority, and host-origin evidence |
 | docs/DESIGN-BARP-001-BOOTSTRAP-AUTHORITY-REDUCTION.md | BARP authority map through ADR-106 |

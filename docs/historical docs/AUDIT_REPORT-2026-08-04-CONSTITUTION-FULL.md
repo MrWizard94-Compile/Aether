@@ -1,6 +1,8 @@
 # Constitution full-project audit — 2026-08-04
 
-**Branch:** `codex/xlang-local-first-studio`  
+> Naming note: Project names and paths in this historical record use current Aether naming. The original wording remains in Git history.
+
+**Branch:** the then-default development branch
 **HEAD at audit start:** `0533d57` (0.25 M19a release bootstrap)  
 **Pack:** AGENTS Constitution 5.0.1 — `verify-pack.ps1` **PASS** (GOV-INT-001)  
 **Rule IDs:** `CONST-GATE-001`, `CONST-DONE-001`, `ENG-WARN-001`, `DOC-SYNC-001`, `TEST-BEHAVIOR-001`, `SEC-INPUT-001`

@@ -1,8 +1,8 @@
 [workspace]
 members = [
-    "crates/xlang-core",
+    "crates/aether-core",
     "crates/aether-ffi-pilot",
-    "apps/xlang-cli",
+    "apps/aether-cli",
 ]
 resolver = "2"
 

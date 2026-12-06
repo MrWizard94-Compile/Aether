@@ -165,7 +165,7 @@ The profile does not silently expand that language surface.
     66,000-step guard. Failure emits coarse `AE-SEED-017`; full bootstrap
     diagnostic parity is not claimed.
 
-Evidence lives in `crates/xlang-core/tests/seed_self_host.rs` and the checked-in
+Evidence lives in `crates/aether-core/tests/seed_self_host.rs` and the checked-in
 artifact `seed/aether_seed.aeth`.
 
 Package 0.34's RTP-001 Text cache is VM-internal and deliberately outside this
