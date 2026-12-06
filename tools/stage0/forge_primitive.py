@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forge verified primitive AETH v11 from ordinary source or an explicit seed bundle."""
+"""Forge verified primitive AETH v11 from ordinary source, a seed bundle, or a module catalog."""
 import argparse
 from pathlib import Path
 import re
@@ -258,7 +258,9 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
     raise ProfileError("instruction fuel exhausted")
 
 
-def forge(compiler, source, *, bundle=False, **limits):
+def forge(compiler, source, *, bundle=False, modules=False, **limits):
+    if bundle and modules:
+        raise ProfileError("bundle and module catalog modes are mutually exclusive")
     if len(source) > MAX_ARTIFACT:
         raise ProfileError("source exceeds stage-0 limit")
     try:
@@ -266,7 +268,7 @@ def forge(compiler, source, *, bundle=False, **limits):
     except UnicodeDecodeError:
         raise ProfileError("source is not UTF-8") from None
     weaves, names, _ = verified_program(compiler)
-    name = "compile_bundle" if bundle else "compile"
+    name = "compile_modules" if modules else "compile_bundle" if bundle else "compile"
     entry = names.get(name)
     if entry is None:
         raise ProfileError(f"missing {name} entry")
@@ -290,13 +292,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("compiler", type=Path)
     parser.add_argument("source", type=Path)
-    parser.add_argument("--bundle", action="store_true",
-                        help="invoke compile_bundle explicitly; source is an opaque bundle")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--bundle", action="store_true",
+                       help="invoke compile_bundle explicitly; source is an opaque bundle")
+    modes.add_argument("--modules", action="store_true",
+                       help="invoke compile_modules explicitly; source is an opaque module catalog")
     parser.add_argument("--output", type=Path, required=True,
                         help="new path; existing files are never overwritten")
     args = parser.parse_args()
     try:
-        artifact = forge(bounded_read(args.compiler), bounded_read(args.source), bundle=args.bundle)
+        artifact = forge(bounded_read(args.compiler), bounded_read(args.source),
+                         bundle=args.bundle, modules=args.modules)
         # A failed forge or verification never opens the destination.
         with args.output.open("xb") as output:
             output.write(artifact)

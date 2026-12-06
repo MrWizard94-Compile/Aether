@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect
+from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect, load
 from forge_primitive import forge
 from run_primitive import run as run_primitive
 from run_whole import run
@@ -282,6 +282,68 @@ class StageZero(unittest.TestCase):
             self.assertNotEqual(process.returncode, 0)
             self.assertIn(b"AE-SEED-016", process.stderr)
             self.assertFalse(refused.exists())
+
+    def test_real_module_catalogs_forge_and_run_with_no_tool_path(self):
+        fixture = HERE.parents[1] / "examples" / "seed-modules-general.aem"
+        original = fixture.read_bytes()
+        ordinary_only = compiler(literal(program(weave(b"main", whole(42) + b"\x09"))) + b"\x09")
+        with self.assertRaisesRegex(ProfileError, "missing compile_modules"):
+            forge(ordinary_only, original, modules=True)
+        with self.assertRaisesRegex(ProfileError, "mutually exclusive"):
+            forge(SEED.read_bytes(), original, bundle=True, modules=True)
+        changed = original.replace(b"merge.combine 41", b"merge.combine 43", 1)
+        self.assertNotEqual(changed, original)
+        forge_cli = [sys.executable, "-E", "-S", "-B", str(HERE / "forge_primitive.py"), str(SEED)]
+        run_cli = [sys.executable, "-E", "-S", "-B", str(HERE / "run_primitive.py")]
+        reference = os.environ.get("AETHER_STAGE0_REFERENCE")
+        reference = str(Path(reference).resolve(strict=True)) if reference else None
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            env = {key: os.environ[key] for key in ("SystemRoot",) if key in os.environ}
+            env["PATH"] = str(root / "no-tools")
+            for label, content, expected in (("catalog", original, 85), ("edited", changed, 89)):
+                with self.subTest(label=label):
+                    source, artifact = root / f"{label}.aem", root / f"{label}.aeth"
+                    source.write_bytes(content)
+                    subprocess.run([*forge_cli, str(source), "--modules", "--output", str(artifact)],
+                                   capture_output=True, check=True, timeout=30, env=env)
+                    output = subprocess.check_output([*run_cli, str(artifact)], timeout=30, env=env)
+                    self.assertEqual(output.strip(), f"AETH stage-0 primitive main returned {expected}".encode())
+                    actual = artifact.read_bytes()
+                    self.assertEqual(forge(SEED.read_bytes(), content, modules=True), actual)
+                    names = load(actual)[1]
+                    self.assertEqual(len(names), 5)
+                    self.assertFalse(any("ignored" in name for name in names))
+                    if reference:
+                        other = root / f"{label}-ref.aeth"
+                        subprocess.run([reference, "forge-modules", str(SEED), str(source),
+                                        "--output", str(other)], capture_output=True, check=True, timeout=30)
+                        self.assertEqual(other.read_bytes(), actual)
+            needle = b'import unit "lib/right.ae"'
+            for bad in (original.replace(needle, b'import unit "lib/ghost.ae"', 1),
+                        original.replace(needle, b'import unit "lib/merge.ae"', 1)):
+                self.assertNotEqual(bad, original)
+                source = root / "bad.aem"
+                source.write_bytes(bad)
+                absent = root / "absent.aeth"
+                refused = subprocess.run([*forge_cli, str(source), "--modules", "--output", str(absent)],
+                                         capture_output=True, timeout=30, env=env)
+                self.assertNotEqual(refused.returncode, 0)
+                self.assertIn(b"AE-SEED-017", refused.stderr)
+                self.assertFalse(absent.exists())
+            for flags, message in ((["--modules", "--bundle"], b"not allowed"),
+                                   (["--bundle"], b"AE-SEED-016"), ([], b"AE-SEED-012")):
+                result = subprocess.run([*forge_cli, str(fixture), *flags, "--output", str(absent)],
+                                        capture_output=True, timeout=30, env=env)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+                self.assertFalse(absent.exists())
+            other_profile = HERE.parents[1] / "examples" / "seed-bundle-whole.aeb"
+            refused = subprocess.run([*forge_cli, str(other_profile), "--modules", "--output", str(absent)],
+                                     capture_output=True, timeout=30, env=env)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn(b"AE-SEED-017", refused.stderr)
+            self.assertFalse(absent.exists())
 
     def test_forge_checks_scalar_index_and_signed_arithmetic(self):
         good = program(weave(b"main", whole(42) + b"\x09"))

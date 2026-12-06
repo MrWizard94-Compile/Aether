@@ -53,6 +53,8 @@ python3 -B tools/stage0/run_whole.py seed/aether_seed.aeth
 python3 -B tools/stage0/forge_primitive.py seed/aether_seed.aeth seed/aether_seed.ae --output rebuilt.aeth
 python3 -B tools/stage0/forge_primitive.py seed/aether_seed.aeth examples/seed-bundle-fanin.aeb --bundle --output fanin.aeth
 python3 -B tools/stage0/run_primitive.py fanin.aeth
+python3 -B tools/stage0/forge_primitive.py seed/aether_seed.aeth examples/seed-modules-general.aem --modules --output modules.aeth
+python3 -B tools/stage0/run_primitive.py modules.aeth
 AETHER_STAGE0_FIXED_POINT=1 python3 -B tools/stage0/test_stage0.py
 ```
 
@@ -89,9 +91,11 @@ bounds for arithmetic or Text/Bytes operators.
 ### Independent forge and self-host evidence
 
 `forge_primitive.py` runs the real seed's single, call-free `compile` weave
-or, only when `--bundle` is specified, its `compile_bundle` weave after typed
-verification. In bundle mode, it passes the supplied UTF-8 bundle as opaque
-Text. There is no fallback to ordinary forge, module forge, or Rust. It checks signed Whole and range operations,
+or one explicitly selected framed entry after typed verification.
+`--bundle` selects `compile_bundle`; `--modules` selects `compile_modules`.
+They are mutually exclusive and their UTF-8 inputs are passed as opaque Text.
+There is no format-based auto-dispatch and no fallback to another entry or
+to Rust. It checks signed Whole and range operations,
 manipulates immutable Text and Bytes, and captures guest diagnostics without
 exposing guest services. It rejects a diagnostic result or an output that
 fails the same primitive verifier. Only an accepted artifact is written;
@@ -123,5 +127,13 @@ result to 84; a same-length input change produces 88. The optional Rust
 reference also checks exact artifact bytes. A malformed bundle is refused
 without an output file.
 
-Independent execution of `compile_modules`, non-primitive AETH and full
-authoring workflows remain out of scope. The production `aether` CLI and release are unchanged.
+The shipped general module fixture exercises a local dependency chain,
+fan-in, a qualified workspace package and an unreachable unit. The verified
+output contains only the four reachable helpers and main. It returns 85,
+and a same-length requested value change returns 89. Both independently
+forged artifacts compare byte-for-byte against the optional Rust reference.
+Missing references, a cycle, and cross-mode invocations are refused without
+an output file. These observations cover the tested primitive AETH v11
+profile, not arbitrary module catalogs or other bytecode profiles.
+Non-primitive AETH and full authoring workflows remain out of scope. The
+production `aether` CLI and release are unchanged.
