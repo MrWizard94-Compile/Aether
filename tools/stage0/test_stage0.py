@@ -345,6 +345,18 @@ class StageZero(unittest.TestCase):
             self.assertIn(b"AE-SEED-017", refused.stderr)
             self.assertFalse(absent.exists())
 
+    def test_stdlib_decimal_consumer_runs_with_independent_modules(self):
+        # Use the actual Aether library and test unit instead of maintaining
+        # a second copy of the code as an AEM fixture.
+        root = HERE.parents[1] / "stdlib"
+        units = [(name, role, (root / name).read_bytes().decode("utf-8")) for name, role in
+                 (("import_decimal_test.ae", "main"), ("text.ae", "lib"))]
+        catalog = "aether.seed-modules/v1\nentry import_decimal_test.ae\npackages 0\nunits 2\n"
+        catalog += "".join(f"unit {name} {role} {len(source)}\n" for name, role, source in units)
+        catalog += "source\n" + "".join(source for _, _, source in units)
+        self.assertEqual(run_primitive(forge(SEED.read_bytes(), catalog.encode("utf-8"), modules=True)),
+                         (0, b""))
+
     def test_forge_checks_scalar_index_and_signed_arithmetic(self):
         good = program(weave(b"main", whole(42) + b"\x09"))
         checks = (

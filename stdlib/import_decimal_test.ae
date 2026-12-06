@@ -1,0 +1,44 @@
+world import_decimal_test
+
+import unit "text.ae" as tx
+
+weave matches [borrow text: Text, width: Whole, expected: Whole] -> Whole:
+  bind actual <- call tx.parse_ascii_decimal borrow text width
+  bind mutable failed <- 1
+  choose same actual expected:
+    revise failed <- 0
+  yield failed
+
+weave main [] -> Whole:
+  bind mutable failed <- 0
+  bind zero <- call matches "0" 1 0
+  revise failed <- sum failed zero
+  bind padded <- call matches "0042" 4 42
+  revise failed <- sum failed padded
+  bind maximum <- call matches "9223372036854775807" 19 9223372036854775807
+  revise failed <- sum failed maximum
+  bind shorter_width <- call matches "0042" 3 -1
+  revise failed <- sum failed shorter_width
+  bind longer_width <- call matches "0042" 5 -1
+  revise failed <- sum failed longer_width
+  bind empty <- call matches "" 1 -1
+  revise failed <- sum failed empty
+  bind zero_width <- call matches "" 0 -1
+  revise failed <- sum failed zero_width
+  bind negative_width <- call matches "1" -1 -1
+  revise failed <- sum failed negative_width
+  bind long_width <- call matches "00000000000000000000" 20 -1
+  revise failed <- sum failed long_width
+  bind non_ascii <- call matches "１２" 2 -1
+  revise failed <- sum failed non_ascii
+  bind letter <- call matches "12x3" 4 -1
+  revise failed <- sum failed letter
+  bind whitespace <- call matches " 1" 2 -1
+  revise failed <- sum failed whitespace
+  bind signed <- call matches "-1" 2 -1
+  revise failed <- sum failed signed
+  bind overflow_digit <- call matches "9223372036854775808" 19 -1
+  revise failed <- sum failed overflow_digit
+  bind overflow_prefix <- call matches "9999999999999999999" 19 -1
+  revise failed <- sum failed overflow_prefix
+  yield failed

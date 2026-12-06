@@ -6,3 +6,38 @@ export weave text_len [value: Text] -> Whole:
 export weave text_empty [value: Text] -> Truth:
   bind length <- measure borrow value
   yield same length 0
+
+export weave parse_ascii_decimal [borrow value: Text, width: Whole] -> Whole:
+  bind mutable limit <- 0
+  bind mutable after_field <- 0
+  choose less 0 width:
+    choose less width 20:
+      revise after_field <- glyph borrow value width
+      choose same after_field -1:
+        revise limit <- width
+  bind mutable cursor <- 0
+  bind mutable result <- -1
+  bind mutable accumulated <- 0
+  bind mutable digit <- 0
+  bind mutable valid <- 1
+  while less cursor limit:
+    revise digit <- glyph borrow value cursor
+    choose less digit 48:
+      revise valid <- 0
+    choose less 57 digit:
+      revise valid <- 0
+    choose same valid 1:
+      revise digit <- difference digit 48
+      choose less 922337203685477580 accumulated:
+        revise valid <- 0
+      choose same accumulated 922337203685477580:
+        choose less 7 digit:
+          revise valid <- 0
+      choose same valid 1:
+        revise accumulated <- product accumulated 10
+        revise accumulated <- sum accumulated digit
+    revise cursor <- sum cursor 1
+  choose less 0 limit:
+    choose same valid 1:
+      revise result <- accumulated
+  yield result
