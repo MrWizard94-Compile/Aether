@@ -1,3 +1,4 @@
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -369,10 +370,10 @@ class StageZero(unittest.TestCase):
             ("protocol::fingerprint.ae", "lib", "protocol/fingerprint.ae"),
             ("protocol::journal.ae", "lib", "protocol/journal.ae"),
         )
-        units = [(key, role, (root / path).read_text(encoding="utf-8"))
+        units = [(key, role, (root / path).read_bytes().decode("utf-8"))
                  for key, role, path in planned]
-        catalog = ("aether.seed-modules/v1\nentry main.ae\npackages 2\n"
-                   "package policy\npackage protocol\nunits 4\n")
+        catalog = ("aether.seed-modules/v1\nentry main.ae\npackages 3\n"
+                   "package audit\npackage policy\npackage protocol\nunits 4\n")
         catalog += "".join(f"unit {key} {role} {len(source)}\n"
                            for key, role, source in units)
         catalog += "source\n" + "".join(source for _, _, source in units)
@@ -388,6 +389,23 @@ class StageZero(unittest.TestCase):
                     capture_output=True, timeout=45)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(product.read_bytes(), artifact)
+
+                source_line = subprocess.run(
+                    [reference, "workspace", "source-line",
+                     str(root / "aether.workspace.json"), "--package", "audit",
+                     "--unit", "protocol::journal.ae", "--line", "4"],
+                    capture_output=True, timeout=45)
+                self.assertEqual(source_line.returncode, 0, source_line.stderr)
+                report = json.loads(source_line.stdout)
+                self.assertEqual(report["artifactSha256"], sha256(artifact).hexdigest())
+                self.assertEqual(report["catalogSha256"],
+                                 sha256(catalog.encode("utf-8")).hexdigest())
+                authored = (root / "protocol" / "journal.ae").read_bytes()
+                self.assertEqual(report["unitSha256"], sha256(authored).hexdigest())
+                self.assertEqual(authored[report["startByte"]:report["endByte"]],
+                                 authored.splitlines()[3])
+                self.assertEqual(report["source"].encode("utf-8"),
+                                 authored.splitlines()[3])
 
     def test_forge_checks_scalar_index_and_signed_arithmetic(self):
         good = program(weave(b"main", whole(42) + b"\x09"))

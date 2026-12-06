@@ -68,6 +68,8 @@ Observed Atlas evidence:
 - product structure is exercised on the v12 fault persona. For the imported
   operator, the locked compiled view matches the actual artifact and shows
   the encoded parser call; standalone source inspection still refuses it;
+- A scoped authored line identifies the original dependency bytes and the same
+  verified product artifact; a stale dependency prevents source reports;
 - a one-byte-tampered replay artifact is refused with an AETH artifact error;
 - protocol local package pack, verify, publish, cache verify, install, and
   installed-project verify pass; and
@@ -81,7 +83,8 @@ Observed Atlas evidence:
   authentication.
 - There is no ambient I/O, network, database, fsync, or crash-recovery claim.
 - The operator uses its locked protocol dependency and the existing file
-  grants. Source-level inspection and editing are not yet workspace-scoped.
+  grants. The scoped source location is not semantic symbol resolution or a
+  workspace edit transaction.
 
 ## Next actions for human
 

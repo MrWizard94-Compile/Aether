@@ -11,10 +11,13 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::modules::compile_project_modules_with_packages;
+use crate::modules::{
+    compile_project_modules_with_packages, decode_seed_module_catalog,
+    encode_project_seed_module_catalog,
+};
 use crate::project::{
     parse_project_document, sha256_hex, verify_project, ProjectDocument, ProjectError,
-    ProjectVerifyReport,
+    ProjectUnitRole, ProjectVerifyReport,
 };
 use crate::{LANGUAGE_NAME, LANGUAGE_VERSION};
 
@@ -758,6 +761,156 @@ pub fn compile_workspace_package(
         })
 }
 
+/// Locate exactly one authored line in the pinned input catalog of a workspace
+/// package. This is source provenance, not an AST, reachability or an edit API.
+pub fn workspace_source_line(
+    workspace_root: &Path,
+    manifest: &str,
+    package_name: &str,
+    unit_key: &str,
+    line: usize,
+) -> Result<String, WorkspaceError> {
+    const MAX_LINE_BYTES: usize = 512;
+    const MAX_RESPONSE_BYTES: usize = 4096;
+    let fail = |message: &str| WorkspaceError::new("AE-WORKSPACE-007", message);
+    if line == 0 {
+        return Err(fail("source lines are one-based"));
+    }
+    let document = parse_workspace_document(manifest)?;
+    let lock = document
+        .lock
+        .as_ref()
+        .ok_or_else(|| fail("source inspection requires a locked workspace"))?;
+    let selected = document
+        .packages
+        .iter()
+        .find(|package| package.name == package_name)
+        .ok_or_else(|| fail("the requested package is not declared"))?;
+    verify_workspace(workspace_root, &document)?;
+
+    let allowed: BTreeSet<_> = std::iter::once(selected.name.clone())
+        .chain(selected.depends_on.iter().cloned())
+        .collect();
+    let mut roots = BTreeMap::new();
+    let mut expected = BTreeMap::new();
+    let mut selected_project = None;
+    for name in &allowed {
+        let package = document
+            .packages
+            .iter()
+            .find(|candidate| &candidate.name == name)
+            .expect("validated workspace package");
+        let pin = lock
+            .packages
+            .iter()
+            .find(|pin| &pin.name == name)
+            .expect("validated workspace lock");
+        let loaded = load_workspace_project(workspace_root, package)?;
+        verify_workspace_lock_entry(package, pin, &loaded)?;
+        roots.insert(name.clone(), loaded.package_root);
+        let units = &loaded
+            .project
+            .lock
+            .as_ref()
+            .expect("verified project lock")
+            .units;
+        for unit in &loaded.project.units {
+            let pin = units
+                .iter()
+                .find(|pin| pin.path == unit.path)
+                .ok_or_else(|| fail("catalog unit is not pinned"))?;
+            if name == package_name {
+                expected.insert(unit.path.clone(), (pin.sha256.clone(), unit.role));
+            }
+            if unit.role == ProjectUnitRole::Lib {
+                expected.insert(
+                    format!("{name}::{}", unit.path),
+                    (pin.sha256.clone(), unit.role),
+                );
+            }
+        }
+        if name == package_name {
+            selected_project = Some(loaded.project);
+        }
+    }
+    let project = selected_project.expect("selected package in catalog");
+    let entry = project
+        .units
+        .iter()
+        .find(|unit| unit.role == ProjectUnitRole::Main)
+        .ok_or_else(|| fail("the selected package has no main unit"))?;
+    let catalog_text = encode_project_seed_module_catalog(
+        &roots[package_name],
+        &project,
+        &entry.path,
+        &roots,
+        &allowed,
+    )?;
+    let catalog = decode_seed_module_catalog(&catalog_text)?;
+    // Bind the actual captured bytes, not a separate filesystem read, to the
+    // pinned manifest. Verify the complete catalog, including nonreachable units.
+    if catalog.units.len() != expected.len()
+        || catalog.units.iter().any(|unit| {
+            expected.get(&unit.key).is_none_or(|(digest, role)| {
+                *role != unit.role || *digest != sha256_hex(unit.source.as_bytes())
+            })
+        })
+    {
+        return Err(fail(
+            "captured input catalog differs from locked unit identities",
+        ));
+    }
+    let unit = catalog
+        .units
+        .iter()
+        .find(|unit| unit.key == unit_key)
+        .ok_or_else(|| fail("the requested unit is not in this package input catalog"))?;
+    let (start, authored) = authored_line(&unit.source, line)
+        .ok_or_else(|| fail("the requested line is not in the authored unit"))?;
+    if authored.len() > MAX_LINE_BYTES {
+        return Err(fail("the authored line exceeds the response limit"));
+    }
+    let bytecode = crate::compile_product_seed_modules(&catalog_text)
+        .map_err(|error| WorkspaceError::new("AE-WORKSPACE-007", error.to_string()))?;
+    crate::verify_bytecode(&bytecode)
+        .map_err(|error| WorkspaceError::new("AE-WORKSPACE-007", error.to_string()))?;
+    verify_workspace(workspace_root, &document)?;
+    let report = serde_json::json!({
+        "schema": "aether.workspace-source-line/v1",
+        "workspaceManifestSha256": sha256_hex(manifest.as_bytes()),
+        "package": package_name,
+        "catalogSha256": sha256_hex(catalog_text.as_bytes()),
+        "artifactSha256": sha256_hex(&bytecode),
+        "unit": unit_key,
+        "unitSha256": expected[unit_key].0,
+        "line": line,
+        "startByte": start,
+        "endByte": start + authored.len(),
+        "source": authored,
+    })
+    .to_string();
+    if report.len() > MAX_RESPONSE_BYTES {
+        return Err(fail("the source location exceeds the response limit"));
+    }
+    Ok(report)
+}
+
+// Identify one LF-delimited line in original UTF-8. A CR immediately before
+// an LF belongs to the terminator. Never normalize byte offsets.
+fn authored_line(source: &str, line: usize) -> Option<(usize, &str)> {
+    let mut start = 0;
+    for (index, segment) in source.split_inclusive('\n').enumerate() {
+        if index + 1 == line {
+            let body = segment
+                .strip_suffix('\n')
+                .map_or(segment, |body| body.strip_suffix('\r').unwrap_or(body));
+            return Some((start, body));
+        }
+        start += segment.len();
+    }
+    None
+}
+
 /// Read-only compiled structure of a lock-verified workspace package.
 pub fn workspace_package_structure(
     workspace_root: &Path,
@@ -946,6 +1099,17 @@ mod tests {
 }}"#
         );
         fs::write(pkg.join("aether.project.json"), project).expect("project");
+    }
+
+    #[test]
+    fn authored_line_preserves_utf8_offsets_and_original_newlines() {
+        let text = "aé\r\n\nβ\r";
+        assert_eq!(authored_line(text, 1), Some((0, "aé")));
+        assert_eq!(authored_line(text, 2), Some((5, "")));
+        assert_eq!(authored_line(text, 3), Some((6, "β\r")));
+        assert_eq!(authored_line(text, 4), None);
+        assert_eq!(authored_line("last\n", 2), None);
+        assert_eq!(authored_line("", 1), None);
     }
 
     #[test]

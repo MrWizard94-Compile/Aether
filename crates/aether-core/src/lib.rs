@@ -122,8 +122,8 @@ pub use registry::{
 pub use workspace::{
     compile_workspace_package, parse_workspace_document, refresh_workspace_lock,
     resolve_package_path, serialize_workspace_document, topological_package_order,
-    verify_workspace, workspace_package_structure, WorkspaceDocument, WorkspaceError,
-    WorkspaceLock, WorkspaceLockPackage, WorkspacePackage, WorkspacePackageReport,
+    verify_workspace, workspace_package_structure, workspace_source_line, WorkspaceDocument,
+    WorkspaceError, WorkspaceLock, WorkspaceLockPackage, WorkspacePackage, WorkspacePackageReport,
     WorkspaceVerifyReport, WORKSPACE_PROJECT_FILE, WORKSPACE_SCHEMA_VERSION,
 };
 

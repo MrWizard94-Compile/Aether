@@ -178,6 +178,43 @@ try {
     if ($stale.Contains('aether.workspace-structure/v1')) { throw 'stale workspace emitted a structure report' }
     Save-Evidence 'operator.stale-structure-refusal.txt' $stale
 
+    # The report must identify the actual authored dependency bytes passed to the
+    # product compiler, not a location in an elaborated or reformatted unit.
+    $sourceArgs = @('workspace', 'source-line', $workspace, '--package', 'operator',
+        '--unit', 'protocol::journal.ae', '--line', '4')
+    $authoredReport = Invoke-Aether $sourceArgs
+    $authored = $authoredReport | ConvertFrom-Json
+    $authoredFile = Join-Path $showcaseRoot 'protocol/journal.ae'
+    $original = [IO.File]::ReadAllBytes($authoredFile)
+    Assert-Equal $authored.schema 'aether.workspace-source-line/v1' 'authored line schema'
+    Assert-Equal $authored.unit 'protocol::journal.ae' 'authored dependency identity'
+    Assert-Equal $authored.line 4 'authored line selection'
+    Assert-Equal $authored.workspaceManifestSha256 $structure.workspaceManifestSha256 'same worktree manifest'
+    Assert-Equal $authored.artifactSha256 $structure.artifactSha256 'same compiled artifact'
+    Assert-Equal $authored.unitSha256 (Get-FileHash -Algorithm SHA256 -LiteralPath $authoredFile).Hash.ToLowerInvariant() 'exact authored unit digest'
+    Assert-Equal $authored.source '  bind mixed <- product first 31' 'unchanged authored line'
+    $lineBytes = $authored.endByte - $authored.startByte
+    Assert-Equal ([Text.Encoding]::UTF8.GetString($original, $authored.startByte, $lineBytes)) $authored.source 'exact half-open UTF-8 byte range'
+    Assert-Equal (Invoke-Aether $sourceArgs) $authoredReport 'deterministic source report'
+    $exposedBytes = [Text.Encoding]::UTF8.GetByteCount($authoredReport.Trim())
+    if ($exposedBytes -ge $original.Length -or $exposedBytes -gt 4096) {
+        throw 'focused report did not reduce exposure versus the original unit'
+    }
+    Save-Evidence 'operator.workspace-source-line.json' $authoredReport
+    Save-Evidence 'operator.source-exposure.txt' "$exposedBytes report UTF-8 bytes; $($original.Length) original unit bytes"
+    $missingUnit = Invoke-AetherFailure @('workspace', 'source-line', $workspace, '--package',
+        'operator', '--unit', 'protocol::journal_test.ae', '--line', '4')
+    Assert-Contains $missingUnit 'not in this package input catalog' 'dependency test unit is out of scope'
+    $missingLine = Invoke-AetherFailure @('workspace', 'source-line', $workspace, '--package',
+        'operator', '--unit', 'protocol::journal.ae', '--line', '999999')
+    Assert-Contains $missingLine 'not in the authored unit' 'invalid authored line refused'
+    $staleAuthored = Invoke-AetherFailure @('workspace', 'source-line', $staleWorkspace,
+        '--package', 'operator', '--unit', 'main.ae', '--line', '1')
+    Assert-Contains $staleAuthored 'lock digest mismatch for journal.ae' 'stale dependency blocks unrelated authored line'
+    foreach ($failure in @($missingUnit, $missingLine, $staleAuthored)) {
+        if ($failure.Contains('aether.workspace-source-line/v1')) { throw 'failed source query emitted a report' }
+    }
+
     # Standalone source inspection still cannot resolve the dependency.
     $operatorStructure = Invoke-AetherFailure @('structure', $operatorSource)
     Assert-Contains $operatorStructure 'AE-SEED-012' 'standalone structure needs workspace context'

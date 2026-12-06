@@ -139,3 +139,22 @@ template. It has no network, shell, database, cryptographic, authentication, or
 durability claim. Its strength is a narrow, reproducible demonstration of
 verified execution and explicit authority on the Aether surface that exists
 today.
+
+### Locate an authored dependency line
+
+From the repository root, query the Atlas operator's compiler inputs:
+
+```sh
+aether workspace source-line showcases/aether-atlas/aether.workspace.json --package operator --unit protocol::journal.ae --line 4
+```
+
+This returns one original line, a zero-based half-open UTF-8 byte range
+(excluding the line terminator), the original unit digest, and the workspace,
+compiler-input catalog and verified artifact digests. The command validates
+the complete workspace lock and matches the actual captured catalog bytes and
+roles against it. Catalog membership does not imply reachability. The command
+does not resolve authored symbols, grant edit permission, or create an atomic
+filesystem snapshot. The application check compares the selected source span
+with its original bytes, compares the artifact hash with the ordinary build,
+and measures response bytes against the original unit. That is an exposure
+measurement, not model or token-efficiency evidence.
