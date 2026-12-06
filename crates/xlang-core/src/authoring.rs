@@ -187,6 +187,20 @@ pub fn apply_structural_edit(
         ));
     }
 
+    // Two-hop edits must have taken the product path above; do not claim
+    // product coverage for a batch that only the recovery AST can apply.
+    let requires_product = request.operations.iter().any(|operation| {
+        operation.path.as_ref().map(|path| &path.list)
+            .or(operation.list.as_ref())
+            .is_some_and(|list| matches!(list, BodyListRef::Nested { steps, .. } if steps.len() == MAX_BODY_LIST_HOPS))
+    });
+    if requires_product {
+        return Err(protocol_error(
+            "AE-EDIT-013",
+            "two-hop edits require a seed-accepted product batch of nested choose/while statements",
+        ));
+    }
+
     let mut node_budget = NodeBudget::default();
     for operation in &request.operations {
         apply_operation(&mut program, operation, &mut node_budget)?;
@@ -617,14 +631,14 @@ fn format_body_statement_text(statement: &Statement) -> String {
 }
 
 /// Format a statement for a nested choose/while body (one indent deeper than weave body).
-fn format_nested_body_statement_text(statement: &Statement) -> String {
-    let base = format_body_statement_text(statement);
-    let mut out = String::with_capacity(base.len() + base.lines().count() * 2);
+fn indent_nested_statement(base: &str, parent_indent: usize) -> String {
+    let prefix = " ".repeat(parent_indent);
+    let mut out = String::with_capacity(base.len() + base.lines().count() * prefix.len());
     for line in base.lines() {
         if line.is_empty() {
             out.push('\n');
         } else {
-            out.push_str("  ");
+            out.push_str(&prefix);
             out.push_str(line);
             out.push('\n');
         }
@@ -691,7 +705,7 @@ fn try_product_nested_body_list_ops(
                         Ok(statement) => statement,
                         Err(_) => return Ok(None),
                     };
-                let stmt_text = format_nested_body_statement_text(&statement);
+                let stmt_text = format_body_statement_text(&statement);
                 candidate =
                     replace_nested_body_statement(&candidate, &path.list, path.index, &stmt_text)?;
             }
@@ -702,7 +716,7 @@ fn try_product_nested_body_list_ops(
                         Ok(statement) => statement,
                         Err(_) => return Ok(None),
                     };
-                let stmt_text = format_nested_body_statement_text(&statement);
+                let stmt_text = format_body_statement_text(&statement);
                 candidate = insert_nested_body_statement_after(
                     &candidate, &path.list, path.index, &stmt_text,
                 )?;
@@ -717,7 +731,7 @@ fn try_product_nested_body_list_ops(
                         Ok(statement) => statement,
                         Err(_) => return Ok(None),
                     };
-                let stmt_text = format_nested_body_statement_text(&statement);
+                let stmt_text = format_body_statement_text(&statement);
                 candidate = insert_nested_body_statement_at(&candidate, list, index, &stmt_text)?;
             }
             EditOperationKind::DeleteStatement => {
@@ -872,40 +886,45 @@ enum NestedListKind {
     WhileBody,
 }
 
-fn nested_list_kind(list: &BodyListRef) -> Option<(String, usize, NestedListKind)> {
-    match list {
-        BodyListRef::ChooseBright { weave, statement } => {
-            Some((weave.clone(), *statement, NestedListKind::ChooseBright))
-        }
-        BodyListRef::ChooseDim { weave, statement } => {
-            Some((weave.clone(), *statement, NestedListKind::ChooseDim))
-        }
-        BodyListRef::WhileBody { weave, statement } => {
-            Some((weave.clone(), *statement, NestedListKind::WhileBody))
-        }
-        BodyListRef::WeaveBody { .. } => None,
-    }
+struct NestedBody {
+    ranges: Vec<(usize, usize)>,
+    empty_insert_at: usize,
+    parent_indent: usize,
 }
 
-/// Absolute ranges of statements inside a choose/while nested body list.
-fn nested_body_list_statement_ranges(
-    source: &str,
-    list: &BodyListRef,
-) -> Result<Vec<(usize, usize)>, StructuralEditError> {
-    let Some((weave, outer_index, kind)) = nested_list_kind(list) else {
-        return Err(protocol_error(
-            "AE-EDIT-010",
-            "nested body list requires choose/while path",
-        ));
+/// Descend from real parent ranges, so an inner branch never searches its siblings.
+fn locate_nested_body(source: &str, list: &BodyListRef) -> Result<NestedBody, StructuralEditError> {
+    let BodyListRef::Nested { weave, steps } = list else {
+        return Err(protocol_error("AE-EDIT-010", "expected a nested body path"));
     };
-    let outer_ranges = weave_body_statement_ranges(source, &weave)?;
-    if outer_index >= outer_ranges.len() {
-        return Err(protocol_error(
-            "AE-EDIT-011",
-            format!("outer statement index {outer_index} is out of range"),
-        ));
+    let ranges = weave_body_statement_ranges(source, weave)?;
+    let mut body = NestedBody {
+        ranges,
+        empty_insert_at: 0,
+        parent_indent: 0,
+    };
+    for (depth, step) in steps.iter().enumerate() {
+        let (start, end) = *body.ranges.get(step.index).ok_or_else(|| {
+            protocol_error(
+                "AE-EDIT-011",
+                format!(
+                    "parent statement index {} is out of range at nesting level {}",
+                    step.index,
+                    depth + 1
+                ),
+            )
+        })?;
+        body = nested_body_from_parent(source, start, end, step.kind)?;
     }
-    let (o_start, o_end) = outer_ranges[outer_index];
+    Ok(body)
+}
+
+fn nested_body_from_parent(
+    source: &str,
+    o_start: usize,
+    o_end: usize,
+    kind: NestedListKind,
+) -> Result<NestedBody, StructuralEditError> {
     let region = &source[o_start..o_end];
     let mut body_lines: Vec<(usize, &str)> = Vec::new();
     let mut offset = o_start;
@@ -914,10 +933,12 @@ fn nested_body_list_statement_ranges(
         body_lines.push((offset, line));
         offset += line_with_nl.len();
     }
-    if body_lines.is_empty() {
-        return Ok(Vec::new());
-    }
-    let header = body_lines[0].1;
+    let Some((_, header)) = body_lines.first().copied() else {
+        return Err(protocol_error(
+            "AE-EDIT-013",
+            "nested body parent has no header",
+        ));
+    };
     let header_indent = leading_space_count(header);
     let header_trim = header.trim_start();
     match kind {
@@ -939,7 +960,8 @@ fn nested_body_list_statement_ranges(
         }
     }
 
-    // Locate the nested list's lines (exclude header / otherwise marker).
+    // Locate only this branch and remember the insertion point for an empty list.
+    let mut empty_insert_at = line_end_including_newline(source, o_start, header.len());
     let nested_lines: Vec<(usize, &str)> = match kind {
         NestedListKind::ChooseBright => {
             let mut lines = Vec::new();
@@ -969,6 +991,7 @@ fn nested_body_list_statement_ranges(
                         && line.trim_start().starts_with("otherwise:")
                     {
                         after_otherwise = true;
+                        empty_insert_at = line_end_including_newline(source, start, line.len());
                     }
                     continue;
                 }
@@ -1008,67 +1031,12 @@ fn nested_body_list_statement_ranges(
         }
     };
 
-    if nested_lines.is_empty() {
-        return Ok(Vec::new());
-    }
-    let base_indent = nested_lines
-        .iter()
-        .find(|(_, line)| !line.is_empty())
-        .map(|(_, line)| leading_space_count(line))
-        .unwrap_or(header_indent + 2);
-    Ok(statement_ranges_from_lines(
-        source,
-        &nested_lines,
-        base_indent,
-        o_end,
-    ))
-}
-
-/// Byte offset to insert into an empty nested list (after choose/while header or otherwise:).
-fn nested_list_empty_insert_point(
-    source: &str,
-    list: &BodyListRef,
-) -> Result<usize, StructuralEditError> {
-    let Some((weave, outer_index, kind)) = nested_list_kind(list) else {
-        return Err(protocol_error(
-            "AE-EDIT-010",
-            "nested body list requires choose/while path",
-        ));
-    };
-    let outer_ranges = weave_body_statement_ranges(source, &weave)?;
-    if outer_index >= outer_ranges.len() {
-        return Err(protocol_error(
-            "AE-EDIT-011",
-            format!("outer statement index {outer_index} is out of range"),
-        ));
-    }
-    let (o_start, o_end) = outer_ranges[outer_index];
-    let region = &source[o_start..o_end];
-    match kind {
-        NestedListKind::ChooseBright | NestedListKind::WhileBody => {
-            // After the first line (header).
-            let insert = region.find('\n').map(|i| o_start + i + 1).unwrap_or(o_end);
-            Ok(insert)
-        }
-        NestedListKind::ChooseDim => {
-            let mut offset = o_start;
-            for line_with_nl in region.split_inclusive('\n') {
-                let line = line_with_nl.trim_end_matches(['\n', '\r']);
-                let header_indent = leading_space_count(region.lines().next().unwrap_or(""));
-                if !line.is_empty()
-                    && leading_space_count(line) == header_indent
-                    && line.trim_start().starts_with("otherwise:")
-                {
-                    return Ok(offset + line_with_nl.len());
-                }
-                offset += line_with_nl.len();
-            }
-            Err(protocol_error(
-                "AE-EDIT-013",
-                "choose dim path requires an otherwise branch",
-            ))
-        }
-    }
+    let ranges = statement_ranges_from_lines(source, &nested_lines, header_indent + 2, o_end);
+    Ok(NestedBody {
+        ranges,
+        empty_insert_at,
+        parent_indent: header_indent,
+    })
 }
 
 fn replace_nested_body_statement(
@@ -1077,7 +1045,8 @@ fn replace_nested_body_statement(
     index: usize,
     statement_text: &str,
 ) -> Result<String, StructuralEditError> {
-    let ranges = nested_body_list_statement_ranges(source, list)?;
+    let body = locate_nested_body(source, list)?;
+    let ranges = &body.ranges;
     if index >= ranges.len() {
         return Err(protocol_error(
             "AE-EDIT-011",
@@ -1085,6 +1054,7 @@ fn replace_nested_body_statement(
         ));
     }
     let (start, end) = ranges[index];
+    let statement_text = indent_nested_statement(statement_text, body.parent_indent);
     let mut out = String::with_capacity(source.len() + statement_text.len());
     out.push_str(&source[..start]);
     out.push_str(statement_text.trim_end_matches('\n'));
@@ -1099,7 +1069,8 @@ fn insert_nested_body_statement_at(
     index: usize,
     statement_text: &str,
 ) -> Result<String, StructuralEditError> {
-    let ranges = nested_body_list_statement_ranges(source, list)?;
+    let body = locate_nested_body(source, list)?;
+    let ranges = &body.ranges;
     if index > ranges.len() {
         return Err(protocol_error(
             "AE-EDIT-011",
@@ -1114,8 +1085,9 @@ fn insert_nested_body_statement_at(
     } else if let Some((_, end)) = ranges.last() {
         *end
     } else {
-        nested_list_empty_insert_point(source, list)?
+        body.empty_insert_at
     };
+    let statement_text = indent_nested_statement(statement_text, body.parent_indent);
     let mut out = String::with_capacity(source.len() + statement_text.len());
     out.push_str(&source[..insert_at]);
     out.push_str(statement_text.trim_end_matches('\n'));
@@ -1130,7 +1102,8 @@ fn insert_nested_body_statement_after(
     index: usize,
     statement_text: &str,
 ) -> Result<String, StructuralEditError> {
-    let ranges = nested_body_list_statement_ranges(source, list)?;
+    let body = locate_nested_body(source, list)?;
+    let ranges = &body.ranges;
     if index >= ranges.len() {
         return Err(protocol_error(
             "AE-EDIT-011",
@@ -1138,6 +1111,7 @@ fn insert_nested_body_statement_after(
         ));
     }
     let insert_at = ranges[index].1;
+    let statement_text = indent_nested_statement(statement_text, body.parent_indent);
     let mut out = String::with_capacity(source.len() + statement_text.len());
     out.push_str(&source[..insert_at]);
     out.push_str(statement_text.trim_end_matches('\n'));
@@ -1151,7 +1125,8 @@ fn delete_nested_body_statement(
     list: &BodyListRef,
     index: usize,
 ) -> Result<String, StructuralEditError> {
-    let ranges = nested_body_list_statement_ranges(source, list)?;
+    let body = locate_nested_body(source, list)?;
+    let ranges = &body.ranges;
     if index >= ranges.len() {
         return Err(protocol_error(
             "AE-EDIT-011",
@@ -2194,10 +2169,19 @@ enum EditTarget {
 /// A weave body list that may receive statement edits.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum BodyListRef {
-    WeaveBody { weave: String },
-    ChooseBright { weave: String, statement: usize },
-    ChooseDim { weave: String, statement: usize },
-    WhileBody { weave: String, statement: usize },
+    WeaveBody {
+        weave: String,
+    },
+    Nested {
+        weave: String,
+        steps: Vec<BodyListStep>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct BodyListStep {
+    index: usize,
+    kind: NestedListKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2407,73 +2391,57 @@ fn parse_operation(value: &Value, index: usize) -> Result<EditOperation, Structu
     }
 }
 
+const MAX_BODY_LIST_HOPS: usize = 2;
+
 fn parse_body_list(value: &str) -> Result<BodyListRef, StructuralEditError> {
-    let parts: Vec<&str> = value.split('/').collect();
-    // weave:name/body
-    // weave:name/body/N/whenBright|whenDim|body
-    if parts.len() == 2 {
-        let weave = parse_weave_path_head(parts[0])?;
-        if parts[1] != "body" {
-            return Err(protocol_error(
-                "AE-EDIT-010",
-                format!("{value:?} is not a body list path"),
-            ));
-        }
-        return Ok(BodyListRef::WeaveBody { weave });
+    let mut parts = value.split('/');
+    let weave = parse_weave_path_head(parts.next().unwrap_or_default())?;
+    if parts.next() != Some("body") {
+        return Err(protocol_error(
+            "AE-EDIT-010",
+            format!("{value:?} is not a body list path"),
+        ));
     }
-    if parts.len() == 4 {
-        let weave = parse_weave_path_head(parts[0])?;
-        if parts[1] != "body" {
+    let mut steps = Vec::new();
+    while let Some(index) = parts.next() {
+        if steps.len() == MAX_BODY_LIST_HOPS {
             return Err(protocol_error(
                 "AE-EDIT-010",
-                format!("{value:?} is not a nested body list path"),
+                format!("{value:?} exceeds {MAX_BODY_LIST_HOPS} editable body hops"),
             ));
         }
-        let statement = parse_path_index(parts[2])?;
-        return match parts[3] {
-            // Inspection emits the short ID segments; preserve both older edit names.
-            "bright" | "whenBright" => Ok(BodyListRef::ChooseBright { weave, statement }),
-            "dim" | "whenDim" => Ok(BodyListRef::ChooseDim { weave, statement }),
-            "body" => Ok(BodyListRef::WhileBody { weave, statement }),
-            _ => Err(protocol_error(
-                "AE-EDIT-010",
-                format!("{value:?} has unsupported nested list segment"),
-            )),
+        let index = parse_path_index(index)?;
+        let kind = match parts.next() {
+            Some("bright" | "whenBright") => NestedListKind::ChooseBright,
+            Some("dim" | "whenDim") => NestedListKind::ChooseDim,
+            Some("body") => NestedListKind::WhileBody,
+            _ => {
+                return Err(protocol_error(
+                    "AE-EDIT-010",
+                    format!("{value:?} has an unsupported nested list segment"),
+                ))
+            }
         };
+        steps.push(BodyListStep { index, kind });
     }
-    Err(protocol_error(
-        "AE-EDIT-010",
-        format!("{value:?} is not an allowed statement list path"),
-    ))
+    Ok(if steps.is_empty() {
+        BodyListRef::WeaveBody { weave }
+    } else {
+        BodyListRef::Nested { weave, steps }
+    })
 }
 
 fn parse_statement_path(value: &str) -> Result<StatementPath, StructuralEditError> {
-    let parts: Vec<&str> = value.split('/').collect();
-    // weave:name/body/N
-    // weave:name/body/N/whenBright/M
-    if parts.len() == 3 {
-        let weave = parse_weave_path_head(parts[0])?;
-        if parts[1] != "body" {
-            return Err(protocol_error(
-                "AE-EDIT-010",
-                format!("{value:?} is not a statement path"),
-            ));
-        }
-        let index = parse_path_index(parts[2])?;
-        return Ok(StatementPath {
-            list: BodyListRef::WeaveBody { weave },
-            index,
-        });
-    }
-    if parts.len() == 5 {
-        let list = parse_body_list(&parts[..4].join("/"))?;
-        let index = parse_path_index(parts[4])?;
-        return Ok(StatementPath { list, index });
-    }
-    Err(protocol_error(
-        "AE-EDIT-010",
-        format!("{value:?} is not an allowed statement path"),
-    ))
+    let (list, index) = value.rsplit_once('/').ok_or_else(|| {
+        protocol_error(
+            "AE-EDIT-010",
+            format!("{value:?} is not an allowed statement path"),
+        )
+    })?;
+    Ok(StatementPath {
+        list: parse_body_list(list)?,
+        index: parse_path_index(index)?,
+    })
 }
 
 fn parse_weave_path_head(head: &str) -> Result<String, StructuralEditError> {
@@ -2703,42 +2671,41 @@ fn body_list_mut<'a>(
     program: &'a mut Program,
     list: &BodyListRef,
 ) -> Result<&'a mut Vec<Statement>, StructuralEditError> {
-    match list {
-        BodyListRef::WeaveBody { weave } => {
-            let index = weave_index(program, weave)?;
-            Ok(&mut program.weaves[index].body)
-        }
-        BodyListRef::ChooseBright { weave, statement }
-        | BodyListRef::ChooseDim { weave, statement }
-        | BodyListRef::WhileBody { weave, statement } => {
-            let weave_index = weave_index(program, weave)?;
-            let body = &mut program.weaves[weave_index].body;
-            let stmt = body.get_mut(*statement).ok_or_else(|| {
-                protocol_error(
-                    "AE-EDIT-011",
-                    format!("statement index {statement} is out of range for weave {weave}"),
-                )
-            })?;
-            match (list, stmt) {
-                (BodyListRef::ChooseBright { .. }, Statement::Choose { when_bright, .. }) => {
-                    Ok(when_bright)
-                }
-                (BodyListRef::ChooseDim { .. }, Statement::Choose { when_dim, .. }) => Ok(when_dim),
-                (BodyListRef::WhileBody { .. }, Statement::While { body, .. }) => Ok(body),
-                (BodyListRef::ChooseBright { .. } | BodyListRef::ChooseDim { .. }, _) => {
-                    Err(protocol_error(
-                        "AE-EDIT-013",
-                        "nested whenBright/whenDim path requires a Choose statement",
-                    ))
-                }
-                (BodyListRef::WhileBody { .. }, _) => Err(protocol_error(
+    let (weave, steps) = match list {
+        BodyListRef::WeaveBody { weave } => (weave, &[][..]),
+        BodyListRef::Nested { weave, steps } => (weave, steps.as_slice()),
+    };
+    let index = weave_index(program, weave)?;
+    let mut body = &mut program.weaves[index].body;
+    for step in steps {
+        let statement = body.get_mut(step.index).ok_or_else(|| {
+            protocol_error(
+                "AE-EDIT-011",
+                format!(
+                    "statement index {} is out of range for weave {weave}",
+                    step.index
+                ),
+            )
+        })?;
+        body = match (step.kind, statement) {
+            (NestedListKind::ChooseBright, Statement::Choose { when_bright, .. }) => when_bright,
+            (NestedListKind::ChooseDim, Statement::Choose { when_dim, .. }) => when_dim,
+            (NestedListKind::WhileBody, Statement::While { body, .. }) => body,
+            (NestedListKind::ChooseBright | NestedListKind::ChooseDim, _) => {
+                return Err(protocol_error(
+                    "AE-EDIT-013",
+                    "nested choose path requires a Choose statement",
+                ));
+            }
+            (NestedListKind::WhileBody, _) => {
+                return Err(protocol_error(
                     "AE-EDIT-013",
                     "nested body path requires a While statement",
-                )),
-                (BodyListRef::WeaveBody { .. }, _) => unreachable!("weave body handled above"),
+                ));
             }
-        }
+        };
     }
+    Ok(body)
 }
 
 fn apply_replace_statement(
@@ -4699,6 +4666,126 @@ weave main [] -> Whole:
         let list_result =
             apply_structural_edit(source, &list_edit.to_string()).expect("insert into short alias");
         assert_eq!(list_result.source, dim_result.source);
+    }
+
+    #[test]
+    fn two_hop_product_edits_preserve_every_sibling_and_refuse_out_of_scope_paths() {
+        let source = include_str!("../../../tools/authoring-bench/deep-edit.ae");
+        let doc: Value =
+            serde_json::from_str(&structural_document_json(source).expect("inspect deeper source"))
+                .expect("typed JSON");
+        let path = doc["program"]["weaves"][0]["body"][1]["whenBright"][0]["whenBright"][0]["id"]
+            .as_str()
+            .expect("real inspection ID");
+        let list = path.rsplit_once('/').expect("statement path").0;
+        let statement = json!({
+            "kind": "Revise", "name": "value", "value": {
+                "kind": "Atom", "atom": {"kind": "Whole", "value": 7}
+            }
+        });
+        let request = |operations| {
+            json!({"protocol": STRUCTURAL_EDIT_PROTOCOL_VERSION,
+                   "schema": STRUCTURAL_AST_SCHEMA_VERSION,
+                   "baseSource": source, "operations": operations})
+            .to_string()
+        };
+        let original = "    choose same mode 0:\n      revise value <- 1\n";
+        let check = |operations, expected| {
+            let result = apply_structural_edit(source, &request(operations)).expect("product edit");
+            assert_eq!(result.source, source.replacen(original, expected, 1));
+            let output: Value = serde_json::from_str(&result.document_json).expect("edit receipt");
+            assert_eq!(output["path"], "product-nested-body-list-ops");
+            compile_with_seed(&result.source).expect("edited source seed-compiles");
+        };
+        check(
+            json!([{"op": "replaceStatement", "path": path, "statement": statement}]),
+            "    choose same mode 0:\n      revise value <- 7\n",
+        );
+        check(
+            json!([{"op": "insertStatementAt", "list": list, "index": 0, "statement": statement}]),
+            "    choose same mode 0:\n      revise value <- 7\n      revise value <- 1\n",
+        );
+        check(
+            json!([{"op": "insertStatementAfter", "path": path, "statement": statement}]),
+            "    choose same mode 0:\n      revise value <- 1\n      revise value <- 7\n",
+        );
+        check(
+            json!([{"op": "insertStatementAt", "list": list, "index": 1, "statement": statement},
+                     {"op": "deleteStatement", "path": path}]),
+            "    choose same mode 0:\n      revise value <- 7\n",
+        );
+        for (bad, code) in [
+            (format!("{list}/99"), "AE-EDIT-011"),
+            (format!("{path}/bright/0"), "AE-EDIT-010"),
+            (
+                "weave:select/body/1/bright/0/body/0".to_owned(),
+                "AE-EDIT-013",
+            ),
+        ] {
+            let error = apply_structural_edit(
+                source,
+                &request(json!([
+                    {"op": "replaceStatement", "path": bad, "statement": statement}
+                ])),
+            )
+            .expect_err("closed path must refuse");
+            assert_eq!(error.diagnostic().code, code);
+        }
+    }
+
+    #[test]
+    fn two_hop_product_edits_descend_through_choose_and_while_lists() {
+        let source = "\
+world nested_mixed
+
+weave main [] -> Whole:
+  bind mutable count <- 0
+  bind mutable result <- 0
+  choose same count 0:
+    while less count 1:
+      revise result <- 1
+      revise count <- sum count 1
+  while less count 2:
+    choose same count 1:
+      revise result <- 2
+    revise count <- sum count 1
+  yield result
+";
+        compile_with_seed(source).expect("mixed fixture seed-compiles");
+        let statement = json!({
+            "kind": "Revise", "name": "result", "value": {
+                "kind": "Atom", "atom": {"kind": "Whole", "value": 7}
+            }
+        });
+        for (path, original) in [
+            (
+                "weave:main/body/2/bright/0/body/0",
+                "      revise result <- 1",
+            ),
+            (
+                "weave:main/body/3/body/0/whenBright/0",
+                "      revise result <- 2",
+            ),
+        ] {
+            let edit = json!({"protocol": STRUCTURAL_EDIT_PROTOCOL_VERSION,
+                             "schema": STRUCTURAL_AST_SCHEMA_VERSION, "baseSource": source,
+                             "operations": [{"op": "replaceStatement", "path": path, "statement": statement}]});
+            let result =
+                apply_structural_edit(source, &edit.to_string()).expect("mixed product edit");
+            assert_eq!(
+                result.source,
+                source.replacen(original, "      revise result <- 7", 1)
+            );
+            let output: Value = serde_json::from_str(&result.document_json).expect("receipt");
+            assert_eq!(output["path"], "product-nested-body-list-ops");
+        }
+        let edit = json!({"protocol": STRUCTURAL_EDIT_PROTOCOL_VERSION,
+                         "schema": STRUCTURAL_AST_SCHEMA_VERSION, "baseSource": source,
+                         "operations": [{"op": "replaceStatement", "path": "weave:main/body/3/body/0/dim/0",
+                                         "statement": statement}]});
+        let error =
+            apply_structural_edit(source, &edit.to_string()).expect_err("no inner otherwise");
+        assert_eq!(error.diagnostic().code, "AE-EDIT-013");
     }
 
     #[test]

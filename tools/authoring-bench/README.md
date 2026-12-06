@@ -25,14 +25,12 @@ produce identical verified AETH bytes.
 The negative controls cover a wrong sibling, no edit, a behavior-preserving
 collateral edit, invalid source, and a stale edit that may neither overwrite
 the newer input nor create output. A separate recovery control re-inspects
-the changed source and succeeds without discarding the concurrent change. A second fixture records a current limit:
-typed inspection can return an ID for a statement two branches deep, but the
-v8 edit path rejects that depth. Within supported one-level choose bodies,
-the runner sends the returned statement ID directly. Older
-`whenBright`/`whenDim` edit paths still work. The adapter never falls back to
-text editing.
-The depth refusal is a separate capability observation, not a scored
-wrong-target failure.
+the changed source and succeeds without discarding the concurrent change. Two additional fixtures exercise the depth contract. The runner sends the
+actual ID two branch levels deep, verifies the intended branch result, and
+checks that its identical sibling was untouched. A three-hop program still
+checks and can be inspected, but its edit is denied without creating output.
+This boundary is reported separately from wrong-target outcomes. The runner
+never substitutes a text edit for the structured write.
 
 This is a mechanics self-test, not a model benchmark result. A live comparison
 requires independent judging, matched permissions/model/budgets, repetitions,

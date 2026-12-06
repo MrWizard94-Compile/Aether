@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -28,8 +29,13 @@ def digest(data):
 
 
 def run(binary, root, *args, check=True):
+    # The absolute Aether path needs no PATH or guest grant. Windows may need
+    # SystemRoot to load system libraries; pass only that runtime prerequisite.
+    env = {}
+    if os.name == "nt" and "SystemRoot" in os.environ:
+        env["SystemRoot"] = os.environ["SystemRoot"]
     result = subprocess.run(
-        [str(binary), *args], cwd=root, capture_output=True, text=True,
+        [str(binary), *args], cwd=root, env=env, capture_output=True, text=True,
         encoding="utf-8", timeout=30, check=False,
     )
     if check and result.returncode != 0:
@@ -163,17 +169,20 @@ def trial(binary, source, expected, case):
         return {"case": case, **judge(binary, root, expected)}
 
 
-def depth_boundary(binary):
-    source = FIXTURE.with_name("deep-edit.ae").read_text(encoding="utf-8")
+def depth_trial(binary, hop_count):
+    fixture = "deep-edit.ae" if hop_count == 2 else "depth-limit.ae"
+    source = FIXTURE.with_name(fixture).read_text(encoding="utf-8")
     with tempfile.TemporaryDirectory(prefix="aether-authoring-depth-") as folder:
         root = Path(folder)
         write_source(root, "input.ae", source)
         run(binary, root, "check", "input.ae")
         doc = structure(binary, root, "input.ae")
         select = one(w for w in doc["program"]["weaves"] if w["name"] == "select")
-        outer = one(s for s in select["body"] if s["kind"] == "Choose")
-        inner = one(s for s in outer["whenBright"] if s["kind"] == "Choose")
-        statement = one(inner["whenBright"])
+        body = select["body"]
+        for _ in range(hop_count):
+            choose = one(s for s in body if s["kind"] == "Choose")
+            body = choose["whenBright"]
+        statement = one(body)
         edit = {"protocol": "aether.edit/v8", "schema": doc["schema"],
                 "baseSource": doc["canonicalSource"], "operations": [{
                     "op": "replaceStatement", "path": statement["id"],
@@ -181,12 +190,35 @@ def depth_boundary(binary):
                         "kind": "Atom", "atom": {"kind": "Whole", "value": 7},
                     }},
                 }]}
-        refusal = apply_packet(binary, root, edit, check=False)
-        if (refusal.returncode == 0 or "[AE-EDIT-010]" not in refusal.stderr
-                or (root / "candidate.ae").exists()
-                or (root / "input.ae").read_bytes() != source.encode()):
-            raise RuntimeError("deep path behavior changed; reassess benchmark scope")
-    return {"case": "deep_edit_boundary", "outcome": "unsupported_edit_depth"}
+        response = apply_packet(binary, root, edit, check=False)
+        if (root / "input.ae").read_bytes() != source.encode():
+            raise RuntimeError("depth trial mutated original input")
+        if hop_count == 3:
+            if (response.returncode == 0 or "[AE-EDIT-010]" not in response.stderr
+                    or (root / "candidate.ae").exists()):
+                raise RuntimeError("third-hop write should be rejected without output")
+            return {"case": "depth_limit", "outcome": "unsupported_edit_depth"}
+        if response.returncode != 0:
+            raise RuntimeError(f"two-hop edit failed: {response.stderr.strip()}")
+        expected = source.replace(
+            "    choose same mode 0:\n      revise value <- 1\n",
+            "    choose same mode 0:\n      revise value <- 7\n", 1,
+        )
+        result = judge(binary, root, expected)
+        if result["outcome"] != "pass":
+            raise RuntimeError(f"two-hop judge failed: {result}")
+        case = {"case": "two_hop_direct_id", **result}
+        # Verify the two-hop route cannot bypass the revision guard.
+        concurrent = source.replace("    revise value <- 3", "    revise value <- 4", 1)
+        write_source(root, "newer.ae", concurrent)
+        old_output = (root / "candidate.ae").read_bytes()
+        stale = apply_packet(binary, root, edit, "newer.ae", check=False)
+        if (stale.returncode == 0 or "[AE-EDIT-003]" not in stale.stderr
+                or (root / "candidate.ae").read_bytes() != old_output
+                or (root / "newer.ae").read_bytes() != concurrent.encode()):
+            raise RuntimeError("two-hop stale edit did not preserve input and output")
+        case["stale_write_preserved"] = True
+        return case
 
 
 def main():
@@ -218,7 +250,7 @@ def main():
     print(json.dumps({
         "schema": "aether.authoring-mechanics/v1", "mode": "scripted_no_model",
         "fixture_sha256": digest(source.encode()), "instruction": INSTRUCTION,
-        "cases": rows + [depth_boundary(binary)],
+        "cases": rows + [depth_trial(binary, 2), depth_trial(binary, 3)],
     }, indent=2, sort_keys=True))
 
 

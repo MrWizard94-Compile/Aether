@@ -44,13 +44,19 @@ v7 documents remain historical. Clients must request v8 and include the required
 *End of AETHER_AUTHORING_PROTOCOL_v8.md*
 
 
-### Direct choose-branch IDs
+### Direct IDs for bounded nested edits
 
-For statements in the immediate branch of a top-level choose, use the
-`.../bright/N` or `.../dim/N` statement ID returned by typed inspection
-directly as the edit path. The older `.../whenBright/N` and
-`.../whenDim/N` forms alias the same lists; the same segments are accepted
-for list-targeted insertion, with no final statement index. This is a v8
-path compatibility extension, not a deeper edit operation: paths spanning
-two nested branches are still rejected. The canonical source revision check
-and normal verification of the edited program remain required.
+Use editable statement IDs from typed inspection directly as the edit path.
+After `weave:name/body`, a list path may have up to two pairs of
+`statement-index/list-segment`. Use `bright` or `dim` for a choose branch
+and `body` for a while loop. The older `whenBright` and `whenDim`
+spellings are equivalent. Append the statement index for statement-targeted
+operations, or use the list path and a separate index for insertion.
+
+For example, `weave:select/body/1/bright/0/bright/0` selects statement 0 in
+the bright branch of the inner choose. All indices are zero-based. A two-hop
+edit requires a seed-accepted base and a product batch of supported nested
+choose/while operations; it does not fall back to the bootstrap editor.
+The canonical source revision must still match. The product verifies the
+result before writing it. A third hop is rejected even when inspection can
+describe that node. This does not change AETH or grant permissions.
