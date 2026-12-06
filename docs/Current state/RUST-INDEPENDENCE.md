@@ -50,7 +50,8 @@ not satisfy the replacement-host milestone.
 python3 -B tools/stage0/aeth11.py seed/aether_seed.aeth
 python3 -B tools/stage0/verify_primitive.py seed/aether_seed.aeth
 python3 -B tools/stage0/run_whole.py seed/aether_seed.aeth
-AETHER_STAGE0_REFERENCE=/path/to/aether python3 -B tools/stage0/test_stage0.py
+python3 -B tools/stage0/forge_primitive.py seed/aether_seed.aeth seed/aether_seed.ae --output rebuilt.aeth
+AETHER_STAGE0_FIXED_POINT=1 python3 -B tools/stage0/test_stage0.py
 ```
 
 These standard-library Python tools read the real checked-in AETH v11 seed
@@ -63,13 +64,13 @@ weave, no call sites, and 39 distinct opcodes. `compile_bundle` and
 This makes ordinary forge the narrower first compiler execution target;
 it cannot substitute for bundle or module verification.
 
-The independent executor runs only the real seed's **`main`** and compatible
+The separate Whole executor runs the real seed's **`main`** and compatible
 straight-line Whole programs. It checks the selected entry's stack shape and
 termination before executing it, then checks signed arithmetic overflow.
-It has no guest services, no jumps or calls, and no compiler invocation.
+That tool has no guest services, jumps, or calls.
 It returned the same Whole as the existing host for the seed's `main`
-and for three arithmetic artifacts compiled using the real seed. Omit the
-optional reference path to run the Rust-independent checks alone.
+and for three arithmetic artifacts compiled using the real seed. The
+reference host is not required to run these tools.
 
 The scanner rejects unsupported format features, invalid operand encodings,
 invalid local/call indices, and branch targets outside instruction boundaries.
@@ -81,6 +82,34 @@ It rejects invalid or unreachable instructions. It caps artifact size at
 and retained stack-state cells at 1,000,000 per weave. These narrower caps
 cover the checked seed and are not general production AETH limits. The
 verifier does not model non-primitive resource lifetimes or prove runtime
-bounds for arithmetic or Text/Bytes operators. It **does not execute
-`compile`** and is not a replacement product host. A checked runtime for
-locals, control flow, and exact Text/Bytes semantics is the next boundary.
+bounds for arithmetic or Text/Bytes operators.
+
+### Independent forge and self-host evidence
+
+`forge_primitive.py` runs the real seed's single, call-free `compile` weave
+after typed verification. It checks signed Whole and range operations,
+manipulates immutable Text and Bytes, and captures guest diagnostics without
+exposing guest services. It rejects a diagnostic result or an output that
+fails the same primitive verifier. Only an accepted artifact is written;
+an existing path is never overwritten. The compiler input identifies which
+guest logic to run; the verifier does not establish its provenance or assert
+that it implements the Aether language correctly.
+
+The two-generation check executes the standalone forge command with no
+external tool path or inherited Python configuration. Both generations
+must reproduce the checked-in seed byte for byte; generation two must also
+compile a fresh program whose independent Whole runner returns 42. The test
+never takes the Rust comparator as input. The separately optional
+`AETHER_STAGE0_REFERENCE=/path/to/aether` checks three ordinary source
+artifacts for exact byte equality against the existing host.
+
+The profile caps source, artifact and values at 1 MB, instructions per
+invocation at 100 million, charged byte work per invocation at 32 GiB,
+charged live Text/Bytes payload at 32 MiB and buffered diagnostics at 64 KiB.
+Work is charged conservatively for operations such as concatenation, search,
+copy and conversion; payload accounts for references in slots and operand
+stack and is not a measure of total Python RSS. These are runtime bounds,
+not a general OS sandbox or a networking test. Diagnostic text is escaped
+before reporting. Independent execution of `compile_bundle` and
+`compile_modules`, non-primitive AETH and full authoring workflows remain
+out of scope. The production `aether` CLI and release are unchanged.

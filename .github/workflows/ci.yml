@@ -127,11 +127,12 @@ jobs:
           WPAI_CONSTITUTION_ROOT: ${{ github.workspace }}/.wpai-ci
         run: python tools/test-constitution-gate.py
 
-      - name: Check independent stage-0 verifier
+      - name: Check independent stage-0 forge and seed fixed point
         shell: pwsh
         run: |
           $cli = if ($IsWindows) { 'aether.exe' } else { 'aether' }
           $env:AETHER_STAGE0_REFERENCE = (Resolve-Path (Join-Path './target/debug' $cli)).Path
+          $env:AETHER_STAGE0_FIXED_POINT = "1"
           python -B tools/stage0/test_stage0.py
 
       - name: Full gate

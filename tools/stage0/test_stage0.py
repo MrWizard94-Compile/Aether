@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect
+from forge_primitive import forge
 from run_whole import run
 from verify_primitive import verify
 
@@ -32,6 +33,21 @@ def weave(name, code, params=b"", result=2, effect=0, kind=0, locals_=b""):
 
 def program(*weaves):
     return b"AETH\x0b" + bytes(8) + uint(len(weaves), 2) + b"".join(weaves)
+
+
+def literal(value):
+    tag = 24 if isinstance(value, bytes) else 1
+    raw = value if tag == 24 else value.encode("utf-8")
+    return bytes((tag,)) + uint(len(raw), 4) + raw
+
+
+SOURCE_42 = b"world witness\n\nweave main [] -> Whole:\n  yield sum 40 2\n"
+INVALID_SOURCE = b"world witness\n\nweave main [] -> Whole:\n  yield dim\n"
+
+
+def compiler(code):
+    return program(weave(b"main", whole(0) + b"\x09"),
+                   weave(b"compile", code, params=b"\x01\x02", result=4, locals_=b"\x01\x00"))
 
 
 class StageZero(unittest.TestCase):
@@ -145,6 +161,107 @@ class StageZero(unittest.TestCase):
                     self.assertRegex(observed.strip(), rb"^Aether [0-9.]+ exited with " + str(value).encode() + rb"$")
                     self.assertGreater(verify(artifact.read_bytes())[1], 0)
                     self.assertEqual(run(artifact.read_bytes()), value)
+                    self.assertEqual(forge(SEED.read_bytes(), source.read_bytes()), artifact.read_bytes())
+
+    def test_forge_runs_the_actual_compiler(self):
+        seed = SEED.read_bytes()
+        first = forge(seed, SOURCE_42)
+        self.assertEqual(first, forge(seed, SOURCE_42))
+        self.assertEqual(run(first), 42)
+        with self.assertRaisesRegex(ProfileError, "AE-SEED-010"):
+            forge(seed, INVALID_SOURCE)
+
+    def test_forge_rejects_invalid_compiler_result_and_exhausted_budgets(self):
+        good = program(weave(b"main", whole(42) + b"\x09"))
+        for artifact, source, limits, reason in (
+            (b"bad", SOURCE_42, {}, "truncated"),
+            (compiler(literal(b"no") + b"\x09"), SOURCE_42, {}, "truncated"),
+            (compiler(literal(good) + b"\x09"), b"\xff", {}, "not UTF-8"),
+            (SEED.read_bytes(), SOURCE_42, {"fuel": 2}, "fuel exhausted"),
+            (compiler(literal(good) + b"\x09"), SOURCE_42, {"live_limit": len(SOURCE_42)}, "live payload"),
+            (compiler(literal(b"") + literal(good) + b"\x1b\x09"), SOURCE_42, {"work": 1}, "byte-work"),
+            (compiler(literal("a" * 65537) + b"\x08" + literal(good) + b"\x09"), SOURCE_42, {},
+             "diagnostic output exceeds"),
+            (compiler(literal(b"\xff") + b"\x21\x20\x09"), SOURCE_42, {}, "utf-8"),
+            (compiler(whole(-1) + b"\x24\x09"), SOURCE_42, {}, "encoded width"),
+            (compiler(literal(b"a") + whole(1) + whole(42) + b"\x28\x09"), SOURCE_42, {}, "byte index"),
+            (compiler(whole(-(1 << 63)) + whole(-1) + b"\x1a\x2a\x09"), SOURCE_42, {}, "overflow"),
+            (compiler(whole(4) + whole(0) + b"\x19\x2a\x09"), SOURCE_42, {}, "zero"),
+            (compiler(literal("-0") + b"\x23\x2a\x09"), SOURCE_42, {}, "canonical"),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(ProfileError, reason):
+                forge(artifact, source, **limits)
+
+    def test_typed_compile_loop_and_compiler_call_are_not_unbounded(self):
+        output = program(weave(b"main", whole(42) + b"\x09"))
+        # Published seed compile has no calls. A well-typed compile weave
+        # with a call still cannot inherit another frame's execution budget.
+        callee = weave(b"helper", literal(output) + b"\x09", result=4)
+        compile_call = weave(b"compile", b"\x15\x02\x00\x00\x09", params=b"\x01\x02",
+                             result=4, locals_=b"\x01\x00")
+        with self.assertRaisesRegex(ProfileError, "call-free"):
+            forge(program(weave(b"main", whole(0) + b"\x09"), compile_call, callee), SOURCE_42)
+        # Both edges typecheck, but only the backward edge executes.
+        loop = b"\x03\x00\x16" + uint(0, 4) + literal(output) + b"\x09"
+        with self.assertRaisesRegex(ProfileError, "fuel exhausted"):
+            forge(compiler(loop), SOURCE_42, fuel=20)
+
+    def test_forge_checks_scalar_index_and_signed_arithmetic(self):
+        good = program(weave(b"main", whole(42) + b"\x09"))
+        checks = (
+            literal("é😀z") + whole(1) + b"\x12" + whole(0x1f600),
+            literal("é😀z") + literal("z") + whole(1) + b"\x22" + whole(2),
+            literal("é😀z") + whole(-9) + whole(2) + b"\x13" + literal("é😀"),
+            whole(-7) + whole(3) + b"\x19" + whole(-2),
+            whole(-7) + whole(3) + b"\x1a" + whole(-1),
+        )
+        for check in checks:
+            # If equal, return the valid artifact; otherwise return empty
+            # bytes, which must fail verification rather than count as success.
+            condition = check + b"\x0e"
+            success = literal(good) + b"\x09"
+            code = condition + b"\x16" + uint(len(condition) + 5 + len(success), 4)
+            self.assertEqual(forge(compiler(code + success + literal(b"") + b"\x09"), SOURCE_42), good)
+
+    def test_forge_cli_does_not_publish_on_rejection_or_overwrite(self):
+        command = [sys.executable, "-B", str(HERE / "forge_primitive.py"), str(SEED)]
+        with tempfile.TemporaryDirectory() as location:
+            source, output = (Path(location) / name for name in ("input.ae", "output.aeth"))
+            cmd = [*command, str(source), "--output", str(output)]
+            source.write_bytes(INVALID_SOURCE)
+            bad = subprocess.run(cmd, capture_output=True, timeout=10)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertEqual(bad.stdout, b"")
+            self.assertFalse(output.exists())
+            source.write_bytes(SOURCE_42)
+            output.write_bytes(b"unchanged")
+            result = subprocess.run(cmd, capture_output=True, timeout=10)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(output.read_bytes(), b"unchanged")
+            output.unlink()
+            subprocess.run(cmd, check=True, capture_output=True, timeout=10)
+            self.assertEqual(run(output.read_bytes()), 42)
+
+    @unittest.skipUnless(os.environ.get("AETHER_STAGE0_FIXED_POINT"), "two-generation check not selected")
+    def test_fixed_point_without_external_tool_path(self):
+        cli = [sys.executable, "-E", "-s", "-B", str(HERE / "forge_primitive.py")]
+        original = SEED.read_bytes()
+        with tempfile.TemporaryDirectory() as location:
+            root = Path(location)
+            env = {k: os.environ[k] for k in ("SystemRoot",) if k in os.environ}
+            env["PATH"] = str(root / "no-tools")
+            compiler_path = SEED
+            for generation in (1, 2):
+                output = root / f"generation-{generation}.aeth"
+                subprocess.run([*cli, str(compiler_path), str(SEED.with_suffix(".ae")), "--output", str(output)],
+                               check=True, env=env, capture_output=True, timeout=180)
+                self.assertEqual(output.read_bytes(), original, f"generation {generation} differs")
+                compiler_path = output
+            source, output = root / "guest.ae", root / "guest.aeth"
+            source.write_bytes(SOURCE_42)
+            subprocess.run([*cli, str(compiler_path), str(source), "--output", str(output)],
+                           check=True, env=env, capture_output=True, timeout=30)
+            self.assertEqual(run(output.read_bytes()), 42)
 
     def test_cli_deterministic_and_refuses_without_stdout(self):
         cli = [sys.executable, "-B", str(HERE / "aeth11.py")]

@@ -126,7 +126,7 @@ def verify_weave(weave, functions):
     return len(reached)
 
 
-def verify(data: bytes):
+def verified_program(data: bytes):
     weaves, names = load(data)
     if "main" not in names:
         raise ProfileError("missing main")
@@ -138,7 +138,12 @@ def verify(data: bytes):
             entry = weaves[names[name]]
             if entry.parameters != ((TEXT, 2),) or entry.result != BYTES:
                 raise ProfileError(f"invalid {name} signature")
-    return len(weaves), sum(verify_weave(w, weaves) for w in weaves)
+    return weaves, names, sum(verify_weave(w, weaves) for w in weaves)
+
+
+def verify(data: bytes):
+    weaves, _, instructions = verified_program(data)
+    return len(weaves), instructions
 
 
 def main():
