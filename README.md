@@ -400,7 +400,8 @@ success. See [ADR-104](docs/historical%20docs/ADR-104-m32a-verified-execution-be
 ## Local technical-preview package
 
 The supported distribution channel is a local, checksummed preview folder, not
-a public release. Build and verify the current package with:
+a public release. Set up the [pinned Constitution checkout](AGENTS.md) to
+run the product gate, then build and verify the current package with:
 
 ```powershell
 pwsh -NoProfile -File .\tools\aether-gate.ps1 -Mode release

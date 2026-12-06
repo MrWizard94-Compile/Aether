@@ -3,30 +3,11 @@
 Specialized subagents and personas for this repository. Discovered from
 `.grok/agents/` and `.grok/personas/` (see Grok user guide `16-subagents.md`).
 
-## AGENTS Constitution IS LAW
+## Governance
 
-Every agent and persona in this kit is bound by:
-
-| Layer | Path |
-|-------|------|
-| Binding summary | [CONSTITUTION-BINDING.md](CONSTITUTION-BINDING.md) |
-| Project entry (Level 4) | [`../AGENTS.md`](../AGENTS.md) |
-| Pack (Levels 1–3) | [`../../../AGENTS Constitution/`](../../../AGENTS%20Constitution/) |
-
-**Always-load set:** project `AGENTS.md` → pack `AGENTS.md`, `SOP.md`,
-`constitution/03-DEFINITION-OF-DONE.md`, `standards/ENGINEERING.md`,
-`standards/TESTING.md`, `standards/DOCUMENTATION.md`.
-
-**Non-negotiable:** `CONST-COMPLETE-001`, `CONST-DEP-001`, `CONST-DONE-001`,
-`CONST-GATE-001`, `ENG-WARN-001`, `TEST-BEHAVIOR-001`, `DOC-SYNC-001`,
-`SEC-INPUT-001`, `CONST-CONTRACT-001`.
-
-Agents may **tighten** product practice. They may **not** weaken pack `CONST-*`
-rules without a filled pack `PROJECT-OVERRIDE` and named human approval.
-
-All agent bodies open with **AGENTS Constitution IS LAW**. `agents_md: true` is
-set so project Level-4 law is injected. Prefer persona `agents-constitution`
-when spawning generic types that still need pack discipline.
+Start with [the Constitution loader pointer](CONSTITUTION-BINDING.md)
+and [project instructions](../AGENTS.md). `agents_md: true` injects
+the local project context but does not load or verify canonical law.
 
 ---
 

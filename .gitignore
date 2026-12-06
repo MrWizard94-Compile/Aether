@@ -15,7 +15,8 @@
 # Preserved legacy binary, excluded from source history
 /legacy/xlang-v1-prototype/xlang
 
-# Accidental pack working copy; binding pack is ../../AGENTS Constitution/
+# Protect historical local files from accidental commits; not active law.
+/.wpai-ci/
 /AGENTS Constitution Human workspace/
 
 # Untracked constitution dumps (never commit; keep local copies usable)

@@ -49,9 +49,11 @@ package evidence.
 
 ## Verification
 
+First configure the pinned law checkout using [AGENTS.md](../../AGENTS.md).
+
     pwsh -NoProfile -File .\showcases\aether-atlas\tools\verify.ps1
     pwsh -NoProfile -File .\tools\aether-gate.ps1 -Mode full
-    C:\Users\Bulkl\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe C:\Users\Bulkl\.codex\skills\agents-constitution\scripts\gate_check.py C:\WPAI\Software\XLang --na 13
+    python tools/check-constitution.py
 
 Observed Atlas evidence:
 

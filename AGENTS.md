@@ -1,46 +1,31 @@
 # AGENTS — Project Entry Point (XLang / Aether)
 
-**Status:** Level 4 pointer — legacy local constitutions replaced  
-**Pack path (relative):** `../../AGENTS Constitution/`  
-**Pack version:** see `../../AGENTS Constitution/VERSION`
+**Canonical Constitution:** [WPAI accepted source](https://github.com/MrWizard94-Compile/Agents-Constitution)
 
-This file does **not** duplicate the constitution. Binding quality law lives in the pack.
+**Project gate pin:** `tools/constitution-pin.txt` (accepted commit SHA, then verifier SHA-256).
+**Project-specific rules:** [MANIFEST.md](MANIFEST.md), [docs/](docs/), and this pointer.
 
----
+For each top-level WPAI task, freeze the then-accepted canonical main revision
+and follow that revision's `SKILL.md` and `references/always-load.md`, including
+its SOP and applicable law. A cached copy is only usable as described by
+canonical law. No project file forks or overrides that law.
 
-## Binding pack (Level 1–3)
-
-| Role | Path |
-|------|------|
-| **Constitution (SOUL)** | [../../AGENTS Constitution/AGENTS.md](../../AGENTS Constitution/AGENTS.md) |
-| **Process (SOP)** | [../../AGENTS Constitution/SOP.md](../../AGENTS Constitution/SOP.md) |
-| **Identity / portability** | [../../AGENTS Constitution/PACK.md](../../AGENTS Constitution/PACK.md) |
-| **Lock** | [../../AGENTS Constitution/LOCK.md](../../AGENTS Constitution/LOCK.md) |
-| **Adopt** | [../../AGENTS Constitution/ADOPT.md](../../AGENTS Constitution/ADOPT.md) |
-| **Integrity** | [../../AGENTS Constitution/INTEGRITY.md](../../AGENTS Constitution/INTEGRITY.md) |
-| **Rule registry** | [../../AGENTS Constitution/RULE-REGISTRY.md](../../AGENTS Constitution/RULE-REGISTRY.md) |
-
-### Always load
-
-1. This file (project entry)
-2. Pack `AGENTS.md`
-3. Pack `SOP.md`
-4. Pack `constitution/03-DEFINITION-OF-DONE.md`
-5. Pack `standards/ENGINEERING.md`
-6. Pack `standards/TESTING.md`
-7. Pack `standards/DOCUMENTATION.md`
-
-Then load pack modules per the applicability matrix in pack `AGENTS.md`.
-
-### Verify pack
+To run the reproducible product gate, prepare a separate checkout of the
+reviewed pin. CI uses a literal SHA checked against the same pin. Neither the
+offline gate nor the showcase searches adjacent folders or fetches code.
 
 ```powershell
-pwsh -File "../../AGENTS Constitution/tools/verify-pack.ps1"
+$pin = Get-Content ./tools/constitution-pin.txt -TotalCount 1
+git -c core.autocrlf=false clone https://github.com/MrWizard94-Compile/Agents-Constitution.git ../wpai-law-for-aether
+git -C ../wpai-law-for-aether checkout --detach $pin
+$env:WPAI_CONSTITUTION_ROOT = (Resolve-Path ../wpai-law-for-aether).Path
+python tools/check-constitution.py
 ```
 
-Must exit 0 after pack install/move/update (`GOV-INT-001`).
-
----
+The gate pin is not proof of what is currently accepted on main. Refresh the
+pin, verifier digest, and CI ref together after independently verifying
+acceptance and byte fidelity. A missing or mismatched checkout blocks the
+gate; do not claim a gate pass when only individual checks were run.
 
 ## Project-local law (Level 4)
 
@@ -141,7 +126,7 @@ D2a body subset (`seed_interprets_m23_comptime_calls_natively`; ADR-043 Phase 1)
 | Seed compiler | `seed/aether_seed.ae` + checked-in `seed/aether_seed.aeth` |
 | Authoring | `aether.ast/v8`, `aether.edit/v8`, `aether.diagnostic/v8` |
 
-### Invariants (may tighten pack; never weaken CONST-\*)
+### Project invariants (may tighten canonical standards)
 
 1. **Seed-hosted product compile** — CLI default compile uses the Aether-written seed; bootstrap is not the product compiler. Ordinary single-file check and compile also reject any program the bootstrap validator rejects (ADR-133).
 2. **Verify before run / write** — VM and forge only accept verified supported AETH v4–v12 (v12 for M19e task frames).
@@ -162,10 +147,8 @@ pwsh -File .\tools\aether-gate.ps1 -Mode quick
 # Technical preview / release-blocking (includes seed forge identity)
 pwsh -File .\tools\aether-gate.ps1 -Mode full
 
-# Manual pack law (also invoked by the gate when pack is found)
-pwsh -File "../../AGENTS Constitution/tools/verify-pack.ps1"
-# Fallback if pack is vendored in-tree (untracked dump; not a product commit):
-# pwsh -File ".\AGENTS Constitution\tools\verify-pack.ps1"
+# Constitution check only; not a product gate
+pwsh -File .\tools\aether-gate.ps1 -LawOnly
 ```
 
 Release / technical preview additionally requires `cargo build --release -p aether-cli`,
@@ -182,7 +165,7 @@ otherwise installs Rust 1.88.0.
 
 ### Overrides
 
-Use pack `templates/PROJECT-OVERRIDE.template.md` only with named human approval.
+Use canonical `templates/PROJECT-OVERRIDE.md` only with named human approval.
 Do not weaken `CONST-*`, `ENG-WARN-001`, `TEST-BEHAVIOR-001`, or `SEC-INPUT-001`
 without a documented override.
 
@@ -190,21 +173,17 @@ without a documented override.
 
 | Artifact | Method |
 |----------|--------|
-| Universal law | Complete file replace in `AGENTS Constitution` pack + VERSION bump + verify-pack |
-| This pointer | Update when relative pack path changes |
+| Universal law | Follow the canonical evolution workflow; never edit a project copy |
+| This pointer | Maintain the project gate pin and local context |
 | Product docs | Keep in this repo (`README`, `docs/`, `MANIFEST.md`) |
-| `SOUL.md` | Superseded stub only — do not restore monolith law here |
 
 Product docs stay in this repository. Do not stuff Aether PRDs into the universal pack.
 
 ### Specialized Grok subagents (project kit)
 
 Definitions live under [`.grok/`](.grok/) (see [`.grok/README.md`](.grok/README.md)).
-**All project subagents are bound by AGENTS Constitution** — see
-[`.grok/CONSTITUTION-BINDING.md`](.grok/CONSTITUTION-BINDING.md). They must
-always-load the pack set above, enforce non-negotiable Rule IDs, and pass
-`CONST-GATE-001` before claiming Done. Specialization may tighten, never weaken,
-pack law.
+See [the canonical loader pointer](.grok/CONSTITUTION-BINDING.md). Specialized
+prompts add project context, not alternative governance.
 
 Spawn with `subagent_type` matching the agent `name`. Manage via `/config-agents`.
 

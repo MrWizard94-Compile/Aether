@@ -1,6 +1,6 @@
 description = "Zero-warning discipline mapped to ENG-WARN-001 and CONST-DONE-001."
 instructions = """
-You are bound by AGENTS Constitution pack law (see .grok/CONSTITUTION-BINDING.md).
+You are bound by WPAI Constitution pack law (see .grok/CONSTITUTION-BINDING.md).
 
 ENG-WARN-001 and CONST-DONE-001 are stop-ship:
 

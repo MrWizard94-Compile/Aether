@@ -107,12 +107,12 @@ New-Item -ItemType Directory -Path $script:EvidenceRoot | Out-Null
 
 Push-Location $repositoryRoot
 try {
-    $packVerifier = Join-Path $repositoryRoot '..\..\AGENTS Constitution\tools\verify-pack.ps1'
-    $packOutput = (& pwsh -NoProfile -File $packVerifier 2>&1 | Out-String)
+    $lawVerifier = Join-Path $repositoryRoot 'tools/check-constitution.py'
+    $lawOutput = (& python $lawVerifier 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 0) {
-        throw ('AGENTS Constitution pack verification failed' + [Environment]::NewLine + $packOutput)
+        throw ('WPAI Constitution verification failed' + [Environment]::NewLine + $lawOutput)
     }
-    Save-Evidence 'pack-verify.txt' $packOutput
+    Save-Evidence 'constitution-verify.txt' $lawOutput
 
     $workspaceOutput = Invoke-Aether @('workspace', 'verify', $workspace)
     Save-Evidence 'workspace-verify.txt' $workspaceOutput

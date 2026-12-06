@@ -572,7 +572,7 @@ Preferred offline entry (when present): `pwsh -File tools/aether-gate.ps1`
 `-Mode release` before a local technical-preview package, including release
 build, staging, consumer verification, and a negative integrity probe).
 
-Manual equivalent: pack `verify-pack.ps1`, Rust format, Clippy `-D warnings`,
+Manual equivalent: the pinned Constitution checkout check described in [AGENTS.md](AGENTS.md), Rust format, Clippy `-D warnings`,
 core/CLI/seed tests, CLI seed-compile of examples (dual-compare), forge
 self-host hash check, and `aether project verify` on the shipped project
 fixture. A technical-preview package also requires a release build, forge

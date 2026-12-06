@@ -13,6 +13,9 @@ on:
     branches:
       - codex/xlang-local-first-studio
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -35,6 +38,21 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Checkout Constitution at the reviewed pin
+        uses: actions/checkout@v4
+        with:
+          repository: MrWizard94-Compile/Agents-Constitution
+          ref: 087717b0f06d01fc41cdf01b18490817964e24f2
+          path: .wpai-ci
+          persist-credentials: false
+
+      - name: Verify pinned Constitution before build
+        env:
+          WPAI_CONSTITUTION_ROOT: ${{ github.workspace }}/.wpai-ci
+        run: python tools/check-constitution.py
 
       - name: Install Rust from rust-toolchain.toml
         if: hashFiles('rust-toolchain.toml') != ''
@@ -102,8 +120,15 @@ jobs:
           sudo apt-get install -y powershell
           pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
 
+      - name: Test Constitution gate fail-closed behavior
+        env:
+          WPAI_CONSTITUTION_ROOT: ${{ github.workspace }}/.wpai-ci
+        run: python tools/test-constitution-gate.py
+
       - name: Full gate
         id: gate
         if: always() && steps.build.outcome == 'success'
         shell: pwsh
+        env:
+          WPAI_CONSTITUTION_ROOT: ${{ github.workspace }}/.wpai-ci
         run: ./tools/aether-gate.ps1 -Mode full

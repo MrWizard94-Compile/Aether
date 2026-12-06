@@ -3,7 +3,7 @@
   Offline Aether quality gate (CONST-GATE-001).
 
 .DESCRIPTION
-  Runs pack verify (when found), fmt, workspace Clippy with warnings denied,
+  Requires the verified Constitution pin, then runs fmt, workspace Clippy with warnings denied,
   tests, example dual-compare, host-pilot run, project verification, and the
   M25 local package pack/verify/publish/install lifecycle. It also proves the
   closed ADR-128/129/130 seed-bundle profiles and the general GSM-001
@@ -17,8 +17,11 @@
   full    — full source and seed proof (includes seed forge identity)
   release — full plus local technical-preview packaging and consumer proof
 
+.PARAMETER LawOnly
+  Verify only the Constitution checkout; does not qualify as a product gate.
+
 .NOTES
-  Rule IDs: CONST-GATE-001, ENG-WARN-001, TEST-BEHAVIOR-001, GOV-INT-001,
+  Rule IDs: CONST-GATE-001, ENG-WARN-001, TEST-BEHAVIOR-001, GOV-FREEZE-001,
   REL-PACKAGE-001, REL-DETERM-001, SEC-INPUT-001
 #>
 [CmdletBinding()]
@@ -26,7 +29,7 @@ param(
     [ValidateSet("quick", "full", "release")]
     [string]$Mode = "quick",
 
-    [switch]$SkipPack
+    [switch]$LawOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -51,20 +54,6 @@ function Invoke-Checked([string]$Label, [scriptblock]$Block) {
     if ($LASTEXITCODE -ne 0 -and $null -ne $LASTEXITCODE) {
         Fail "$Label exited $LASTEXITCODE"
     }
-}
-
-function Find-PackVerify {
-    $candidates = @(
-        (Join-Path $RepoRoot "..\..\AGENTS Constitution\tools\verify-pack.ps1"),
-        (Join-Path $RepoRoot "AGENTS Constitution\tools\verify-pack.ps1"),
-        (Join-Path $RepoRoot "..\AGENTS Constitution\tools\verify-pack.ps1")
-    )
-    foreach ($c in $candidates) {
-        if (Test-Path -LiteralPath $c) {
-            return (Resolve-Path -LiteralPath $c).Path
-        }
-    }
-    return $null
 }
 
 function Get-CliPackageVersion {
@@ -93,20 +82,12 @@ function Assert-ChildPath([string]$Parent, [string]$Candidate, [string]$Label) {
 
 Write-Host "Aether gate mode=$Mode root=$RepoRoot"
 
-# --- Pack integrity ---
-if (-not $SkipPack) {
-    $pack = Find-PackVerify
-    if ($null -eq $pack) {
-        Write-Host "WARN: verify-pack.ps1 not found; skip pack verify (GOV-INT-001 deferred)" -ForegroundColor Yellow
-    }
-    else {
-        Invoke-Checked "Pack verify ($pack)" {
-            & pwsh -NoProfile -File $pack
-        }
-    }
+# --- Frozen Constitution verification ---
+Invoke-Checked "Pinned WPAI Constitution checkout" {
+    & python (Join-Path $RepoRoot "tools/check-constitution.py")
 }
-else {
-    Write-Host "Skipping pack verify (-SkipPack)" -ForegroundColor Yellow
+if ($LawOnly) {
+    return
 }
 
 # --- Documentation link integrity ---

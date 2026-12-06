@@ -155,6 +155,8 @@ protection, not publisher identity or compromise recovery.
 
 ## Local verification
 
+For the full gate, first set up the [pinned Constitution checkout](../../AGENTS.md).
+
 ```powershell
 cargo run -p aether-cli -- project verify .\examples\package-publish\source\aether.project.json
 cargo run -p aether-cli -- pkg pack .\examples\package-publish\source\aether.project.json --output .\target\local-math.bundle
