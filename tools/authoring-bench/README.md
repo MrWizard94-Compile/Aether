@@ -36,3 +36,32 @@ This is a mechanics self-test, not a model benchmark result. A live comparison
 requires independent judging, matched permissions/model/budgets, repetitions,
 and separate reporting of unsupported tasks. Do not infer model success rates,
 token savings, or cross-language advantage from these scripted outcomes.
+
+
+## Matched Rust reference (Linux)
+
+With the same built Aether executable, standalone Rust 1.88.0 and a local
+C linker, run this separate, offline equivalence check:
+
+```sh
+python3 tools/authoring-bench/compare_rust.py \
+  --aether target/debug/aether --rustc /path/to/standalone/bin/rustc
+```
+
+Use `--linker` if the linker is not `/usr/bin/cc`. Rust uses hand-written
+equivalent fixtures, not transpilation from Aether. The runner probes modes 0,
+1 and 2 independently in each language for two task families:
+
+- **Branch edit:** intended edit, wrong sibling, no edit, behavior-preserving
+  collateral edit, and syntax rejection. The intended result is `[7, 1, 3]`.
+  Keeping that vector while changing an unrelated line still fails.
+- **Coordinated edit:** change a helper's signature and its caller together.
+  The intended result is `[7, 8, 9]`; either half by itself must be rejected
+  without an artifact. The verdicts also distinguish a no-op and the wrong
+  argument. An additional Aether-only check passes both edits as one typed
+  request and verifies the same three inputs.
+
+Only the shared text-edit tasks are compared against Rust. The Aether
+structured, stale and depth checks are separate. These are scripted controls,
+not model trials. They show the fixtures and judges agree, not which
+environment helps a model more.

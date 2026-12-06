@@ -1,0 +1,11 @@
+world coordinated_authoring
+
+weave offset_value [value: Whole] -> Whole:
+  yield sum value 3
+
+weave select [mode: Whole] -> Whole:
+  bind shifted <- call offset_value mode
+  yield shifted
+
+weave main [] -> Whole:
+  yield call select 0
