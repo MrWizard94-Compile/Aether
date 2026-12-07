@@ -98,3 +98,14 @@ semantic intents. It does not interpret prose, discover edits beyond
 the rename command, apply changes in place, add or remove units, accept
 package-spanning edits, or establish behavior for arbitrary candidates
 from compilation alone.
+
+For smaller review packets, request schema aether.project-transaction/v2
+replaces each unit's source field with an edits array. Each edit gives
+start_byte and exclusive end_byte in the original UTF-8 bytes, with exact
+before and replacement after text. Ranges must be in ascending order,
+must not overlap or share a start, and must fall on UTF-8 boundaries. Use
+an empty before value for an insertion or empty after for a deletion.
+The manifest and whole-unit pins still apply, with a cap of 4,096 spans per
+request. The same read-only snapshot, project build, lock refresh and
+candidate audit apply. This is an explicit localized edit format, not an
+inference of semantic intent or in-place workspace mutation.

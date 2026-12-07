@@ -452,7 +452,56 @@ struct TransactionRequest {
 struct UnitReplacement {
     unit: String,
     expected_unit_sha256: String,
-    source: String,
+    source: Option<String>,
+    edits: Option<Vec<SpanReplacement>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SpanReplacement {
+    start_byte: usize,
+    end_byte: usize,
+    before: String,
+    after: String,
+}
+
+fn resolve_span_replacements(
+    source: &str,
+    edits: &[SpanReplacement],
+) -> Result<String, ProjectError> {
+    if edits.is_empty() || edits.len() > MAX_EDITS {
+        return Err(refuse("unsupported transaction span count"));
+    }
+    let mut out = String::with_capacity(source.len());
+    let mut cursor = 0;
+    let mut previous_start = None;
+    for edit in edits {
+        if edit.start_byte < cursor || previous_start == Some(edit.start_byte) {
+            return Err(refuse(
+                "transaction spans must be increasing and non-overlapping",
+            ));
+        }
+        let current = source
+            .get(edit.start_byte..edit.end_byte)
+            .ok_or_else(|| refuse("transaction span is not a valid UTF-8 byte range"))?;
+        if current != edit.before || edit.before == edit.after {
+            return Err(refuse("transaction span text is stale or unchanged"));
+        }
+        let unchanged = &source[cursor..edit.start_byte];
+        if out.len() + unchanged.len() + edit.after.len() > MAX_FILE_BYTES {
+            return Err(refuse("transaction span result exceeds file size limit"));
+        }
+        out.push_str(unchanged);
+        out.push_str(&edit.after);
+        cursor = edit.end_byte;
+        previous_start = Some(edit.start_byte);
+    }
+    let tail = &source[cursor..];
+    if out.len() + tail.len() > MAX_FILE_BYTES {
+        return Err(refuse("transaction span result exceeds file size limit"));
+    }
+    out.push_str(tail);
+    Ok(out)
 }
 
 fn is_sha256(digest: &str) -> bool {
@@ -475,12 +524,15 @@ fn prepare_transaction(
     }
     let req: TransactionRequest = serde_json::from_slice(request_bytes)
         .map_err(|error| refuse(format!("invalid transaction packet: {error}")))?;
-    if req.schema != "aether.project-transaction/v1"
-        || req.changes.is_empty()
-        || req.changes.len() > MAX_UNITS
-    {
-        return Err(refuse("unsupported schema or transaction change count"));
+    let spans = match req.schema.as_str() {
+        "aether.project-transaction/v1" => false,
+        "aether.project-transaction/v2" => true,
+        _ => return Err(refuse("unsupported transaction schema")),
+    };
+    if req.changes.is_empty() || req.changes.len() > MAX_UNITS {
+        return Err(refuse("unsupported transaction change count"));
     }
+    let mut remaining_edits = MAX_EDITS;
     let (entry, snapshot, document) = load_snapshot(project)?;
     let project_digest = sha256_hex(&snapshot.manifest);
     if req.expected_project_sha256 != project_digest {
@@ -502,15 +554,22 @@ fn prepare_transaction(
                 unit.key
             )));
         }
-        if replacement.source.is_empty()
-            || replacement.source.len() > MAX_FILE_BYTES
-            || replacement.source == unit.source
-        {
+        let source = match (spans, replacement.source, replacement.edits) {
+            (false, Some(source), None) => source,
+            (true, None, Some(edits)) => {
+                remaining_edits = remaining_edits
+                    .checked_sub(edits.len())
+                    .ok_or_else(|| refuse("transaction exceeds total span limit"))?;
+                resolve_span_replacements(&unit.source, &edits)?
+            }
+            _ => return Err(refuse("v1 requires source and v2 requires edits")),
+        };
+        if source.is_empty() || source.len() > MAX_FILE_BYTES || source == unit.source {
             return Err(refuse(
                 "transaction replacement is empty, too large, or unchanged",
             ));
         }
-        unit.source = replacement.source;
+        unit.source = source;
     }
     if candidate
         .iter()
@@ -568,6 +627,44 @@ pub fn prepare_project_transaction_candidate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn span_replacements_use_original_utf8_boundaries() {
+        let edit = |start_byte, end_byte, before: &str, after: &str| SpanReplacement {
+            start_byte,
+            end_byte,
+            before: before.into(),
+            after: after.into(),
+        };
+        assert_eq!(
+            resolve_span_replacements(
+                "aéb",
+                &[
+                    edit(0, 0, "", "x"),
+                    edit(1, 3, "é", ""),
+                    edit(3, 4, "b", "z")
+                ]
+            )
+            .expect("independent original ranges"),
+            "xaz"
+        );
+        assert!(resolve_span_replacements("aéb", &[edit(2, 3, "", "x")])
+            .unwrap_err()
+            .message
+            .contains("UTF-8 byte range"));
+        assert!(
+            resolve_span_replacements("aéb", &[edit(0, 3, "aé", "x"), edit(1, 3, "é", "z")])
+                .unwrap_err()
+                .message
+                .contains("non-overlapping")
+        );
+        assert!(
+            resolve_span_replacements("a", &[edit(1, 1, "", &"x".repeat(MAX_FILE_BYTES))])
+                .unwrap_err()
+                .message
+                .contains("file size limit")
+        );
+    }
 
     #[test]
     fn spans_select_only_the_exact_alias_and_callee_in_utf8_crlf() {

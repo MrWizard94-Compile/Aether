@@ -1080,8 +1080,8 @@ weave main [] -> Whole:
             changes = [{"unit": k, "expected_unit_sha256": digest(originals[k]), "source": v}
                        for k, v in replacements.items()]
 
-            def set_packet(rows, project_pin=digest(manifest_original)):
-                request.write_text(json.dumps({"schema": "aether.project-transaction/v1",
+            def set_packet(rows, project_pin=digest(manifest_original), *, version=1):
+                request.write_text(json.dumps({"schema": f"aether.project-transaction/v{version}",
                                                "expected_project_sha256": project_pin, "changes": rows}),
                                    encoding="utf-8")
 
@@ -1122,6 +1122,45 @@ weave main [] -> Whole:
             self.assertEqual(run_primitive(result), (43, b""))
             self.assertNotEqual(invoke("transaction-candidate", *candidate_args).returncode, 0)
             self.assertEqual(output.read_bytes(), frozen)
+            output = root / "span-candidate.json"
+
+            def span(unit, before, after):
+                start = originals[unit].index(before.encode())
+                return {"start_byte": start, "end_byte": start + len(before.encode()),
+                        "before": before, "after": after}
+
+            lib, main = "lib/math.ae", "src/main.ae"
+            tail = span(main, "call math.double 21", "call math.double 21 1")
+            rows = [
+                {"unit": lib, "expected_unit_sha256": digest(originals[lib]),
+                 "edits": [span(lib, "double [n: Whole]", "double [n: Whole, delta: Whole]"),
+                           span(lib, "yield product n 2", "bind base <- product n 2\n  yield sum base delta")]},
+                {"unit": main, "expected_unit_sha256": digest(originals[main]), "edits": [tail]},
+            ]
+            for bad, message in (
+                (dict(rows[1], edits=[tail, tail]), b"non-overlapping"),
+                (dict(rows[1], edits=[dict(tail, before="stale")]), b"span text is stale"),
+                (dict(rows[1], edits=[dict(tail, end_byte=2**30)]), b"not a valid UTF-8 byte range"),
+                (dict(rows[0], edits=list(reversed(rows[0]["edits"]))), b"non-overlapping"),
+                (dict(rows[1], source="world wrong"), b"v1 requires source and v2 requires edits"),
+            ):
+                with self.subTest(span_refusal=message):
+                    set_packet([bad], version=2)
+                    rejected = invoke("transaction-plan")
+                    self.assertEqual((rejected.returncode, rejected.stdout), (1, b""))
+                    self.assertIn(message, rejected.stderr)
+            set_packet(rows, version=2)
+            compact = json.loads(invoke("transaction-plan", check=True).stdout)
+            self.assertEqual(compact["candidate_aeth_sha256"], report["candidate_aeth_sha256"])
+            self.assertEqual(compact["files"], report["files"])
+            self.assertNotEqual(compact["plan_sha256"], pin)
+            compact_pin = compact["plan_sha256"]
+            invoke("transaction-candidate", "--expect-plan-sha256", compact_pin, "--output-new",
+                   str(output), check=True)
+            compact_bytes = output.read_bytes()
+            _, compact_result = audit(compact_bytes, expected_bundle=digest(compact_bytes),
+                                      expected_plan=compact_pin, seed=SEED.read_bytes())
+            self.assertEqual(compact_result, result)
             self.assertEqual(manifest.read_bytes(), manifest_original)
             self.assertEqual({k: (project / k).read_bytes() for k in originals}, originals)
 
