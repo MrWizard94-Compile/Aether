@@ -39,7 +39,8 @@ weave main [] -> Whole:
   bind value <- call stream.operand_or borrow full 127 0
   bind max_count <- call stream.count_or borrow full -1
   bind overflow_frame <- bytes "010000"
-  bind overflow <- fuse move full move overflow_frame
+  bind full_copy <- slice borrow full 0 384
+  bind overflow <- fuse move full_copy move overflow_frame
   bind overflow_count <- call stream.count_or borrow overflow -7
   bind empty_count <- call stream.count_or borrow empty -7
   bind empty_read <- call stream.opcode_or borrow empty 0 -7
@@ -79,4 +80,45 @@ weave main [] -> Whole:
   revise failures <- sum failures above_ok
   bind far_ok <- call matches far -7
   revise failures <- sum failures far_ok
+  bind first <- call stream.append_or_empty borrow empty 2 1
+  bind second <- call stream.append_or_empty borrow first 3 4
+  bind built <- call stream.append_or_empty borrow second 5 2
+  bind built_count <- call stream.count_or borrow built -1
+  bind built_result <- call replay borrow built 0 built_count 1
+  bind initial_count <- call stream.count_or borrow first -1
+  bind generated_ok <- call matches built_result total
+  revise failures <- sum failures generated_ok
+  bind immutability_ok <- call matches initial_count 1
+  revise failures <- sum failures immutability_ok
+  bind edge <- call stream.append_or_empty borrow empty 255 65535
+  bind edge_op <- call stream.opcode_or borrow edge 0 -1
+  bind edge_word <- call stream.operand_or borrow edge 0 -1
+  bind edge_op_ok <- call matches edge_op 255
+  revise failures <- sum failures edge_op_ok
+  bind edge_word_ok <- call matches edge_word 65535
+  revise failures <- sum failures edge_word_ok
+  bind denied_opcode <- call stream.append_or_empty borrow first 256 2
+  bind denied_opcode_count <- call stream.count_or borrow denied_opcode -1
+  bind denied_op_ok <- call matches denied_opcode_count 0
+  revise failures <- sum failures denied_op_ok
+  bind denied_word <- call stream.append_or_empty borrow first 5 65536
+  bind denied_word_count <- call stream.count_or borrow denied_word -1
+  bind denied_word_ok <- call matches denied_word_count 0
+  revise failures <- sum failures denied_word_ok
+  bind denied_negative <- call stream.append_or_empty borrow first -1 2
+  bind denied_negative_count <- call stream.count_or borrow denied_negative -1
+  bind denied_negative_ok <- call matches denied_negative_count 0
+  revise failures <- sum failures denied_negative_ok
+  bind denied_negative_word <- call stream.append_or_empty borrow first 1 -1
+  bind denied_negative_word_count <- call stream.count_or borrow denied_negative_word -1
+  bind denied_negative_word_ok <- call matches denied_negative_word_count 0
+  revise failures <- sum failures denied_negative_word_ok
+  bind denied_malformed <- call stream.append_or_empty borrow malformed 1 1
+  bind denied_malformed_count <- call stream.count_or borrow denied_malformed -1
+  bind denied_append_ok <- call matches denied_malformed_count 0
+  revise failures <- sum failures denied_append_ok
+  bind denied_full <- call stream.append_or_empty borrow full 1 1
+  bind denied_full_count <- call stream.count_or borrow denied_full -1
+  bind denied_full_ok <- call matches denied_full_count 0
+  revise failures <- sum failures denied_full_ok
   yield failures

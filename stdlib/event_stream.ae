@@ -32,3 +32,25 @@ export weave operand_or [borrow events: Bytes, index: Whole, fallback: Whole] ->
       revise field_start <- sum start 1
       revise result <- unpack16 borrow events field_start
   yield result
+
+
+weave append_frame [borrow events: Bytes, opcode: Whole, operand: Whole] -> Bytes:
+  bind size <- extent borrow events
+  bind prefix <- slice borrow events 0 size
+  bind with_opcode <- append move prefix opcode
+  bind word <- pack16 operand
+  yield fuse move with_opcode move word
+
+# Success has at least one frame; empty Bytes unambiguously means refusal.
+# An unsuccessful append does not produce a partial stream.
+export weave append_or_empty [borrow events: Bytes, opcode: Whole, operand: Whole] -> Bytes:
+  bind count <- call count_or borrow events -1
+  bind mutable result <- bytes ""
+  choose less -1 count:
+    choose less count 128:
+      choose less -1 opcode:
+        choose less opcode 256:
+          choose less -1 operand:
+            choose less operand 65536:
+              revise result <- call append_frame borrow events opcode operand
+  yield move result

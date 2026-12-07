@@ -201,6 +201,11 @@ fixed-width frames in insertion order. Each frame consists of one opcode
 byte and an unsigned little-endian 16-bit operand. Framing and indexed
 access do not attach meaning to opcodes or read the host clock. Invalid
 lengths and indices return the caller's specified fallback before reading.
+A checked append operation validates framing, capacity and both numeric
+fields before creating a new tape; it never changes its input. An empty
+result signals refusal, since every successful append creates at least
+one complete frame. The replay fixture builds its own tape and exercises
+this boundary as well as pre-existing bytes.
 The replay fixture leaves state transition semantics to its Aether consumer;
 it distinguishes reordered events and checks that a saved state/cursor
 pair followed by the remaining suffix gives the same result as a full
