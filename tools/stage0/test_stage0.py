@@ -446,6 +446,34 @@ class StageZero(unittest.TestCase):
                 self.assertEqual(report["source"].encode("utf-8"),
                                  authored.splitlines()[3])
 
+    def test_gate_drill_rules_replay_on_independent_runtime(self):
+        root = HERE.parents[1]
+        project = root / "gate-drill.project.json"
+        main = "showcases/gate_drill/main.ae"
+        units = [(u["path"], u["role"], (root / u["path"]).read_text(encoding="utf-8"))
+                 for u in json.loads(project.read_bytes())["units"]]
+        catalog = f"aether.seed-modules/v1\nentry {main}\npackages 0\nunits {len(units)}\n"
+        catalog += "".join(f"unit {name} {role} {len(unit)}\n" for name, role, unit in units)
+        catalog += "source\n" + "".join(unit for _, _, unit in units)
+        artifact = forge(SEED.read_bytes(), catalog.encode(), modules=True)
+        witness = b"Gate Drill: win, loss, bump, terminal hold, checkpoint replay\n"
+        self.assertEqual(run_primitive(artifact), (0, witness))
+        self.assertEqual(run_primitive(artifact), (0, witness))
+        if reference := os.environ.get("AETHER_STAGE0_REFERENCE"):
+            cli = str(Path(reference).resolve(strict=True))
+            with tempfile.TemporaryDirectory() as directory:
+                product = Path(directory) / "gate-drill.aeth"
+                subprocess.run([cli, "project", "build", str(project), "--output", str(product)],
+                               check=True, capture_output=True, timeout=45)
+                self.assertEqual(product.read_bytes(), artifact)
+                actual = subprocess.run([cli, "run", str(product)], check=True,
+                                        capture_output=True, timeout=30)
+                lines = actual.stdout.splitlines()
+                self.assertEqual(len(lines), 2)
+                self.assertEqual(lines[0], witness.rstrip())
+                self.assertRegex(lines[1], rb"^Aether [^ ]+ exited with 0$")
+
+
     def test_event_stream_library_replays_on_independent_forge(self):
         root = HERE.parents[1] / "stdlib"
         main = "import_event_stream_test.ae"

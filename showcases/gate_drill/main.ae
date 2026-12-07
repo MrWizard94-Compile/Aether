@@ -1,0 +1,86 @@
+world gate_drill
+
+import unit "showcases/gate_drill/rules.ae" as drill
+import unit "stdlib/event_stream.ae" as stream
+
+weave expect [borrow observed: Bytes, borrow expected: Bytes] -> Whole:
+  bind size <- extent borrow observed
+  bind expected_size <- extent borrow expected
+  bind mutable failed <- 1
+  bind mutable index <- 0
+  bind mutable value <- 0
+  bind mutable target <- 0
+  choose same size expected_size:
+    revise failed <- 0
+    while less index size:
+      revise value <- octet borrow observed index
+      revise target <- octet borrow expected index
+      choose less value target:
+        revise failed <- 1
+      choose less target value:
+        revise failed <- 1
+      revise index <- sum index 1
+  yield failed
+
+weave main [] -> Whole:
+  bind initial <- call drill.start
+  bind empty <- bytes ""
+  bind east <- call stream.append_or_empty borrow empty 2 0
+  bind ee <- call stream.append_or_empty borrow east 2 0
+  bind ees <- call stream.append_or_empty borrow ee 3 0
+  bind eess <- call stream.append_or_empty borrow ees 3 0
+  bind eessn <- call stream.append_or_empty borrow eess 1 0
+  bind es <- call stream.append_or_empty borrow east 3 0
+  bind north <- call stream.append_or_empty borrow empty 1 0
+  bind ne <- call stream.append_or_empty borrow north 2 0
+  bind invalid <- call stream.append_or_empty borrow east 2 1
+  bind unknown <- call stream.append_or_empty borrow east 9 0
+  bind malformed <- bytes "020001ff"
+  bind stage_win <- call drill.replay borrow eess 0 borrow initial
+  bind terminal <- call drill.replay borrow eessn 0 borrow initial
+  bind stage_loss <- call drill.replay borrow es 0 borrow initial
+  bind stage_bump <- call drill.replay borrow north 0 borrow initial
+  bind stage_ne <- call drill.replay borrow ne 0 borrow initial
+  bind resumed <- call drill.replay borrow ne 1 borrow stage_bump
+  bind refused <- call drill.replay borrow invalid 0 borrow initial
+  bind refused_opcode <- call drill.replay borrow unknown 0 borrow initial
+  bind refused_frame <- call drill.replay borrow malformed 0 borrow initial
+  bind invalid_checkpoint <- bytes "ff01010000"
+  bind false_win_checkpoint <- bytes "0101010100"
+  bind refused_position <- call drill.replay borrow ne 1 borrow invalid_checkpoint
+  bind refused_outcome <- call drill.replay borrow ne 1 borrow false_win_checkpoint
+  bind refused_shape <- call drill.replay borrow ne 0 borrow empty
+  bind refused_cursor <- call drill.replay borrow ne 1 borrow initial
+  bind win_bytes <- bytes "0303040100"
+  bind loss_bytes <- bytes "0202020200"
+  bind bump_bytes <- bytes "0101010001"
+  bind ne_bytes <- bytes "0201020000"
+  bind win_ok <- call expect borrow stage_win borrow win_bytes
+  bind hold_ok <- call expect borrow terminal borrow win_bytes
+  bind loss_ok <- call expect borrow stage_loss borrow loss_bytes
+  bind bump_ok <- call expect borrow stage_bump borrow bump_bytes
+  bind ne_ok <- call expect borrow stage_ne borrow ne_bytes
+  bind resumed_ok <- call expect borrow resumed borrow stage_ne
+  bind invalid_ok <- call expect borrow refused borrow empty
+  bind opcode_ok <- call expect borrow refused_opcode borrow empty
+  bind frame_ok <- call expect borrow refused_frame borrow empty
+  bind position_ok <- call expect borrow refused_position borrow empty
+  bind outcome_ok <- call expect borrow refused_outcome borrow empty
+  bind shape_ok <- call expect borrow refused_shape borrow empty
+  bind cursor_ok <- call expect borrow refused_cursor borrow empty
+  bind mutable errors <- sum win_ok hold_ok
+  revise errors <- sum errors loss_ok
+  revise errors <- sum errors bump_ok
+  revise errors <- sum errors ne_ok
+  revise errors <- sum errors resumed_ok
+  revise errors <- sum errors invalid_ok
+  revise errors <- sum errors opcode_ok
+  revise errors <- sum errors frame_ok
+  revise errors <- sum errors cursor_ok
+  revise errors <- sum errors shape_ok
+  revise errors <- sum errors position_ok
+  revise errors <- sum errors outcome_ok
+  choose same errors 0:
+    speak "Gate Drill: win, loss, bump, terminal hold, checkpoint replay"
+    speak "\n"
+  yield errors

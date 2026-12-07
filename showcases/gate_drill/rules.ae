@@ -1,0 +1,131 @@
+world gate_drill_rules
+
+import unit "stdlib/event_stream.ae" as stream
+
+# State bytes: x, y, tick, outcome (0 playing / 1 win / 2 loss), bump.
+export weave start [] -> Bytes:
+  yield bytes "0101000000"
+
+weave state [x: Whole, y: Whole, tick: Whole, outcome: Whole, bump: Whole] -> Bytes:
+  bind empty <- bytes ""
+  bind a <- append move empty x
+  bind b <- append move a y
+  bind c <- append move b tick
+  bind d <- append move c outcome
+  yield append move d bump
+
+weave step [borrow previous: Bytes, direction: Whole] -> Bytes:
+  bind x <- octet borrow previous 0
+  bind y <- octet borrow previous 1
+  bind old_tick <- octet borrow previous 2
+  bind tick <- sum old_tick 1
+  bind mutable nx <- x
+  bind mutable ny <- y
+  choose same direction 1:
+    revise ny <- difference y 1
+  choose same direction 2:
+    revise nx <- sum x 1
+  choose same direction 3:
+    revise ny <- sum y 1
+  choose same direction 4:
+    revise nx <- difference x 1
+  bind mutable bump <- 0
+  choose same nx 0:
+    revise bump <- 1
+  choose same nx 4:
+    revise bump <- 1
+  choose same ny 0:
+    revise bump <- 1
+  choose same ny 4:
+    revise bump <- 1
+  choose same bump 1:
+    revise nx <- x
+    revise ny <- y
+  bind outcome <- call outcome_at nx ny
+  yield call state nx ny tick outcome bump
+
+weave outcome_at [x: Whole, y: Whole] -> Whole:
+  bind mutable outcome <- 0
+  choose same x 2:
+    choose same y 2:
+      revise outcome <- 2
+  choose same x 3:
+    choose same y 3:
+      revise outcome <- 1
+  yield outcome
+
+weave matches_state [borrow checkpoint: Bytes, first: Whole] -> Truth:
+  bind size <- extent borrow checkpoint
+  bind mutable accepted <- dim
+  bind mutable x <- 0
+  bind mutable y <- 0
+  bind mutable tick <- 0
+  bind mutable outcome <- 0
+  bind mutable bump <- 0
+  bind mutable expected <- 0
+  choose same size 5:
+    revise x <- octet borrow checkpoint 0
+    revise y <- octet borrow checkpoint 1
+    revise tick <- octet borrow checkpoint 2
+    revise outcome <- octet borrow checkpoint 3
+    revise bump <- octet borrow checkpoint 4
+    revise expected <- call outcome_at x y
+    choose same first tick:
+      choose less 0 x:
+        choose less x 4:
+          choose less 0 y:
+            choose less y 4:
+              choose same outcome expected:
+                choose less bump 2:
+                  revise accepted <- bright
+    choose less 0 outcome:
+      choose same bump 1:
+        revise accepted <- dim
+    choose same tick 0:
+      choose less 1 x:
+        revise accepted <- dim
+      choose less 1 y:
+        revise accepted <- dim
+      choose same bump 1:
+        revise accepted <- dim
+  yield accepted
+
+# Check structural state validity; this does not prove its replay history.
+# Empty Bytes indicates refusal. A valid state always has five bytes.
+export weave replay [borrow tape: Bytes, first: Whole, borrow initial: Bytes] -> Bytes:
+  bind count <- call stream.count_or borrow tape -1
+  bind valid <- call matches_state borrow initial first
+  bind mutable current <- bytes ""
+  bind mutable cursor <- first
+  bind mutable direction <- 0
+  bind mutable operand <- 0
+  bind mutable flag <- 0
+  choose valid:
+    choose less first count:
+      revise current <- slice borrow initial 0 5
+    choose same first count:
+      revise current <- slice borrow initial 0 5
+  bind mutable active <- extent borrow current
+  while less cursor count:
+    choose same active 5:
+      revise flag <- octet borrow current 3
+      choose same flag 0:
+        revise direction <- call stream.opcode_or borrow tape cursor 0
+        revise operand <- call stream.operand_or borrow tape cursor -1
+        choose less direction 1:
+          revise operand <- -1
+        choose less 4 direction:
+          revise operand <- -1
+        choose same operand 0:
+          revise current <- call step borrow current direction
+        choose less operand 0:
+          revise current <- bytes ""
+        choose less 0 operand:
+          revise current <- bytes ""
+        revise active <- extent borrow current
+      choose less 0 flag:
+        revise cursor <- count
+    choose same active 0:
+      revise cursor <- count
+    revise cursor <- sum cursor 1
+  yield move current
