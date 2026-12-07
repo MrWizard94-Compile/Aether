@@ -167,6 +167,47 @@ class StageZero(unittest.TestCase):
                     self.assertEqual(run(artifact.read_bytes()), value)
                     self.assertEqual(forge(SEED.read_bytes(), source.read_bytes()), artifact.read_bytes())
 
+    def test_typed_buffer_compiler_contract(self):
+        """Freeze existing collection behavior without widening pure execution."""
+        from verify_primitive import verified_program
+
+        cases = (
+            ("arena-buffer", 7),
+            ("arena-truth-buffer", 1),
+            ("arena-full", -2),
+            ("arena-lookup-fallback", 99),
+            ("arena-exhausted", -1),
+            ("arena-inventory-audit", 42),
+        )
+        samples = HERE.parents[1] / "examples"
+        compiler, names, _ = verified_program(SEED.read_bytes())
+        reference = os.environ.get("AETHER_STAGE0_REFERENCE")
+        with tempfile.TemporaryDirectory() as temp:
+            for name, expected in cases:
+                with self.subTest(case=name):
+                    source = samples / (name + ".ae")
+                    emitted, diagnostics = execute(compiler, names["compile"],
+                                                   (source.read_text(encoding="utf-8"),))
+                    self.assertEqual(diagnostics, b"")
+                    self.assertTrue(emitted.startswith(b"AETH\x0b"))
+                    self.assertGreater(int.from_bytes(emitted[5:9], "little"), 0)
+                    with self.assertRaisesRegex(ProfileError, "arena.*primitive profile"):
+                        run_primitive(emitted)
+                    if reference:
+                        for mode in ("product", "bootstrap"):
+                            compiled = Path(temp) / f"{name}-{mode}.aeth"
+                            options = ["--bootstrap"] if mode == "bootstrap" else []
+                            build = subprocess.run([reference, "compile", str(source),
+                                                    "--output", str(compiled), *options],
+                                                   capture_output=True, timeout=30)
+                            self.assertEqual(build.returncode, 0, build.stderr)
+                            if mode == "product":
+                                self.assertEqual(compiled.read_bytes(), emitted)
+                            output = subprocess.check_output([reference, "run", str(compiled)],
+                                                             timeout=30).strip()
+                            self.assertRegex(output, rb"^Aether [0-9.]+ exited with "
+                                             + str(expected).encode("ascii") + rb"$")
+
     def test_forge_runs_the_actual_compiler(self):
         seed = SEED.read_bytes()
         first = forge(seed, SOURCE_42)

@@ -194,6 +194,22 @@ multi-file semantic transactions, production Rust independence and
 controlled live AI comparison remain separate, open tracks.
 
 
+### Typed buffers: conformance baseline
+
+Aether already supports arena-backed `buffer Whole` and `buffer Truth`.
+The product CLI runs them; the independent primitive runner still rejects
+artifacts with an arena budget. This is a runtime gap, not missing syntax.
+
+The stage-0 collection conformance test checks exact single-file artifacts
+emitted by the Aether-written compiler against the default product compiler.
+With the reference CLI, it checks guest outcomes on both the product and
+bootstrap routes: Whole and Truth values, full buffer refusal, preserving a
+lookup fallback, arena capacity refusal, and a two-buffer non-game inventory
+audit. It also verifies that the pure interpreter continues to refuse those
+artifacts. An independent implementation should retain these reference cases
+and add positive coverage in its own bounded, typed profile rather than
+relaxing pure artifact verification.
+
 ### Portable bounded event stream
 
 The standard library's event stream uses native Aether Bytes, at most 128

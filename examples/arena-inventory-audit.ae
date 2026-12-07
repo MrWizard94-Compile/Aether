@@ -1,0 +1,40 @@
+world arena_inventory_audit
+
+weave total [first: Whole, second: Whole, hold: Truth] -> Whole:
+  bind mutable report <- -20
+  choose hold:
+    revise report <- sum first second
+  yield report
+
+weave main [] -> Whole:
+  bind memory <- arena 51
+  bind mutable scans <- buffer Whole
+  bind mutable on_hold <- buffer Truth
+  bind mutable quantity <- 0
+  bind mutable second_quantity <- 0
+  bind mutable hold <- dim
+  choose allocate access memory move scans 2 into scans:
+    choose allocate access memory move on_hold 3 into on_hold:
+      choose append move scans 17 into scans:
+        choose append move scans 25 into scans:
+          choose append move on_hold bright into on_hold:
+            choose at borrow scans 0 into quantity:
+              choose at borrow scans 1 into second_quantity:
+                choose at borrow on_hold 0 into hold:
+                  yield call total quantity second_quantity hold
+                otherwise:
+                  yield -8
+              otherwise:
+                yield -7
+            otherwise:
+              yield -6
+          otherwise:
+            yield -5
+        otherwise:
+          yield -4
+      otherwise:
+        yield -3
+    otherwise:
+      yield -2
+  otherwise:
+    yield -1
