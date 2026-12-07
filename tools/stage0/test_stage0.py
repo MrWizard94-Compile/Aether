@@ -912,6 +912,38 @@ weave main [] -> Whole:
         self.assertEqual(view(artifact, b"eessn"), (3, 3, 4, 1, 0))
         self.assertEqual(view(artifact, b"es"), (2, 2, 2, 2, 0))
         self.assertEqual(view(artifact, b"n"), (1, 1, 1, 0, 1))
+        rendered = console["read_view"]
+        self.assertEqual(rendered(artifact, b""), ((1, 1, 0, 0, 0), b"######@..##.P.##..G######"))
+        self.assertEqual(rendered(artifact, b"eess"), ((3, 3, 4, 1, 0), b"######...##.P.##..@######"))
+        self.assertEqual(run_text_input(artifact, object_name="commands", data=b"eess"),
+                         (0, b"3 3 4 1 0\n"))
+        # Move only the guest's pit tile in a disposable source snapshot.
+        # The unchanged consumer must render it and replay the new outcome.
+        project = root / "gate-drill-console.project.json"
+        manifest = json.loads(project.read_bytes())
+        units = [(row["path"], row["role"],
+                  (root / row["path"]).read_text(encoding="utf-8")) for row in manifest["units"]]
+        entry, = (name for name, role, _ in units if role == "main")
+        altered = [(name, role, source.replace("######...##.P.##..G######",
+                                                "######...##P..##..G######")
+                    if name == "showcases/gate_drill/rules.ae" else source)
+                   for name, role, source in units]
+        catalog = f"aether.seed-modules/v1\nentry {entry}\npackages 0\nunits {len(altered)}\n"
+        catalog += "".join(f"unit {name} {role} {len(source)}\n" for name, role, source in altered)
+        catalog += "source\n" + "".join(source for _, _, source in altered)
+        alternate = forge(SEED.read_bytes(), catalog.encode("utf-8"), modules=True,
+                          text_input_output=True)
+        self.assertEqual(rendered(alternate, b"")[1], b"######@..##P..##..G######")
+        self.assertEqual(view(artifact, b"s"), (1, 2, 1, 0, 0))
+        self.assertEqual(view(alternate, b"s"), (1, 2, 1, 2, 0))
+        self.assertEqual(view(alternate, b"es"), (2, 2, 2, 0, 0))
+        from unittest.mock import patch
+        for raw in (b"1 1 0 0 0\nFRAME2 ######@..##.P.##..G######\n",
+                    b"1 1 0 0 0\nFRAME1 ######...##.@.##..G######\n",
+                    b"1 1 0 0 0\nFRAME1 ######@..##.@.##..G######\n"):
+            with patch.dict(rendered.__globals__, {"run": lambda *_, **__: (0, raw)}):
+                with self.assertRaisesRegex(ProfileError, "returned invalid display|inconsistent player"):
+                    rendered(artifact, b"")
         for invalid in (b"xx", b"n" * 129):
             with self.assertRaisesRegex(ProfileError, "refused the command tape"):
                 view(artifact, invalid)

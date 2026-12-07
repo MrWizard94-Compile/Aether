@@ -14,6 +14,26 @@ weave state [x: Whole, y: Whole, tick: Whole, outcome: Whole, bump: Whole] -> By
   bind d <- append move c outcome
   yield append move d bump
 
+weave board [] -> Text:
+  yield "######...##.P.##..G######"
+
+weave tile [x: Whole, y: Whole] -> Whole:
+  bind layout <- call board
+  bind row <- product y 5
+  bind index <- sum row x
+  yield glyph borrow layout index
+
+export weave display [x: Whole, y: Whole] -> Text:
+  bind layout <- call board
+  bind row <- product y 5
+  bind index <- sum row x
+  bind next <- sum index 1
+  bind size <- measure borrow layout
+  bind left <- cut borrow layout 0 index
+  bind right <- cut borrow layout next size
+  bind player <- join borrow left "@"
+  yield join borrow player borrow right
+
 weave step [borrow previous: Bytes, direction: Whole] -> Bytes:
   bind x <- octet borrow previous 0
   bind y <- octet borrow previous 1
@@ -29,14 +49,9 @@ weave step [borrow previous: Bytes, direction: Whole] -> Bytes:
     revise ny <- sum y 1
   choose same direction 4:
     revise nx <- difference x 1
+  bind next_tile <- call tile nx ny
   bind mutable bump <- 0
-  choose same nx 0:
-    revise bump <- 1
-  choose same nx 4:
-    revise bump <- 1
-  choose same ny 0:
-    revise bump <- 1
-  choose same ny 4:
+  choose same next_tile 35:
     revise bump <- 1
   choose same bump 1:
     revise nx <- x
@@ -45,13 +60,12 @@ weave step [borrow previous: Bytes, direction: Whole] -> Bytes:
   yield call state nx ny tick outcome bump
 
 weave outcome_at [x: Whole, y: Whole] -> Whole:
+  bind symbol <- call tile x y
   bind mutable outcome <- 0
-  choose same x 2:
-    choose same y 2:
-      revise outcome <- 2
-  choose same x 3:
-    choose same y 3:
-      revise outcome <- 1
+  choose same symbol 80:
+    revise outcome <- 2
+  choose same symbol 71:
+    revise outcome <- 1
   yield outcome
 
 weave matches_state [borrow checkpoint: Bytes, first: Whole] -> Truth:

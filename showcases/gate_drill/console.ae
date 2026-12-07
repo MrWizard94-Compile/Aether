@@ -20,15 +20,21 @@ weave direction [value: Whole] -> Whole:
 weave main [] -> Whole:
   bind path <- "commands"
   bind command <- call read_text borrow path
-  bind length <- measure borrow command
+  bind size <- measure borrow command
+  bind marker <- glyph borrow command 0
+  bind want_frame <- same marker 64
+  bind mutable first <- 0
+  choose want_frame:
+    revise first <- 1
+  bind length <- difference size first
   bind mutable frames <- bytes ""
-  bind mutable offset <- 0
+  bind mutable offset <- first
   bind mutable value <- 0
   bind mutable move_code <- 0
   bind mutable accepted <- dim
   choose less length 129:
     revise accepted <- bright
-    while less offset length:
+    while less offset size:
       revise value <- glyph borrow command offset
       revise move_code <- call direction value
       choose same move_code 0:
@@ -47,6 +53,7 @@ weave main [] -> Whole:
   bind mutable tick <- 0
   bind mutable phase <- 0
   bind mutable bump <- 0
+  bind mutable frame <- ""
   choose same extent_value 5:
     revise x <- octet borrow snapshot 0
     revise y <- octet borrow snapshot 1
@@ -63,5 +70,10 @@ weave main [] -> Whole:
     speak " "
     speak render bump
     speak "\n"
+    choose want_frame:
+      revise frame <- call drill.display x y
+      speak "FRAME1 "
+      speak borrow frame
+      speak "\n"
     revise status <- 0
   yield status

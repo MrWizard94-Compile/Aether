@@ -17,7 +17,7 @@ from tape_file import TapeFileError, read_tape, write_tape
 SAVE_TAG = b"AETHER GATE-DRILL TAPE v1\n"
 MOVE_LIMIT = 128
 
-RESULT = re.compile(rb"([1-3]) ([1-3]) ([0-9]{1,3}) ([0-2]) ([01])\n")
+RESULT = re.compile(rb"([1-3]) ([1-3]) ([0-9]{1,3}) ([0-2]) ([01])\nFRAME1 ([#.@PG]{25})\n")
 
 
 def build():
@@ -32,23 +32,28 @@ def build():
                  modules=True, text_input_output=True)
 
 
-def state(artifact, tape):
-    result, output = run(artifact, object_name="commands", data=tape)
+def read_view(artifact, tape):
+    result, output = run(artifact, object_name="commands", data=b"@" + tape)
     fields = RESULT.fullmatch(output)
     if result != 0 or fields is None:
         raise ProfileError("Aether refused the command tape or returned invalid display data")
-    x, y, tick, phase, bump = map(int, fields.groups())
+    x, y, tick, phase, bump = map(int, fields.groups()[:5])
+    frame = fields.group(6)
     if tick > min(len(tape), MOVE_LIMIT):
         raise ProfileError("Aether returned a display tick outside the tape")
-    return x, y, tick, phase, bump
+    if frame.count(b"@") != 1 or frame[y * 5 + x:y * 5 + x + 1] != b"@":
+        raise ProfileError("Aether returned inconsistent player coordinates")
+    return (x, y, tick, phase, bump), frame
+
+
+def state(artifact, tape):
+    return read_view(artifact, tape)[0]
 
 
 def draw(view, output):
-    x, y, tick, phase, bump = view
-    board = [list(row) for row in ("#####", "#...#", "#.P.#", "#..G#", "#####")]
-    board[y][x] = "@"
-    for row in board:
-        print("".join(row), file=output)
+    (x, y, tick, phase, bump), frame = view
+    for offset in range(0, 25, 5):
+        print(frame[offset:offset + 5].decode("ascii"), file=output)
     label = ("Playing", "Win", "Loss")[phase]
     print(f"{label} | tick {tick} | ({x},{y})" + (" | wall bump" if bump else ""), file=output)
 
@@ -56,7 +61,7 @@ def draw(view, output):
 def play(artifact, commands, output, *, save_file=None):
     tape = b""
     checkpoint = None
-    view = state(artifact, tape)
+    view = read_view(artifact, tape)
     print("Gate Drill | @ runner | P pit | G gate | # wall", file=output)
     print("Commands: n e s w | save | restore | reset | q", file=output)
     draw(view, output)
@@ -90,8 +95,8 @@ def play(artifact, commands, output, *, save_file=None):
             try:
                 restored = (checkpoint if save_file is None else
                             read_tape(save_file, tag=SAVE_TAG, limit=MOVE_LIMIT))
-                restored_view = state(artifact, restored)
-                if restored_view[2] != len(restored):
+                restored_view = read_view(artifact, restored)
+                if restored_view[0][2] != len(restored):
                     raise TapeFileError("tape contains moves after a terminal outcome")
             except (OSError, TapeFileError, ProfileError) as error:
                 print(f"Restore refused: {error}", file=output)
@@ -100,14 +105,14 @@ def play(artifact, commands, output, *, save_file=None):
             print("Restored.", file=output)
         elif command == "reset":
             tape = b""
-            view = state(artifact, tape)
+            view = read_view(artifact, tape)
         elif command in ("n", "e", "s", "w"):
             if len(tape) == MOVE_LIMIT:
                 print("Move limit reached for this tape. Reset or restore.", file=output)
                 continue
             proposed = tape + command.encode("ascii")
-            next_view = state(artifact, proposed)
-            if next_view[2] == view[2]:
+            next_view = read_view(artifact, proposed)
+            if next_view[0][2] == view[0][2]:
                 print("No move applied.", file=output)
             else:
                 tape, view = proposed, next_view

@@ -36,10 +36,14 @@ From the repository root, with Python 3.10 or newer:
     python -B showcases/gate_drill/play.py
 
 Enter one direction per line: n, e, s, w. The runner is @, the pit is P,
-the gate is G, and # is a wall. The terminal renders the five-byte state
-reported as decimal by Aether. It passes a bounded, caller-granted text
-object to the existing independent interpreter; the host never decides
-whether a move hits a wall, pit, or gate. Use save, restore, reset, and q.
+the gate is G, and # is a wall. The terminal renders an Aether-produced FRAME1 view: five decimal state
+fields and 25 ASCII tiles, row-major, with one player marker. The same
+guest board supplies movement and outcomes, so the host has no duplicate
+layout. The display request is an @ prefix on the bounded caller-granted
+command text; the raw tape route still returns the original state line.
+The guest never grants itself a display, file, or device capability, and
+the existing independent interpreter and command tape remain unchanged. Rebuild an
+older console artifact before passing it to the FRAME1-aware host. Use save, restore, reset, and q.
 Without a path, save remembers the tape in this session only. For a
 checkpoint you can restore after exiting, start the console with an explicit
 path in an existing directory:
