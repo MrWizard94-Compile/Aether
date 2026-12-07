@@ -1,0 +1,69 @@
+world selfhost_authoring
+
+import unit "selfhost/authoring/syntax.ae" as syn
+import unit "selfhost/authoring/inspect.ae" as ins
+import unit "selfhost/authoring/edit.ae" as ed
+
+export weave inspect_source [borrow src: Text] -> Text:
+  bind summary <- call ins.inspect_unit borrow src
+  bind rep <- field borrow summary report
+  yield move rep
+
+weave format_edit_result [borrow res: syn.edit_result] -> Text:
+  bind ok <- field borrow res ok
+  bind code <- field borrow res code
+  bind output <- field borrow res output
+  bind mutable formatted <- ""
+  bind mutable tmp <- ""
+  bind mutable tmp2 <- ""
+  choose ok:
+    revise formatted <- join "OK\n" borrow output
+  otherwise:
+    revise tmp <- join "ERR " borrow code
+    revise tmp2 <- join borrow tmp ": "
+    revise formatted <- join borrow tmp2 borrow output
+  yield move formatted
+
+export weave edit_weave_line [borrow src: Text, borrow target_weave: Text, borrow old_line: Text, borrow new_line: Text] -> Text:
+  bind res <- call ed.edit_weave_statement borrow src borrow target_weave borrow old_line borrow new_line
+  yield call format_edit_result borrow res
+
+export weave rename_record [borrow src: Text, borrow old_name: Text, borrow new_name: Text, borrow alias: Text, is_declaring: Truth] -> Text:
+  bind res <- call ed.rename_record_in_unit borrow src borrow old_name borrow new_name borrow alias is_declaring
+  yield call format_edit_result borrow res
+
+weave main [] -> Whole:
+  bind sample <- "world app\n\nrecord priv [a: Whole]\nexport record card [score: Whole]\n\nweave helper [borrow c: card] -> card:\n  bind n <- field borrow c score\n  yield make card n\n\nweave main [] -> Whole:\n  bind c <- make card 42\n  yield field borrow c score\n"
+  bind sum_rec <- call ins.inspect_unit borrow sample
+  bind w_name <- field borrow sum_rec world_name
+  bind r_cnt <- field borrow sum_rec record_count
+  bind w_cnt <- field borrow sum_rec weave_count
+  bind mutable fails <- 0
+  bind w_ok <- same borrow w_name "app"
+  choose not w_ok:
+    revise fails <- sum fails 1
+  bind r_ok <- same r_cnt 2
+  choose not r_ok:
+    revise fails <- sum fails 1
+  bind wc_ok <- same w_cnt 2
+  choose not wc_ok:
+    revise fails <- sum fails 1
+  bind e1 <- call ed.edit_weave_statement borrow sample "main" "  bind c <- make card 42" "  bind c <- make card 43"
+  bind e1_ok <- field borrow e1 ok
+  choose not e1_ok:
+    revise fails <- sum fails 1
+  bind e_miss <- call ed.edit_weave_statement borrow sample "missing" "  bind c <- make card 42" "  bind c <- make card 43"
+  bind e_miss_c <- field borrow e_miss code
+  bind em_ok <- same borrow e_miss_c "AE-SELF-001"
+  choose not em_ok:
+    revise fails <- sum fails 1
+  bind r1 <- call ed.rename_record_in_unit borrow sample "card" "badge" "" bright
+  bind r1_ok <- field borrow r1 ok
+  choose not r1_ok:
+    revise fails <- sum fails 1
+  bind r_col <- call ed.rename_record_in_unit borrow sample "card" "helper" "" bright
+  bind r_col_c <- field borrow r_col code
+  bind rc_ok <- same borrow r_col_c "AE-SELF-004"
+  choose not rc_ok:
+    revise fails <- sum fails 1
+  yield fails

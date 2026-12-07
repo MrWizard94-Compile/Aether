@@ -1,0 +1,23 @@
+{
+  "schema": "aether.project/v1",
+  "name": "selfhost_authoring",
+  "version": "0.1.0",
+  "units": [
+    {
+      "path": "selfhost/authoring/main.ae",
+      "role": "main"
+    },
+    {
+      "path": "selfhost/authoring/syntax.ae",
+      "role": "lib"
+    },
+    {
+      "path": "selfhost/authoring/inspect.ae",
+      "role": "lib"
+    },
+    {
+      "path": "selfhost/authoring/edit.ae",
+      "role": "lib"
+    }
+  ]
+}

@@ -119,6 +119,15 @@ it is not a current status source or authorization.
     [ADR-131](../historical%20docs/ADR-131-gsm-general-seed-module-catalog.md).
 17. **BARP next design selection (after GSM-001).** Choose exactly one broader
     AE-SEED-011 or AE-SEED-013 shape with an explicit false-positive boundary.
+    **Landed extensions:** [ADR-134](../historical%20docs/ADR-134-cross-module-immutable-records.md)
+    adds `export record` / private `record` across GSM-001 modules and M22
+    packages; [ADR-135](../historical%20docs/ADR-135-project-record-rename-and-stage0-record-audit.md)
+    adds project-wide `rename-record-plan` / `rename-record-candidate` and
+    Stage-0 `--record-values` auditing; and [ADR-136](../historical%20docs/ADR-136-self-hosted-authoring-and-zero-rust-self-improvement.md)
+    ships modular [`selfhost/authoring/`](../../selfhost-authoring.project.json),
+    zero-Rust [`tools/stage0/aether_zero.py`](../../tools/stage0/aether_zero.py),
+    and the closed-loop [`tools/stage0/self_improve.py`](../../tools/stage0/self_improve.py)
+    self-improvement proof.
     Any change to GSM bounds, module normal form, package authority, or
     diagnostics requires a separate design, threat-model delta, and evidence.
 18. **Mainstream language/library vertical.** Select one controlled generic,

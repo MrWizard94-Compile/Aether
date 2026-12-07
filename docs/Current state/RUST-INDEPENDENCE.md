@@ -271,3 +271,20 @@ nested records, a durable save format, or a playable CGP implementation.
 A future CGP slice must still demonstrate the real game state and event
 transitions against the pinned reference behavior, including restore and
 terminal refusal.
+
+### Self-hosted authoring and zero-Rust developer workflow
+
+Beyond compiling and verifying programs, Aether now hosts its own modular
+inspection, statement-editing, and exported-record renaming engine in
+[`selfhost/authoring/`](../../selfhost-authoring.project.json) (`syntax.ae`,
+`inspect.ae`, `edit.ae`, `main.ae`), compiled identically by the product path
+and the independent Stage-0 forge without Rust ([ADR-136](../historical%20docs/ADR-136-self-hosted-authoring-and-zero-rust-self-improvement.md)).
+The zero-Rust developer entrypoint [`tools/stage0/aether_zero.py`](../../tools/stage0/aether_zero.py)
+drives `check`, `compile`, `run`, `project build`, `project test`,
+`inspect`, digest-pinned `edit-line`, `rename-record-plan`, and
+`self-host-verify` purely through `seed/aether_seed.aeth` and the Stage-0 VM,
+and [`tools/stage0/self_improve.py`](../../tools/stage0/self_improve.py)
+executes closed-loop self-authoring and two-generation compiler self-edition
+with Rust/Cargo absent from `PATH`. Native executable lowering (`--native-exe`),
+LSP stdio service (`aether lsp`), AETH v12 task-frame runs, and full
+`aether.ast/v8` recovery remain in the Rust toolchain.

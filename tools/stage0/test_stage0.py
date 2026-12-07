@@ -1872,6 +1872,88 @@ weave main [] -> Whole:
                                check=True, capture_output=True, timeout=45)
                 self.assertEqual(product.read_bytes(), artifact)
 
+    def test_selfhost_authoring_builds_matches_product_and_passes_self_test(self):
+        from aether_zero import invoke_authoring_weave, load_selfhost_authoring
+
+        root = HERE.parents[1]
+        weaves, names, artifact = load_selfhost_authoring()
+        self.assertEqual(execute(weaves, names["main"], ()), (0, b""))
+
+        cf_source = (root / "examples" / "control-flow.ae").read_text(encoding="utf-8")
+        cf_report = invoke_authoring_weave((weaves, names), "inspect_source", (cf_source,))
+        self.assertIn("world loops line 1 ", cf_report)
+        self.assertIn("weave main line 3 ", cf_report)
+
+        seed_report = invoke_authoring_weave(
+            (weaves, names), "inspect_source", (SEED.with_suffix(".ae").read_text(encoding="utf-8"),)
+        )
+        self.assertIn("world seed line 1 ", seed_report)
+        self.assertIn(" weaves 90\n", seed_report)
+
+        if reference := os.environ.get("AETHER_STAGE0_REFERENCE"):
+            with tempfile.TemporaryDirectory() as directory:
+                product = Path(directory) / "selfhost-authoring.aeth"
+                subprocess.run(
+                    [str(Path(reference).resolve(strict=True)), "project", "build",
+                     str(root / "selfhost-authoring.project.json"), "--output", str(product)],
+                    check=True, capture_output=True, timeout=60,
+                )
+                self.assertEqual(product.read_bytes(), artifact)
+
+    def test_aether_zero_cli_and_self_improve_without_rust(self):
+        root = HERE.parents[1]
+        zero_cli = [sys.executable, "-E", "-s", "-B", str(HERE / "aether_zero.py")]
+        improve_cli = [sys.executable, "-E", "-s", "-B", str(HERE / "self_improve.py")]
+        with tempfile.TemporaryDirectory() as location:
+            work = Path(location)
+            env = {k: os.environ[k] for k in ("SystemRoot",) if k in os.environ}
+            env["PATH"] = str(work / "no-tools")
+
+            subprocess.run([*zero_cli, "check", str(root / "examples/welcome.ae")],
+                           check=True, env=env, capture_output=True, timeout=30)
+            subprocess.run([*zero_cli, "project", "test", str(root / "stdlib/aether.project.json")],
+                           check=True, env=env, capture_output=True, timeout=120)
+            plan = subprocess.run(
+                [*zero_cli, "rename-record-plan", str(root / "gate-drill-console.project.json"),
+                 "showcases/gate_drill/view.ae", "drill_view", "hud_view", "--record-values", "--text-input"],
+                check=True, env=env, capture_output=True, timeout=120,
+            )
+            plan_doc = json.loads(plan.stdout)
+            self.assertEqual(plan_doc["schema"], "aether.zero-record-rename-plan/v1")
+            self.assertNotEqual(plan_doc["baseline_aeth_sha256"], plan_doc["candidate_aeth_sha256"])
+
+            source_cf = root / "examples/control-flow.ae"
+            raw_cf = source_cf.read_bytes()
+            edited_out = work / "control-flow-edited.ae"
+            stale = subprocess.run(
+                [*zero_cli, "edit-line", str(source_cf), "--weave", "main",
+                 "--old", "  yield count", "--new", "  yield 99",
+                 "--expect-sha256", "0" * 64, "--output-new", str(edited_out)],
+                env=env, capture_output=True, timeout=60,
+            )
+            self.assertNotEqual(stale.returncode, 0)
+            self.assertFalse(edited_out.exists())
+            subprocess.run(
+                [*zero_cli, "edit-line", str(source_cf), "--weave", "main",
+                 "--old", "  yield count", "--new", "  yield 99",
+                 "--expect-sha256", sha256(raw_cf).hexdigest(),
+                 "--output-new", str(edited_out), "--verify-compile"],
+                check=True, env=env, capture_output=True, timeout=60,
+            )
+            self.assertIn("  yield 99", edited_out.read_text(encoding="utf-8"))
+
+            args = [*improve_cli]
+            if os.environ.get("AETHER_STAGE0_FIXED_POINT"):
+                args.append("--with-seed-fixpoint")
+            improved = subprocess.run(args, check=True, env=env, capture_output=True, timeout=360)
+            proof = json.loads(improved.stdout)
+            self.assertEqual(proof["schema"], "aether.self-improve-proof/v1")
+            self.assertEqual(proof["seed_weaves_detected"], 90)
+            self.assertEqual(proof["improved_seed_welcome_exit"], 73)
+            self.assertNotEqual(proof["baseline_selfhost_sha256"], proof["upgraded_selfhost_sha256"])
+            if os.environ.get("AETHER_STAGE0_FIXED_POINT"):
+                self.assertEqual(proof["improved_seed_gen1_sha256"], proof["improved_seed_gen2_sha256"])
+
 
 if __name__ == "__main__":
     unittest.main()

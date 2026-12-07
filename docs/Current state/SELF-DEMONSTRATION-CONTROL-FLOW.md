@@ -88,3 +88,15 @@ still checked the ordinary and failure branches. Stale revisions,
 a mismatched canonical digest, and ambiguous selection were rejected.
 These are fixture-scoped measurements, not measured token use, model
 accuracy, time savings, or general project-aware authoring.
+
+## Self-hosted Aether follow-up (`selfhost/authoring` and `aether_zero.py`)
+
+[ADR-136](../historical%20docs/ADR-136-self-hosted-authoring-and-zero-rust-self-improvement.md)
+moves single-unit inspection, digest-pinned statement editing, and cross-module
+record renaming into modular Aether source itself
+([`selfhost-authoring.project.json`](../../selfhost-authoring.project.json)),
+driven by [`tools/stage0/aether_zero.py`](../../tools/stage0/aether_zero.py)
+and verified end-to-end by [`tools/stage0/self_improve.py`](../../tools/stage0/self_improve.py)
+without Rust or Cargo. As with the Rust authoring mechanics pilot, this
+establishes reproducible self-hosted engineering capability, not live-model
+empirical uplift.

@@ -1,0 +1,172 @@
+world selfhost_syntax
+
+export record line_slice [content: Text, start: Whole, end: Whole, next: Whole]
+
+export record edit_result [ok: Truth, code: Text, output: Text]
+
+export weave next_line [borrow src: Text, pos: Whole] -> line_slice:
+  bind total <- measure borrow src
+  bind lf <- seek borrow src "\n" pos
+  bind mutable raw_end <- total
+  bind mutable nx <- total
+  bind has_lf <- less -1 lf
+  choose has_lf:
+    revise raw_end <- lf
+    revise nx <- sum lf 1
+  bind mutable text_end <- raw_end
+  bind has_cr_spot <- less pos raw_end
+  bind mutable prev <- 0
+  bind mutable ch <- 0
+  choose has_cr_spot:
+    revise prev <- difference raw_end 1
+    revise ch <- glyph borrow src prev
+    choose same ch 13:
+      revise text_end <- prev
+  bind line <- cut borrow src pos text_end
+  bind res <- make line_slice borrow line pos raw_end nx
+  yield move res
+
+export weave starts_with [borrow value: Text, borrow prefix: Text] -> Truth:
+  bind tlen <- measure borrow value
+  bind plen <- measure borrow prefix
+  bind mutable ok <- dim
+  bind mutable head <- ""
+  bind fits <- less tlen plen
+  choose not fits:
+    revise head <- cut borrow value 0 plen
+    choose same borrow head borrow prefix:
+      revise ok <- bright
+  yield ok
+
+export weave is_ident_char [ch: Whole] -> Truth:
+  bind mutable ok <- dim
+  choose same ch 95:
+    revise ok <- bright
+  bind lt_zero <- less ch 48
+  bind gt_nine <- less 57 ch
+  choose not lt_zero:
+    choose not gt_nine:
+      revise ok <- bright
+  bind lt_a <- less ch 97
+  bind gt_z <- less 122 ch
+  choose not lt_a:
+    choose not gt_z:
+      revise ok <- bright
+  yield ok
+
+export weave token_at [borrow value: Text, start: Whole] -> Text:
+  bind tlen <- measure borrow value
+  bind mutable end <- start
+  bind mutable stop <- dim
+  bind mutable at_limit <- dim
+  bind mutable ch <- 0
+  bind mutable idc <- dim
+  while not stop:
+    revise at_limit <- less end tlen
+    choose not at_limit:
+      revise stop <- bright
+    otherwise:
+      revise ch <- glyph borrow value end
+      revise idc <- call is_ident_char ch
+      choose idc:
+        revise end <- sum end 1
+      otherwise:
+        choose same ch 46:
+          revise end <- sum end 1
+        otherwise:
+          revise stop <- bright
+  bind out <- cut borrow value start end
+  yield move out
+
+export weave line_token_after [borrow value: Text, borrow prefix: Text] -> Text:
+  bind has <- call starts_with borrow value borrow prefix
+  bind mutable out <- ""
+  bind mutable plen <- 0
+  choose has:
+    revise plen <- measure borrow prefix
+    revise out <- call token_at borrow value plen
+  yield move out
+
+export weave replace_delimited_code [borrow line: Text, borrow prefix: Text, borrow old_tok: Text, borrow new_tok: Text] -> Text:
+  bind n <- measure borrow line
+  bind n_plus_1 <- sum n 1
+  bind plen <- measure borrow prefix
+  bind olen <- measure borrow old_tok
+  bind target_len <- sum plen olen
+  bind target <- join borrow prefix borrow old_tok
+  bind replacement <- join borrow prefix borrow new_tok
+  bind mutable out <- ""
+  bind mutable i <- 0
+  bind mutable in_quote <- dim
+  bind mutable escaped <- dim
+  bind mutable comment_hit <- dim
+  bind mutable ch <- 0
+  bind mutable next_i <- 0
+  bind mutable tail <- ""
+  bind mutable piece <- ""
+  bind mutable replaced <- dim
+  bind mutable after_end <- 0
+  bind mutable fits <- dim
+  bind mutable seg <- ""
+  bind mutable boundary <- dim
+  bind mutable next_ch <- 0
+  bind mutable idc <- dim
+  while less i n:
+    choose comment_hit:
+      revise tail <- cut borrow line i n
+      revise out <- join borrow out borrow tail
+      revise i <- n
+    otherwise:
+      revise ch <- glyph borrow line i
+      revise next_i <- sum i 1
+      choose in_quote:
+        revise piece <- cut borrow line i next_i
+        revise out <- join borrow out borrow piece
+        choose escaped:
+          revise escaped <- dim
+        otherwise:
+          choose same ch 92:
+            revise escaped <- bright
+          otherwise:
+            choose same ch 34:
+              revise in_quote <- dim
+        revise i <- next_i
+      otherwise:
+        choose same ch 35:
+          revise comment_hit <- bright
+          revise tail <- cut borrow line i n
+          revise out <- join borrow out borrow tail
+          revise i <- n
+        otherwise:
+          choose same ch 34:
+            revise in_quote <- bright
+            revise piece <- cut borrow line i next_i
+            revise out <- join borrow out borrow piece
+            revise i <- next_i
+          otherwise:
+            revise replaced <- dim
+            revise after_end <- sum i target_len
+            revise fits <- less after_end n_plus_1
+            choose fits:
+              revise seg <- cut borrow line i after_end
+              choose same borrow seg borrow target:
+                revise boundary <- dim
+                choose same after_end n:
+                  revise boundary <- bright
+                otherwise:
+                  revise next_ch <- glyph borrow line after_end
+                  revise idc <- call is_ident_char next_ch
+                  choose not idc:
+                    choose same next_ch 46:
+                      revise boundary <- dim
+                    otherwise:
+                      revise boundary <- bright
+                choose boundary:
+                  revise out <- join borrow out borrow replacement
+                  revise i <- after_end
+                  revise replaced <- bright
+            choose not replaced:
+              revise piece <- cut borrow line i next_i
+              revise out <- join borrow out borrow piece
+              revise i <- next_i
+  yield move out

@@ -1,0 +1,153 @@
+world selfhost_edit
+
+import unit "selfhost/authoring/syntax.ae" as syn
+
+export weave edit_weave_statement [borrow src: Text, borrow target_weave: Text, borrow expected_line: Text, borrow replacement_line: Text] -> syn.edit_result:
+  bind total <- measure borrow src
+  bind mutable pos <- 0
+  bind mutable current_weave <- ""
+  bind mutable found_weave <- dim
+  bind mutable match_count <- 0
+  bind mutable match_start <- 0
+  bind mutable match_end <- 0
+  bind mutable sl <- make syn.line_slice "" 0 0 0
+  bind mutable line <- ""
+  bind mutable st <- 0
+  bind mutable line_len <- 0
+  bind mutable ew_n <- ""
+  bind mutable w_n <- ""
+  bind mutable tlen <- 0
+  while less pos total:
+    revise sl <- call syn.next_line borrow src pos
+    revise line <- field borrow sl content
+    revise st <- field borrow sl start
+    revise pos <- field borrow sl next
+    revise line_len <- measure borrow line
+    revise ew_n <- call syn.line_token_after borrow line "export weave "
+    revise tlen <- measure borrow ew_n
+    choose less 0 tlen:
+      revise current_weave <- borrow ew_n
+      choose same borrow current_weave borrow target_weave:
+        revise found_weave <- bright
+    otherwise:
+      revise w_n <- call syn.line_token_after borrow line "weave "
+      revise tlen <- measure borrow w_n
+      choose less 0 tlen:
+        revise current_weave <- borrow w_n
+        choose same borrow current_weave borrow target_weave:
+          revise found_weave <- bright
+      otherwise:
+        choose same borrow current_weave borrow target_weave:
+          choose same borrow line borrow expected_line:
+            revise match_count <- sum match_count 1
+            choose same match_count 1:
+              revise match_start <- st
+              revise match_end <- sum st line_len
+  bind mutable ok <- dim
+  bind mutable code <- ""
+  bind mutable out <- ""
+  bind mutable head <- ""
+  bind mutable tail <- ""
+  bind mutable joined <- ""
+  choose not found_weave:
+    revise code <- "AE-SELF-001"
+    revise out <- "target weave not found"
+  otherwise:
+    choose same match_count 0:
+      revise code <- "AE-SELF-002"
+      revise out <- "expected statement not found in target weave"
+    otherwise:
+      choose less 1 match_count:
+        revise code <- "AE-SELF-003"
+        revise out <- "expected statement matches multiple lines in target weave"
+      otherwise:
+        revise head <- cut borrow src 0 match_start
+        revise tail <- cut borrow src match_end total
+        revise joined <- join borrow head borrow replacement_line
+        revise out <- join borrow joined borrow tail
+        revise ok <- bright
+        revise code <- "OK"
+  bind res <- make syn.edit_result ok borrow code borrow out
+  yield move res
+
+export weave rename_record_in_unit [borrow src: Text, borrow old_name: Text, borrow new_name: Text, borrow alias: Text, is_declaring: Truth] -> syn.edit_result:
+  bind total <- measure borrow src
+  bind mutable pos <- 0
+  bind mutable decl_count <- 0
+  bind mutable collision <- dim
+  bind mutable rewritten <- ""
+  bind mutable qual_old <- borrow old_name
+  bind mutable qual_new <- borrow new_name
+  bind mutable tmp_o <- ""
+  bind mutable tmp_n <- ""
+  choose not is_declaring:
+    revise tmp_o <- join borrow alias "."
+    revise qual_old <- join borrow tmp_o borrow old_name
+    revise tmp_n <- join borrow alias "."
+    revise qual_new <- join borrow tmp_n borrow new_name
+  bind mutable sl <- make syn.line_slice "" 0 0 0
+  bind mutable line <- ""
+  bind mutable st <- 0
+  bind mutable line_len <- 0
+  bind mutable eol_start <- 0
+  bind mutable eol_suffix <- ""
+  bind mutable er_n <- ""
+  bind mutable pr_n <- ""
+  bind mutable ew_n <- ""
+  bind mutable pw_n <- ""
+  bind mutable updated <- ""
+  bind mutable is_hdr <- dim
+  bind mutable is_priv_rec <- dim
+  while less pos total:
+    revise sl <- call syn.next_line borrow src pos
+    revise line <- field borrow sl content
+    revise st <- field borrow sl start
+    revise pos <- field borrow sl next
+    revise line_len <- measure borrow line
+    revise eol_start <- sum st line_len
+    revise eol_suffix <- cut borrow src eol_start pos
+    choose is_declaring:
+      revise er_n <- call syn.line_token_after borrow line "export record "
+      choose same borrow er_n borrow new_name:
+        revise collision <- bright
+      revise pr_n <- call syn.line_token_after borrow line "record "
+      choose same borrow pr_n borrow new_name:
+        revise collision <- bright
+      revise ew_n <- call syn.line_token_after borrow line "export weave "
+      choose same borrow ew_n borrow new_name:
+        revise collision <- bright
+      revise pw_n <- call syn.line_token_after borrow line "weave "
+      choose same borrow pw_n borrow new_name:
+        revise collision <- bright
+      choose same borrow er_n borrow old_name:
+        revise decl_count <- sum decl_count 1
+    revise updated <- borrow line
+    revise is_hdr <- call syn.starts_with borrow line "export record "
+    revise is_priv_rec <- call syn.starts_with borrow line "record "
+    choose is_declaring:
+      choose is_hdr:
+        revise updated <- call syn.replace_delimited_code borrow updated "export record " borrow old_name borrow new_name
+    choose not is_hdr:
+      choose not is_priv_rec:
+        revise updated <- call syn.replace_delimited_code borrow updated ": " borrow qual_old borrow qual_new
+        revise updated <- call syn.replace_delimited_code borrow updated "-> " borrow qual_old borrow qual_new
+        revise updated <- call syn.replace_delimited_code borrow updated "make " borrow qual_old borrow qual_new
+    revise rewritten <- join borrow rewritten borrow updated
+    revise rewritten <- join borrow rewritten borrow eol_suffix
+  bind mutable ok <- dim
+  bind mutable code <- "OK"
+  bind mutable out <- borrow rewritten
+  choose collision:
+    revise code <- "AE-SELF-004"
+    revise out <- "record rename collides with existing declaration in declaring unit"
+  otherwise:
+    choose is_declaring:
+      choose same decl_count 1:
+        revise ok <- bright
+      otherwise:
+        revise code <- "AE-SELF-005"
+        revise out <- "expected exactly one exported record declaration in declaring unit"
+    otherwise:
+      revise ok <- bright
+  bind res <- make syn.edit_result ok borrow code borrow out
+  yield move res

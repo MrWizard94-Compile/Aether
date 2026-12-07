@@ -1,0 +1,121 @@
+world selfhost_inspect
+
+import unit "selfhost/authoring/syntax.ae" as syn
+
+export record unit_summary [world_name: Text, import_count: Whole, record_count: Whole, weave_count: Whole, lines: Whole, report: Text]
+
+export weave inspect_unit [borrow src: Text] -> unit_summary:
+  bind total <- measure borrow src
+  bind mutable pos <- 0
+  bind mutable line_no <- 0
+  bind mutable world_name <- ""
+  bind mutable imports <- 0
+  bind mutable records <- 0
+  bind mutable weaves <- 0
+  bind mutable report <- "schema aether.selfhost-inspect/v1\n"
+  bind mutable sl <- make syn.line_slice "" 0 0 0
+  bind mutable line <- ""
+  bind mutable st <- 0
+  bind mutable en <- 0
+  bind mutable ch0 <- -1
+  bind mutable matched <- dim
+  bind mutable wname <- ""
+  bind mutable tlen <- 0
+  bind mutable is_imp <- dim
+  bind mutable mut_rec <- ""
+  bind mutable rec_n <- ""
+  bind mutable ew_n <- ""
+  bind mutable hw_n <- ""
+  bind mutable w_n <- ""
+  bind mutable ltxt <- ""
+  bind mutable stxt <- ""
+  bind mutable etxt <- ""
+  while less pos total:
+    revise line_no <- sum line_no 1
+    revise sl <- call syn.next_line borrow src pos
+    revise line <- field borrow sl content
+    revise st <- field borrow sl start
+    revise en <- field borrow sl end
+    revise pos <- field borrow sl next
+    revise matched <- dim
+    revise ch0 <- glyph borrow line 0
+    choose less 96 ch0:
+      revise ltxt <- render line_no
+      revise stxt <- render st
+      revise etxt <- render en
+      revise wname <- call syn.line_token_after borrow line "world "
+      revise tlen <- measure borrow wname
+      choose less 0 tlen:
+        revise matched <- bright
+        revise world_name <- borrow wname
+        revise report <- join borrow report "world "
+        revise report <- join borrow report borrow wname
+      otherwise:
+        revise is_imp <- call syn.starts_with borrow line "import "
+        choose is_imp:
+          revise matched <- bright
+          revise imports <- sum imports 1
+          revise report <- join borrow report "import"
+        otherwise:
+          revise mut_rec <- call syn.line_token_after borrow line "export record "
+          revise tlen <- measure borrow mut_rec
+          choose less 0 tlen:
+            revise matched <- bright
+            revise records <- sum records 1
+            revise report <- join borrow report "export_record "
+            revise report <- join borrow report borrow mut_rec
+          otherwise:
+            revise rec_n <- call syn.line_token_after borrow line "record "
+            revise tlen <- measure borrow rec_n
+            choose less 0 tlen:
+              revise matched <- bright
+              revise records <- sum records 1
+              revise report <- join borrow report "record "
+              revise report <- join borrow report borrow rec_n
+            otherwise:
+              revise ew_n <- call syn.line_token_after borrow line "export weave "
+              revise tlen <- measure borrow ew_n
+              choose less 0 tlen:
+                revise matched <- bright
+                revise weaves <- sum weaves 1
+                revise report <- join borrow report "export_weave "
+                revise report <- join borrow report borrow ew_n
+              otherwise:
+                revise hw_n <- call syn.line_token_after borrow line "host weave "
+                revise tlen <- measure borrow hw_n
+                choose less 0 tlen:
+                  revise matched <- bright
+                  revise weaves <- sum weaves 1
+                  revise report <- join borrow report "host_weave "
+                  revise report <- join borrow report borrow hw_n
+                otherwise:
+                  revise w_n <- call syn.line_token_after borrow line "weave "
+                  revise tlen <- measure borrow w_n
+                  choose less 0 tlen:
+                    revise matched <- bright
+                    revise weaves <- sum weaves 1
+                    revise report <- join borrow report "weave "
+                    revise report <- join borrow report borrow w_n
+      choose matched:
+        revise report <- join borrow report " line "
+        revise report <- join borrow report borrow ltxt
+        revise report <- join borrow report " span "
+        revise report <- join borrow report borrow stxt
+        revise report <- join borrow report ".."
+        revise report <- join borrow report borrow etxt
+        revise report <- join borrow report "\n"
+  revise report <- join borrow report "summary lines "
+  bind lt <- render line_no
+  revise report <- join borrow report borrow lt
+  revise report <- join borrow report " imports "
+  bind it <- render imports
+  revise report <- join borrow report borrow it
+  revise report <- join borrow report " records "
+  bind rt <- render records
+  revise report <- join borrow report borrow rt
+  revise report <- join borrow report " weaves "
+  bind wt <- render weaves
+  revise report <- join borrow report borrow wt
+  revise report <- join borrow report "\n"
+  bind res <- make unit_summary borrow world_name imports records weaves line_no borrow report
+  yield move res
