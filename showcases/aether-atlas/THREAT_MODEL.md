@@ -58,6 +58,13 @@ separately granted roots for a successful receipt workflow.
 - Inputs remain bounded by the Aether runtime Text limits. The accepted Atlas
   grammar is much stricter: at most 62 ASCII scalars.
 
+The separate state adapter can publish **atlas.state** with an explicit write
+grant after the full journal validates. Invalid input does not open a write.
+A later valid input uses the ordinary host write and may replace the previous
+snapshot; this is not crash durability or a disk transaction. The independent
+memory proof has a different, explicitly selected output object and grants no
+filesystem access.
+
 ## Operational rule
 
 Never run the operator with a broad or sensitive grant root merely because the

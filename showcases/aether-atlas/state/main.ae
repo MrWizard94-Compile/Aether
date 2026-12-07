@@ -1,0 +1,22 @@
+world atlas_state
+
+import unit "journal.ae" from package protocol as protocol
+
+host weave read_text [borrow path: Text] -> Text
+host weave write_text [borrow path: Text, borrow body: Text] -> Whole
+
+weave main [] -> Whole:
+  bind input_path <- "atlas.journal"
+  bind output_path <- "atlas.state"
+  bind journal <- call read_text borrow input_path
+  bind first_excess <- glyph borrow journal 62
+  bind mutable state <- ""
+  bind mutable status <- 0
+  choose same first_excess -1:
+    revise state <- call protocol.snapshot_journal borrow journal
+  bind state_length <- measure borrow state
+  choose less 0 state_length:
+    revise status <- call write_text borrow output_path borrow state
+  choose same state_length 0:
+    speak "ATLAS: no snapshot written; journal rejected"
+  yield status

@@ -42,6 +42,13 @@
       "name": "fault",
       "path": "fault",
       "depends_on": []
+    },
+    {
+      "name": "state",
+      "path": "state",
+      "depends_on": [
+        "protocol"
+      ]
     }
   ],
   "lock": {
@@ -58,7 +65,7 @@
         "path": "protocol",
         "project_name": "atlas_protocol",
         "project_version": "0.1.0",
-        "project_sha256": "f876433a1366a3c281a9e26463e7d5bcb23998b79bd621470e2d4f6cc55c6b23"
+        "project_sha256": "bad44e0d23ad53f67b278a25aa9672c230e850f990cfba5b58e295101f49bc7d"
       },
       {
         "name": "operator",
@@ -73,6 +80,13 @@
         "project_name": "atlas_policy",
         "project_version": "0.1.0",
         "project_sha256": "3f89e4527b4042ac253cf4656c186216746553c6214ae9f4bf4180ebfe4b9a1b"
+      },
+      {
+        "name": "state",
+        "path": "state",
+        "project_name": "atlas_state",
+        "project_version": "0.1.0",
+        "project_sha256": "a2dcaa17f4fcc7f8e0c9cc5cbde8cc8b837502fdae6648f2ff061c3af12d618c"
       },
       {
         "name": "audit",

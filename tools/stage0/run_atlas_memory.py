@@ -13,6 +13,18 @@ MAX_RECEIPT_BYTES = 512
 
 def run(artifact: bytes, *, journal: bytes | None = None,
         permit_receipt: bool = False) -> tuple[int, bytes, bytes]:
+    status, receipt, diagnostic = _run(artifact, journal, permit_receipt, "atlas.receipt")
+    if receipt is None:
+        raise ProfileError("Atlas memory operator did not return a receipt")
+    return status, receipt, diagnostic
+
+
+def run_state(artifact: bytes, *, journal: bytes | None = None,
+              permit_snapshot: bool = False) -> tuple[int, bytes | None, bytes]:
+    return _run(artifact, journal, permit_snapshot, "atlas.state")
+
+
+def _run(artifact, journal, permit_output, output_object):
     if journal is not None and (type(journal) is not bytes or len(journal) > MAX_JOURNAL_BYTES):
         raise ProfileError("Atlas journal must be bounded caller-provided bytes")
     try:
@@ -30,8 +42,8 @@ def run(artifact: bytes, *, journal: bytes | None = None,
                 raise ProfileError("Atlas journal memory read refused")
             read_once = True
             return source
-        if (name != "write_text" or values[0] != "atlas.receipt" or
-                not permit_receipt or not read_once or receipt is not None):
+        if (name != "write_text" or values[0] != output_object or
+                not permit_output or not read_once or receipt is not None):
             raise ProfileError("Atlas receipt memory write refused")
         encoded = values[1].encode("utf-8")
         if len(encoded) > MAX_RECEIPT_BYTES:
@@ -40,6 +52,9 @@ def run(artifact: bytes, *, journal: bytes | None = None,
         return len(encoded)
 
     status, output = execute(weaves, names["main"], (), atlas_ports=port)
+    if (output_object == "atlas.state" and read_once and receipt is None and status == 0
+            and output == b"ATLAS: no snapshot written; journal rejected"):
+        return status, None, output
     if not read_once or receipt is None or status != len(receipt):
         raise ProfileError("Atlas memory run did not complete the expected receipt contract")
     return status, receipt, output

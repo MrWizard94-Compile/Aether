@@ -48,7 +48,7 @@ That makes the accepted grammar and failure behavior auditable in source.
                     |
                     +-> audit
 
-    operator     fault
+    operator     state     fault
 
 | Package | Responsibility |
 | --- | --- |
@@ -57,6 +57,7 @@ That makes the accepted grammar and failure behavior auditable in source.
 | replay | Projects decoded events into a bounded arena, buffer, and both table layouts; runs two nursery segments; emits the final pure recovery score. |
 | audit | Cross-package runtime assertion that policy accepts the canonical journal and rejects the corrupt journal. |
 | operator | Explicit-grant read/write adapter for the named journal and receipt paths. |
+| state | Validate a complete journal and materialize a deterministic key/value snapshot under the existing file grants. |
 | fault | Independent M4 + M19e fault-injection persona that proves active-frame cancellation on a verified v12 artifact. |
 
 The locked operator depends on the protocol package and uses the same
@@ -209,3 +210,22 @@ newly emitted artifact is accepted with the explicit Atlas-memory output
 profile. The independent artifact matches the ordinary product build
 byte-for-byte and executes under the memory host. The pure forge output
 mode still refuses the same operator artifact without creating a file.
+
+### Materialize recovered state
+
+Build the **state** workspace package, then run its artifact with separate
+read and write grants, just as with **operator**. The adapter reads
+**atlas.journal** and writes **atlas.state** only after the whole journal is
+accepted. It uses one line per distinct key, with the most recent amount
+winning. Rows appear in order of their final occurrence, and the decimal
+output drops leading zeros. A repeated-key example yields:
+
+    ATLAS-STATE/1
+    43=11
+    41=99
+
+A torn or mismatched journal produces no write and preserves any prior
+snapshot. An accepted snapshot uses the standard file host write; it does
+not promise filesystem atomicity, fsync, or crash durability. The same
+state program is independently compiled and evaluated with a typed memory
+port that can only write the named snapshot object.

@@ -19,7 +19,7 @@ package evidence.
 | Path | Purpose | New / Modified |
 | --- | --- | --- |
 | ../../README.md | Links the repository landing page to the executable systems showcase. | Modified |
-| aether.workspace.json | Locked six-package Atlas workspace graph. | New |
+| aether.workspace.json | Locked seven-package Atlas workspace graph. | New |
 | README.md | System contract, feature matrix, expected outcomes, and reproduction entry point. | New |
 | THREAT_MODEL.md | Boundary, input validation, residual-risk, and operational guidance. | New |
 | audit/aether.project.json | Locked cross-package policy audit project. | New |
@@ -38,6 +38,7 @@ package evidence.
 | replay/resource_test.ae | Resource/table/nursery behavior test entry. | New |
 | operator/aether.project.json | Locked explicit-grant operator project. | New |
 | operator/main.ae | Capability-bounded journal reader and receipt writer. | New |
+| state/main.ae | Replays last writes into a deterministic grant-backed snapshot. | New |
 | fault/aether.project.json | Locked M4/M19e fault persona project. | New |
 | fault/main.ae | Checkpointed task, active cancellation, and terminal Error[Whole] boundary. | New |
 | fault/task_success_test.ae | Cooperative checkpoint task success-path behavior test. | New |
@@ -63,6 +64,7 @@ Observed Atlas evidence:
   malformed-frame rejection;
 - pure replay exits 4720242 after SPEAKing atlas-replay;
 - canonical, alternate valid, corrupt and oversized grant-backed operator inputs produce the documented receipts;
+- the state adapter materializes exact last writes and preserves an existing snapshot on rejection;
 - operator execution fails with AE-HOST-003 when either grant is missing;
 - the fault persona is AETH v12 and exits 91;
 - product structure is exercised on the v12 fault persona. For the imported

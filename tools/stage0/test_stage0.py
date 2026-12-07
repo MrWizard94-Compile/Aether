@@ -9,7 +9,7 @@ import unittest
 
 from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect, load
 from forge_primitive import forge
-from run_atlas_memory import run as run_atlas_memory
+from run_atlas_memory import run as run_atlas_memory, run_state
 from run_primitive import run as run_primitive
 from run_whole import run
 from verify_primitive import verify
@@ -408,15 +408,16 @@ class StageZero(unittest.TestCase):
                 self.assertEqual(report["source"].encode("utf-8"),
                                  authored.splitlines()[3])
 
-    def atlas_operator_catalog(self, root):
+    def atlas_operator_catalog(self, root, entrypoint='operator'):
         # Independent encoding of the exact shipped Atlas operator cone, not
         # a general workspace resolver or a catalog supplied by the product.
         workspace = json.loads((root / "aether.workspace.json").read_bytes())
         packages = {package["name"]: package for package in workspace["packages"]}
         pins = {entry["name"]: entry for entry in workspace["lock"]["packages"]}
-        self.assertEqual(packages["operator"]["depends_on"], ["protocol"])
+        self.assertIn(entrypoint, ("operator", "state"))
+        self.assertEqual(packages[entrypoint]["depends_on"], ["protocol"])
         keys = []
-        for name in ("operator", "protocol"):
+        for name in (entrypoint, "protocol"):
             self.assertEqual((packages[name]["path"], pins[name]["path"]), (name, name))
             base = root / name
             manifest = (base / "aether.project.json").read_bytes()
@@ -430,14 +431,15 @@ class StageZero(unittest.TestCase):
                 self.assertIn(path, ("main.ae", "fingerprint.ae", "journal.ae"))
                 original = (base / path).read_bytes()
                 self.assertEqual(sha256(original).hexdigest(), unit_pins[path])
-                key = path if name == "operator" else f"protocol::{path}"
+                key = path if name == entrypoint else f"protocol::{path}"
                 keys.append((key, role, original.decode("utf-8")))
         keys.sort()
         self.assertEqual([(key, role) for key, role, _ in keys],
                          [("main.ae", "main"), ("protocol::fingerprint.ae", "lib"),
                           ("protocol::journal.ae", "lib")])
         header = ("aether.seed-modules/v1\nentry main.ae\npackages 2\n"
-                  "package operator\npackage protocol\nunits 3\n")
+                  + "".join(f"package {name}\n" for name in sorted((entrypoint, "protocol")))
+                  + "units 3\n")
         header += "".join(f"unit {key} {role} {len(source)}\n" for key, role, source in keys)
         return (header + "source\n" + "".join(source for _, _, source in keys)).encode("utf-8")
 
@@ -547,6 +549,56 @@ class StageZero(unittest.TestCase):
             ):
                 with self.subTest(options=options), self.assertRaisesRegex(ProfileError, message):
                     run_atlas_memory(artifact, **options)
+
+    @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"),
+                         "requires the product comparator")
+    def test_atlas_state_recovery_matches_independent_forge_and_memory(self):
+        reference = os.environ["AETHER_STAGE0_REFERENCE"]
+        root = HERE.parents[1] / "showcases" / "aether-atlas"
+        independently_forged = forge(SEED.read_bytes(), self.atlas_operator_catalog(root, "state"),
+                                     modules=True, atlas_memory_output=True)
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            operator = work / "state.aeth"
+            product = subprocess.run(
+                [reference, "workspace", "build", str(root / "aether.workspace.json"),
+                 "--package", "state", "--output", str(operator)],
+                capture_output=True, timeout=45)
+            self.assertEqual(product.returncode, 0, product.stderr)
+            self.assertEqual(independently_forged, operator.read_bytes())
+            snapshot = work / "atlas.state"
+            journal_file = work / "atlas.journal"
+            cases = (
+                ("atlas.journal", b"ATLAS-STATE/1\n41=7\n43=11\n47=13\n"),
+                ("v2-one/atlas.journal", b"ATLAS-STATE/1\n41=7\n"),
+                ("v2-duplicate/atlas.journal", b"ATLAS-STATE/1\n43=11\n41=99\n"),
+                ("v2-wrong-commit/atlas.journal", None),
+                ("v2-torn/atlas.journal", None),
+            )
+            for fixture, expected in cases:
+                with self.subTest(fixture=fixture):
+                    journal = (root / "fixtures" / fixture).read_bytes()
+                    journal_file.write_bytes(journal)
+                    snapshot.write_bytes(b"previous snapshot")
+                    observed = subprocess.run([reference, "run", str(operator),
+                                               "--grant-read", str(work), "--grant-write", str(work)],
+                                              capture_output=True, timeout=45)
+                    self.assertEqual(observed.returncode, 0, observed.stderr)
+                    status, data, diagnostic = run_state(independently_forged, journal=journal,
+                                                         permit_snapshot=True)
+                    self.assertEqual(data, expected)
+                    self.assertEqual(status, len(expected) if expected is not None else 0)
+                    self.assertIn(f"exited with {status}".encode("ascii"), observed.stdout)
+                    self.assertEqual(snapshot.read_bytes(), expected if expected is not None
+                                     else b"previous snapshot")
+                    self.assertEqual(diagnostic, b"" if expected is not None else
+                                     b"ATLAS: no snapshot written; journal rejected")
+                    self.assertTrue(observed.stdout.startswith(diagnostic + b"Aether "))
+            good = (root / "fixtures/atlas.journal").read_bytes()
+            with self.assertRaisesRegex(ProfileError, "memory write refused"):
+                run_state(independently_forged, journal=good)
+            with self.assertRaisesRegex(ProfileError, "memory write refused"):
+                run_atlas_memory(independently_forged, journal=good, permit_receipt=True)
 
     def test_forge_checks_scalar_index_and_signed_arithmetic(self):
         good = program(weave(b"main", whole(42) + b"\x09"))

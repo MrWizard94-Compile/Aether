@@ -373,6 +373,29 @@ try {
         Save-Evidence "operator-$name.txt" $candidateRun
     }
 
+    # The state adapter uses the same validated journal but writes a usable
+    # recovery snapshot, independently of the legacy receipt adapter.
+    $stateArtifact = Join-Path $script:EvidenceRoot 'state.aeth'
+    $stateBuild = Invoke-Aether @('workspace', 'build', $workspace, '--package',
+        'state', '--output', $stateArtifact)
+    $stateOutput = Join-Path $script:EvidenceRoot 'state-snapshot'
+    New-Item -ItemType Directory -Path $stateOutput | Out-Null
+    $snapshotPath = Join-Path $stateOutput 'atlas.state'
+    $duplicateInput = Join-Path $fixtureRoot 'v2-duplicate'
+    $stateRun = Invoke-Aether @('run', $stateArtifact, '--grant-read', $duplicateInput,
+        '--grant-write', $stateOutput)
+    $expectedState = "ATLAS-STATE/1`n43=11`n41=99`n"
+    Assert-Equal ([IO.File]::ReadAllText($snapshotPath)) $expectedState 'last write per key snapshot'
+    Assert-Contains $stateRun 'exited with 26' 'state bytes written'
+    $stateInvalid = Invoke-Aether @('run', $stateArtifact, '--grant-read',
+        (Join-Path $fixtureRoot 'v2-torn'), '--grant-write', $stateOutput)
+    Assert-Contains $stateInvalid 'no snapshot written; journal rejected' 'torn state refused'
+    Assert-Equal ([IO.File]::ReadAllText($snapshotPath)) $expectedState 'torn input preserves prior output'
+    $noState = Invoke-AetherFailure @('run', $stateArtifact, '--grant-read', $duplicateInput)
+    Assert-Contains $noState 'AE-HOST-003' 'state write without grant refused'
+    Save-Evidence 'state-build.txt' $stateBuild
+    Save-Evidence 'state-run.txt' $stateRun
+
     $faultArtifact = Join-Path $script:EvidenceRoot 'fault.aeth'
     $faultBuild = Invoke-Aether @('workspace', 'build', $workspace, '--package', 'fault', '--output', $faultArtifact)
     Save-Evidence 'fault-build.txt' $faultBuild

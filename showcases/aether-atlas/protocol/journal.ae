@@ -242,3 +242,60 @@ export weave replay_supported_journal [borrow journal: Text] -> Whole:
 export weave journal_is_accepted [borrow journal: Text] -> Truth:
   bind replay_score <- call replay_supported_journal borrow journal
   yield less -100 replay_score
+
+weave project_valid_journal [borrow journal: Text] -> Text:
+  bind length <- measure borrow journal
+  bind event_bytes <- difference length 20
+  bind count <- quotient event_bytes 14
+  bind mutable index <- 0
+  bind mutable position <- 8
+  bind mutable event_end <- 0
+  bind mutable event_text <- ""
+  bind mutable event <- 0
+  bind mutable key <- 0
+  bind mutable amount <- 0
+  bind mutable scan <- 0
+  bind mutable scan_position <- 0
+  bind mutable scan_end <- 0
+  bind mutable scan_text <- ""
+  bind mutable scan_event <- 0
+  bind mutable scan_key <- 0
+  bind mutable latest <- bright
+  bind mutable key_text <- ""
+  bind mutable amount_text <- ""
+  bind mutable state <- "ATLAS-STATE/1\n"
+  while less index count:
+    revise event_end <- sum position 13
+    revise event_text <- cut borrow journal position event_end
+    revise event <- call parse_event borrow event_text
+    revise key <- quotient event 10000
+    revise amount <- remainder event 10000
+    revise scan <- sum index 1
+    revise scan_position <- sum position 14
+    revise latest <- bright
+    while less scan count:
+      revise scan_end <- sum scan_position 13
+      revise scan_text <- cut borrow journal scan_position scan_end
+      revise scan_event <- call parse_event borrow scan_text
+      revise scan_key <- quotient scan_event 10000
+      choose same scan_key key:
+        revise latest <- dim
+      revise scan <- sum scan 1
+      revise scan_position <- sum scan_position 14
+    choose latest:
+      revise key_text <- render key
+      revise amount_text <- render amount
+      revise state <- join borrow state borrow key_text
+      revise state <- join borrow state "="
+      revise state <- join borrow state borrow amount_text
+      revise state <- join borrow state "\n"
+    revise index <- sum index 1
+    revise position <- sum position 14
+  yield move state
+
+export weave snapshot_journal [borrow journal: Text] -> Text:
+  bind accepted <- call journal_is_accepted borrow journal
+  bind mutable state <- ""
+  choose accepted:
+    revise state <- call project_valid_journal borrow journal
+  yield move state
