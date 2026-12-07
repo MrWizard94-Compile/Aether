@@ -65,7 +65,7 @@ semantically. This is not a cherry-pick and does not rewrite that history.
 
 | Track | Evidence and boundary | Next dependency-ready work |
 | --- | --- | --- |
-| Compiler integrity | This correction addresses the historical imports and local-slot delta. It does not assert universal syntax parity. An unused root `export weave` can still be dropped by the ordinary seed even where bootstrap syntax accepts it; this is a separate emitter/visibility finding, not a reason to tighten syntax here. | Verify reachable and unused exports and define their expected single-file compatibility before repair. |
+| Compiler integrity | This correction addresses the historical imports and local-slot delta. It does not assert universal syntax parity. At that baseline, the ordinary seed could drop root exports. See the single-file follow-up below. | Keep emitted-symbol and execution tests for both referenced and unreferenced exports. |
 | Independent execution | Primitive single-file and bundle paths have direct evidence; default production CLI still Rust. Internal module-catalog execution was only a proof-of-feasibility probe, not an exposed workflow. | Close the explicit module entry with a changed graph, byte comparison, and independent execution. |
 | Structural authoring | Existing typed inspection and bounded nested edits are unchanged. No new transaction claim. | Compare stale multi-location edits against an independent no-collateral-change judge. |
 | AI authorability | Existing offline validation controls are not empirical model-performance results. No live model run here. | Match conventional textual, Aether textual, typed-inspection, and structural-edit conditions with common task judges and budgets. |
@@ -75,3 +75,13 @@ semantically. This is not a cherry-pick and does not rewrite that history.
 The research hypothesis remains open: improving the environment may improve
 effective AI capability at fixed model intelligence. These compiler and
 runtime checks do not establish that hypothesis.
+
+## Single-file export follow-up
+
+The ordinary seed's declaration and emission scans now recognize explicit
+column-zero `export weave` headers, not just unmarked `weave` headers. A
+supported exported function remains in the emitted artifact whether or not
+`main` calls it. Direct-call preflight handles the terminal CR in CRLF source.
+The stage-zero regression reads the symbol table and executes both functions
+with LF and CRLF input. This does not broaden module visibility, add generic
+syntax, or establish general seed/bootstrap syntax parity.

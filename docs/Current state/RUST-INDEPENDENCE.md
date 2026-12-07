@@ -59,7 +59,7 @@ AETHER_STAGE0_FIXED_POINT=1 python3 -B tools/stage0/test_stage0.py
 ```
 
 These standard-library Python tools read the real checked-in AETH v11 seed
-without invoking Rust. The scanner found **73 weaves, 24,982 instructions,
+without invoking Rust. The scanner found **73 weaves, 25,097 instructions,
 40 distinct opcodes and up to 133 local slots**. It maps statically
 referenced weaves and their encoded opcodes. It does not claim that every
 instruction runs. The ordinary `compile` entry is self-contained: one

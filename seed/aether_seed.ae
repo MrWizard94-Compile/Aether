@@ -313,6 +313,9 @@ weave compile [borrow source: Text] -> Bytes:
           revise v129 <- 0
           revise v102 <- "weave "
           revise v15 <- seek borrow v99 borrow v102 0
+          choose same v15 -1:
+            revise v102 <- "export weave "
+            revise v15 <- seek borrow v99 borrow v102 0
           choose same v15 0:
             revise v102 <- "-> Whole:"
             revise v15 <- seek borrow v99 borrow v102 0
@@ -507,6 +510,9 @@ weave compile [borrow source: Text] -> Bytes:
           revise v127 <- 0
           revise v102 <- "weave "
           revise v15 <- seek borrow v99 borrow v102 0
+          choose same v15 -1:
+            revise v102 <- "export weave "
+            revise v15 <- seek borrow v99 borrow v102 0
           choose same v15 0:
             revise v102 <- "-> Whole:"
             revise v15 <- seek borrow v99 borrow v102 0
@@ -563,6 +569,12 @@ weave compile [borrow source: Text] -> Bytes:
       revise v99 <- cut borrow v68 v18 v21
       revise v18 <- sum v21 1
       revise v29 <- measure borrow v99
+      choose less 0 v29:
+        revise v15 <- difference v29 1
+        revise v31 <- glyph borrow v99 v15
+        choose same v31 13:
+          revise v99 <- cut borrow v99 0 v15
+          revise v29 <- v15
       revise v28 <- 0
       revise v31 <- glyph borrow v99 v28
       revise v42 <- same v31 32
@@ -1136,6 +1148,15 @@ weave compile [borrow source: Text] -> Bytes:
             revise v10 <- measure borrow v7
           revise v11 <- cut borrow v7 v9 v10
           revise v106 <- 0
+          choose same v9 0:
+            choose same borrow v11 "export":
+              revise v15 <- sum v10 1
+              revise v10 <- seek borrow v7 " " v15
+              choose same v10 -1:
+                revise v10 <- measure borrow v7
+              revise v17 <- cut borrow v7 v15 v10
+              choose same borrow v17 "weave":
+                revise v11 <- "weave"
           choose same borrow v11 "task":
             revise v106 <- 1
             revise v105 <- bright
@@ -1480,6 +1501,15 @@ weave compile [borrow source: Text] -> Bytes:
           revise v10 <- measure borrow v7
         revise v11 <- cut borrow v7 v9 v10
         revise v106 <- 0
+        choose same v9 0:
+          choose same borrow v11 "export":
+            revise v15 <- sum v10 1
+            revise v10 <- seek borrow v7 " " v15
+            choose same v10 -1:
+              revise v10 <- measure borrow v7
+            revise v17 <- cut borrow v7 v15 v10
+            choose same borrow v17 "weave":
+              revise v11 <- "weave"
         choose same borrow v11 "task":
           revise v106 <- 1
           revise v15 <- sum v10 1

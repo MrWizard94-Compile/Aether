@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect, load
-from forge_primitive import forge
+from forge_primitive import execute, forge
 from run_atlas_memory import run as run_atlas_memory, run_state
 from run_primitive import run as run_primitive
 from run_whole import run
@@ -58,7 +58,7 @@ class StageZero(unittest.TestCase):
         raw = SEED.read_bytes()
         inventory = inspect(raw)
         self.assertEqual(inventory["weaves"], 73)
-        self.assertEqual(inventory["instruction_count"], 24982)
+        self.assertEqual(inventory["instruction_count"], 25097)
         self.assertEqual(inventory["max_local_slots"], 133)
         self.assertEqual(len(inventory["opcodes"]), 40)
         plain = inventory["entrypoints"]["compile"]
@@ -68,7 +68,7 @@ class StageZero(unittest.TestCase):
         self.assertEqual(run(raw), 0)
 
     def test_real_seed_typechecks_all_encoded_weaves(self):
-        self.assertEqual(verify(SEED.read_bytes()), (73, 24982))
+        self.assertEqual(verify(SEED.read_bytes()), (73, 25097))
 
     def test_typed_control_flow_and_call(self):
         # Conditional and unconditional edges join with the same Whole stack.
@@ -173,6 +173,43 @@ class StageZero(unittest.TestCase):
         self.assertEqual(run(first), 42)
         with self.assertRaisesRegex(ProfileError, "AE-SEED-010"):
             forge(seed, INVALID_SOURCE)
+
+    def test_actual_seed_emits_unused_exports_and_binds_called_exports(self):
+        seed = SEED.read_bytes()
+        for ending in (b"\n", b"\r\n"):
+            for body in (b"yield sum 40 2", b"yield call spare"):
+                with self.subTest(ending=ending, body=body):
+                    source = (b"world witness\n\nexport weave spare [] -> Whole:\n"
+                              b"  yield sum 25 2\n\nweave main [] -> Whole:\n  "
+                              + body + b"\n")
+                    artifact = forge(seed, source.replace(b"\n", ending))
+                    weaves, names = load(artifact)
+                    self.assertEqual(list(names), ["spare", "main"])
+                    self.assertEqual(execute(weaves, names["spare"], ()), (27, b""))
+                    self.assertEqual(run_primitive(artifact),
+                                     (27 if body.endswith(b"spare") else 42, b""))
+
+    @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"), "reference CLI not selected")
+    def test_single_file_exports_match_product_and_bootstrap(self):
+        aether = str(Path(os.environ["AETHER_STAGE0_REFERENCE"]).resolve(strict=True))
+        fixture = (b"world witness\n\nexport weave spare [] -> Whole:\n"
+                   b"  yield sum 25 2\n\nweave main [] -> Whole:\n  yield sum 40 2\n")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "exports.ae"
+            source.write_bytes(fixture)
+            expected = forge(SEED.read_bytes(), fixture)
+            for mode in ((), ("--bootstrap",)):
+                out = root / ("bootstrap.aeth" if mode else "product.aeth")
+                with self.subTest(mode=mode):
+                    subprocess.run([aether, "compile", str(source), "--output", str(out), *mode],
+                                   check=True, capture_output=True, timeout=30)
+                    weaves, names = load(out.read_bytes())
+                    self.assertEqual(list(names), ["spare", "main"])
+                    self.assertEqual(execute(weaves, names["spare"], ()), (27, b""))
+                    self.assertEqual(run_primitive(out.read_bytes()), (42, b""))
+                    if not mode:
+                        self.assertEqual(out.read_bytes(), expected)
 
     def test_actual_seed_recognizes_only_import_statement_tokens(self):
         seed = SEED.read_bytes()
