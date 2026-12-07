@@ -968,6 +968,93 @@ weave main [] -> Whole:
                                check=True, capture_output=True, timeout=45)
                 self.assertEqual(out.read_bytes(), artifact)
 
+    def test_rename_audit_refuses_inconsistent_pinned_bundle(self):
+        from copy import deepcopy
+        from audit_rename_candidate import audit, digest
+
+        source = "world app\nweave main [] -> Whole:\n  yield 3\n"
+        manifest = {"schema": "aether.project/v1", "name": "audit", "version": "0.1.0",
+                    "units": [{"path": "main.ae", "role": "main"}]}
+        manifest_text = json.dumps(manifest)
+        wire = (f"aether.seed-modules/v1\nentry main.ae\npackages 0\nunits 1\n"
+                f"unit main.ae main {len(source)}\nsource\n{source}")
+        seed = SEED.read_bytes()
+        artifact = forge(seed, wire.encode(), modules=True)
+        pinned_plan = "1" * 64
+        bundle = {"schema": "aether.project-weave-rename-candidate/v1", "plan_sha256": pinned_plan,
+                  "original_project_sha256": "2" * 64, "candidate_aeth_sha256": digest(artifact),
+                  "manifest": manifest_text, "manifest_sha256": digest(manifest_text.encode()),
+                  "files": [{"unit": "main.ae", "source": source, "sha256": digest(source.encode())}]}
+        raw = json.dumps(bundle).encode()
+        self.assertEqual(audit(raw, expected_bundle=digest(raw), expected_plan=pinned_plan, seed=seed)[1], artifact)
+        with self.assertRaisesRegex(ValueError, "frozen bundle"):
+            audit(raw + b" ", expected_bundle=digest(raw), expected_plan=pinned_plan, seed=seed)
+        with self.assertRaisesRegex(ValueError, "reviewed plan"):
+            audit(raw, expected_bundle=digest(raw), expected_plan="3" * 64, seed=seed)
+        for key, change in (("manifest digest", lambda b: b.update(manifest_sha256="0" * 64)),
+                            ("unit digest", lambda b: b["files"][0].update(source=source + "\n")),
+                            ("unit identity", lambda b: b["files"][0].update(unit="../main.ae")),
+                            ("artifact digest", lambda b: b.update(candidate_aeth_sha256="0" * 64))):
+            with self.subTest(mismatch=key):
+                candidate = deepcopy(bundle)
+                change(candidate)
+                modified = json.dumps(candidate).encode()
+                with self.assertRaisesRegex(ValueError, key):
+                    audit(modified, expected_bundle=digest(modified), expected_plan=pinned_plan, seed=seed)
+
+    @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"), "requires the product comparator")
+    def test_rename_audit_product_locked_project_and_gate_drill(self):
+        from audit_rename_candidate import audit, digest
+
+        root = HERE.parents[1]
+        cli = str(Path(os.environ["AETHER_STAGE0_REFERENCE"]).resolve(strict=True))
+        projects = (
+            ("examples/project-modules/aether.project.json", "lib/math.ae", "double", "twice", (42, b"")),
+            ("gate-drill.project.json", "showcases/gate_drill/rules.ae", "replay", "simulate",
+             (0, b"Gate Drill: win, loss, bump, terminal hold, checkpoint replay\n")),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            for task, (name, unit, before, after, expected) in enumerate(projects):
+                with self.subTest(project=name):
+                    manifest = root / name
+                    original = manifest.read_bytes()
+                    source_root = manifest.parent
+                    units = [source_root / u["path"] for u in json.loads(original)["units"]]
+                    previous = [(p, p.read_bytes()) for p in units]
+                    args = [str(manifest), unit, before, after]
+                    plan = subprocess.run([cli, "project", "rename-plan", *args],
+                                          check=True, capture_output=True, timeout=60)
+                    plan_pin = json.loads(plan.stdout)["plan_sha256"]
+                    bundle = Path(directory) / f"candidate-{task}.json"
+                    subprocess.run([cli, "project", "rename-candidate", *args,
+                                    "--expect-plan-sha256", plan_pin, "--output-new", str(bundle)],
+                                   check=True, capture_output=True, timeout=60)
+                    raw = bundle.read_bytes()
+                    report, product = audit(raw, expected_bundle=digest(raw), expected_plan=plan_pin,
+                                            seed=SEED.read_bytes())
+                    self.assertEqual(report["units_verified"], len(units))
+                    self.assertEqual(run_primitive(product), expected)
+                    self.assertEqual(manifest.read_bytes(), original)
+                    for path, content in previous:
+                        self.assertEqual(path.read_bytes(), content)
+                    if task == 0:
+                        call = [sys.executable, "-B", str(HERE / "audit_rename_candidate.py"), str(bundle),
+                                "--expect-plan-sha256", plan_pin, "--expect-bundle-sha256"]
+                        ok = subprocess.run([*call, digest(raw)], capture_output=True, check=True, timeout=30)
+                        self.assertEqual(json.loads(ok.stdout), report)
+                        stale = subprocess.run([*call, "0" * 64], capture_output=True, timeout=30)
+                        self.assertEqual((stale.returncode, stale.stdout), (1, b""))
+                        self.assertIn(b"frozen bundle", stale.stderr)
+                        self.assertEqual(bundle.read_bytes(), raw)
+                        modified = json.loads(raw)
+                        locked = json.loads(modified["manifest"])
+                        locked["lock"]["units"][0]["sha256"] = "0" * 64
+                        modified["manifest"] = json.dumps(locked)
+                        modified["manifest_sha256"] = digest(modified["manifest"].encode())
+                        wrong = json.dumps(modified).encode()
+                        with self.assertRaisesRegex(ValueError, "lock unit"):
+                            audit(wrong, expected_bundle=digest(wrong), expected_plan=plan_pin, seed=SEED.read_bytes())
+
     def test_gate_drill_rules_replay_on_independent_runtime(self):
         root = HERE.parents[1]
         project = root / "gate-drill.project.json"

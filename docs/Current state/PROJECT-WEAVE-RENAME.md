@@ -50,3 +50,22 @@ directory, preserving the manifest-relative paths. No extractor or
 atomic update of an existing workspace is provided. The original files
 are not locked against concurrent editors; the bundle represents the
 validated snapshot, not a claim about later changes to those files.
+
+## Verify a reviewed bundle without extracting it
+
+A separate Python Stage 0 audit accepts a reviewed plan SHA-256 and the
+expected exact bundle-file SHA-256. Record both from the trusted candidate
+before handoff, not from the unverified copy being checked.
+
+    python -B tools/stage0/audit_rename_candidate.py candidate.json --expect-bundle-sha256 BUNDLE_SHA256 --expect-plan-sha256 PLAN_SHA256
+
+The tool checks the manifest digest, unit coverage, bundle order and content
+hashes, and any project lock. It rebuilds the closed bundle in memory using
+the checked-in seed and the independent primitive verifier and checks exact
+AETH equality by SHA-256. Success prints only a compact digest report; the
+tool does not write or extract anything or execute the candidate. This path
+is limited to ordinary main/library modules in the pure primitive profile
+and deliberately refuses artifacts needing records, arenas, or host ports.
+It verifies the candidate bytes, not the current workspace, plan provenance,
+or behavioral equivalence. Tests separately execute the locked module
+example and Gate Drill replay after independent rebuild.
