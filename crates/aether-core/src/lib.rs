@@ -46,6 +46,7 @@ pub use authoring::{
     DIAGNOSTIC_SCHEMA_VERSION, PRODUCT_EDIT_SCHEMA_VERSION, PRODUCT_STRUCTURE_SCHEMA_VERSION,
     STRUCTURAL_AST_SCHEMA_VERSION, STRUCTURAL_EDIT_PROTOCOL_VERSION,
 };
+pub use modules::plan_project_weave_rename;
 pub use modules::{
     compile_product_multi_source_envelope, compile_product_multi_unit, compile_project_entry,
     compile_project_entry_with_packages, compile_project_modules,

@@ -6,6 +6,9 @@
 //! emits AETH. The retained Rust elaborator is a bootstrap/reference oracle for
 //! dual-compare and recovery analysis, never the default product route.
 
+mod rename;
+pub use rename::plan_project_weave_rename;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};

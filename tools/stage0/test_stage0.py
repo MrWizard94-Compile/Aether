@@ -246,6 +246,70 @@ weave main [] -> Whole:
         with self.assertRaisesRegex(ProfileError, "closed resource profile"):
             load(artifact, atlas_ports=True, arena_buffers=True)
 
+    @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"), "reference CLI not selected")
+    def test_project_rename_plan_preserves_sources_and_refuses_stale(self):
+        cli = str(Path(os.environ["AETHER_STAGE0_REFERENCE"]).resolve(strict=True))
+        root = HERE.parents[1]
+        project_name = "arena-inventory.project.json"
+        stock = "showcases/arena_inventory/stock.ae"
+        main = "showcases/arena_inventory/main.ae"
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            for name in (project_name, stock, main):
+                p = work / name
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes((root / name).read_bytes())
+
+            def snapshot():
+                return {p.relative_to(work).as_posix(): p.read_bytes()
+                        for p in work.rglob("*") if p.is_file()}
+
+            expected_snapshot = snapshot()
+            base = [cli, "project", "rename-plan", str(work / project_name), stock, "total"]
+            args = [*base, "combine"]
+            first = subprocess.check_output(args, timeout=45)
+            plan = json.loads(first)
+            digest = plan["plan_sha256"]
+            self.assertEqual(plan["schema"], "aether.project-weave-rename-plan/v1")
+            same = subprocess.check_output([*args, "--expect-plan-sha256", digest], timeout=45)
+            self.assertEqual(first, same)
+            self.assertEqual(snapshot(), expected_snapshot)
+            files = {f["unit"]: f for f in plan["files"]}
+            self.assertEqual([e["kind"] for e in files[stock]["edits"]], ["declaration"])
+            self.assertEqual([e["kind"] for e in files[main]["edits"]], ["call"])
+
+            def refusal(command, reason, expected):
+                result = subprocess.run(command, capture_output=True, timeout=45)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(reason, result.stderr)
+                self.assertEqual(result.stdout, b"")
+                self.assertEqual(snapshot(), expected)
+
+            refusal([*base, "quantity"], b"name collision", expected_snapshot)
+            changed = expected_snapshot[stock] + b"\n"
+            (work / stock).write_bytes(changed)
+            refusal([*args, "--expect-plan-sha256", digest], b"stale rename plan", snapshot())
+            (work / stock).write_bytes(expected_snapshot[stock])
+
+            # Apply the reported spans only to this test's disposable snapshot,
+            # then independently compile and exercise the exact candidate.
+            for unit, info in files.items():
+                contents = expected_snapshot[unit]
+                self.assertEqual(sha256(contents).hexdigest(), info["before_sha256"])
+                for e in reversed(info["edits"]):
+                    start, end = e["start_byte"], e["end_byte"]
+                    self.assertEqual(contents[start:end], b"total")
+                    contents = contents[:start] + b"combine" + contents[end:]
+                self.assertEqual(sha256(contents).hexdigest(), info["after_sha256"])
+                (work / unit).write_bytes(contents)
+            binary = work / "renamed.aeth"
+            subprocess.run([cli, "project", "build", str(work / project_name), "--output",
+                            str(binary)], check=True, capture_output=True, timeout=45)
+            data = binary.read_bytes()
+            self.assertEqual(sha256(data).hexdigest(), plan["candidate_aeth_sha256"])
+            self.assertEqual(run_text_input(data, object_name="inventory", data=b"7 5",
+                                            arena_buffers=True), (12, b""))
+
     def test_inventory_modules_compose_arena_with_granted_text(self):
         root = HERE.parents[1]
         project = root / "arena-inventory.project.json"

@@ -1,0 +1,318 @@
+//! Read-only rename plans for a closed, single-project ordinary weave graph.
+use super::{
+    closed_cone, encode_seed_module_catalog, module_error, parse_module_source, SeedModuleUnit,
+};
+use crate::project::{parse_project_document, resolve_unit_path, ProjectError, ProjectUnitRole};
+use crate::{compile_product_seed_modules, sha256_hex, tokenize_fragment, validate_name, Span};
+use serde::Serialize;
+use serde_json::{json, Value};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs::File;
+use std::io::Read;
+use std::path::Path;
+
+const MAX_FILE_BYTES: usize = 128 * 1024;
+const MAX_SOURCE_BYTES: usize = 1024 * 1024;
+const MAX_UNITS: usize = 32;
+const MAX_EDITS: usize = 4096;
+
+fn refuse(message: impl Into<String>) -> ProjectError {
+    module_error("AE-RENAME-001", message)
+}
+
+fn read_bounded(path: &Path) -> Result<Vec<u8>, ProjectError> {
+    if !path.is_file() {
+        return Err(refuse(format!("{} is not a regular file", path.display())));
+    }
+    let mut bytes = Vec::new();
+    File::open(path)
+        .and_then(|file| {
+            file.take((MAX_FILE_BYTES + 1) as u64)
+                .read_to_end(&mut bytes)
+        })
+        .map_err(|error| refuse(format!("could not read {}: {error}", path.display())))?;
+    if bytes.len() > MAX_FILE_BYTES {
+        return Err(refuse("rename input exceeds file size limit"));
+    }
+    Ok(bytes)
+}
+
+#[derive(Serialize)]
+struct Edit {
+    start_byte: usize,
+    end_byte: usize,
+    kind: &'static str,
+}
+
+fn spans(
+    unit: &SeedModuleUnit,
+    target: &str,
+    old: &str,
+    aliases_to_target: &BTreeSet<&str>,
+) -> Result<Vec<Edit>, ProjectError> {
+    let mut edits = Vec::new();
+    let mut offset = 0;
+    for (index, physical) in unit.source.split_inclusive('\n').enumerate() {
+        let line = physical.trim_end_matches(['\n', '\r']);
+        if unit.key == target {
+            let prefix = "export weave ";
+            if line.strip_prefix(prefix).is_some_and(|header| {
+                header
+                    .strip_prefix(old)
+                    .is_some_and(|rest| rest.starts_with(' '))
+            }) {
+                edits.push(Edit {
+                    start_byte: offset + prefix.len(),
+                    end_byte: offset + prefix.len() + old.len(),
+                    kind: "declaration",
+                });
+            }
+        }
+        // Only body-level call expressions are admitted. Quoted Aether Text
+        // is one token; offsets remain relative to the raw UTF-8 bytes.
+        if line.starts_with(' ') {
+            let tokens = tokenize_fragment(line, Span::new(index + 1, 1))
+                .map_err(|error| refuse(format!("{}: {error}", unit.key)))?;
+            let mut end = 0;
+            let mut after_call = false;
+            for token in tokens {
+                let start = end + line[end..].bytes().take_while(|byte| *byte == b' ').count();
+                end = start + token.len();
+                if after_call {
+                    let name = token.strip_suffix(':').unwrap_or(&token);
+                    let selected = if let Some((alias, member)) = name.split_once('.') {
+                        member == old && aliases_to_target.contains(alias)
+                    } else {
+                        unit.key == target && name == old
+                    };
+                    if selected {
+                        let start_byte = offset + start + name.len() - old.len();
+                        edits.push(Edit {
+                            start_byte,
+                            end_byte: start_byte + old.len(),
+                            kind: "call",
+                        });
+                    }
+                }
+                after_call = token == "call";
+            }
+        }
+        offset += physical.len();
+    }
+    Ok(edits)
+}
+
+fn build(entry: &str, units: &[SeedModuleUnit], label: &str) -> Result<String, ProjectError> {
+    let wire = encode_seed_module_catalog(entry, &[], units)?;
+    let bytes = compile_product_seed_modules(&wire)
+        .map_err(|error| refuse(format!("{label} project does not build: {error}")))?;
+    Ok(sha256_hex(&bytes))
+}
+
+/// Plan a rename without writing source, manifests or candidate artifacts.
+///
+/// The exact closed source snapshot is built before and after the planned
+/// substitutions. Comparing a saved plan digest rechecks the whole snapshot.
+pub fn plan_project_weave_rename(
+    project: &Path,
+    target: &str,
+    old: &str,
+    new: &str,
+    expected: Option<&str>,
+) -> Result<Value, ProjectError> {
+    for name in [old, new] {
+        if name.len() > 128 {
+            return Err(refuse("weave name exceeds rename limit"));
+        }
+        validate_name(name, Span::new(1, 1), "weave name", false)
+            .map_err(|error| refuse(error.to_string()))?;
+    }
+    if old == new {
+        return Err(refuse("rename must change the name"));
+    }
+    if let Some(digest) = expected {
+        if digest.len() != 64
+            || !digest
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        {
+            return Err(refuse("expected a lowercase SHA-256 plan digest"));
+        }
+    }
+    let signature = read_bounded(project)?;
+    let document = parse_project_document(
+        std::str::from_utf8(&signature).map_err(|_| refuse("project manifest is not UTF-8"))?,
+    )?;
+    if document.units.len() > MAX_UNITS
+        || document
+            .units
+            .iter()
+            .any(|unit| unit.role == ProjectUnitRole::Test)
+    {
+        return Err(refuse(
+            "rename supports one closed project, at most 32 units and no test entry",
+        ));
+    }
+    let root = project
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let entry = document
+        .units
+        .iter()
+        .find(|unit| unit.role == ProjectUnitRole::Main)
+        .ok_or_else(|| refuse("project has no main unit"))?
+        .path
+        .clone();
+    let mut units = Vec::new();
+    let mut total = 0;
+    let mut modules = BTreeMap::new();
+    let mut paths = BTreeMap::new();
+    let mut real_paths = BTreeSet::new();
+    for unit in &document.units {
+        let path = resolve_unit_path(root, &unit.path)?;
+        if !real_paths.insert(path.clone()) {
+            return Err(refuse("project units must resolve to distinct files"));
+        }
+        let raw = read_bounded(&path)?;
+        total += raw.len();
+        if total > MAX_SOURCE_BYTES {
+            return Err(refuse("project source exceeds rename limit"));
+        }
+        if let Some(lock) = &document.lock {
+            let sha = sha256_hex(&raw);
+            if !lock
+                .units
+                .iter()
+                .any(|locked| locked.path == unit.path && locked.sha256 == sha)
+            {
+                return Err(refuse(format!("stale project lock for {}", unit.path)));
+            }
+        }
+        let source = String::from_utf8(raw).map_err(|_| refuse("project unit is not UTF-8"))?;
+        if source
+            .lines()
+            .any(|line| line.starts_with("task weave ") || line.starts_with("comptime "))
+        {
+            return Err(refuse(
+                "rename does not yet cover tasks or top-level comptime",
+            ));
+        }
+        let parsed = parse_module_source(&unit.path, &source, unit.role)?;
+        if parsed.imports.iter().any(|import| import.package.is_some()) {
+            return Err(refuse(
+                "rename does not yet cover workspace package imports",
+            ));
+        }
+        paths.insert(unit.path.clone(), path);
+        modules.insert(unit.path.clone(), parsed);
+        units.push(SeedModuleUnit {
+            key: unit.path.clone(),
+            role: unit.role,
+            source,
+        });
+    }
+    if closed_cone(&entry, &modules)?.len() != units.len() {
+        return Err(refuse(
+            "all declared units must be in the validated main import graph",
+        ));
+    }
+    units.sort_by(|a, b| a.key.cmp(&b.key));
+    let owner = modules
+        .get(target)
+        .ok_or_else(|| refuse("target is not a project unit"))?;
+    if owner.role != ProjectUnitRole::Lib || owner.weaves.get(old) != Some(&true) {
+        return Err(refuse(
+            "target must be an exact exported weave in a library unit",
+        ));
+    }
+    if owner.weaves.contains_key(new) || owner.imports.iter().any(|import| import.alias == new) {
+        return Err(refuse("name collision in the declaring unit"));
+    }
+    let baseline = build(&entry, &units, "original")?;
+    let mut candidate = units.clone();
+    let mut files = Vec::new();
+    let mut declarations = 0;
+    let mut total_edits = 0;
+    for (unit, proposed) in units.iter().zip(&mut candidate) {
+        let aliases = modules[&unit.key]
+            .imports
+            .iter()
+            .filter(|import| import.path == target)
+            .map(|import| import.alias.as_str())
+            .collect();
+        let edits = spans(unit, target, old, &aliases)?;
+        declarations += edits
+            .iter()
+            .filter(|edit| edit.kind == "declaration")
+            .count();
+        total_edits += edits.len();
+        if total_edits > MAX_EDITS {
+            return Err(refuse("rename exceeds edit limit"));
+        }
+        for edit in edits.iter().rev() {
+            proposed
+                .source
+                .replace_range(edit.start_byte..edit.end_byte, new);
+        }
+        files.push(json!({
+            "unit": unit.key, "before_sha256": sha256_hex(unit.source.as_bytes()),
+            "after_sha256": sha256_hex(proposed.source.as_bytes()), "edits": edits,
+        }));
+    }
+    if declarations != 1 {
+        return Err(refuse("expected exactly one exported declaration span"));
+    }
+    let renamed = build(&entry, &candidate, "renamed")?;
+    if read_bounded(project)? != signature {
+        return Err(refuse("stale project manifest"));
+    }
+    for unit in &units {
+        let current = resolve_unit_path(root, &unit.key)?;
+        if current != paths[&unit.key] || read_bounded(&current)? != unit.source.as_bytes() {
+            return Err(refuse(format!("stale unit {}", unit.key)));
+        }
+    }
+    let mut report = json!({
+        "schema": "aether.project-weave-rename-plan/v1",
+        "project_sha256": sha256_hex(&signature), "entry": entry,
+        "target": target, "from": old, "to": new, "baseline_aeth_sha256": baseline,
+        "candidate_aeth_sha256": renamed, "files": files,
+    });
+    let digest = sha256_hex(report.to_string().as_bytes());
+    if expected.is_some_and(|expected| expected != digest) {
+        return Err(refuse("stale rename plan; no files were changed"));
+    }
+    report["plan_sha256"] = json!(digest);
+    Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spans_select_only_the_exact_alias_and_callee_in_utf8_crlf() {
+        let unit = SeedModuleUnit {
+            key: "main.ae".to_owned(),
+            role: ProjectUnitRole::Main,
+            source: "world test\r\n  speak \"café call stock.total\"\r\n  bind other <- call decoy.total\r\n  bind plus <- call stock.totalized\r\n  yield call stock.total\r\n".to_owned(),
+        };
+        let updates = spans(&unit, "lib/stock.ae", "total", &BTreeSet::from(["stock"])).unwrap();
+        assert_eq!(updates.len(), 1);
+        let edit = &updates[0];
+        assert_eq!(edit.kind, "call");
+        assert_eq!(edit.start_byte, unit.source.rfind("total").unwrap());
+        assert_eq!(&unit.source[edit.start_byte..edit.end_byte], "total");
+
+        let library = SeedModuleUnit {
+            key: "lib/stock.ae".to_owned(),
+            role: ProjectUnitRole::Lib,
+            source: "world stock\nexport weave total [] -> Whole:\n  yield 1\nweave other [] -> Whole:\n  yield call total\n".to_owned(),
+        };
+        let updates = spans(&library, "lib/stock.ae", "total", &BTreeSet::new()).unwrap();
+        assert_eq!(updates.len(), 2);
+        assert_eq!(updates[0].kind, "declaration");
+        assert_eq!(updates[1].kind, "call");
+    }
+}
