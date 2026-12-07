@@ -1213,6 +1213,43 @@ weave main [] -> Whole:
                 self.assertRegex(lines[1], rb"^Aether [^ ]+ exited with 0$")
 
 
+    def test_module_catalog_preserves_quoted_program_text(self):
+        root = HERE.parents[1] / "examples" / "project-module-text"
+        project = root / "aether.project.json"
+        main = "src/main.ae"
+        units = [(u["path"], u["role"], (root / u["path"]).read_text(encoding="utf-8"))
+                 for u in json.loads(project.read_bytes())["units"]]
+        def catalog(rows):
+            header = f"aether.seed-modules/v1\nentry {main}\npackages 0\nunits {len(rows)}\n"
+            header += "".join(f"unit {name} {role} {len(unit)}\n" for name, role, unit in rows)
+            return (header + "source\n" + "".join(unit for _, _, unit in rows)).encode()
+
+        seed = SEED.read_bytes()
+        artifact = forge(seed, catalog(units), modules=True)
+        witness = b'export weave main [ literal caf\xc3\xa9 " call tools.echo_raw 7 call tools.echo_more 9 \\ #'
+        self.assertEqual(run_primitive(artifact), (42, witness))
+        comment = "# call tools.not_an_export 7\n"
+        commented = [(name, role, unit + comment if name == main else unit)
+                     for name, role, unit in units]
+        self.assertEqual(forge(seed, catalog(commented), modules=True), artifact)
+
+        wrong = [(name, role, unit.replace("call tools.echo_more 21", "call tools.absent 21"))
+                 for name, role, unit in units]
+        with self.assertRaisesRegex(ProfileError, "AE-SEED-017"):
+            forge(seed, catalog(wrong), modules=True, fuel=1_000_000)
+
+        if reference := os.environ.get("AETHER_STAGE0_REFERENCE"):
+            with tempfile.TemporaryDirectory() as directory:
+                product = Path(directory) / "module-text.aeth"
+                subprocess.run([reference, "project", "build", str(project), "--output", str(product)],
+                               check=True, capture_output=True, timeout=45)
+                self.assertEqual(product.read_bytes(), artifact)
+                run = subprocess.run([reference, "run", str(product)], check=True,
+                                     capture_output=True, timeout=30)
+                self.assertTrue(run.stdout.startswith(witness))
+                self.assertRegex(run.stdout[len(witness):], rb"^Aether [^ ]+ exited with 42\r?\n$")
+
+
     def test_event_stream_library_replays_on_independent_forge(self):
         root = HERE.parents[1] / "stdlib"
         main = "import_event_stream_test.ae"

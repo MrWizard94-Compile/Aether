@@ -1,0 +1,9 @@
+{
+  "schema": "aether.project/v1",
+  "name": "module_text",
+  "version": "0.1.0",
+  "units": [
+    {"path": "src/main.ae", "role": "main"},
+    {"path": "lib/tools.ae", "role": "lib"}
+  ]
+}

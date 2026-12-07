@@ -6637,6 +6637,82 @@ weave modules_trim_end [borrow value: Text] -> Text:
     revise output <- ""
   yield move output
 
+weave modules_seek_code [borrow value: Text, borrow needle: Text, start: Whole] -> Whole:
+  bind length <- measure borrow value
+  bind mutable cursor <- start
+  bind mutable found <- -1
+  bind mutable candidate <- -1
+  bind mutable quote <- -1
+  bind mutable comment <- -1
+  bind mutable protected <- -1
+  bind mutable prefix <- ""
+  bind mutable scan <- 0
+  bind mutable code <- 0
+  bind mutable done <- dim
+  while less cursor length:
+    revise candidate <- seek borrow value borrow needle cursor
+    choose same candidate -1:
+      revise cursor <- length
+    otherwise:
+      revise prefix <- cut borrow value cursor candidate
+      revise quote <- seek borrow prefix "\"" 0
+      revise comment <- seek borrow prefix "#" 0
+      revise protected <- candidate
+      choose less -1 quote:
+        revise quote <- sum cursor quote
+        revise protected <- quote
+      choose less -1 comment:
+        revise comment <- sum cursor comment
+        choose less comment protected:
+          revise protected <- comment
+      choose same protected candidate:
+        revise found <- candidate
+        revise cursor <- length
+      otherwise:
+        choose same protected quote:
+          revise scan <- sum quote 1
+          revise done <- dim
+          while less scan length:
+            revise code <- glyph borrow value scan
+            revise scan <- sum scan 1
+            choose same code 92:
+              revise scan <- sum scan 1
+            otherwise:
+              choose same code 34:
+                revise done <- bright
+                revise cursor <- scan
+                revise scan <- length
+          choose not done:
+            revise cursor <- length
+        otherwise:
+          revise cursor <- seek borrow value "\n" comment
+          choose same cursor -1:
+            revise cursor <- length
+  yield found
+
+weave modules_replace_source [borrow value: Text, borrow from: Text, borrow to: Text] -> Text:
+  bind mutable output <- ""
+  bind length <- measure borrow value
+  bind width <- measure borrow from
+  bind mutable cursor <- 0
+  bind mutable found <- -1
+  bind mutable prefix <- ""
+  choose less 0 width:
+    while less cursor length:
+      revise found <- call modules_seek_code borrow value borrow from cursor
+      choose same found -1:
+        revise prefix <- cut borrow value cursor length
+        revise output <- join borrow output borrow prefix
+        revise cursor <- length
+      otherwise:
+        revise prefix <- cut borrow value cursor found
+        revise output <- join borrow output borrow prefix
+        revise output <- join borrow output borrow to
+        revise cursor <- sum found width
+  otherwise:
+    revise output <- "!"
+  yield move output
+
 weave modules_replace_all [borrow value: Text, borrow from: Text, borrow to: Text] -> Text:
   bind mutable output <- ""
   bind mutable length <- measure borrow value
@@ -8420,7 +8496,7 @@ weave modules_rewrite_local_call [borrow value: Text, borrow from: Text, borrow 
     revise valid <- valid
   while less cursor length:
     choose valid:
-      revise found <- seek borrow value borrow call_prefix cursor
+      revise found <- call modules_seek_code borrow value borrow call_prefix cursor
       choose same found -1:
         revise prefix <- cut borrow value cursor length
         revise output <- join borrow output borrow prefix
@@ -8501,8 +8577,6 @@ weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
   bind mutable target_name <- ""
   bind mutable target_mangled <- ""
   bind mutable qualified <- ""
-  bind mutable call_pattern <- ""
-  bind mutable call_replacement <- ""
   bind mutable unresolved <- ""
   bind mutable unresolved_at <- -1
   bind mutable valid <- bright
@@ -8524,7 +8598,7 @@ weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
       otherwise:
         revise valid <- dim
   choose valid:
-    revise body <- call modules_replace_all borrow body "export weave " "weave "
+    revise body <- call modules_replace_source borrow body "export weave " "weave "
   otherwise:
     revise body <- "!"
   while less declaration_index declarations:
@@ -8539,7 +8613,7 @@ weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
     revise declaration_replacement <- "weave "
     revise declaration_replacement <- join borrow declaration_replacement borrow mangled
     revise declaration_replacement <- join borrow declaration_replacement " ["
-    revise body <- call modules_replace_all borrow body borrow declaration_pattern borrow declaration_replacement
+    revise body <- call modules_replace_source borrow body borrow declaration_pattern borrow declaration_replacement
     choose same borrow body "!":
       revise valid <- dim
     otherwise:
@@ -8586,11 +8660,7 @@ weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
         revise target_mangled <- call modules_mangle borrow target borrow target_name
         revise qualified <- join borrow alias "."
         revise qualified <- join borrow qualified borrow target_name
-        revise call_pattern <- "call "
-        revise call_pattern <- join borrow call_pattern borrow qualified
-        revise call_replacement <- "call "
-        revise call_replacement <- join borrow call_replacement borrow target_mangled
-        revise body <- call modules_replace_all borrow body borrow call_pattern borrow call_replacement
+        revise body <- call modules_rewrite_local_call borrow body borrow qualified borrow target_mangled
         choose same borrow body "!":
           revise valid <- dim
         otherwise:
@@ -8601,7 +8671,7 @@ weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
     revise unresolved <- "call "
     revise unresolved <- join borrow unresolved borrow alias
     revise unresolved <- join borrow unresolved "."
-    revise unresolved_at <- seek borrow body borrow unresolved 0
+    revise unresolved_at <- call modules_seek_code borrow body borrow unresolved 0
     choose same unresolved_at -1:
       revise valid <- valid
     otherwise:
@@ -8798,6 +8868,8 @@ weave modules_host_prelude_end [borrow body: Text] -> Whole:
       choose same host 0:
         revise saw_host <- 1
       revise cursor <- call modules_line_after borrow body cursor
+      choose same cursor -1:
+        revise cursor <- length
   yield boundary
 
 weave modules_elaborate [borrow catalog: Text] -> Text:

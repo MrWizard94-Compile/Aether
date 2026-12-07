@@ -104,6 +104,15 @@ The seed:
    import/export transport syntax, and emits one single-world source; then
 7. invokes the existing seed "compile" weave.
 
+Weave and call rewriting applies only to source syntax. Double-quoted text
+(including escaped quotes and backslashes) and comment text do not supply
+declaration or call targets. Qualified calls resolve the exact exported name,
+not a prefix shared by multiple weaves. A rejected entry reports its failure
+without scanning past an absent prelude delimiter. The product seed and
+bootstrap oracle preserve spoken text and agree on the complete AETH artifact
+for the same supported input. This correction does not add records in libraries
+or shared record types.
+
 An unreachable valid candidate unit is allowed in the catalog. It supplies no
 extra import target to the entry cone unless an actual reachable source names
 it. This allows closed manifest framing without making topology fixed.

@@ -647,137 +647,95 @@ fn closed_cone(
     Ok(order)
 }
 
+/// Visit source code and protected spans separately, preserving UTF-8 boundaries.
+fn visit_code_parts(source: &str, mut visit: impl FnMut(&str, bool)) {
+    let bytes = source.as_bytes();
+    let mut start = 0;
+    let mut cursor = 0;
+    while cursor < bytes.len() {
+        let protected = cursor;
+        match bytes[cursor] {
+            b'"' => {
+                cursor += 1;
+                while cursor < bytes.len() {
+                    let byte = bytes[cursor];
+                    cursor += 1;
+                    if byte == b'\\' {
+                        cursor = (cursor + 1).min(bytes.len());
+                    } else if byte == b'"' {
+                        break;
+                    }
+                }
+            }
+            b'#' => {
+                while cursor < bytes.len() && bytes[cursor] != b'\n' {
+                    cursor += 1;
+                }
+            }
+            _ => {
+                cursor += 1;
+                continue;
+            }
+        }
+        visit(&source[start..protected], true);
+        visit(&source[protected..cursor], false);
+        start = cursor;
+    }
+    visit(&source[start..], true);
+}
+
 fn rewrite_calls(
     body: &str,
     local_map: &BTreeMap<String, String>,
     import_map: &BTreeMap<String, String>,
 ) -> String {
-    // Rewrite `call alias.name` and `call local` in expression positions.
-    // Conservative: only rewrite tokens after `call `, `forward call `, `spawn call `.
-    let mut output = String::with_capacity(body.len());
-    for line in body.split_inclusive('\n') {
-        output.push_str(&rewrite_line_calls(line, local_map, import_map));
-    }
-    output
-}
-
-fn rewrite_line_calls(
-    line: &str,
-    local_map: &BTreeMap<String, String>,
-    import_map: &BTreeMap<String, String>,
-) -> String {
-    let mut result = line.to_owned();
-    for (from, to) in import_map {
-        // call alias.name
-        let pattern = format!("call {from}");
-        let replacement = format!("call {to}");
-        result = result.replace(&pattern, &replacement);
-        let pattern = format!("forward call {from}");
-        let replacement = format!("forward call {to}");
-        result = result.replace(&pattern, &replacement);
-        let pattern = format!("spawn call {from}");
-        let replacement = format!("spawn call {to}");
-        result = result.replace(&pattern, &replacement);
-        let pattern = format!("handle call {from}");
-        let replacement = format!("handle call {to}");
-        result = result.replace(&pattern, &replacement);
-    }
-    for (from, to) in local_map {
-        if from == to {
-            continue;
-        }
-        let pattern = format!("call {from} ");
-        let replacement = format!("call {to} ");
-        result = result.replace(&pattern, &replacement);
-        // end of line / before newline
-        let pattern = format!("call {from}\n");
-        let replacement = format!("call {to}\n");
-        result = result.replace(&pattern, &replacement);
-        let pattern = format!("call {from}\r\n");
-        let replacement = format!("call {to}\r\n");
-        result = result.replace(&pattern, &replacement);
-        // call name at EOL without trailing space already handled if no args - rare
-        if result.trim_end() == format!("  yield call {from}")
-            || result.contains(&format!("call {from}\n"))
-        {
-            result = result.replace(&format!("call {from}"), &format!("call {to}"));
-        } else {
-            // trailing call with no args before newline already
-            let pattern = format!("call {from}");
-            // only replace whole-token: after call space, name not followed by .
-            result = replace_call_token(&result, from, to);
-            let _ = pattern;
-        }
-        let pattern = format!("forward call {from} ");
-        let replacement = format!("forward call {to} ");
-        result = result.replace(&pattern, &replacement);
-        let pattern = format!("spawn call {from} ");
-        let replacement = format!("spawn call {to} ");
-        result = result.replace(&pattern, &replacement);
-        let pattern = format!("handle call {from} ");
-        let replacement = format!("handle call {to} ");
-        result = result.replace(&pattern, &replacement);
-    }
-    result
-}
-
-fn replace_call_token(line: &str, from: &str, to: &str) -> String {
-    let mut out = String::with_capacity(line.len());
-    let bytes = line.as_bytes();
-    let mut i = 0;
-    let needle = format!("call {from}");
-    let n = needle.as_bytes();
-    while i < bytes.len() {
-        if i + n.len() <= bytes.len() && &bytes[i..i + n.len()] == n {
-            let after = i + n.len();
-            let boundary = after >= bytes.len()
-                || matches!(bytes[after], b' ' | b'\n' | b'\r')
-                || after + 9 <= bytes.len() && &bytes[after..after + 9] == b" raises ";
-            // do not rewrite call math.double when replacing call math
-            let not_dot = after >= bytes.len() || bytes[after] != b'.';
-            if boundary && not_dot {
-                out.push_str("call ");
-                out.push_str(to);
-                i = after;
-                continue;
+    let mut result = String::with_capacity(body.len());
+    visit_code_parts(body, |part, code| {
+        let mut rest = part;
+        if code {
+            while let Some((prefix, tail)) = rest.split_once("call ") {
+                result.push_str(prefix);
+                result.push_str("call ");
+                let end = tail.find([' ', '\n', '\r']).unwrap_or(tail.len());
+                let target = &tail[..end];
+                let replacement = import_map.get(target).or_else(|| local_map.get(target));
+                result.push_str(replacement.map_or(target, String::as_str));
+                rest = &tail[end..];
             }
         }
-        out.push(bytes[i] as char);
-        i += 1;
-    }
-    out
+        result.push_str(rest);
+    });
+    result
 }
 
 fn strip_export_keyword(body: &str) -> String {
-    body.lines()
-        .map(|line| {
-            if let Some(rest) = line.strip_prefix("export weave ") {
-                format!("weave {rest}")
-            } else if let Some(idx) = line.find("export weave ") {
-                // indented should not happen
-                let (prefix, rest) = line.split_at(idx);
-                format!("{prefix}weave {}", &rest["export weave ".len()..])
-            } else {
-                line.to_owned()
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-        + if body.ends_with('\n') { "\n" } else { "" }
+    let mut output = String::with_capacity(body.len());
+    visit_code_parts(body, |part, code| {
+        if code {
+            output.push_str(&part.replace("export weave ", "weave "));
+        } else {
+            output.push_str(part);
+        }
+    });
+    output
 }
 
 fn rename_weaves_in_body(body: &str, renames: &BTreeMap<String, String>) -> String {
-    let mut result = strip_export_keyword(body);
-    // Rename declarations first (longest names first to avoid partial issues - names unique)
-    let mut pairs: Vec<_> = renames.iter().collect();
-    pairs.sort_by_key(|b| std::cmp::Reverse(b.0.len()));
-    for (from, to) in &pairs {
-        if from == to {
-            continue;
+    let mut output = String::with_capacity(body.len());
+    visit_code_parts(body, |part, code| {
+        if code {
+            let mut result = part.replace("export weave ", "weave ");
+            for (from, to) in renames {
+                if from != to {
+                    result = result.replace(&format!("weave {from} ["), &format!("weave {to} ["));
+                }
+            }
+            output.push_str(&result);
+        } else {
+            output.push_str(part);
         }
-        result = result.replace(&format!("weave {from} ["), &format!("weave {to} ["));
-    }
-    result
+    });
+    output
 }
 
 /// Elaborate the main unit's import cone into one single-file Aether source.
@@ -2288,23 +2246,28 @@ fn elaborate_modules_map(
             let target_key = import.graph_key();
             let exports = &export_tables[&target_key];
             let needle = format!("call {}.", import.alias);
-            for line in module.body_source.lines() {
-                if let Some(pos) = line.find(&needle) {
-                    let after = &line[pos + needle.len()..];
-                    let name: String = after
-                        .chars()
-                        .take_while(|c| c.is_ascii_lowercase() || *c == '_' || c.is_ascii_digit())
-                        .collect();
-                    if !name.is_empty() && !exports.contains_key(&name) {
-                        return Err(module_error(
-                            "AE-MOD-003",
-                            format!(
-                                "module {path} calls {}.{} but that weave is not exported from {}",
-                                import.alias, name, import.path
-                            ),
-                        ));
+            let mut missing = None;
+            visit_code_parts(&module.body_source, |part, code| {
+                if !code || missing.is_some() {
+                    return;
+                }
+                for after in part.split(&needle).skip(1) {
+                    let end = after.find([' ', '\n', '\r']).unwrap_or(after.len());
+                    let name = &after[..end];
+                    if !exports.contains_key(name) {
+                        missing = Some(name.to_owned());
+                        break;
                     }
                 }
+            });
+            if let Some(name) = missing {
+                return Err(module_error(
+                    "AE-MOD-003",
+                    format!(
+                        "module {path} calls {}.{} but that weave is not exported from {}",
+                        import.alias, name, import.path
+                    ),
+                ));
             }
         }
     }
@@ -2678,6 +2641,52 @@ mod tests {
         fs::write(root.join("src/main.ae"), &bad).unwrap();
         let err = elaborate_project_modules(&root, &document).unwrap_err();
         assert_eq!(err.code, "AE-MOD-003");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn module_rewrites_preserve_text_and_resolve_whole_call_targets() {
+        let root = temp_dir();
+        fs::create_dir_all(root.join("lib")).unwrap();
+        fs::create_dir_all(root.join("src")).unwrap();
+        let library = include_str!("../../../examples/project-module-text/lib/tools.ae");
+        let main = include_str!("../../../examples/project-module-text/src/main.ae");
+        fs::write(root.join("lib/tools.ae"), library).unwrap();
+        fs::write(root.join("src/main.ae"), main).unwrap();
+        let document = parse_project_document(include_str!(
+            "../../../examples/project-module-text/aether.project.json"
+        ))
+        .unwrap();
+
+        let elaborated = elaborate_project_modules(&root, &document).unwrap();
+        let oracle = crate::compile_to_bytecode(&elaborated).unwrap();
+        let product = compile_project_modules(&root, &document).unwrap();
+        assert_eq!(product, oracle.bytecode);
+        let run = run_bytecode(&product).unwrap();
+        assert_eq!(run.exit_code, 42);
+        assert_eq!(
+            run.stdout,
+            "export weave main [ literal caf\u{e9} \" call tools.echo_raw 7 call tools.echo_more 9 \\ #"
+        );
+
+        for target in ["echo_raw", "echo_missing"] {
+            let bad = main.replace(
+                "call tools.echo_more 21",
+                &format!("call tools.{target} 21"),
+            );
+            fs::write(root.join("src/main.ae"), bad).unwrap();
+            assert_eq!(
+                elaborate_project_modules(&root, &document)
+                    .unwrap_err()
+                    .code,
+                "AE-MOD-003"
+            );
+            let product_error = compile_project_modules(&root, &document).unwrap_err();
+            assert!(
+                product_error.message.contains("AE-SEED-017"),
+                "{product_error}"
+            );
+        }
         let _ = fs::remove_dir_all(&root);
     }
 

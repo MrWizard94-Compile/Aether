@@ -1,0 +1,10 @@
+world lexical_tools
+
+weave echo_raw [n: Whole] -> Whole:
+  yield n
+
+export weave echo [n: Whole] -> Whole:
+  yield call echo_raw n
+
+export weave echo_more [n: Whole] -> Whole:
+  yield sum n 1

@@ -1,0 +1,10 @@
+world lexical_entry
+
+import unit "lib/tools.ae" as tools
+
+weave main [] -> Whole:
+  bind label <- "export weave main [ literal café \" call tools.echo_raw 7 call tools.echo_more 9 \\ #"
+  speak borrow label
+  bind first <- call tools.echo 20
+  bind second <- call tools.echo_more 21
+  yield sum first second
