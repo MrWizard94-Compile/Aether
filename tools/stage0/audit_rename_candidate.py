@@ -50,14 +50,16 @@ def encoded(value, label):
     return raw
 
 
-def audit(raw, *, expected_bundle, expected_plan, seed):
+def audit(raw, *, expected_bundle, expected_plan, seed, text_input_output=False, record_values_output=False):
     require(0 < len(raw) <= LIMIT, "invalid candidate length")
     require(is_digest(expected_bundle) and digest(raw) == expected_bundle,
             "candidate does not match frozen bundle SHA-256")
     doc = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
     object_keys(doc, ("schema", "plan_sha256", "original_project_sha256",
                       "candidate_aeth_sha256", "manifest_sha256", "manifest", "files"), "candidate object")
-    require(doc["schema"] in ("aether.project-weave-rename-candidate/v1", "aether.project-transaction-candidate/v1"),
+    require(doc["schema"] in ("aether.project-weave-rename-candidate/v1",
+                              "aether.project-record-rename-candidate/v1",
+                              "aether.project-transaction-candidate/v1"),
             "unsupported candidate schema")
     require(is_digest(expected_plan) and doc["plan_sha256"] == expected_plan,
             "candidate does not match reviewed plan SHA-256")
@@ -119,7 +121,8 @@ def audit(raw, *, expected_bundle, expected_plan, seed):
     wire = f"aether.seed-modules/v1\nentry {entry}\npackages 0\nunits {len(units)}\n"
     wire += "".join(f"unit {path} {role} {len(source)}\n" for path, role, source in manifest_units)
     wire += "source\n" + "".join(source for _, _, source in manifest_units)
-    artifact = forge(seed, wire.encode("utf-8"), modules=True)
+    artifact = forge(seed, wire.encode("utf-8"), modules=True,
+                     text_input_output=text_input_output, record_values_output=record_values_output)
     require(digest(artifact) == doc["candidate_aeth_sha256"], "independent artifact digest does not match")
     return {"schema": "aether.rename-candidate-audit/v1", "bundle_sha256": expected_bundle,
             "plan_sha256": expected_plan, "manifest_sha256": doc["manifest_sha256"],
@@ -131,6 +134,10 @@ def main():
     parser.add_argument("candidate", type=Path)
     parser.add_argument("--expect-bundle-sha256", required=True)
     parser.add_argument("--expect-plan-sha256", required=True)
+    parser.add_argument("--record-values", action="store_true",
+                        help="opt in to verifying candidates whose modules declare immutable records")
+    parser.add_argument("--text-input", action="store_true",
+                        help="opt in to verifying candidates with the read-only Text input capability")
     args = parser.parse_args()
     try:
         require(args.candidate.is_file(), "candidate must be a regular file")
@@ -138,7 +145,9 @@ def main():
             raw = stream.read(LIMIT + 1)
         report, _ = audit(raw, expected_bundle=args.expect_bundle_sha256,
                           expected_plan=args.expect_plan_sha256,
-                          seed=bounded_read(ROOT / "seed" / "aether_seed.aeth"))
+                          seed=bounded_read(ROOT / "seed" / "aether_seed.aeth"),
+                          text_input_output=args.text_input,
+                          record_values_output=args.record_values)
     except (ValueError, OSError, RecursionError, ProfileError) as error:
         parser.exit(1, f"Rename candidate audit refused: {error}\n")
     print(json.dumps(report, sort_keys=True))

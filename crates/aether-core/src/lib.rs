@@ -71,8 +71,10 @@ pub use modules::{
     SEED_MODULES_MAX_WIRE_SCALARS, SEED_MODULES_SCHEMA,
 };
 pub use modules::{
-    plan_project_transaction, plan_project_weave_rename, prepare_project_transaction_candidate,
-    prepare_project_weave_rename_candidate, ProjectCandidate, ProjectWeaveRenameCandidate,
+    plan_project_record_rename, plan_project_transaction, plan_project_weave_rename,
+    prepare_project_record_rename_candidate, prepare_project_transaction_candidate,
+    prepare_project_weave_rename_candidate, ProjectCandidate, ProjectRecordRenameCandidate,
+    ProjectWeaveRenameCandidate,
 };
 pub use native::{
     f_native_authorized, lower_verified_aeth_to_c, lower_verified_aeth_to_llvm_ir,

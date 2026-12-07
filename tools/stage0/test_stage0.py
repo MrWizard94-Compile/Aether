@@ -1076,6 +1076,105 @@ weave main [] -> Whole:
                         with self.assertRaisesRegex(ValueError, "lock unit"):
                             audit(wrong, expected_bundle=digest(wrong), expected_plan=plan_pin, seed=SEED.read_bytes())
 
+    def test_record_rename_audit_opt_in_and_default_refusal(self):
+        from audit_rename_candidate import audit, digest
+
+        lib = (
+            "world cards\n\n"
+            "export record badge [score: Whole]\n\n"
+            "export weave build_badge [n: Whole] -> badge:\n"
+            "  yield make badge n\n"
+        )
+        entry = (
+            "world app\n\n"
+            "import unit \"lib/cards.ae\" as cards\n\n"
+            "weave main [] -> Whole:\n"
+            "  bind b <- call cards.build_badge 42\n"
+            "  yield field borrow b score\n"
+        )
+        manifest = {
+            "schema": "aether.project/v1",
+            "name": "record_audit",
+            "version": "0.1.0",
+            "units": [{"path": "src/main.ae", "role": "main"}, {"path": "lib/cards.ae", "role": "lib"}],
+        }
+        manifest_text = json.dumps(manifest)
+        wire = (
+            f"aether.seed-modules/v1\nentry src/main.ae\npackages 0\nunits 2\n"
+            f"unit lib/cards.ae lib {len(lib)}\nunit src/main.ae main {len(entry)}\n"
+            f"source\n{lib}{entry}"
+        )
+        seed = SEED.read_bytes()
+        artifact = forge(seed, wire.encode(), modules=True, record_values_output=True)
+        pinned_plan = "a" * 64
+        bundle = {
+            "schema": "aether.project-record-rename-candidate/v1",
+            "plan_sha256": pinned_plan,
+            "original_project_sha256": "b" * 64,
+            "candidate_aeth_sha256": digest(artifact),
+            "manifest": manifest_text,
+            "manifest_sha256": digest(manifest_text.encode()),
+            "files": [
+                {"unit": "lib/cards.ae", "source": lib, "sha256": digest(lib.encode())},
+                {"unit": "src/main.ae", "source": entry, "sha256": digest(entry.encode())},
+            ],
+        }
+        raw = json.dumps(bundle).encode()
+        with self.assertRaisesRegex(ProfileError, "record table"):
+            audit(raw, expected_bundle=digest(raw), expected_plan=pinned_plan, seed=seed)
+        report, product = audit(
+            raw, expected_bundle=digest(raw), expected_plan=pinned_plan, seed=seed,
+            record_values_output=True,
+        )
+        self.assertEqual(product, artifact)
+        self.assertEqual(report["units_verified"], 2)
+        weaves, names, _ = verified_program(product, record_values=True)
+        self.assertEqual(execute(weaves, names["main"], ()), (42, b""))
+
+    @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"), "requires the product comparator")
+    def test_record_rename_audit_and_execution_on_gate_drill_console(self):
+        from audit_rename_candidate import audit, digest
+
+        root = HERE.parents[1]
+        cli = str(Path(os.environ["AETHER_STAGE0_REFERENCE"]).resolve(strict=True))
+        manifest = root / "gate-drill-console.project.json"
+        original_manifest = manifest.read_bytes()
+        units = [root / u["path"] for u in json.loads(original_manifest)["units"]]
+        previous = [(p, p.read_bytes()) for p in units]
+        args = [str(manifest), "showcases/gate_drill/view.ae", "drill_view", "hud_view"]
+        with tempfile.TemporaryDirectory() as directory:
+            plan = subprocess.run([cli, "project", "rename-record-plan", *args],
+                                  check=True, capture_output=True, timeout=60)
+            plan_doc = json.loads(plan.stdout)
+            self.assertEqual(plan_doc["schema"], "aether.project-record-rename-plan/v1")
+            plan_pin = plan_doc["plan_sha256"]
+            bundle = Path(directory) / "record-candidate.json"
+            subprocess.run([cli, "project", "rename-record-candidate", *args,
+                            "--expect-plan-sha256", plan_pin, "--output-new", str(bundle)],
+                           check=True, capture_output=True, timeout=60)
+            raw = bundle.read_bytes()
+            with self.assertRaisesRegex(ProfileError, "record table"):
+                audit(raw, expected_bundle=digest(raw), expected_plan=plan_pin, seed=SEED.read_bytes())
+            report, product = audit(
+                raw, expected_bundle=digest(raw), expected_plan=plan_pin, seed=SEED.read_bytes(),
+                text_input_output=True, record_values_output=True,
+            )
+            self.assertEqual(report["units_verified"], len(units))
+            cli_audit = subprocess.run(
+                [sys.executable, "-B", str(HERE / "audit_rename_candidate.py"), str(bundle),
+                 "--expect-bundle-sha256", digest(raw), "--expect-plan-sha256", plan_pin,
+                 "--text-input", "--record-values"],
+                check=True, capture_output=True, timeout=60,
+            )
+            self.assertEqual(json.loads(cli_audit.stdout), report)
+            self.assertEqual(
+                run_text_input(product, object_name="commands", data=b"@eess", record_values=True),
+                (0, b"3 3 4 1 0\nFRAME1 ######...##.P.##..@######\n"),
+            )
+        self.assertEqual(manifest.read_bytes(), original_manifest)
+        for path, content in previous:
+            self.assertEqual(path.read_bytes(), content)
+
     @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"), "requires the product comparator")
     def test_project_transaction_validates_coordinated_non_rename(self):
         from audit_rename_candidate import audit, digest

@@ -1,6 +1,7 @@
-//! Read-only rename plans for a closed, single-project ordinary weave graph.
+//! Read-only rename plans for a closed, single-project ordinary weave or record graph.
 use super::{
-    closed_cone, encode_seed_module_catalog, module_error, parse_module_source, SeedModuleUnit,
+    closed_cone, encode_seed_module_catalog, module_error, parse_module_source, visit_code_parts,
+    SeedModuleUnit,
 };
 use crate::project::{
     parse_project_document, resolve_unit_path, serialize_project_document, ProjectDocument,
@@ -105,6 +106,134 @@ fn spans(
     Ok(edits)
 }
 
+#[derive(Copy, Clone, Eq, PartialEq)]
+enum RenameTarget {
+    Weave,
+    Record,
+}
+
+fn select_record_symbol(
+    unit_key: &str,
+    target: &str,
+    old: &str,
+    aliases_to_target: &BTreeSet<&str>,
+    token: &str,
+    base_offset: usize,
+    kind: &'static str,
+) -> Option<Edit> {
+    if unit_key == target && token == old {
+        return Some(Edit {
+            start_byte: base_offset,
+            end_byte: base_offset + old.len(),
+            kind,
+        });
+    }
+    let (alias, member) = token.split_once('.')?;
+    if member == old && aliases_to_target.contains(alias) {
+        let start_byte = base_offset + alias.len() + 1;
+        return Some(Edit {
+            start_byte,
+            end_byte: start_byte + old.len(),
+            kind,
+        });
+    }
+    None
+}
+
+fn record_spans(
+    unit: &SeedModuleUnit,
+    target: &str,
+    old: &str,
+    aliases_to_target: &BTreeSet<&str>,
+) -> Result<Vec<Edit>, ProjectError> {
+    let mut edits = Vec::new();
+    let mut offset = 0usize;
+    for (index, physical) in unit.source.split_inclusive('\n').enumerate() {
+        let line = physical.trim_end_matches(['\n', '\r']);
+        if unit.key == target {
+            let prefix = "export record ";
+            if line.strip_prefix(prefix).is_some_and(|header| {
+                header
+                    .strip_prefix(old)
+                    .is_some_and(|rest| rest.starts_with([' ', '[']))
+            }) {
+                edits.push(Edit {
+                    start_byte: offset + prefix.len(),
+                    end_byte: offset + prefix.len() + old.len(),
+                    kind: "declaration",
+                });
+            }
+        }
+        if line.starts_with("weave ")
+            || line.starts_with("export weave ")
+            || line.starts_with("host weave ")
+            || line.starts_with("foreign weave ")
+        {
+            let mut part_start = 0usize;
+            visit_code_parts(line, |part, code| {
+                if code {
+                    let mut cursor = 0usize;
+                    while cursor < part.len() {
+                        let tail = &part[cursor..];
+                        let param = tail.find(": ").map(|pos| (pos, ": ", &[',', ']'][..]));
+                        let ret = tail.find("-> ").map(|pos| (pos, "-> ", &[':', ' '][..]));
+                        let next = match (param, ret) {
+                            (Some(a), Some(b)) => Some(if a.0 <= b.0 { a } else { b }),
+                            (Some(a), None) | (None, Some(a)) => Some(a),
+                            (None, None) => None,
+                        };
+                        let Some((rel_pos, prefix, delimiters)) = next else {
+                            break;
+                        };
+                        let token_start = cursor + rel_pos + prefix.len();
+                        let after = &part[token_start..];
+                        let token_end = token_start + after.find(delimiters).unwrap_or(after.len());
+                        let token = &part[token_start..token_end];
+                        if let Some(edit) = select_record_symbol(
+                            &unit.key,
+                            target,
+                            old,
+                            aliases_to_target,
+                            token,
+                            offset + part_start + token_start,
+                            "type",
+                        ) {
+                            edits.push(edit);
+                        }
+                        cursor = token_end;
+                    }
+                }
+                part_start += part.len();
+            });
+        } else if line.starts_with(' ') && !line.trim_start().starts_with('#') {
+            let tokens = tokenize_fragment(line, Span::new(index + 1, 1))
+                .map_err(|error| refuse(format!("{}: {error}", unit.key)))?;
+            let mut end = 0usize;
+            let mut after_make = false;
+            for token in tokens {
+                let start = end + line[end..].bytes().take_while(|byte| *byte == b' ').count();
+                end = start + token.len();
+                if after_make {
+                    if let Some(edit) = select_record_symbol(
+                        &unit.key,
+                        target,
+                        old,
+                        aliases_to_target,
+                        &token,
+                        offset + start,
+                        "make",
+                    ) {
+                        edits.push(edit);
+                    }
+                }
+                after_make = token == "make";
+            }
+        }
+        offset += physical.len();
+    }
+    Ok(edits)
+}
+
 fn build(entry: &str, units: &[SeedModuleUnit], label: &str) -> Result<String, ProjectError> {
     let wire = encode_seed_module_catalog(entry, &[], units)?;
     let bytes = compile_product_seed_modules(&wire)
@@ -160,6 +289,7 @@ impl ProjectCandidate {
 }
 
 pub type ProjectWeaveRenameCandidate = ProjectCandidate;
+pub type ProjectRecordRenameCandidate = ProjectCandidate;
 
 /// Prepare a new candidate without modifying the originals or writing anything.
 /// The expected digest is mandatory; no client-supplied edit ranges are applied.
@@ -170,11 +300,44 @@ pub fn prepare_project_weave_rename_candidate(
     new: &str,
     expected: &str,
 ) -> Result<ProjectWeaveRenameCandidate, ProjectError> {
-    let (plan, snapshot, candidate, document) =
-        prepare_rename(project, target, old, new, Some(expected))?;
+    let (plan, snapshot, candidate, document) = prepare_rename_kind(
+        project,
+        target,
+        old,
+        new,
+        Some(expected),
+        RenameTarget::Weave,
+    )?;
     package_candidate(
         project,
         "aether.project-weave-rename-candidate/v1",
+        plan,
+        snapshot,
+        candidate,
+        document,
+    )
+}
+
+/// Prepare a new candidate for renaming an exported library record across units.
+/// The expected plan digest is mandatory; no client-supplied edit ranges are applied.
+pub fn prepare_project_record_rename_candidate(
+    project: &Path,
+    target: &str,
+    old: &str,
+    new: &str,
+    expected: &str,
+) -> Result<ProjectRecordRenameCandidate, ProjectError> {
+    let (plan, snapshot, candidate, document) = prepare_rename_kind(
+        project,
+        target,
+        old,
+        new,
+        Some(expected),
+        RenameTarget::Record,
+    )?;
+    package_candidate(
+        project,
+        "aether.project-record-rename-candidate/v1",
         plan,
         snapshot,
         candidate,
@@ -244,23 +407,41 @@ pub fn plan_project_weave_rename(
     new: &str,
     expected: Option<&str>,
 ) -> Result<Value, ProjectError> {
-    prepare_rename(project, target, old, new, expected).map(|(plan, _, _, _)| plan)
+    prepare_rename_kind(project, target, old, new, expected, RenameTarget::Weave)
+        .map(|(plan, _, _, _)| plan)
 }
 
-type PreparedProject = (Value, SourceSnapshot, Vec<SeedModuleUnit>, ProjectDocument);
-
-fn prepare_rename(
+/// Plan a cross-module exported record rename without modifying source or manifests.
+pub fn plan_project_record_rename(
     project: &Path,
     target: &str,
     old: &str,
     new: &str,
     expected: Option<&str>,
+) -> Result<Value, ProjectError> {
+    prepare_rename_kind(project, target, old, new, expected, RenameTarget::Record)
+        .map(|(plan, _, _, _)| plan)
+}
+
+type PreparedProject = (Value, SourceSnapshot, Vec<SeedModuleUnit>, ProjectDocument);
+
+fn prepare_rename_kind(
+    project: &Path,
+    target: &str,
+    old: &str,
+    new: &str,
+    expected: Option<&str>,
+    kind: RenameTarget,
 ) -> Result<PreparedProject, ProjectError> {
+    let label = match kind {
+        RenameTarget::Weave => "weave name",
+        RenameTarget::Record => "record name",
+    };
     for name in [old, new] {
         if name.len() > 128 {
-            return Err(refuse("weave name exceeds rename limit"));
+            return Err(refuse(format!("{label} exceeds rename limit")));
         }
-        validate_name(name, Span::new(1, 1), "weave name", false)
+        validate_name(name, Span::new(1, 1), label, false)
             .map_err(|error| refuse(error.to_string()))?;
     }
     if old == new {
@@ -281,10 +462,21 @@ fn prepare_rename(
     let owner = modules
         .get(target)
         .ok_or_else(|| refuse("target is not a project unit"))?;
-    if owner.role != ProjectUnitRole::Lib || owner.weaves.get(old) != Some(&true) {
-        return Err(refuse(
-            "target must be an exact exported weave in a library unit",
-        ));
+    match kind {
+        RenameTarget::Weave => {
+            if owner.role != ProjectUnitRole::Lib || owner.weaves.get(old) != Some(&true) {
+                return Err(refuse(
+                    "target must be an exact exported weave in a library unit",
+                ));
+            }
+        }
+        RenameTarget::Record => {
+            if owner.role != ProjectUnitRole::Lib || owner.records.get(old) != Some(&true) {
+                return Err(refuse(
+                    "target must be an exact exported record in a library unit",
+                ));
+            }
+        }
     }
     if owner.weaves.contains_key(new)
         || owner.records.contains_key(new)
@@ -304,7 +496,10 @@ fn prepare_rename(
             .filter(|import| import.path == target)
             .map(|import| import.alias.as_str())
             .collect();
-        let edits = spans(unit, target, old, &aliases)?;
+        let edits = match kind {
+            RenameTarget::Weave => spans(unit, target, old, &aliases)?,
+            RenameTarget::Record => record_spans(unit, target, old, &aliases)?,
+        };
         declarations += edits
             .iter()
             .filter(|edit| edit.kind == "declaration")
@@ -328,8 +523,12 @@ fn prepare_rename(
     }
     let renamed = build(&entry, &candidate, "renamed")?;
     snapshot.recheck(project)?;
+    let schema = match kind {
+        RenameTarget::Weave => "aether.project-weave-rename-plan/v1",
+        RenameTarget::Record => "aether.project-record-rename-plan/v1",
+    };
     let mut report = json!({
-        "schema": "aether.project-weave-rename-plan/v1",
+        "schema": schema,
         "project_sha256": sha256_hex(&snapshot.manifest), "entry": entry,
         "target": target, "from": old, "to": new, "baseline_aeth_sha256": baseline,
         "candidate_aeth_sha256": renamed, "files": files,
@@ -723,11 +922,128 @@ mod tests {
         )
         .unwrap();
 
-        let err = prepare_rename(&project, "lib/cards.ae", "helper", "card", None)
-            .map(|(plan, _, _, _)| plan)
+        let err = plan_project_weave_rename(&project, "lib/cards.ae", "helper", "card", None)
             .expect_err("weave rename must not collide with existing record in same unit");
         assert_eq!(err.code, "AE-RENAME-001", "{err}");
         assert!(err.message.contains("name collision"), "{err}");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn record_spans_select_only_exact_decl_types_and_make_in_utf8_crlf() {
+        let entry_unit = SeedModuleUnit {
+            key: "src/main.ae".to_owned(),
+            role: ProjectUnitRole::Main,
+            source: concat!(
+                "world app\r\n",
+                "import unit \"lib/view.ae\" as codec\r\n",
+                "record card [tag: Text]\r\n",
+                "weave inspect [borrow v: codec.card, extra: codec.card_v2] -> codec.card:\r\n",
+                "  bind label <- \"café make codec.card 1\"\r\n",
+                "  bind other <- make decoy.card 1\r\n",
+                "  bind local <- make card \"keep\"\r\n",
+                "  bind v2 <- make codec.card_v2 2\r\n",
+                "  yield make codec.card \"é\" 1\r\n",
+            )
+            .to_owned(),
+        };
+        let consumer_edits = record_spans(
+            &entry_unit,
+            "lib/view.ae",
+            "card",
+            &BTreeSet::from(["codec"]),
+        )
+        .unwrap();
+        assert_eq!(consumer_edits.len(), 3);
+        assert_eq!(consumer_edits[0].kind, "type");
+        assert_eq!(consumer_edits[1].kind, "type");
+        assert_eq!(consumer_edits[2].kind, "make");
+        for edit in &consumer_edits {
+            assert_eq!(&entry_unit.source[edit.start_byte..edit.end_byte], "card");
+        }
+
+        let library = SeedModuleUnit {
+            key: "lib/view.ae".to_owned(),
+            role: ProjectUnitRole::Lib,
+            source: concat!(
+                "world view\r\n",
+                "export record card [café: Text, n: Whole]\r\n",
+                "export weave make_card [borrow c: card] -> card:\r\n",
+                "  bind t <- \"make card 0\"\r\n",
+                "  yield make card borrow t 1\r\n",
+            )
+            .to_owned(),
+        };
+        let lib_edits = record_spans(&library, "lib/view.ae", "card", &BTreeSet::new()).unwrap();
+        assert_eq!(lib_edits.len(), 4);
+        assert_eq!(lib_edits[0].kind, "declaration");
+        assert_eq!(lib_edits[1].kind, "type");
+        assert_eq!(lib_edits[2].kind, "type");
+        assert_eq!(lib_edits[3].kind, "make");
+        for edit in &lib_edits {
+            assert_eq!(&library.source[edit.start_byte..edit.end_byte], "card");
+        }
+    }
+
+    #[test]
+    fn rename_record_plan_and_candidate_work_on_gate_drill_console() {
+        let project =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../gate-drill-console.project.json");
+        let plan = plan_project_record_rename(
+            &project,
+            "showcases/gate_drill/view.ae",
+            "drill_view",
+            "hud_view",
+            None,
+        )
+        .expect("record rename plan on gate drill console");
+        assert_eq!(plan["schema"], "aether.project-record-rename-plan/v1");
+        let plan_sha = plan["plan_sha256"].as_str().expect("plan digest");
+        assert_eq!(
+            plan_project_record_rename(
+                &project,
+                "showcases/gate_drill/view.ae",
+                "drill_view",
+                "hud_view",
+                Some(plan_sha),
+            )
+            .expect("pinned record rename plan revalidates")["plan_sha256"],
+            plan_sha
+        );
+        let candidate = prepare_project_record_rename_candidate(
+            &project,
+            "showcases/gate_drill/view.ae",
+            "drill_view",
+            "hud_view",
+            plan_sha,
+        )
+        .expect("record rename candidate");
+        let bundle: Value = serde_json::from_str(candidate.bundle()).expect("bundle json");
+        assert_eq!(
+            bundle["schema"],
+            "aether.project-record-rename-candidate/v1"
+        );
+        assert_eq!(bundle["plan_sha256"], plan_sha);
+
+        let collision = plan_project_record_rename(
+            &project,
+            "showcases/gate_drill/view.ae",
+            "drill_view",
+            "decode_view",
+            None,
+        )
+        .expect_err("colliding with existing weave must fail");
+        assert_eq!(collision.code, "AE-RENAME-001");
+
+        let stale = prepare_project_record_rename_candidate(
+            &project,
+            "showcases/gate_drill/view.ae",
+            "drill_view",
+            "hud_view",
+            &"0".repeat(64),
+        )
+        .map(|_| ())
+        .expect_err("stale plan digest must fail");
+        assert_eq!(stale.code, "AE-RENAME-001");
     }
 }

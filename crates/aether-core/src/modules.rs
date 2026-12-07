@@ -8,8 +8,10 @@
 
 mod rename;
 pub use rename::{
-    plan_project_transaction, plan_project_weave_rename, prepare_project_transaction_candidate,
-    prepare_project_weave_rename_candidate, ProjectCandidate, ProjectWeaveRenameCandidate,
+    plan_project_record_rename, plan_project_transaction, plan_project_weave_rename,
+    prepare_project_record_rename_candidate, prepare_project_transaction_candidate,
+    prepare_project_weave_rename_candidate, ProjectCandidate, ProjectRecordRenameCandidate,
+    ProjectWeaveRenameCandidate,
 };
 
 use std::collections::{BTreeMap, BTreeSet};

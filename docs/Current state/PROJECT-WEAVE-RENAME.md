@@ -18,9 +18,9 @@ plan. Re-run the same command with `--expect-plan-sha256 <digest>` to refuse
 a stale plan. The command never writes an artifact or edits a source file.
 
 This pilot admits one closed project import graph with up to 32 units,
-no test entry, and ordinary exported weaves. It rejects cross-package
+no test entry, and ordinary exported weaves or exported records (`rename-record-plan` / `rename-record-candidate`). It rejects cross-package
 imports, tasks, top-level comptime, and names already declared or imported
-in the target unit. Only manifest units are read; downstream consumers
+in the target unit. For exported records, exact UTF-8 byte spans cover the `export record` declaration, top-level parameter (`: `) and return (`-> `) annotations, and body `make` sites outside quoted Text and comments, emitting `aether.project-record-rename-plan/v1` and `aether.project-record-rename-candidate/v1` (see [ADR-135](../historical%20docs/ADR-135-project-record-rename-and-stage0-record-audit.md)). Only manifest units are read; downstream consumers
 outside the project are not searched. Both sides must build, but a build
 does not alone prove behavioral equivalence. The acceptance test also
 applies the reported spans in a disposable copy and executes the result.
@@ -63,9 +63,11 @@ The tool checks the manifest digest, unit coverage, bundle order and content
 hashes, and any project lock. It rebuilds the closed bundle in memory using
 the checked-in seed and the independent primitive verifier and checks exact
 AETH equality by SHA-256. Success prints only a compact digest report; the
-tool does not write or extract anything or execute the candidate. This path
-is limited to ordinary main/library modules in the pure primitive profile
-and deliberately refuses artifacts needing records, arenas, or host ports.
+tool does not write or extract anything or execute the candidate. This path defaults
+to ordinary main/library modules in the pure primitive profile and
+deliberately refuses artifacts needing records, arenas, or host ports. Pass
+`--record-values` and/or `--text-input` to explicitly opt in when auditing
+`aether.project-record-rename-candidate/v1` or text-input record projects such as `gate-drill-console.project.json`.
 It verifies the candidate bytes, not the current workspace, plan provenance,
 or behavioral equivalence. Tests separately execute the locked module
 example and Gate Drill replay after independent rebuild.
