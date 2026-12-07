@@ -167,6 +167,78 @@ export weave replay_journal [borrow journal: Text] -> Whole:
     revise result <- score
   yield result
 
+weave replay_journal_v2 [borrow journal: Text] -> Whole:
+  bind length <- measure borrow journal
+  bind event_bytes <- difference length 20
+  bind count <- quotient event_bytes 14
+  bind remainder_bytes <- remainder event_bytes 14
+  bind width_ok <- call whole_matches remainder_bytes 0
+  bind count_low <- less 0 count
+  bind count_high <- less count 4
+  bind mutable event_limit <- 0
+  bind mutable valid <- 0
+  choose count_low:
+    choose count_high:
+      revise event_limit <- count
+      revise valid <- width_ok
+  bind mutable event_index <- 0
+  bind mutable offset <- 8
+  bind mutable end <- 0
+  bind mutable newline_end <- 0
+  bind mutable event_text <- ""
+  bind mutable line_break <- ""
+  bind mutable event <- 0
+  bind mutable valid_event <- 0
+  bind mutable valid_break <- 0
+  bind mutable key <- 0
+  bind mutable amount <- 0
+  bind mutable keys <- 0
+  bind mutable amounts <- 0
+  while less event_index event_limit:
+    revise end <- sum offset 13
+    revise newline_end <- sum end 1
+    revise event_text <- cut borrow journal offset end
+    revise line_break <- cut borrow journal end newline_end
+    revise event <- call parse_event borrow event_text
+    revise valid_event <- call accepted_event event
+    revise valid_break <- call text_matches borrow line_break "\n"
+    revise valid <- product valid valid_event
+    revise valid <- product valid valid_break
+    revise key <- quotient event 10000
+    revise amount <- remainder event 10000
+    revise keys <- sum keys key
+    revise amounts <- sum amounts amount
+    revise offset <- sum offset 14
+    revise event_index <- sum event_index 1
+  bind commit_end <- sum offset 11
+  bind final_end <- sum commit_end 1
+  bind commit_text <- cut borrow journal offset commit_end
+  bind commit_break <- cut borrow journal commit_end final_end
+  bind commit <- call parse_commit borrow commit_text
+  bind commit_ok <- call whole_matches commit count
+  bind break_ok <- call text_matches borrow commit_break "\n"
+  bind end_ok <- call whole_matches final_end length
+  revise valid <- product valid commit_ok
+  revise valid <- product valid break_ok
+  revise valid <- product valid end_ok
+  bind mutable result <- -100
+  bind state_score <- call journal_mix3 keys amounts count
+  bind frame_fingerprint <- call text_fingerprint borrow journal
+  bind score <- call journal_mix3 state_score frame_fingerprint 97
+  choose same valid 1:
+    revise result <- score
+  yield result
+
+export weave replay_supported_journal [borrow journal: Text] -> Whole:
+  bind header <- cut borrow journal 0 8
+  bind is_v2 <- call text_matches borrow header "ATLAS/2\n"
+  bind mutable result <- -100
+  choose same is_v2 1:
+    revise result <- call replay_journal_v2 borrow journal
+  choose same is_v2 0:
+    revise result <- call replay_journal borrow journal
+  yield result
+
 export weave journal_is_accepted [borrow journal: Text] -> Truth:
-  bind replay_score <- call replay_journal borrow journal
+  bind replay_score <- call replay_supported_journal borrow journal
   yield less -100 replay_score

@@ -14,7 +14,7 @@ through the forge ABI.
 
 ## System contract
 
-Atlas accepts exactly one bounded ATLAS/1 recovery journal:
+Atlas accepts one fully committed bounded recovery journal. The original ATLAS/1 format is unchanged:
 
     ATLAS/1
     PUT 0041 0007
@@ -29,6 +29,13 @@ The journal is exactly 62 ASCII scalar values:
   value;
 - one COMMIT 0003 record; and
 - required line endings with no trailing data. The three key and amount fields may vary within the grammar.
+
+ATLAS/2 is a separate header for journals with one, two, or three PUT events.
+The frame length must be 34, 48, or 62 scalars and the final COMMIT count must
+match the exact number of events. The whole frame must validate before a
+successful receipt is produced. A torn final line, mismatched count, or
+trailing data is refused; no valid prefix is accepted. A short ATLAS/1
+journal remains invalid.
 
 protocol/journal.ae never calls a fallible numeric conversion on input. It
 checks width and ASCII decimal glyph ranges, folds the values explicitly, and
@@ -55,7 +62,7 @@ That makes the accepted grammar and failure behavior auditable in source.
 The locked operator depends on the protocol package and uses the same
 journal parser and fingerprint as the pure audit. It no longer compares
 files to one hard-coded sample. It checks for an excess scalar before
-entering the fixed-size parser and requests only the existing explicit
+entering the bounded parser and requests only the existing explicit
 read and write grants. It preserves the receipt format: the canonical
 journal gives 10650 and a valid journal with the first amount changed
 from 0007 to 0008 gives 21316.
@@ -187,9 +194,9 @@ and records exposure bytes without claiming measured model efficiency.
 The stage-zero comparison runs the same shipped operator artifact with two
 explicit, in-memory ports, one journal input and one receipt sink. It never
 opens guest-supplied paths. Python re-verifies the restricted AETH v11
-instruction and port types before execution, then compares four real inputs
-against the product file-grant path: canonical, alternate, malformed, and
-oversized. It checks both receipts and separate framing/size diagnostics.
+instruction and port types before execution, then compares ten inputs
+against the product file-grant path, including both versions and distinct
+malformed, oversized, mismatched-count, torn and trailing-data cases. It checks both receipts and separate framing/size diagnostics.
 No grants, one missing grant, unknown object names, invalid UTF-8 and inputs
 above the independent port limit are refused. This is first-party evidence
 for the independent execution engine, not a claim that native disk-grant

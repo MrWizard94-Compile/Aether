@@ -58,7 +58,7 @@
         "path": "protocol",
         "project_name": "atlas_protocol",
         "project_version": "0.1.0",
-        "project_sha256": "c6f4bfc601f44ddb0f356593ad665da99f96192fd7bb10bb87b5fd228aae89ba"
+        "project_sha256": "f876433a1366a3c281a9e26463e7d5bcb23998b79bd621470e2d4f6cc55c6b23"
       },
       {
         "name": "operator",
@@ -72,14 +72,14 @@
         "path": "policy",
         "project_name": "atlas_policy",
         "project_version": "0.1.0",
-        "project_sha256": "81a8fe12ef618bbbd10f4e9915a3c216e640fc26ad1cc713cc6a8507808e2db5"
+        "project_sha256": "3f89e4527b4042ac253cf4656c186216746553c6214ae9f4bf4180ebfe4b9a1b"
       },
       {
         "name": "audit",
         "path": "audit",
         "project_name": "atlas_audit",
         "project_version": "0.1.0",
-        "project_sha256": "3bbc5d528d0e573277768b892dd63c99bb549e603083c8638d2618a2e37540ae"
+        "project_sha256": "92f56b640479cee071177f62ea58fb2392508be0434ac74dd407a83284f57e6f"
       },
       {
         "name": "replay",

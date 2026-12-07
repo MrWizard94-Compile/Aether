@@ -36,7 +36,7 @@
       },
       {
         "path": "journal.ae",
-        "sha256": "79c78acacd1291118683942213e207124f57f49a447d527cc5d347c0e9a037f7"
+        "sha256": "b3fd88d0d0796f6bd2ab9dad2ea1ccdaa68f7d962df041f878943e3d0f7d8597"
       },
       {
         "path": "fingerprint_test.ae",
@@ -44,7 +44,7 @@
       },
       {
         "path": "journal_test.ae",
-        "sha256": "0480fda15b8a5082bd17e25100d2d93a9f505f63cacdc0cea1d19086b0a85b45"
+        "sha256": "33a0057583eca4312f07fa1753e7a3c838a1749a666cdfeabe430ff6c4823704"
       }
     ]
   }

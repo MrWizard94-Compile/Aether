@@ -9,7 +9,7 @@ export weave classify_frame [borrow frame: Bytes] -> Whole:
   yield call proto.mix3 length folded 37
 
 export weave classify_journal [borrow source: Text] -> Whole:
-  bind journal_score <- call journal.replay_journal borrow source
+  bind journal_score <- call journal.replay_supported_journal borrow source
   bind prepared <- call proto.mix3 journal_score 71 19
   bind mutable result <- -200
   choose less -100 journal_score:

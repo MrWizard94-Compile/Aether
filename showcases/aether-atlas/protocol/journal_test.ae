@@ -21,4 +21,16 @@ weave main [] -> Whole:
     revise result <- 2
   choose oversized_flag:
     revise result <- 3
+  bind short_v1 <- "ATLAS/1\nPUT 0041 0007\nCOMMIT 0001\n"
+  bind short_v1_flag <- call journal.journal_is_accepted borrow short_v1
+  choose short_v1_flag:
+    revise result <- 4
+  bind compact <- "ATLAS/2\nPUT 0041 0007\nCOMMIT 0001\n"
+  bind compact_flag <- call journal.journal_is_accepted borrow compact
+  choose same compact_flag dim:
+    revise result <- 5
+  bind bad_commit <- "ATLAS/2\nPUT 0041 0007\nCOMMIT 0002\n"
+  bind bad_flag <- call journal.journal_is_accepted borrow bad_commit
+  choose bad_flag:
+    revise result <- 6
   yield result

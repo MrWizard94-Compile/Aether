@@ -9,4 +9,12 @@ weave main [] -> Whole:
   bind rejected <- call policy.classify_journal borrow corrupt
   bind accepted_delta <- difference accepted 4268542
   bind rejected_delta <- difference rejected -200
-  yield sum accepted_delta rejected_delta
+  bind compact <- "ATLAS/2\nPUT 0041 0007\nCOMMIT 0001\n"
+  bind bad_count <- "ATLAS/2\nPUT 0041 0007\nCOMMIT 0002\n"
+  bind compact_actual <- call policy.classify_journal borrow compact
+  bind bad_count_actual <- call policy.classify_journal borrow bad_count
+  bind compact_delta <- difference compact_actual 2854043
+  bind bad_count_delta <- difference bad_count_actual -200
+  bind v1_total <- sum accepted_delta rejected_delta
+  bind v2_total <- sum compact_delta bad_count_delta
+  yield sum v1_total v2_total

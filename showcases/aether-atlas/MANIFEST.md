@@ -27,7 +27,7 @@ package evidence.
 | protocol/aether.project.json | Locked protocol project and its parser tests. | New |
 | protocol/main.ae | Minimal package entry required by the project contract. | New |
 | protocol/fingerprint.ae | Bounded Bytes fingerprint and Whole mixing helpers. | New |
-| protocol/journal.ae | Strict fixed-frame Text parser, decimal folding, and deterministic recovery score. | New |
+| protocol/journal.ae | Versioned bounded Text parser, decimal folding, and deterministic recovery score. | New |
 | protocol/fingerprint_test.ae | Behavioral test for byte fingerprint semantics. | New |
 | protocol/journal_test.ae | Acceptance and malformed-frame rejection behavioral test. | New |
 | policy/aether.project.json | Locked policy project. | New |
@@ -78,7 +78,8 @@ Observed Atlas evidence:
 
 ## Risks / Trade-offs
 
-- ATLAS/1 is intentionally a fixed three-event, 62-scalar bounded grammar.
+- ATLAS/1 remains fixed at three events. ATLAS/2 admits one to three events
+  with exact matching commit count and rejects torn or trailing data.
 - Fingerprints are deterministic identifiers, not cryptographic integrity or
   authentication.
 - There is no ambient I/O, network, database, fsync, or crash-recovery claim.

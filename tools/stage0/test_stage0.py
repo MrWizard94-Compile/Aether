@@ -507,6 +507,15 @@ class StageZero(unittest.TestCase):
                 ((root / "fixtures/corrupt/atlas.journal").read_bytes(),
                  b"ATLAS-REJECTED", b"ATLAS: invalid journal framing, event or commit"),
                 (canonical + b"x", b"ATLAS-REJECTED", b"ATLAS: journal exceeds 62 scalars"),
+                ((root / "fixtures/v2-one/atlas.journal").read_bytes(), b"ATLAS-ACCEPTED 52317", b""),
+                ((root / "fixtures/v2-two/atlas.journal").read_bytes(), b"ATLAS-ACCEPTED 11249", b""),
+                ((root / "fixtures/v2-three/atlas.journal").read_bytes(), b"ATLAS-ACCEPTED 6266", b""),
+                ((root / "fixtures/v2-wrong-commit/atlas.journal").read_bytes(),
+                 b"ATLAS-REJECTED", b"ATLAS: invalid journal framing, event or commit"),
+                ((root / "fixtures/v2-torn/atlas.journal").read_bytes(),
+                 b"ATLAS-REJECTED", b"ATLAS: invalid journal framing, event or commit"),
+                ((root / "fixtures/v2-one/atlas.journal").read_bytes() + b"x",
+                 b"ATLAS-REJECTED", b"ATLAS: invalid journal framing, event or commit"),
             )
             for journal, expected, diagnostic in corpora:
                 with self.subTest(expected=expected, diagnostic=diagnostic):

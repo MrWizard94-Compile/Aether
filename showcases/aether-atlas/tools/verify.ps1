@@ -360,6 +360,18 @@ try {
     Assert-Equal ([System.IO.File]::ReadAllText((Join-Path $oversizeRoot 'atlas.receipt'))) 'ATLAS-REJECTED' 'oversize receipt'
     Assert-Contains $tooLong 'ATLAS: journal exceeds 62 scalars' 'oversize diagnostic'
     Save-Evidence 'operator-oversize-run.txt' $tooLong
+    $v2Cases = [ordered]@{'v2-one'='ATLAS-ACCEPTED 52317'; 'v2-two'='ATLAS-ACCEPTED 11249';
+        'v2-three'='ATLAS-ACCEPTED 6266'; 'v2-wrong-commit'='ATLAS-REJECTED'; 'v2-torn'='ATLAS-REJECTED'}
+    foreach ($name in $v2Cases.Keys) {
+        $candidateInput = Join-Path $fixtureRoot $name
+        $candidateOutput = Join-Path $script:EvidenceRoot "operator-$name"
+        New-Item -ItemType Directory -Path $candidateOutput | Out-Null
+        $candidateRun = Invoke-Aether @('run', $operatorArtifact, '--grant-read', $candidateInput,
+            '--grant-write', $candidateOutput)
+        $observed = [IO.File]::ReadAllText((Join-Path $candidateOutput 'atlas.receipt'))
+        Assert-Equal $observed $v2Cases[$name] "$name exact receipt"
+        Save-Evidence "operator-$name.txt" $candidateRun
+    }
 
     $faultArtifact = Join-Path $script:EvidenceRoot 'fault.aeth'
     $faultBuild = Invoke-Aether @('workspace', 'build', $workspace, '--package', 'fault', '--output', $faultArtifact)

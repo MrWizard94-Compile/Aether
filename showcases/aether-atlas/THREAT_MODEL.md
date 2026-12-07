@@ -22,14 +22,17 @@ database, network service, cryptographic ledger, or durable storage engine.
 ## Input handling
 
 The journal is untrusted until the protocol parser accepts it. The accepted
-frame has a fixed 62-scalar grammar and exact line positions. The parser:
+frame has exact ASCII field positions: ATLAS/1 is 62 scalars; ATLAS/2 is
+34, 48, or 62 scalars and accepts only a matching final commit. The parser:
 
 1. checks the header, line separators, command text, field widths, and commit
    count;
 2. validates each decimal glyph before accepting its decoded event;
 3. uses fixed arithmetic folding rather than number, so malformed text does
    not become a numeric-conversion runtime fault; and
-4. returns -100 for every rejected frame, which policy refuses to promote.
+4. validates the entire frame before returning a score; it does not accept a
+   torn or mismatched commit as a partial transaction. The caller sees a
+   rejection and no accepted state.
 
 The locked operator imports the same pure protocol parser and fingerprint
 used by the audit. An early scalar bound keeps oversized input away from
@@ -50,10 +53,10 @@ separately granted roots for a successful receipt workflow.
   claim transactional rollback.
 - The product seed composes the host entry with pure libraries from the
   locked dependency graph. Standalone semantic inspection still cannot
-  resolve that graph, and the independent stage-0 runtime does not execute
-  host services.
+  resolve that graph. Independent stage-zero execution uses only two
+  explicitly granted in-memory Atlas ports, never the disk-grant path.
 - Inputs remain bounded by the Aether runtime Text limits. The accepted Atlas
-  grammar is much stricter: exactly 62 ASCII scalars.
+  grammar is much stricter: at most 62 ASCII scalars.
 
 ## Operational rule
 
