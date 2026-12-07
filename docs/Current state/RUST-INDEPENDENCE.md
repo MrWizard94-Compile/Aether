@@ -59,12 +59,12 @@ AETHER_STAGE0_FIXED_POINT=1 python3 -B tools/stage0/test_stage0.py
 ```
 
 These standard-library Python tools read the real checked-in AETH v11 seed
-without invoking Rust. The scanner found **73 weaves, 25,097 instructions,
-40 distinct opcodes and up to 133 local slots**. It maps statically
+without invoking Rust. The scanner found **77 weaves, 25,440 instructions,
+41 distinct opcodes and up to 133 local slots**. It maps statically
 referenced weaves and their encoded opcodes. It does not claim that every
 instruction runs. The ordinary `compile` entry is self-contained: one
 weave, no call sites, and 39 distinct opcodes. `compile_bundle` and
-`compile_modules` have larger call graphs (14 and 59 weaves respectively).
+`compile_modules` have larger call graphs (14 and 63 weaves respectively).
 Ordinary forge is the narrower compiler entry. The separate bundle check
 exercises nested calls; it cannot substitute for module verification.
 

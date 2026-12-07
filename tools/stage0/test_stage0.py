@@ -58,18 +58,18 @@ class StageZero(unittest.TestCase):
     def test_real_seed_inventory_and_main(self):
         raw = SEED.read_bytes()
         inventory = inspect(raw)
-        self.assertEqual(inventory["weaves"], 73)
-        self.assertEqual(inventory["instruction_count"], 25097)
+        self.assertEqual(inventory["weaves"], 77)
+        self.assertEqual(inventory["instruction_count"], 25440)
         self.assertEqual(inventory["max_local_slots"], 133)
-        self.assertEqual(len(inventory["opcodes"]), 40)
+        self.assertEqual(len(inventory["opcodes"]), 41)
         plain = inventory["entrypoints"]["compile"]
         self.assertEqual((plain["weaves"], len(plain["opcodes"]), plain["direct_call_sites"]), (1, 39, 0))
         self.assertEqual(inventory["entrypoints"]["compile_bundle"]["weaves"], 14)
-        self.assertEqual(inventory["entrypoints"]["compile_modules"]["weaves"], 59)
+        self.assertEqual(inventory["entrypoints"]["compile_modules"]["weaves"], 63)
         self.assertEqual(run(raw), 0)
 
     def test_real_seed_typechecks_all_encoded_weaves(self):
-        self.assertEqual(verify(SEED.read_bytes()), (73, 25097))
+        self.assertEqual(verify(SEED.read_bytes()), (77, 25440))
 
     def test_typed_control_flow_and_call(self):
         # Conditional and unconditional edges join with the same Whole stack.
