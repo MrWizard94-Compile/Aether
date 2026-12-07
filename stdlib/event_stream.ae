@@ -1,0 +1,34 @@
+world event_stream
+
+# Up to 128 three-byte events: one opcode, then one u16 little-endian operand.
+# The collection contract owns framing and order, not the meaning of opcodes.
+export weave count_or [borrow events: Bytes, fallback: Whole] -> Whole:
+  bind size <- extent borrow events
+  bind mutable result <- fallback
+  bind tail <- remainder size 3
+  choose less size 385:
+    choose same tail 0:
+      revise result <- quotient size 3
+  yield result
+
+export weave opcode_or [borrow events: Bytes, index: Whole, fallback: Whole] -> Whole:
+  bind count <- call count_or borrow events -1
+  bind mutable result <- fallback
+  bind mutable start <- 0
+  choose less -1 index:
+    choose less index count:
+      revise start <- product index 3
+      revise result <- octet borrow events start
+  yield result
+
+export weave operand_or [borrow events: Bytes, index: Whole, fallback: Whole] -> Whole:
+  bind count <- call count_or borrow events -1
+  bind mutable result <- fallback
+  bind mutable start <- 0
+  bind mutable field_start <- 0
+  choose less -1 index:
+    choose less index count:
+      revise start <- product index 3
+      revise field_start <- sum start 1
+      revise result <- unpack16 borrow events field_start
+  yield result

@@ -192,3 +192,23 @@ consumer before expanding the host surface. A bounded memory snapshot is
 not durable filesystem save. Full language expressiveness, verified
 multi-file semantic transactions, production Rust independence and
 controlled live AI comparison remain separate, open tracks.
+
+
+### Portable bounded event stream
+
+The standard library's event stream uses native Aether Bytes, at most 128
+fixed-width frames in insertion order. Each frame consists of one opcode
+byte and an unsigned little-endian 16-bit operand. Framing and indexed
+access do not attach meaning to opcodes or read the host clock. Invalid
+lengths and indices return the caller's specified fallback before reading.
+The replay fixture leaves state transition semantics to its Aether consumer;
+it distinguishes reordered events and checks that a saved state/cursor
+pair followed by the remaining suffix gives the same result as a full
+replay. It uses the existing pure AETH verifier and runner rather than a
+new application profile.
+
+This is a small portable event collection, not generic collections,
+nested records, a durable save format, or a playable CGP implementation.
+A future CGP slice must still demonstrate the real game state and event
+transitions against the pinned reference behavior, including restore and
+terminal refusal.

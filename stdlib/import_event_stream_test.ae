@@ -1,0 +1,82 @@
+world import_event_stream_test
+
+import unit "event_stream.ae" as stream
+
+weave matches [actual: Whole, expected: Whole] -> Whole:
+  bind mutable failed <- 1
+  choose same actual expected:
+    revise failed <- 0
+  yield failed
+
+# A consumer owns its fold. The opcode acts as a multiplier and the operand
+# as an increment, so replay order changes the result.
+weave replay [borrow events: Bytes, first: Whole, end: Whole, initial: Whole] -> Whole:
+  bind mutable cursor <- first
+  bind mutable state <- initial
+  bind mutable opcode <- 0
+  bind mutable operand <- 0
+  bind mutable scaled <- 0
+  while less cursor end:
+    revise opcode <- call stream.opcode_or borrow events cursor 0
+    revise operand <- call stream.operand_or borrow events cursor 0
+    revise scaled <- product state opcode
+    revise state <- sum scaled operand
+    revise cursor <- sum cursor 1
+  yield state
+
+weave main [] -> Whole:
+  bind events <- bytes "020100030400050200"
+  bind reordered <- bytes "050200030400020100"
+  bind malformed <- bytes "020100ff"
+  bind empty <- bytes ""
+  bind full <- bytes "fffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffefffffe"
+  bind count <- call stream.count_or borrow events -1
+  bind total <- call replay borrow events 0 count 1
+  bind prefix <- call replay borrow events 0 1 1
+  bind resumed <- call replay borrow events 1 count prefix
+  bind reversed <- call replay borrow reordered 0 count 1
+  bind opcode <- call stream.opcode_or borrow full 127 0
+  bind value <- call stream.operand_or borrow full 127 0
+  bind max_count <- call stream.count_or borrow full -1
+  bind overflow_frame <- bytes "010000"
+  bind overflow <- fuse move full move overflow_frame
+  bind overflow_count <- call stream.count_or borrow overflow -7
+  bind empty_count <- call stream.count_or borrow empty -7
+  bind empty_read <- call stream.opcode_or borrow empty 0 -7
+  bind malformed_count <- call stream.count_or borrow malformed -7
+  bind malformed_read <- call stream.operand_or borrow malformed 0 -7
+  bind below <- call stream.opcode_or borrow events -1 -7
+  bind above <- call stream.operand_or borrow events count -7
+  bind far <- call stream.operand_or borrow events 9223372036854775807 -7
+  bind mutable failures <- 0
+  bind count_ok <- call matches count 3
+  revise failures <- sum failures count_ok
+  bind replay_ok <- call matches total 67
+  revise failures <- sum failures replay_ok
+  bind resume_ok <- call matches resumed total
+  revise failures <- sum failures resume_ok
+  bind reverse_ok <- call matches reversed 51
+  revise failures <- sum failures reverse_ok
+  bind opcode_ok <- call matches opcode 255
+  revise failures <- sum failures opcode_ok
+  bind word_ok <- call matches value 65279
+  revise failures <- sum failures word_ok
+  bind max_ok <- call matches max_count 128
+  revise failures <- sum failures max_ok
+  bind overflow_ok <- call matches overflow_count -7
+  revise failures <- sum failures overflow_ok
+  bind empty_ok <- call matches empty_count 0
+  revise failures <- sum failures empty_ok
+  bind empty_read_ok <- call matches empty_read -7
+  revise failures <- sum failures empty_read_ok
+  bind bad_count_ok <- call matches malformed_count -7
+  revise failures <- sum failures bad_count_ok
+  bind bad_read_ok <- call matches malformed_read -7
+  revise failures <- sum failures bad_read_ok
+  bind below_ok <- call matches below -7
+  revise failures <- sum failures below_ok
+  bind above_ok <- call matches above -7
+  revise failures <- sum failures above_ok
+  bind far_ok <- call matches far -7
+  revise failures <- sum failures far_ok
+  yield failures

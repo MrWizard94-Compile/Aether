@@ -7,8 +7,10 @@
     { "path": "whole.ae", "role": "lib" },
     { "path": "truth.ae", "role": "lib" },
     { "path": "text.ae", "role": "lib" },
+    { "path": "event_stream.ae", "role": "lib" },
     { "path": "import_whole_test.ae", "role": "test" },
     { "path": "import_decimal_test.ae", "role": "test" },
-    { "path": "import_integer_test.ae", "role": "test" }
+    { "path": "import_integer_test.ae", "role": "test" },
+    { "path": "import_event_stream_test.ae", "role": "test" }
   ]
 }

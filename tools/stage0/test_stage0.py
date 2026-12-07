@@ -446,6 +446,35 @@ class StageZero(unittest.TestCase):
                 self.assertEqual(report["source"].encode("utf-8"),
                                  authored.splitlines()[3])
 
+    def test_event_stream_library_replays_on_independent_forge(self):
+        root = HERE.parents[1] / "stdlib"
+        main = "import_event_stream_test.ae"
+        units = [(name, role, (root / name).read_text(encoding="utf-8"))
+                 for name, role in ((main, "main"), ("event_stream.ae", "lib"))]
+        catalog = f"aether.seed-modules/v1\nentry {main}\npackages 0\nunits 2\n"
+        catalog += "".join(f"unit {name} {role} {len(unit)}\n" for name, role, unit in units)
+        catalog += "source\n" + "".join(unit for _, _, unit in units)
+        artifact = forge(SEED.read_bytes(), catalog.encode(), modules=True)
+        self.assertEqual(run_primitive(artifact), (0, b""))
+        self.assertEqual(run_primitive(artifact), (0, b""))
+        if reference := os.environ.get("AETHER_STAGE0_REFERENCE"):
+            with tempfile.TemporaryDirectory() as directory:
+                work = Path(directory)
+                for name, _, source in units:
+                    (work / name).write_text(source, encoding="utf-8", newline="\n")
+                project = work / "aether.project.json"
+                project.write_text(json.dumps({
+                    "schema": "aether.project/v1",
+                    "name": "event_stream_replay",
+                    "version": "0.1.0",
+                    "units": [{"path": name, "role": role} for name, role, _ in units],
+                }), encoding="utf-8")
+                product = work / "replay.aeth"
+                subprocess.run([str(Path(reference).resolve(strict=True)), "project", "build",
+                                str(project), "--output", str(product)], check=True,
+                               capture_output=True, timeout=45)
+                self.assertEqual(artifact, product.read_bytes())
+
     def test_shared_text_memory_contract(self):
         from text_memory import MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, TextMemory
 
