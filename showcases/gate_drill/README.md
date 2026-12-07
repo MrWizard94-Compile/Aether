@@ -27,3 +27,19 @@ not written or made durable. The scenario has no UI, audio, live input,
 separate application runner, clock or file permissions. A tracked
 independent interpreter test compares AETH bytes and the exact observable
 guest result against the product route.
+
+
+## Play in a terminal
+
+From the repository root, with Python 3.10 or newer:
+
+    python -B showcases/gate_drill/play.py
+
+Enter one direction per line: n, e, s, w. The runner is @, the pit is P,
+the gate is G, and # is a wall. The terminal renders the five-byte state
+reported as decimal by Aether. It passes a bounded, caller-granted text
+object to the existing independent interpreter; the host never decides
+whether a move hits a wall, pit, or gate. Use save, restore, reset, and q.
+Save remembers the command tape in this session only. Restore replays that
+tape; it is not a durable save or a CGP save document. No Rust executable is
+needed to compile or play through this route.

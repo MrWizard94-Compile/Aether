@@ -446,6 +446,40 @@ class StageZero(unittest.TestCase):
                 self.assertEqual(report["source"].encode("utf-8"),
                                  authored.splitlines()[3])
 
+    def test_gate_drill_console_reuses_granted_text_runner(self):
+        from io import StringIO
+        from runpy import run_path
+
+        root = HERE.parents[1]
+        console = run_path(str(root / "showcases/gate_drill/play.py"))
+        artifact = console["build"]()
+        view = console["state"]
+        self.assertEqual(view(artifact, b""), (1, 1, 0, 0, 0))
+        self.assertEqual(view(artifact, b"eessn"), (3, 3, 4, 1, 0))
+        self.assertEqual(view(artifact, b"es"), (2, 2, 2, 2, 0))
+        self.assertEqual(view(artifact, b"n"), (1, 1, 1, 0, 1))
+        for invalid in (b"xx", b"n" * 129):
+            with self.assertRaisesRegex(ProfileError, "refused the command tape"):
+                view(artifact, invalid)
+        with self.assertRaisesRegex(ProfileError, "read refused"):
+            run_text_input(artifact, object_name="other", data=b"n")
+        output = StringIO()
+        console["play"](artifact, StringIO("n\nsave\ne\nrestore\ne\ne\ns\ns\nw\nreset\ne\ns\nq\n"), output)
+        transcript = output.getvalue()
+        self.assertIn("Playing | tick 1 | (1,1) | wall bump", transcript)
+        self.assertIn("Restored.", transcript)
+        self.assertIn("Win | tick 5 | (3,3)", transcript)
+        self.assertIn("No move applied.", transcript)
+        self.assertIn("Loss | tick 2 | (2,2)", transcript)
+        self.assertNotIn("tick 6", transcript)
+        if reference := os.environ.get("AETHER_STAGE0_REFERENCE"):
+            with tempfile.TemporaryDirectory() as directory:
+                out = Path(directory) / "console.aeth"
+                subprocess.run([str(Path(reference).resolve(strict=True)), "project", "build",
+                                str(root / "gate-drill-console.project.json"), "--output", str(out)],
+                               check=True, capture_output=True, timeout=45)
+                self.assertEqual(out.read_bytes(), artifact)
+
     def test_gate_drill_rules_replay_on_independent_runtime(self):
         root = HERE.parents[1]
         project = root / "gate-drill.project.json"

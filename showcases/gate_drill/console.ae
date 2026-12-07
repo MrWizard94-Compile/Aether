@@ -1,0 +1,67 @@
+world gate_drill_console
+
+import unit "showcases/gate_drill/rules.ae" as drill
+import unit "stdlib/event_stream.ae" as stream
+
+host weave read_text [borrow path: Text] -> Text
+
+weave direction [value: Whole] -> Whole:
+  bind mutable move_code <- 0
+  choose same value 110:
+    revise move_code <- 1
+  choose same value 101:
+    revise move_code <- 2
+  choose same value 115:
+    revise move_code <- 3
+  choose same value 119:
+    revise move_code <- 4
+  yield move_code
+
+weave main [] -> Whole:
+  bind path <- "commands"
+  bind command <- call read_text borrow path
+  bind length <- measure borrow command
+  bind mutable frames <- bytes ""
+  bind mutable offset <- 0
+  bind mutable value <- 0
+  bind mutable move_code <- 0
+  bind mutable accepted <- dim
+  choose less length 129:
+    revise accepted <- bright
+    while less offset length:
+      revise value <- glyph borrow command offset
+      revise move_code <- call direction value
+      choose same move_code 0:
+        revise accepted <- dim
+      choose accepted:
+        revise frames <- call stream.append_or_empty borrow frames move_code 0
+      revise offset <- sum offset 1
+  bind start <- call drill.start
+  bind mutable snapshot <- bytes ""
+  choose accepted:
+    revise snapshot <- call drill.replay borrow frames 0 borrow start
+  bind extent_value <- extent borrow snapshot
+  bind mutable status <- 1
+  bind mutable x <- 0
+  bind mutable y <- 0
+  bind mutable tick <- 0
+  bind mutable phase <- 0
+  bind mutable bump <- 0
+  choose same extent_value 5:
+    revise x <- octet borrow snapshot 0
+    revise y <- octet borrow snapshot 1
+    revise tick <- octet borrow snapshot 2
+    revise phase <- octet borrow snapshot 3
+    revise bump <- octet borrow snapshot 4
+    speak render x
+    speak " "
+    speak render y
+    speak " "
+    speak render tick
+    speak " "
+    speak render phase
+    speak " "
+    speak render bump
+    speak "\n"
+    revise status <- 0
+  yield status
