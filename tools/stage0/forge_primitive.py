@@ -5,7 +5,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 
-from aeth11 import ATLAS_HOST_CALL, MAKE_RECORD, MAX_ARTIFACT, READ_FIELD, ProfileError, opname
+from aeth11 import (ACCESS_ARENA, ALLOCATE_BUFFER, APPEND_BUFFER, ATLAS_HOST_CALL,
+                    AT_BUFFER, COUNT_BUFFER, DECLARE_ARENA, MAKE_BUFFER, MAKE_RECORD,
+                    MAX_ARTIFACT, READ_FIELD, ProfileError, opname)
 from verify_primitive import verified_program
 
 MAX_FUEL = 100_000_000
@@ -16,6 +18,23 @@ MAX_FRAMES = 64
 MIN_WHOLE = -(1 << 63)
 MAX_WHOLE = (1 << 63) - 1
 DECIMAL = re.compile(r"0|-?[1-9][0-9]{0,18}", re.ASCII)
+
+
+BUFFER_METADATA = 16
+ARENA_ACCESS = object()
+ARENA_OWNER = object()
+
+
+@dataclass(slots=True)
+class BufferValue:
+    element: int
+    capacity: int = 0
+    length: int = 0
+    offset: int | None = None
+
+    @property
+    def stride(self):
+        return 8 if self.element == 2 else 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,9 +123,16 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
     weave, code, locals_, stack = frame(entry, arguments)
     callers = []
     spoken = bytearray()
-    live = sum(weight(value) for value in arguments)
+    arena_bytes = weave.arena_bytes
+    live = arena_bytes + sum(weight(value) for value in arguments)
     if live > live_limit:
         raise ProfileError("live payload budget exhausted")
+
+    if arena_bytes and arena_bytes > work:
+        raise ProfileError("byte-work budget exhausted")
+    arena = bytearray(arena_bytes) if arena_bytes else None
+    arena_used = 0
+    work -= arena_bytes
 
     def change(delta):
         nonlocal live
@@ -282,6 +308,54 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
                 start = index_at(raw, index, width)
                 charge(2 * len(raw))
                 push(raw[:start] + pack(value, width) + raw[start + width:])
+            elif op == DECLARE_ARENA:
+                push(ARENA_OWNER)
+            elif op == MAKE_BUFFER:
+                push(BufferValue(args[0]))
+            elif op == ACCESS_ARENA:
+                if locals_[args[0]] is not ARENA_OWNER:
+                    raise ProfileError("Arena access has no live owner")
+                push(ARENA_ACCESS)
+            elif op in (ALLOCATE_BUFFER, APPEND_BUFFER, AT_BUFFER):
+                element, destination = args
+                argument, buffer = pop(), pop()
+                if (arena is None or not isinstance(buffer, BufferValue)
+                        or buffer.element != element):
+                    raise ProfileError("buffer operation has no matching arena value")
+                if op == ALLOCATE_BUFFER:
+                    if pop() is not ARENA_ACCESS or buffer.offset is not None:
+                        raise ProfileError("allocate requires exclusive access and an unallocated buffer")
+                    size = BUFFER_METADATA + argument * buffer.stride
+                    success = argument >= 0 and size <= len(arena) - arena_used
+                    if success:
+                        buffer.offset = arena_used + BUFFER_METADATA
+                        buffer.capacity = argument
+                        arena_used += size
+                    locals_[destination] = buffer
+                elif op == APPEND_BUFFER:
+                    success = buffer.offset is not None and buffer.length < buffer.capacity
+                    if success:
+                        start = buffer.offset + buffer.length * buffer.stride
+                        end = start + buffer.stride
+                        charge(buffer.stride)
+                        arena[start:end] = int(argument).to_bytes(
+                            buffer.stride, "little", signed=element == 2)
+                        buffer.length += 1
+                    locals_[destination] = buffer
+                else:
+                    success = buffer.offset is not None and 0 <= argument < buffer.length
+                    if success:
+                        start = buffer.offset + argument * buffer.stride
+                        charge(buffer.stride)
+                        raw = int.from_bytes(arena[start:start + buffer.stride],
+                                             "little", signed=element == 2)
+                        locals_[destination] = raw if element == 2 else bool(raw)
+                push(success)
+            elif op == COUNT_BUFFER:
+                buffer = pop()
+                if not isinstance(buffer, BufferValue) or buffer.offset is None:
+                    raise ProfileError("count requires an allocated buffer")
+                push(buffer.length)
             else:
                 raise ProfileError("unsupported execution instruction")
         except (ProfileError, UnicodeError) as error:
@@ -290,7 +364,11 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
 
 
 def forge(compiler, source, *, bundle=False, modules=False,
-          atlas_memory_output=False, text_input_output=False, record_values_output=False, **limits):
+          atlas_memory_output=False, text_input_output=False, record_values_output=False,
+          arena_buffers_output=False, **limits):
+    if arena_buffers_output and (bundle or modules or atlas_memory_output
+                                 or text_input_output or record_values_output):
+        raise ProfileError("arena buffer output requires ordinary closed source")
     if bundle and modules:
         raise ProfileError("bundle and module catalog modes are mutually exclusive")
     if atlas_memory_output and not modules:
@@ -320,7 +398,7 @@ def forge(compiler, source, *, bundle=False, modules=False,
     # The checked seed itself always ran on the pure interpreter. The only
     # opt-in concerns verification of the newly emitted application's ABI.
     verified_program(artifact, atlas_ports=atlas_memory_output, text_input_port=text_input_output,
-                     record_values=record_values_output)
+                     record_values=record_values_output, arena_buffers=arena_buffers_output)
     return artifact
 
 
@@ -342,6 +420,8 @@ def main():
                        help="compile_modules with the explicit Atlas memory output verifier")
     modes.add_argument("--text-input-modules", action="store_true",
                        help="compile_modules with the read-only memory text input verifier")
+    modes.add_argument("--arena-buffers", action="store_true",
+                       help="verify ordinary source output in the closed arena-buffer profile")
     parser.add_argument("--output", type=Path, required=True,
                         help="new path; existing files are never overwritten")
     args = parser.parse_args()
@@ -350,7 +430,8 @@ def main():
                          bundle=args.bundle,
                          modules=args.modules or args.atlas_memory_modules or args.text_input_modules,
                          atlas_memory_output=args.atlas_memory_modules,
-                         text_input_output=args.text_input_modules)
+                         text_input_output=args.text_input_modules,
+                         arena_buffers_output=args.arena_buffers)
         # A failed forge or verification never opens the destination.
         with args.output.open("xb") as output:
             output.write(artifact)

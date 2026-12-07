@@ -24,6 +24,15 @@ OPS = (
     "unpack16", "unpack32", "poke", "poke32", "pack64",
 )
 MAKE_RECORD, READ_FIELD = 43, 44
+ARENA, BUFFER_WHOLE, BUFFER_TRUTH = 6, 7, 8
+DECLARE_ARENA, MAKE_BUFFER, ACCESS_ARENA, ALLOCATE_BUFFER, APPEND_BUFFER, AT_BUFFER, COUNT_BUFFER = (
+    45, 46, 47, 48, 49, 50, 52
+)
+BUFFER_TYPES = {2: BUFFER_WHOLE, 3: BUFFER_TRUTH}
+BUFFER_OPS = {DECLARE_ARENA: "arena", MAKE_BUFFER: "buffer", ACCESS_ARENA: "access",
+              ALLOCATE_BUFFER: "allocate", APPEND_BUFFER: "buffer_append",
+              AT_BUFFER: "buffer_at", COUNT_BUFFER: "buffer_count"}
+MAX_ARENA = 1_000_000
 RECORD_BASE = 256
 MAX_RECORDS, MAX_RECORD_FIELDS = 256, 64
 ATLAS_HOST_CALL = 65
@@ -32,7 +41,8 @@ ATLAS_HOST_SIGNATURES = {
     "write_text": (((1, 2), (1, 2)), 2),
 }
 NAME = re.compile(rb"[a-z_][a-z0-9_]*\Z")
-SPECIAL_OPS = {ATLAS_HOST_CALL: "atlas_host_call", MAKE_RECORD: "make_record", READ_FIELD: "field"}
+SPECIAL_OPS = {ATLAS_HOST_CALL: "atlas_host_call", MAKE_RECORD: "make_record",
+               READ_FIELD: "field", **BUFFER_OPS}
 
 
 def opname(op):
@@ -87,13 +97,15 @@ class Weave:
     calls: list[tuple[int, int]]  # (function index, argument count)
 
     host: bool = False
+    arena_bytes: int = 0
 
     @property
     def slots(self):
         return len(self.locals)
 
 
-def read_code(code: memoryview, base: int, slots: int, instruction_budget: int, atlas_ports=False, records=()):
+def read_code(code: memoryview, base: int, slots: int, instruction_budget: int, atlas_ports=False, records=(),
+              arena_buffers=False):
     r = Reader(code, base)
     ops = Counter()
     decoded = {}
@@ -108,6 +120,8 @@ def read_code(code: memoryview, base: int, slots: int, instruction_budget: int, 
         if op == ATLAS_HOST_CALL and atlas_ports:
             ops[opname(op)] += 1
         elif op in (MAKE_RECORD, READ_FIELD) and records:
+            ops[opname(op)] += 1
+        elif op in BUFFER_OPS and arena_buffers:
             ops[opname(op)] += 1
         elif 1 <= op < len(OPS):
             ops[OPS[op]] += 1
@@ -142,6 +156,16 @@ def read_code(code: memoryview, base: int, slots: int, instruction_budget: int, 
                 if field >= len(records[schema]):
                     r.fail("record instruction references an unknown field")
                 operands = (schema + RECORD_BASE, field, records[schema][field])
+        elif op in (MAKE_BUFFER, ALLOCATE_BUFFER, APPEND_BUFFER, AT_BUFFER):
+            operands = (r.tag(BUFFER_TYPES, "buffer element type"),)
+            if op != MAKE_BUFFER:
+                operands += (r.u(2),)
+                if operands[1] >= slots:
+                    r.fail("buffer destination outside weave")
+        elif op == ACCESS_ARENA:
+            operands = (r.u(2),)
+            if operands[0] >= slots:
+                r.fail("arena access local outside weave")
         elif op in (22, 23):
             operands = (r.u(4),)
             targets.add(operands[0])
@@ -153,7 +177,10 @@ def read_code(code: memoryview, base: int, slots: int, instruction_budget: int, 
     return ops, calls, decoded
 
 
-def load(data: bytes, *, atlas_ports=False, text_input_port=False, record_values=False) -> tuple[list[Weave], dict[str, int]]:
+def load(data: bytes, *, atlas_ports=False, text_input_port=False, record_values=False,
+         arena_buffers=False) -> tuple[list[Weave], dict[str, int]]:
+    if arena_buffers and (atlas_ports or text_input_port or record_values):
+        raise ProfileError("arena buffers require the closed resource profile")
     if atlas_ports and text_input_port:
         raise ProfileError("memory port profiles are mutually exclusive")
     host_signatures = (
@@ -165,7 +192,10 @@ def load(data: bytes, *, atlas_ports=False, text_input_port=False, record_values
     r = Reader(data)
     if r.take(5) != b"AETH\x0b":
         r.fail("only AETH v11 is supported")
-    if r.u(4):
+    arena_bytes = r.u(4)
+    if arena_buffers and not 1 <= arena_bytes <= MAX_ARENA:
+        r.fail("arena budget outside resource profile")
+    if arena_bytes and not arena_buffers:
         r.fail("arena, record and shape tables must be empty in the primitive profile")
     record_count = r.u(2)
     if (record_count and not record_values) or record_count > MAX_RECORDS:
@@ -192,8 +222,11 @@ def load(data: bytes, *, atlas_ports=False, text_input_port=False, record_values
     if r.u(2):
         r.fail("arena, record and shape tables must be empty in the primitive profile")
 
-    def type_tag(description):
-        tag = r.tag((*TYPES, 5) if records else TYPES, description)
+    def type_tag(description, resource_local=False):
+        allowed = (*TYPES, 5) if records else tuple(TYPES)
+        if resource_local:
+            allowed += (ARENA, BUFFER_WHOLE, BUFFER_TRUTH)
+        tag = r.tag(allowed, description)
         if tag != 5:
             return tag
         index = r.u(2)
@@ -224,9 +257,10 @@ def load(data: bytes, *, atlas_ports=False, text_input_port=False, record_values
             r.fail("only total guest weaves are supported")
         if kind and host_signatures.get(name) != (params, result):
             r.fail("unsupported memory port signature" if text_input_port else "unsupported Atlas memory port signature")
+        resource_main = arena_buffers and name == "main"
         slots = r.u(2)
         locals_ = tuple(
-            (type_tag("local type"), bool(r.tag((0, 1), "mutability flag")))
+            (type_tag("local type", resource_main), bool(r.tag((0, 1), "mutability flag")))
             for _ in range(slots)
         )
         if [t for t, _ in locals_[:len(params)]] != [t for t, _ in params]:
@@ -239,9 +273,11 @@ def load(data: bytes, *, atlas_ports=False, text_input_port=False, record_values
                 r.fail("invalid memory port locals or guest code" if text_input_port else "invalid Atlas port locals or guest code")
             ops, calls, instructions = Counter(), [], {}
         else:
-            ops, calls, instructions = read_code(code, base, slots, remaining, bool(host_signatures), records)
+            ops, calls, instructions = read_code(code, base, slots, remaining,
+                                                 bool(host_signatures), records, resource_main)
         remaining -= len(instructions)
-        weave = Weave(name, params, result, locals_, code, instructions, ops, calls, bool(kind))
+        weave = Weave(name, params, result, locals_, code, instructions, ops, calls,
+                      bool(kind), arena_bytes if resource_main else 0)
         by_name[name] = len(ordered)
         ordered.append(weave)
     if not r.done():

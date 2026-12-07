@@ -194,21 +194,30 @@ multi-file semantic transactions, production Rust independence and
 controlled live AI comparison remain separate, open tracks.
 
 
-### Typed buffers: conformance baseline
+### Main-local typed buffer execution
 
-Aether already supports arena-backed `buffer Whole` and `buffer Truth`.
-The product CLI runs them; the independent primitive runner still rejects
-artifacts with an arena budget. This is a runtime gap, not missing syntax.
+The independent runner explicitly opts into one bounded, main-local arena
+for `buffer Whole` and `buffer Truth`. The independent forge and runtime
+share the verifier. This preserves the ordinary Aether source and the
+existing AETH v11 artifact, including allocation and append outcomes and
+the fallback value on a missed lookup. The original pure verifier continues
+to reject arena artifacts; there is no host I/O, arena parameter or return,
+record composition, table, or concurrent resource support in this profile.
 
-The stage-0 collection conformance test checks exact single-file artifacts
-emitted by the Aether-written compiler against the default product compiler.
-With the reference CLI, it checks guest outcomes on both the product and
-bootstrap routes: Whole and Truth values, full buffer refusal, preserving a
-lookup fallback, arena capacity refusal, and a two-buffer non-game inventory
-audit. It also verifies that the pure interpreter continues to refuse those
-artifacts. An independent implementation should retain these reference cases
-and add positive coverage in its own bounded, typed profile rather than
-relaxing pure artifact verification.
+From the repository root, use a new output path:
+
+    python -B tools/stage0/forge_primitive.py seed/aether_seed.aeth examples/arena-inventory-audit.ae --arena-buffers --output inventory.aeth
+    python -B tools/stage0/run_primitive.py inventory.aeth --arena-buffers
+
+The typed-buffer test compares six programs against product and bootstrap,
+including the non-game inventory audit, full-buffer refusal, arena capacity
+refusal and a preserved lookup fallback. Product and independent seed output
+match byte-for-byte. Allocation is charged against one bounded arena, with
+16 bytes of metadata and 8 or 1 bytes per Whole or Truth entry; the backing
+arena also counts against the independent runtime's memory and work limits.
+Pure helpers may take and return primitive values, but resource operands
+cannot cross calls or branch edges. This is not production-host independence,
+generic or nested collections, or a claim of CGP gameplay parity.
 
 ### Portable bounded event stream
 

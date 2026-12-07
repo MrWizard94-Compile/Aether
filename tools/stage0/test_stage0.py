@@ -193,6 +193,10 @@ class StageZero(unittest.TestCase):
                     self.assertGreater(int.from_bytes(emitted[5:9], "little"), 0)
                     with self.assertRaisesRegex(ProfileError, "arena.*primitive profile"):
                         run_primitive(emitted)
+                    checked = forge(SEED.read_bytes(), source.read_bytes(), arena_buffers_output=True)
+                    self.assertEqual(checked, emitted)
+                    self.assertEqual(run_primitive(checked, arena_buffers=True), (expected, b""))
+                    self.assertEqual(run_primitive(checked, arena_buffers=True), (expected, b""))
                     if reference:
                         for mode in ("product", "bootstrap"):
                             compiled = Path(temp) / f"{name}-{mode}.aeth"
@@ -207,6 +211,84 @@ class StageZero(unittest.TestCase):
                                                              timeout=30).strip()
                             self.assertRegex(output, rb"^Aether [0-9.]+ exited with "
                                              + str(expected).encode("ascii") + rb"$")
+
+    def test_arena_profile_respects_reference_capacity_and_host_budgets(self):
+        from aeth11 import MAX_ARENA
+
+        seed = SEED.read_bytes()
+        for kind, stride in (("Whole", 8), ("Truth", 1)):
+            for capacity in (-1, 0, 1, 2, 9223372036854775807):
+                for budget in sorted({15, 16, 15 + stride, 16 + stride, 16 + 2 * stride}):
+                    with self.subTest(kind=kind, capacity=capacity, budget=budget):
+                        source = f"""world bounded_buffer
+
+weave main [] -> Whole:
+  bind memory <- arena {budget}
+  bind mutable values <- buffer {kind}
+  choose allocate access memory move values {capacity} into values:
+    yield 1
+  otherwise:
+    yield 0
+"""
+                        artifact = forge(seed, source.encode("ascii"), arena_buffers_output=True)
+                        self.assertEqual(run_primitive(artifact, arena_buffers=True),
+                                         (int(capacity >= 0 and 16 + capacity * stride <= budget), b""))
+        source = HERE.parents[1] / "examples/arena-inventory-audit.ae"
+        artifact = forge(seed, source.read_bytes(), arena_buffers_output=True)
+        for limit, error in (({"work": 50}, "byte-work"), ({"live_limit": 50}, "live payload"),
+                             ({"fuel": 1}, "fuel")):
+            with self.assertRaisesRegex(ProfileError, error):
+                run_primitive(artifact, arena_buffers=True, **limit)
+        for budget in (0, MAX_ARENA + 1):
+            bad_budget = artifact[:5] + uint(budget, 4) + artifact[9:]
+            with self.assertRaisesRegex(ProfileError, "arena budget"):
+                run_primitive(bad_budget, arena_buffers=True)
+        with self.assertRaisesRegex(ProfileError, "closed resource profile"):
+            load(artifact, atlas_ports=True, arena_buffers=True)
+
+    def test_arena_profile_counts_written_items_not_capacity(self):
+        source = b"""world inventory_count
+
+weave main [] -> Whole:
+  bind memory <- arena 40
+  bind mutable values <- buffer Whole
+  choose allocate access memory move values 3 into values:
+    choose append move values -42 into values:
+      yield count borrow values
+    otherwise:
+      yield -2
+  otherwise:
+    yield -1
+"""
+        artifact = forge(SEED.read_bytes(), source, arena_buffers_output=True)
+        self.assertEqual(run_primitive(artifact, arena_buffers=True), (1, b""))
+
+    def test_arena_verifier_requires_exact_moved_owner_and_live_borrow(self):
+        from aeth11 import APPEND_BUFFER, ARENA, BUFFER_WHOLE, DECLARE_ARENA, MAKE_BUFFER
+
+        def ins(op, slot):
+            return bytes((op,)) + uint(slot, 2)
+
+        prefix = (bytes((DECLARE_ARENA,)) + ins(4, 0)
+                  + bytes((MAKE_BUFFER, 2)) + ins(4, 1)
+                  + bytes((MAKE_BUFFER, 2)) + ins(4, 2))
+        locals_ = bytes((ARENA, 0, BUFFER_WHOLE, 1, BUFFER_WHOLE, 1))
+        for operations, error in (
+            (ins(6, 1) + ins(6, 2) + whole(1)
+             + bytes((APPEND_BUFFER, 2)) + uint(1, 2), "wrong type or depth"),
+            (ins(5, 1) + ins(6, 1) + whole(9)
+             + bytes((APPEND_BUFFER, 2)) + uint(1, 2), "live borrow"),
+        ):
+            artifact = program(weave(b"main", prefix + operations + whole(0) + bytes((9,)),
+                                     locals_=locals_))
+            artifact = artifact[:5] + uint(64, 4) + artifact[9:]
+            with self.assertRaisesRegex(ProfileError, error):
+                run_primitive(artifact, arena_buffers=True)
+
+    def test_arena_profile_refuses_resource_parameters(self):
+        source = HERE.parents[1] / "examples/arena-access-weave.ae"
+        with self.assertRaisesRegex(ProfileError, "unsupported parameter type"):
+            forge(SEED.read_bytes(), source.read_bytes(), arena_buffers_output=True)
 
     def test_forge_runs_the_actual_compiler(self):
         seed = SEED.read_bytes()
