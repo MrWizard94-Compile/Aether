@@ -46,7 +46,8 @@ def invalid_constant(_):
     raise ValueError("non-finite JSON number")
 
 
-def reduction(allocation_bytes, pinned_sha256, ledger):
+def reduction(allocation_bytes, pinned_sha256, ledger, *,
+              configuration_bytes=None, configuration_pin=None):
     require(digest(allocation_bytes) == pinned_sha256, "allocation does not match frozen pin")
     plan = json.loads(allocation_bytes, object_pairs_hook=unique, parse_constant=invalid_constant)
     require(type(plan) is dict and plan.get("schema") == "aether.authorability-allocation/v1"
@@ -78,9 +79,20 @@ def reduction(allocation_bytes, pinned_sha256, ledger):
             and ledger.get("allocation_sha256") == pinned_sha256, "ledger not bound to allocation")
     mode = ledger.get("mode")
     require(mode in ("synthetic_self_test", "recorded_trial_observations"), "invalid ledger mode")
+    verified_configuration = None
     if mode == "recorded_trial_observations":
-        require(type(ledger.get("configuration_sha256")) is str
-                and HEX.fullmatch(ledger["configuration_sha256"]), "configuration pin required")
+        require(type(configuration_bytes) is bytes and 0 < len(configuration_bytes) <= LIMIT
+                and type(configuration_pin) is str and HEX.fullmatch(configuration_pin),
+                "configuration file and independently frozen SHA-256 required")
+        require(digest(configuration_bytes) == configuration_pin,
+                "configuration does not match frozen pin")
+        require(ledger.get("configuration_sha256") == configuration_pin,
+                "ledger not bound to frozen configuration")
+        verified_configuration = configuration_pin
+    else:
+        require(configuration_bytes is None and configuration_pin is None
+                and "configuration_sha256" not in ledger,
+                "synthetic ledger must not identify a recorded trial configuration")
     results = ledger.get("outcomes")
     require(type(results) is list and len(results) == len(index), "must retain every allocated outcome")
     observed = {}
@@ -121,7 +133,7 @@ def reduction(allocation_bytes, pinned_sha256, ledger):
                            stop_reasons=dict(Counter(r["stop_reason"] for r in rows)),
                            counter_reported={name: sum(r[name] is not None for r in rows) for name in COUNTERS})
     return dict(schema="aether.authorability-analysis/v1", mode=mode, allocation_sha256=pinned_sha256,
-                configuration_sha256=ledger.get("configuration_sha256"), by_arm=by_arm,
+                configuration_sha256=verified_configuration, by_arm=by_arm,
                 paired={pair: dict(
                     all_allocated=count_pair(variants, *pair, False),
                     exposed_pairs_only=count_pair(variants, *pair, True),
@@ -135,10 +147,14 @@ def main():
     parser.add_argument("allocation", type=Path)
     parser.add_argument("ledger", type=Path)
     parser.add_argument("--allocation-sha256", required=True)
+    parser.add_argument("--configuration", type=Path)
+    parser.add_argument("--configuration-sha256")
     args = parser.parse_args()
     try:
         ledger = json.loads(read(args.ledger), object_pairs_hook=unique, parse_constant=invalid_constant)
-        report = reduction(read(args.allocation), args.allocation_sha256, ledger)
+        config = read(args.configuration) if args.configuration is not None else None
+        report = reduction(read(args.allocation), args.allocation_sha256, ledger,
+                           configuration_bytes=config, configuration_pin=args.configuration_sha256)
     except (ValueError, OSError, RecursionError) as error:
         parser.exit(1, f"Authorability analysis refused: {error}\n")
     print(json.dumps(report, sort_keys=True, indent=2))

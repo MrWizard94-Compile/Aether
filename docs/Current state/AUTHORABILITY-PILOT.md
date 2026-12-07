@@ -115,13 +115,18 @@ final-pass Booleans, stop reason, and input/output token, tool-call, and
 elapsed-ms counters. Use JSON null for a counter not reported. The
 `aether.authorability-outcomes/v1` ledger includes `allocation_sha256`,
 `mode`, and `outcomes`; `recorded_trial_observations` also requires the
-frozen `configuration_sha256`. Synthetic data are explicitly labeled
-`synthetic_self_test`.
+frozen configuration file and a separately recorded SHA-256, passed via
+`--configuration PATH` and `--configuration-sha256 SHA256`. The reducer
+checks that the exact configuration bytes and the ledger's
+`configuration_sha256` both match that pre-observation pin. Do not take
+the expected digest from the ledger. Synthetic data are explicitly labeled
+`synthetic_self_test` and do not carry a trial configuration digest.
 
 The reducer reports primary counts for every allocated trial, paired
 counts by variant and sequence for B-A/C-B/D-C, and the same primary
 paired counts grouped by family. The exposed-pairs sensitivity excludes
 only pairs with a pre-exposure provider outage, and counts the exclusions.
 It does not authenticate judge execution, enforce the frozen model
-configuration, estimate power or effect uncertainty, or run a model.
+configuration during execution, estimate power or effect uncertainty, or run
+a model.
 Test it using `python3 -B tools/test-analyze-authorability.py`.

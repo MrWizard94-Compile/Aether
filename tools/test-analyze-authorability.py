@@ -63,6 +63,46 @@ class AuthorabilityAnalysis(unittest.TestCase):
             self.assertEqual(bad.stdout, b"")
             self.assertIn(b"retain every allocated outcome", bad.stderr)
 
+    def test_recorded_mode_binds_the_configuration_bytes_not_a_ledger_claim(self):
+        config = b'{"synthetic_test_fixture":true}\n'
+        pin = analyzer["digest"](config)
+        ledger = dict(self.ledger, mode="recorded_trial_observations", configuration_sha256=pin)
+        kwargs = dict(configuration_bytes=config, configuration_pin=pin)
+        self.assertEqual(reduction(self.plan, self.sha, ledger, **kwargs)["configuration_sha256"], pin)
+        with self.assertRaisesRegex(ValueError, "independently frozen"):
+            reduction(self.plan, self.sha, ledger)
+        with self.assertRaisesRegex(ValueError, "configuration does not match"):
+            reduction(self.plan, self.sha, ledger, **dict(kwargs, configuration_bytes=config + b" "))
+        with self.assertRaisesRegex(ValueError, "ledger not bound"):
+            reduction(self.plan, self.sha, dict(ledger, configuration_sha256="0" * 64), **kwargs)
+        with self.assertRaisesRegex(ValueError, "synthetic ledger"):
+            reduction(self.plan, self.sha, dict(self.ledger, configuration_sha256=pin))
+
+    def test_recorded_mode_cli_needs_an_external_pin_and_exact_file(self):
+        with TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            plan, ledger, config = (root / name for name in ("plan.json", "ledger.json", "config.json"))
+            plan.write_bytes(self.plan)
+            config.write_bytes(b'{"synthetic_test_fixture":true}\n')
+            pin = analyzer["digest"](config.read_bytes())
+            ledger.write_text(json.dumps(dict(self.ledger, mode="recorded_trial_observations",
+                                              configuration_sha256=pin)), encoding="utf-8")
+            command = [sys.executable, "-B", str(pathlib.Path(__file__).with_name("analyze-authorability.py")),
+                       str(plan), str(ledger), "--allocation-sha256", self.sha, "--configuration", str(config)]
+            good = subprocess.run(command + ["--configuration-sha256", pin],
+                                  check=True, capture_output=True, timeout=10)
+            self.assertEqual(json.loads(good.stdout)["configuration_sha256"], pin)
+            missing = subprocess.run(command, capture_output=True, timeout=10)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertEqual(missing.stdout, b"")
+            self.assertIn(b"independently frozen", missing.stderr)
+            config.write_bytes(config.read_bytes() + b" ")
+            changed = subprocess.run(command + ["--configuration-sha256", pin],
+                                     capture_output=True, timeout=10)
+            self.assertNotEqual(changed.returncode, 0)
+            self.assertEqual(changed.stdout, b"")
+            self.assertIn(b"configuration does not match", changed.stderr)
+
     def test_incomplete_or_contradictory_data_are_refused(self):
         for alter in (
             lambda x: x["outcomes"].pop(),
