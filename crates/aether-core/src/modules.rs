@@ -7,7 +7,9 @@
 //! dual-compare and recovery analysis, never the default product route.
 
 mod rename;
-pub use rename::plan_project_weave_rename;
+pub use rename::{
+    plan_project_weave_rename, prepare_project_weave_rename_candidate, ProjectWeaveRenameCandidate,
+};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;

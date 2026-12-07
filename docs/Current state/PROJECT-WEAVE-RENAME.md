@@ -24,4 +24,29 @@ in the target unit. Only manifest units are read; downstream consumers
 outside the project are not searched. Both sides must build, but a build
 does not alone prove behavioral equivalence. The acceptance test also
 applies the reported spans in a disposable copy and executes the result.
-Atomic application of a live multi-file transaction is not available.
+## Prepare a disposable candidate
+
+Pass the exact reviewed plan digest to write one new bundle:
+
+```text
+aether project rename-candidate arena-inventory.project.json showcases/arena_inventory/stock.ae total combine --expect-plan-sha256 <digest> --output-new candidate.json
+```
+
+The bundle contains every manifest unit as exact UTF-8 text with its SHA-256,
+the candidate manifest and its SHA-256, and the plan, original manifest,
+and compiled candidate artifact digests. Existing manifest locks are
+refreshed inside the bundle only. The command recompiles the original and
+candidate and checks the source again immediately before publishing. It
+uses a synced temporary file and a no-replace hard-link on the destination
+filesystem. A stale plan, name collision, occupied destination, or a
+filesystem without hard-link support does not publish a candidate. There
+is no fallback to an overwrite.
+
+This is a complete snapshot for a fresh disposable directory, not an
+in-place patch. The acceptance test materializes the candidate, verifies
+the emitted bytecode digest, and runs the inventory workload through the
+independent interpreter. Only unpack trusted bundles into an empty
+directory, preserving the manifest-relative paths. No extractor or
+atomic update of an existing workspace is provided. The original files
+are not locked against concurrent editors; the bundle represents the
+validated snapshot, not a claim about later changes to those files.

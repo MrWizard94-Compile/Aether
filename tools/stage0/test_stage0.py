@@ -291,8 +291,73 @@ weave main [] -> Whole:
             refusal([*args, "--expect-plan-sha256", digest], b"stale rename plan", snapshot())
             (work / stock).write_bytes(expected_snapshot[stock])
 
-            # Apply the reported spans only to this test's disposable snapshot,
-            # then independently compile and exercise the exact candidate.
+            # Request an actual candidate against the reviewed snapshot.
+            # The output directory is not part of the original project.
+            with tempfile.TemporaryDirectory() as output_dir:
+                out = Path(output_dir) / "candidate.json"
+                cand_base = [cli, "project", "rename-candidate", str(work / project_name),
+                             stock, "total"]
+                cand_args = [*cand_base, "combine", "--expect-plan-sha256", digest,
+                             "--output-new", str(out)]
+                refusal([*cand_base, "combine", "--output-new", str(out)],
+                        b"requires --expect-plan-sha256", expected_snapshot)
+                refusal([*cand_base, "quantity", *cand_args[-4:]],
+                        b"name collision", expected_snapshot)
+                changed = expected_snapshot[stock] + b"\n"
+                (work / stock).write_bytes(changed)
+                refusal(cand_args, b"stale rename plan", snapshot())
+                self.assertEqual(list(Path(output_dir).iterdir()), [])
+                (work / stock).write_bytes(expected_snapshot[stock])
+
+                subprocess.run(cand_args, capture_output=True, check=True, timeout=45)
+                unlocked_bytes = out.read_bytes()
+                self.assertEqual(json.loads(unlocked_bytes)["manifest"].encode("utf-8"),
+                                 expected_snapshot[project_name])
+                self.assertEqual(snapshot(), expected_snapshot)
+                second = out.with_name("candidate-repeat.json")
+                subprocess.run([*cand_args[:-1], str(second)], capture_output=True,
+                               check=True, timeout=45)
+                self.assertEqual(second.read_bytes(), unlocked_bytes)
+                second.unlink()
+                out.unlink()
+
+                # Lock the fixture, then prove the earlier digest no longer
+                # authorizes publication and the new candidate refreshes locks.
+                manifest = json.loads(expected_snapshot[project_name])
+                manifest["lock"] = {"units": [
+                    {"path": unit, "sha256": sha256(expected_snapshot[unit]).hexdigest()}
+                    for unit in (stock, main)
+                ]}
+                (work / project_name).write_text(json.dumps(manifest), encoding="utf-8")
+                locked_snapshot = snapshot()
+                refusal(cand_args, b"stale rename plan", locked_snapshot)
+                locked_plan = json.loads(subprocess.check_output(args, timeout=45))
+                cand_args[-3] = locked_plan["plan_sha256"]
+                out.write_bytes(b"racing writer")
+                refusal(cand_args, b"could not publish a new candidate", locked_snapshot)
+                self.assertEqual(out.read_bytes(), b"racing writer")
+                self.assertEqual(list(Path(output_dir).iterdir()), [out])
+                out.unlink()
+                result = subprocess.run(cand_args, capture_output=True, check=True, timeout=45)
+                self.assertEqual(result.stdout, b"")
+                self.assertEqual(snapshot(), locked_snapshot)
+                self.assertEqual(list(Path(output_dir).iterdir()), [out])
+                bundle = json.loads(out.read_bytes())
+                self.assertEqual(bundle["schema"], "aether.project-weave-rename-candidate/v1")
+                self.assertEqual(bundle["plan_sha256"], locked_plan["plan_sha256"])
+                self.assertEqual(bundle["original_project_sha256"],
+                                 sha256(locked_snapshot[project_name]).hexdigest())
+                self.assertEqual(bundle["candidate_aeth_sha256"],
+                                 locked_plan["candidate_aeth_sha256"])
+                self.assertEqual(set(f["unit"] for f in bundle["files"]), {stock, main})
+                self.assertEqual(len(bundle["files"]), 2)
+                manifest_bytes = bundle["manifest"].encode("utf-8")
+                self.assertEqual(sha256(manifest_bytes).hexdigest(), bundle["manifest_sha256"])
+                materialized = {f["unit"]: f for f in bundle["files"]}
+
+            # Independently reconstruct the expected edits byte-for-byte, then
+            # materialize the validated bundle in this disposable test project.
+            (work / project_name).write_bytes(manifest_bytes)
             for unit, info in files.items():
                 contents = expected_snapshot[unit]
                 self.assertEqual(sha256(contents).hexdigest(), info["before_sha256"])
@@ -301,7 +366,16 @@ weave main [] -> Whole:
                     self.assertEqual(contents[start:end], b"total")
                     contents = contents[:start] + b"combine" + contents[end:]
                 self.assertEqual(sha256(contents).hexdigest(), info["after_sha256"])
-                (work / unit).write_bytes(contents)
+                self.assertEqual(materialized[unit]["sha256"], info["after_sha256"])
+                candidate_bytes = materialized[unit]["source"].encode("utf-8")
+                self.assertEqual(candidate_bytes, contents)
+                # An independent fixture oracle, not computed from the plan ranges.
+                needle = b"export weave total " if unit == stock else b"call stock.total"
+                replacement = (b"export weave combine " if unit == stock
+                               else b"call stock.combine")
+                self.assertEqual(expected_snapshot[unit].count(needle), 1)
+                self.assertEqual(candidate_bytes, expected_snapshot[unit].replace(needle, replacement))
+                (work / unit).write_bytes(candidate_bytes)
             binary = work / "renamed.aeth"
             subprocess.run([cli, "project", "build", str(work / project_name), "--output",
                             str(binary)], check=True, capture_output=True, timeout=45)

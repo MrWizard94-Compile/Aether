@@ -2,14 +2,17 @@
 use super::{
     closed_cone, encode_seed_module_catalog, module_error, parse_module_source, SeedModuleUnit,
 };
-use crate::project::{parse_project_document, resolve_unit_path, ProjectError, ProjectUnitRole};
+use crate::project::{
+    parse_project_document, resolve_unit_path, serialize_project_document, ProjectDocument,
+    ProjectError, ProjectUnitRole,
+};
 use crate::{compile_product_seed_modules, sha256_hex, tokenize_fragment, validate_name, Span};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const MAX_FILE_BYTES: usize = 128 * 1024;
 const MAX_SOURCE_BYTES: usize = 1024 * 1024;
@@ -109,6 +112,107 @@ fn build(entry: &str, units: &[SeedModuleUnit], label: &str) -> Result<String, P
     Ok(sha256_hex(&bytes))
 }
 
+struct SourceSnapshot {
+    manifest: Vec<u8>,
+    units: Vec<SeedModuleUnit>,
+    paths: BTreeMap<String, PathBuf>,
+}
+
+fn project_root(project: &Path) -> &Path {
+    project
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or(Path::new("."))
+}
+
+impl SourceSnapshot {
+    fn recheck(&self, project: &Path) -> Result<(), ProjectError> {
+        if read_bounded(project)? != self.manifest {
+            return Err(refuse("stale project manifest"));
+        }
+        for unit in &self.units {
+            let current = resolve_unit_path(project_root(project), &unit.key)?;
+            if current != self.paths[&unit.key] || read_bounded(&current)? != unit.source.as_bytes()
+            {
+                return Err(refuse(format!("stale unit {}", unit.key)));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// A fully compiled rename snapshot, serialized as a single portable bundle.
+pub struct ProjectWeaveRenameCandidate {
+    bundle: String,
+    snapshot: SourceSnapshot,
+    project: PathBuf,
+}
+
+impl ProjectWeaveRenameCandidate {
+    pub fn bundle(&self) -> &str {
+        &self.bundle
+    }
+
+    /// Re-read every original immediately before publishing the new bundle.
+    pub fn recheck(&self) -> Result<(), ProjectError> {
+        self.snapshot.recheck(&self.project)
+    }
+}
+
+/// Prepare a new candidate without modifying the originals or writing anything.
+/// The expected digest is mandatory; no client-supplied edit ranges are applied.
+pub fn prepare_project_weave_rename_candidate(
+    project: &Path,
+    target: &str,
+    old: &str,
+    new: &str,
+    expected: &str,
+) -> Result<ProjectWeaveRenameCandidate, ProjectError> {
+    let (plan, snapshot, candidate, mut document) =
+        prepare_rename(project, target, old, new, Some(expected))?;
+    let manifest = if let Some(lock) = &mut document.lock {
+        let hashes: BTreeMap<_, _> = candidate
+            .iter()
+            .map(|unit| (unit.key.as_str(), sha256_hex(unit.source.as_bytes())))
+            .collect();
+        for locked in &mut lock.units {
+            locked.sha256.clone_from(&hashes[locked.path.as_str()]);
+        }
+        serialize_project_document(&document)?
+    } else {
+        // Preserve the exact original manifest when no lock needs updating.
+        String::from_utf8(snapshot.manifest.clone()).map_err(|_| refuse("manifest is not UTF-8"))?
+    };
+    let files: Vec<_> = candidate
+        .into_iter()
+        .map(|unit| {
+            json!({
+                "unit": unit.key,
+                "sha256": sha256_hex(unit.source.as_bytes()),
+                "source": unit.source,
+            })
+        })
+        .collect();
+    let bundle = json!({
+        "schema": "aether.project-weave-rename-candidate/v1",
+        "plan_sha256": plan["plan_sha256"],
+        "original_project_sha256": plan["project_sha256"],
+        "candidate_aeth_sha256": plan["candidate_aeth_sha256"],
+        "manifest_sha256": sha256_hex(manifest.as_bytes()),
+        "manifest": manifest,
+        "files": files,
+    })
+    .to_string();
+    if bundle.len() > 12 * 1024 * 1024 {
+        return Err(refuse("serialized rename candidate exceeds bundle limit"));
+    }
+    Ok(ProjectWeaveRenameCandidate {
+        bundle,
+        snapshot,
+        project: project.to_path_buf(),
+    })
+}
+
 /// Plan a rename without writing source, manifests or candidate artifacts.
 ///
 /// The exact closed source snapshot is built before and after the planned
@@ -120,6 +224,18 @@ pub fn plan_project_weave_rename(
     new: &str,
     expected: Option<&str>,
 ) -> Result<Value, ProjectError> {
+    prepare_rename(project, target, old, new, expected).map(|(plan, _, _, _)| plan)
+}
+
+type PreparedRename = (Value, SourceSnapshot, Vec<SeedModuleUnit>, ProjectDocument);
+
+fn prepare_rename(
+    project: &Path,
+    target: &str,
+    old: &str,
+    new: &str,
+    expected: Option<&str>,
+) -> Result<PreparedRename, ProjectError> {
     for name in [old, new] {
         if name.len() > 128 {
             return Err(refuse("weave name exceeds rename limit"));
@@ -153,10 +269,7 @@ pub fn plan_project_weave_rename(
             "rename supports one closed project, at most 32 units and no test entry",
         ));
     }
-    let root = project
-        .parent()
-        .filter(|path| !path.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
+    let root = project_root(project);
     let entry = document
         .units
         .iter()
@@ -264,18 +377,15 @@ pub fn plan_project_weave_rename(
         return Err(refuse("expected exactly one exported declaration span"));
     }
     let renamed = build(&entry, &candidate, "renamed")?;
-    if read_bounded(project)? != signature {
-        return Err(refuse("stale project manifest"));
-    }
-    for unit in &units {
-        let current = resolve_unit_path(root, &unit.key)?;
-        if current != paths[&unit.key] || read_bounded(&current)? != unit.source.as_bytes() {
-            return Err(refuse(format!("stale unit {}", unit.key)));
-        }
-    }
+    let snapshot = SourceSnapshot {
+        manifest: signature,
+        units,
+        paths,
+    };
+    snapshot.recheck(project)?;
     let mut report = json!({
         "schema": "aether.project-weave-rename-plan/v1",
-        "project_sha256": sha256_hex(&signature), "entry": entry,
+        "project_sha256": sha256_hex(&snapshot.manifest), "entry": entry,
         "target": target, "from": old, "to": new, "baseline_aeth_sha256": baseline,
         "candidate_aeth_sha256": renamed, "files": files,
     });
@@ -284,7 +394,7 @@ pub fn plan_project_weave_rename(
         return Err(refuse("stale rename plan; no files were changed"));
     }
     report["plan_sha256"] = json!(digest);
-    Ok(report)
+    Ok((report, snapshot, candidate, document))
 }
 
 #[cfg(test)]

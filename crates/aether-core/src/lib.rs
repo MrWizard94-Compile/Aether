@@ -46,7 +46,6 @@ pub use authoring::{
     DIAGNOSTIC_SCHEMA_VERSION, PRODUCT_EDIT_SCHEMA_VERSION, PRODUCT_STRUCTURE_SCHEMA_VERSION,
     STRUCTURAL_AST_SCHEMA_VERSION, STRUCTURAL_EDIT_PROTOCOL_VERSION,
 };
-pub use modules::plan_project_weave_rename;
 pub use modules::{
     compile_product_multi_source_envelope, compile_product_multi_unit, compile_project_entry,
     compile_project_entry_with_packages, compile_project_modules,
@@ -70,6 +69,9 @@ pub use modules::{
     SEED_BUNDLE_SCHEMA, SEED_MODULES_MAX_KEY_SCALARS, SEED_MODULES_MAX_PACKAGES,
     SEED_MODULES_MAX_TOTAL_SCALARS, SEED_MODULES_MAX_UNITS, SEED_MODULES_MAX_UNIT_SCALARS,
     SEED_MODULES_MAX_WIRE_SCALARS, SEED_MODULES_SCHEMA,
+};
+pub use modules::{
+    plan_project_weave_rename, prepare_project_weave_rename_candidate, ProjectWeaveRenameCandidate,
 };
 pub use native::{
     f_native_authorized, lower_verified_aeth_to_c, lower_verified_aeth_to_llvm_ir,
