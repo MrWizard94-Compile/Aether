@@ -145,7 +145,7 @@ The separate read-only memory profile accepts an artifact with exactly one
 supplies one named object and at most 4 KiB of UTF-8 bytes. The guest receives
 those bytes as Text after exactly one granted read; the interface never opens
 a guest path and admits no write declaration. Atlas's distinct two-port
-profile and the default pure profile are unchanged.
+artifact policy and the default pure profile are unchanged.
 
 The real signed level-adjustment application is independently compiled from
 its existing main and Text library. Its artifact matches the product route
@@ -169,3 +169,26 @@ Text input, producing the expected typed outcome projections. This is
 bounded to immutable records with primitive fields. It does not add nested
 records, generic values, mutation, native disk access, or production-host
 independence.
+
+
+### Shared Text-object capability contract
+
+The Atlas journal/snapshot and non-Atlas adjustment/report paths share one
+memory adapter. The caller grants exact named UTF-8 objects, not filesystem
+paths. One read (4 KiB max) is permitted; an optional distinct output
+(512 bytes max) is staged at most once, only after the read. No I/O happens
+in the adapter. A caller observes output after its own completion checks.
+Existing bytecode profiles still verify their original exact port sets;
+the shared adapter does not expand those accepted signatures.
+
+The CGP-directed next step is a platform-neutral event and state contract,
+not an additional application runner. It needs bounded collections and
+composable state, deterministic event order and explicit outcomes, and a
+host adapter that carries input/output without owning gameplay semantics.
+A usable first gate is replaying the same event sequence from the same
+snapshot and observing identical state, terminal result and replay after
+save/restore on each supported host. Use the same contract in a second
+consumer before expanding the host surface. A bounded memory snapshot is
+not durable filesystem save. Full language expressiveness, verified
+multi-file semantic transactions, production Rust independence and
+controlled live AI comparison remain separate, open tracks.

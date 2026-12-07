@@ -5,10 +5,8 @@ The pure bootstrap and forge still use the original no-host profile.
 """
 from aeth11 import ProfileError
 from forge_primitive import execute
+from text_memory import TextMemory
 from verify_primitive import verified_program
-
-MAX_JOURNAL_BYTES = 4096
-MAX_RECEIPT_BYTES = 512
 
 
 def run(artifact: bytes, *, journal: bytes | None = None,
@@ -25,36 +23,15 @@ def run_state(artifact: bytes, *, journal: bytes | None = None,
 
 
 def _run(artifact, journal, permit_output, output_object):
-    if journal is not None and (type(journal) is not bytes or len(journal) > MAX_JOURNAL_BYTES):
-        raise ProfileError("Atlas journal must be bounded caller-provided bytes")
-    try:
-        source = journal.decode("utf-8") if journal is not None else None
-    except UnicodeDecodeError as error:
-        raise ProfileError("invalid UTF-8 Atlas journal") from error
+    memory = TextMemory("atlas.journal", journal,
+                        write_name=output_object if permit_output else None,
+                        input_label="Atlas journal")
     weaves, names, _ = verified_program(artifact, atlas_ports=True)
-    read_once = False
-    receipt = None
-
-    def port(name, values):
-        nonlocal read_once, receipt
-        if name == "read_text":
-            if values[0] != "atlas.journal" or source is None or read_once:
-                raise ProfileError("Atlas journal memory read refused")
-            read_once = True
-            return source
-        if (name != "write_text" or values[0] != output_object or
-                not permit_output or not read_once or receipt is not None):
-            raise ProfileError("Atlas receipt memory write refused")
-        encoded = values[1].encode("utf-8")
-        if len(encoded) > MAX_RECEIPT_BYTES:
-            raise ProfileError("Atlas receipt exceeds the memory port limit")
-        receipt = encoded
-        return len(encoded)
-
-    status, output = execute(weaves, names["main"], (), atlas_ports=port)
-    if (output_object == "atlas.state" and read_once and receipt is None and status == 0
+    status, output = execute(weaves, names["main"], (), atlas_ports=memory.call)
+    receipt = memory.output
+    if (output_object == "atlas.state" and memory.consumed and receipt is None and status == 0
             and output == b"ATLAS: no snapshot written; journal rejected"):
         return status, None, output
-    if not read_once or receipt is None or status != len(receipt):
+    if not memory.consumed or receipt is None or status != len(receipt):
         raise ProfileError("Atlas memory run did not complete the expected receipt contract")
     return status, receipt, output

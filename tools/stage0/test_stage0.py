@@ -446,6 +446,35 @@ class StageZero(unittest.TestCase):
                 self.assertEqual(report["source"].encode("utf-8"),
                                  authored.splitlines()[3])
 
+    def test_shared_text_memory_contract(self):
+        from text_memory import MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, TextMemory
+
+        journal = b"x" * MAX_INPUT_BYTES
+        ports = TextMemory("events", journal, write_name="snapshot")
+        with self.assertRaisesRegex(ProfileError, "write refused"):
+            ports.call("write_text", ["snapshot", "before read"])
+        with self.assertRaisesRegex(ProfileError, "read refused"):
+            ports.call("read_text", ["./events"])
+        self.assertFalse(ports.consumed)
+        self.assertEqual(ports.call("read_text", ["events"]), journal.decode())
+        with self.assertRaisesRegex(ProfileError, "read refused"):
+            ports.call("read_text", ["events"])
+        with self.assertRaisesRegex(ProfileError, "write refused"):
+            ports.call("write_text", ["events", "wrong object"])
+        payload = "\u00e9" * (MAX_OUTPUT_BYTES // 2)
+        with self.assertRaisesRegex(ProfileError, "port limit"):
+            ports.call("write_text", ["snapshot", payload + "x"])
+        self.assertIsNone(ports.output)
+        self.assertEqual(ports.call("write_text", ["snapshot", payload]), MAX_OUTPUT_BYTES)
+        self.assertEqual(ports.output, payload.encode())
+        with self.assertRaisesRegex(ProfileError, "write refused"):
+            ports.call("write_text", ["snapshot", "again"])
+        read_only = TextMemory("events", b"")
+        self.assertEqual(read_only.call("read_text", ["events"]), "")
+        with self.assertRaisesRegex(ProfileError, "write refused"):
+            read_only.call("write_text", ["snapshot", "not granted"])
+        self.assertIsNone(read_only.output)
+
     def test_structured_level_report_independent_record_execution(self):
         source = HERE.parents[1] / "stdlib" / "level-report.ae"
         seed = SEED.read_bytes()
