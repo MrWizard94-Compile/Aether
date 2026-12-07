@@ -228,6 +228,7 @@ fn handle_message(state: &mut ServerState, message: &Value) -> Option<Vec<String
                 character,
                 state.project_root.as_deref(),
                 state.project_file.as_deref(),
+                &state.documents,
             );
             Some(vec![response_ok(id, hover)])
         }
@@ -641,25 +642,30 @@ fn unit_listed_in_project(project_file: &Path, unit_path: &str) -> bool {
     document.units.iter().any(|unit| unit.path == unit_path)
 }
 
+/// An imported name must match a unique explicit export, not a private weave,
+/// a longer identifier or arbitrary text in the library.
 fn find_export_weave_line(source: &str, weave_name: &str) -> Option<(u64, u64)> {
+    let prefix = "export weave ";
+    let mut found = None;
     for (index, line) in source.lines().enumerate() {
         let trimmed = line.trim_start();
-        let rest = trimmed
-            .strip_prefix("export weave ")
-            .or_else(|| trimmed.strip_prefix("weave "));
-        if let Some(rest) = rest {
-            if rest.starts_with(weave_name)
-                && rest
-                    .as_bytes()
-                    .get(weave_name.len())
-                    .is_some_and(|byte| *byte == b' ' || *byte == b'[')
-            {
-                let col = line.find(weave_name).unwrap_or(0) as u64;
-                return Some((index as u64, col));
-            }
+        let Some(rest) = trimmed.strip_prefix(prefix) else {
+            continue;
+        };
+        let Some(suffix) = rest.strip_prefix(weave_name) else {
+            continue;
+        };
+        if !suffix.trim_start_matches([' ', '\t']).starts_with('[') {
+            continue;
         }
+        if found.is_some() {
+            return None;
+        }
+        let indent = line.len() - trimmed.len();
+        let column = line[..indent].encode_utf16().count() + prefix.len();
+        found = Some((index as u64, column as u64));
     }
-    None
+    found
 }
 
 pub fn hover_at(
@@ -668,6 +674,7 @@ pub fn hover_at(
     character: usize,
     project_root: Option<&Path>,
     project_file: Option<&Path>,
+    documents: &BTreeMap<String, String>,
 ) -> Value {
     let Some(symbol) = symbol_at(text, line, character) else {
         return Value::Null;
@@ -693,13 +700,8 @@ pub fn hover_at(
                     });
                 }
             }
-            let empty = BTreeMap::new();
-            if let Some(lib_source) = load_unit_source(&unit_path, project_root, &empty) {
-                if lib_source.contains(&format!("export weave {name}"))
-                    || lib_source
-                        .lines()
-                        .any(|l| l.trim_start().starts_with(&format!("export weave {name} ")))
-                {
+            if let Some(lib_source) = load_unit_source(&unit_path, project_root, documents) {
+                if find_export_weave_line(&lib_source, &name).is_some() {
                     return json!({
                         "contents": {
                             "kind": "markdown",
@@ -809,15 +811,6 @@ pub fn definition_at(
             let Some(lib_source) = load_unit_source(&unit_path, project_root, documents) else {
                 return Value::Null;
             };
-            // Only jump to exported weaves.
-            let exported = lib_source.lines().any(|line| {
-                let t = line.trim_start();
-                t.starts_with(&format!("export weave {name} "))
-                    || t.starts_with(&format!("export weave {name}["))
-            });
-            if !exported {
-                return Value::Null;
-            }
             let Some((line, character)) = find_export_weave_line(&lib_source, &name) else {
                 return Value::Null;
             };
@@ -1016,7 +1009,7 @@ mod tests {
             .position(|line| line.contains("call helper"))
             .expect("call line");
         let character = lines[call_line].find("helper").expect("helper col");
-        let hover = hover_at(source, call_line, character, None, None);
+        let hover = hover_at(source, call_line, character, None, None, &BTreeMap::new());
         assert!(hover["contents"]["value"]
             .as_str()
             .is_some_and(|value| value.contains("helper")));
@@ -1063,7 +1056,14 @@ mod tests {
             uri.contains("math.ae") || uri.ends_with("math.ae"),
             "uri was {uri}"
         );
-        let hover = hover_at(&main, call_line, character, Some(&root), Some(&project));
+        let hover = hover_at(
+            &main,
+            call_line,
+            character,
+            Some(&root),
+            Some(&project),
+            &docs,
+        );
         assert!(hover["contents"]["value"]
             .as_str()
             .is_some_and(|value| value.contains("export weave") && value.contains("double")));
@@ -1094,6 +1094,69 @@ mod tests {
         let responses = handle_message(&mut state, &init).expect("response");
         let body: Value = serde_json::from_str(&responses[0]).unwrap();
         assert_eq!(body["result"]["capabilities"]["hoverProvider"], true);
+    }
+
+    #[test]
+    fn imported_hover_and_definition_share_exact_live_exports() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../stdlib");
+        let project = root.join("level-adjustment.project.json");
+        let caller = fs::read_to_string(root.join("level-adjustment.ae")).expect("caller");
+        let name = "parse_ascii_integer_or";
+        let (line, text) = caller
+            .lines()
+            .enumerate()
+            .find(|(_, line)| line.contains(&format!("call tx.{name}")))
+            .expect("real caller uses the library export");
+        let column = text.find(name).expect("call column");
+        let caller_uri = path_to_uri(&root.join("level-adjustment.ae"));
+        let library_uri = path_to_uri(&root.join("text.ae"));
+        let hover = |docs: &BTreeMap<String, String>| {
+            hover_at(&caller, line, column, Some(&root), Some(&project), docs)
+        };
+        let definition = |docs: &BTreeMap<String, String>| {
+            definition_at(
+                &caller_uri,
+                &caller,
+                line,
+                column,
+                Some(&root),
+                Some(&project),
+                docs,
+            )
+        };
+        let exported = |value: Value| {
+            value["contents"]["value"]
+                .as_str()
+                .is_some_and(|v| v.starts_with("**export weave"))
+        };
+        let mut docs = BTreeMap::new();
+        assert!(exported(hover(&docs)));
+        assert_eq!(definition(&docs)["uri"], library_uri);
+
+        let private = format!("weave {name} [] -> Whole:\n  yield 0\n");
+        let prefix = format!("export weave {name}_other [] -> Whole:\n  yield 0\n");
+        let comment = format!("# export weave {name} [] -> Whole:\n");
+        let overlay = format!("world text\n{comment}{private}{prefix}");
+        docs.insert(library_uri.clone(), overlay.clone());
+        assert!(
+            !exported(hover(&docs)),
+            "do not use stale disk or a longer name"
+        );
+        assert_eq!(definition(&docs), Value::Null);
+
+        let export = format!("export weave {name} [] -> Whole:\n  yield 0\n");
+        let restored = format!("world text\n{comment}{prefix}");
+        docs.insert(library_uri.clone(), format!("{restored}{export}"));
+        assert!(exported(hover(&docs)));
+        let location = definition(&docs);
+        assert_eq!(location["uri"], library_uri);
+        assert_eq!(location["range"]["start"]["line"], restored.lines().count());
+        assert_eq!(location["range"]["start"]["character"], 13);
+        assert_eq!(location["range"]["end"]["character"], 13 + name.len());
+
+        docs.insert(library_uri, format!("{restored}{export}{export}"));
+        assert!(!exported(hover(&docs)), "do not select an ambiguous export");
+        assert_eq!(definition(&docs), Value::Null);
     }
 
     #[test]
