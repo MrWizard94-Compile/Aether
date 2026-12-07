@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Terminal presentation for the Aether-owned Gate Drill game."""
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -15,6 +16,7 @@ from run_text_input import run
 from tape_file import TapeFileError, read_tape, write_tape
 
 SAVE_TAG = b"AETHER GATE-DRILL TAPE v1\n"
+BOUND_SAVE_PREFIX = b"AETHER GATE-DRILL TAPE v2\n"
 MOVE_LIMIT = 128
 
 RESULT = re.compile(rb"([1-3]) ([1-3]) ([0-9]{1,3}) ([0-2]) ([01])\nFRAME1 ([#.@PG]{25})\n")
@@ -58,7 +60,12 @@ def draw(view, output):
     print(f"{label} | tick {tick} | ({x},{y})" + (" | wall bump" if bump else ""), file=output)
 
 
-def play(artifact, commands, output, *, save_file=None):
+def save_tag(artifact, *, bind_artifact):
+    return BOUND_SAVE_PREFIX + sha256(artifact).digest() if bind_artifact else SAVE_TAG
+
+
+def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
+    tag = save_tag(artifact, bind_artifact=bind_artifact)
     tape = b""
     checkpoint = None
     view = read_view(artifact, tape)
@@ -82,7 +89,7 @@ def play(artifact, commands, output, *, save_file=None):
                 print("Saved in memory.", file=output)
             else:
                 try:
-                    write_tape(save_file, tape, tag=SAVE_TAG, limit=MOVE_LIMIT)
+                    write_tape(save_file, tape, tag=tag, limit=MOVE_LIMIT)
                 except (OSError, TapeFileError) as error:
                     print(f"Save refused: {error}", file=output)
                     continue
@@ -94,7 +101,7 @@ def play(artifact, commands, output, *, save_file=None):
                 continue
             try:
                 restored = (checkpoint if save_file is None else
-                            read_tape(save_file, tag=SAVE_TAG, limit=MOVE_LIMIT))
+                            read_tape(save_file, tag=tag, limit=MOVE_LIMIT))
                 restored_view = read_view(artifact, restored)
                 if restored_view[0][2] != len(restored):
                     raise TapeFileError("tape contains moves after a terminal outcome")
@@ -127,10 +134,14 @@ def main():
     parser.add_argument("--artifact", type=Path, help="Previously built Gate Drill console AETH")
     parser.add_argument("--save-file", type=Path,
                         help="Use this explicit host file for save and restore (save replaces it).")
+    parser.add_argument("--bind-save-to-artifact", action="store_true",
+                        help="Use v2 saves that restore only with the exact same AETH artifact.")
     args = parser.parse_args()
+    if args.bind_save_to_artifact and args.save_file is None:
+        parser.error("--bind-save-to-artifact requires --save-file")
     try:
         play(bounded_read(args.artifact) if args.artifact else build(), sys.stdin, sys.stdout,
-             save_file=args.save_file)
+             save_file=args.save_file, bind_artifact=args.bind_save_to_artifact)
     except (OSError, ProfileError) as error:
         parser.exit(1, f"Gate Drill refused: {error}\n")
 

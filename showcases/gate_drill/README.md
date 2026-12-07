@@ -68,3 +68,15 @@ current game alone. The v1 file stores the ASCII header `AETHER GATE-DRILL TAPE 
 The checksum is not authentication, and this is not a CGP-compatible save.
 The guest never sees the host path. No Rust executable is needed to compile
 or play through this route.
+
+To prevent replay against different rules or level content, use a **new**
+save path and opt into an artifact-bound v2 save:
+
+    python -B showcases/gate_drill/play.py --save-file "gate-drill-v2.save" --bind-save-to-artifact
+
+Restart with the same flags and exact compiled AETH bytes. The guest still
+validates the tape before it becomes live. The v2 header binds it to a SHA-256
+digest of the entire artifact, ahead of the direction bytes and the ordinary
+corruption checksum. Even a compatible rebuild with different bytes will
+refuse the save; keep the original artifact for replay. V1 remains the default
+and is not interpreted as V2, and neither format authenticates a save.

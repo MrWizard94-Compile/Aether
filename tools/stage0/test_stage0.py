@@ -877,6 +877,15 @@ weave main [] -> Whole:
             self.assertIn("Playing | tick 2 | (2,1)", transcript)
             self.assertIn("Win | tick 5 | (3,3)", transcript)
             self.assertEqual(save.read_bytes(), original)
+            args.append("--bind-save-to-artifact")
+            transcript = session("restore\nn\ne\nsave\nq\n")
+            self.assertIn("Restore refused:", transcript)
+            self.assertIn("Saved to file.", transcript)
+            bound = b"AETHER GATE-DRILL TAPE v2\n" + sha256(artifact.read_bytes()).digest() + b"ne"
+            self.assertEqual(save.read_bytes(), bound + sha256(bound).digest())
+            self.assertIn("Win | tick 5 | (3,3)", session("restore\ne\ns\ns\nq\n"))
+            self.assertEqual(save.read_bytes(), bound + sha256(bound).digest())
+            args.pop()
 
             for case in ("missing", "oversized", "truncated", "corrupt", "wrong version",
                          "invalid direction", "post-win suffix"):
@@ -939,6 +948,18 @@ weave main [] -> Whole:
         self.assertEqual(view(artifact, b"s"), (1, 2, 1, 0, 0))
         self.assertEqual(view(alternate, b"s"), (1, 2, 1, 2, 0))
         self.assertEqual(view(alternate, b"es"), (2, 2, 2, 0, 0))
+        with tempfile.TemporaryDirectory() as directory:
+            save = Path(directory) / "bound.save"
+            console["play"](artifact, StringIO("e\nsave\nq\n"), StringIO(),
+                            save_file=save, bind_artifact=True)
+            original = save.read_bytes()
+            transcript = StringIO()
+            console["play"](alternate, StringIO("n\nrestore\ne\nq\n"), transcript,
+                            save_file=save, bind_artifact=True)
+            self.assertIn("Restore refused:", transcript.getvalue())
+            self.assertNotIn("Restored.", transcript.getvalue())
+            self.assertIn("Playing | tick 2 | (2,1)", transcript.getvalue())
+            self.assertEqual(save.read_bytes(), original)
         from unittest.mock import patch
         for raw in (b"1 1 0 0 0\nFRAME2 ######@..##.P.##..G######\n",
                     b"1 1 0 0 0\nFRAME1 ######...##.@.##..G######\n",
