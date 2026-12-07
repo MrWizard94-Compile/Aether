@@ -103,3 +103,25 @@ allocated trials (failures retained) and a labeled operational-availability
 sensitivity analysis if a provider outage prevented exposure. Any timeout,
 intervention, judge alteration, tool fallback or mismatch is reported, not
 discarded. Publish no model-performance claim based on the scripted controls.
+
+## Offline accounting of complete outcomes
+
+`tools/analyze-authorability.py` joins a judge-produced outcome ledger
+against the **file-byte SHA-256** of the frozen allocation (pin it before
+trials; do not recompute the pinned value after observation). It refuses
+missing, duplicate, drifted, or contradictory rows. Each row carries the
+task, sequence, condition, frozen initial-source SHA-256, first-pass and
+final-pass Booleans, stop reason, and input/output token, tool-call, and
+elapsed-ms counters. Use JSON null for a counter not reported. The
+`aether.authorability-outcomes/v1` ledger includes `allocation_sha256`,
+`mode`, and `outcomes`; `recorded_trial_observations` also requires the
+frozen `configuration_sha256`. Synthetic data are explicitly labeled
+`synthetic_self_test`.
+
+The reducer reports primary counts for every allocated trial, paired
+counts by variant and sequence for B-A/C-B/D-C, and the same primary
+paired counts grouped by family. The exposed-pairs sensitivity excludes
+only pairs with a pre-exposure provider outage, and counts the exclusions.
+It does not authenticate judge execution, enforce the frozen model
+configuration, estimate power or effect uncertainty, or run a model.
+Test it using `python3 -B tools/test-analyze-authorability.py`.

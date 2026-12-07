@@ -136,7 +136,11 @@ jobs:
           python -B tools/stage0/test_stage0.py
 
       - name: Validate the offline authorability allocation
-        run: python -B tools/preregister-authorability.py --self-test
+        shell: pwsh
+        run: |
+          python -B tools/preregister-authorability.py --self-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tools/test-analyze-authorability.py
 
       - name: Validate bounded source navigation
         run: python -B tools/test-source-route.py
