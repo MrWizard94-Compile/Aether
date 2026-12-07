@@ -1,0 +1,31 @@
+world arena_inventory
+
+import unit "showcases/arena_inventory/stock.ae" as stock
+
+host weave read_text [borrow path: Text] -> Text
+
+weave main [] -> Whole:
+  bind memory <- arena 32
+  bind key <- "inventory"
+  bind input <- call read_text borrow key
+  bind first <- call stock.quantity borrow input 0
+  bind second <- call stock.quantity borrow input 2
+  bind mutable quantities <- buffer Whole
+  bind mutable left <- 0
+  bind mutable right <- 0
+  choose allocate access memory move quantities 2 into quantities:
+    choose append move quantities first into quantities:
+      choose append move quantities second into quantities:
+        choose at borrow quantities 0 into left:
+          choose at borrow quantities 1 into right:
+            yield call stock.total left right
+          otherwise:
+            yield -5
+        otherwise:
+          yield -4
+      otherwise:
+        yield -3
+    otherwise:
+      yield -2
+  otherwise:
+    yield -1

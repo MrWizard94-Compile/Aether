@@ -246,6 +246,60 @@ weave main [] -> Whole:
         with self.assertRaisesRegex(ProfileError, "closed resource profile"):
             load(artifact, atlas_ports=True, arena_buffers=True)
 
+    def test_inventory_modules_compose_arena_with_granted_text(self):
+        root = HERE.parents[1]
+        project = root / "arena-inventory.project.json"
+        manifest = json.loads(project.read_bytes())
+        units = [(u["path"], u["role"], (root / u["path"]).read_bytes().replace(b"\r\n", b"\n"))
+                 for u in manifest["units"]]
+        main, = (name for name, role, _ in units if role == "main")
+        header = f"aether.seed-modules/v1\nentry {main}\npackages 0\nunits {len(units)}\n"
+        header += "".join(f"unit {name} {role} {len(source)}\n" for name, role, source in units)
+        catalog = (header + "source\n").encode("ascii") + b"".join(src for _, _, src in units)
+        artifact = forge(SEED.read_bytes(), catalog, modules=True, text_input_output=True,
+                         arena_buffers_output=True)
+        cases = [(f"{a} {b}".encode("ascii"), a + b) for a in range(10) for b in range(10)]
+        refusals = [(raw, -6) for raw in (b"", b"7", b"7x5", b"7 5\n", b"7 x", b"10 5")]
+        for data, expected in cases + refusals:
+            with self.subTest(data=data):
+                self.assertEqual(run_text_input(artifact, object_name="inventory", data=data,
+                                                arena_buffers=True), (expected, b""))
+        for name, data, error in (
+            ("inventory", None, "memory read refused"),
+            ("other", b"7 5", "memory read refused"),
+            ("inventory", b"x" * 4097, "bounded caller-provided bytes"),
+        ):
+            with self.assertRaisesRegex(ProfileError, error):
+                run_text_input(artifact, object_name=name, data=data, arena_buffers=True)
+        with self.assertRaisesRegex(ProfileError, "arena.*primitive profile"):
+            run_text_input(artifact, object_name="inventory", data=b"7 5")
+        with self.assertRaisesRegex(ProfileError, "only total guest"):
+            run_primitive(artifact, arena_buffers=True)
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            path = work / "inventory.catalog"
+            path.write_bytes(catalog)
+            standalone = work / "independent.aeth"
+            env = {**os.environ, "PATH": ""}
+            subprocess.run([sys.executable, "-B", str(HERE / "forge_primitive.py"),
+                            str(SEED), str(path), "--text-input-modules", "--arena-buffers",
+                            "--output", str(standalone)], env=env, check=True, capture_output=True,
+                           timeout=30)
+            self.assertEqual(standalone.read_bytes(), artifact)
+            if reference := os.environ.get("AETHER_STAGE0_REFERENCE"):
+                executable = str(Path(reference).resolve(strict=True))
+                product = work / "product.aeth"
+                subprocess.run([executable, "project", "build", str(project), "--output",
+                                str(product)], check=True, capture_output=True, timeout=45)
+                self.assertEqual(product.read_bytes(), artifact)
+                for data, expected in [cases[0], cases[75], cases[-1], *refusals]:
+                    (work / "inventory").write_bytes(data)
+                    result = subprocess.check_output([executable, "run", str(product),
+                                                      "--grant-read", str(work)],
+                                                     cwd=work, timeout=30).strip()
+                    self.assertRegex(result, rb"^Aether [0-9.]+ exited with "
+                                     + str(expected).encode("ascii") + rb"$")
+
     def test_arena_profile_counts_written_items_not_capacity(self):
         source = b"""world inventory_count
 

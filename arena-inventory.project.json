@@ -1,0 +1,15 @@
+{
+  "schema": "aether.project/v1",
+  "name": "arena_inventory",
+  "version": "0.1.0",
+  "units": [
+    {
+      "path": "showcases/arena_inventory/main.ae",
+      "role": "main"
+    },
+    {
+      "path": "showcases/arena_inventory/stock.ae",
+      "role": "lib"
+    }
+  ]
+}

@@ -179,7 +179,7 @@ def read_code(code: memoryview, base: int, slots: int, instruction_budget: int, 
 
 def load(data: bytes, *, atlas_ports=False, text_input_port=False, record_values=False,
          arena_buffers=False) -> tuple[list[Weave], dict[str, int]]:
-    if arena_buffers and (atlas_ports or text_input_port or record_values):
+    if arena_buffers and (atlas_ports or record_values):
         raise ProfileError("arena buffers require the closed resource profile")
     if atlas_ports and text_input_port:
         raise ProfileError("memory port profiles are mutually exclusive")

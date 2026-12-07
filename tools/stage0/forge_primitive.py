@@ -366,9 +366,8 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
 def forge(compiler, source, *, bundle=False, modules=False,
           atlas_memory_output=False, text_input_output=False, record_values_output=False,
           arena_buffers_output=False, **limits):
-    if arena_buffers_output and (bundle or modules or atlas_memory_output
-                                 or text_input_output or record_values_output):
-        raise ProfileError("arena buffer output requires ordinary closed source")
+    if arena_buffers_output and (bundle or atlas_memory_output or record_values_output):
+        raise ProfileError("arena buffer output requires a closed source or module profile")
     if bundle and modules:
         raise ProfileError("bundle and module catalog modes are mutually exclusive")
     if atlas_memory_output and not modules:
@@ -420,8 +419,8 @@ def main():
                        help="compile_modules with the explicit Atlas memory output verifier")
     modes.add_argument("--text-input-modules", action="store_true",
                        help="compile_modules with the read-only memory text input verifier")
-    modes.add_argument("--arena-buffers", action="store_true",
-                       help="verify ordinary source output in the closed arena-buffer profile")
+    parser.add_argument("--arena-buffers", action="store_true",
+                        help="verify source or module output in the main-local arena-buffer profile")
     parser.add_argument("--output", type=Path, required=True,
                         help="new path; existing files are never overwritten")
     args = parser.parse_args()

@@ -201,8 +201,9 @@ for `buffer Whole` and `buffer Truth`. The independent forge and runtime
 share the verifier. This preserves the ordinary Aether source and the
 existing AETH v11 artifact, including allocation and append outcomes and
 the fallback value on a missed lookup. The original pure verifier continues
-to reject arena artifacts; there is no host I/O, arena parameter or return,
-record composition, table, or concurrent resource support in this profile.
+to reject arena artifacts; the verifier admits no ambient I/O, arena
+parameter or return, record composition, table, or concurrent resource
+support in this profile.
 
 From the repository root, use a new output path:
 
@@ -218,6 +219,20 @@ arena also counts against the independent runtime's memory and work limits.
 Pure helpers may take and return primitive values, but resource operands
 cannot cross calls or branch edges. This is not production-host independence,
 generic or nested collections, or a claim of CGP gameplay parity.
+
+The two-unit [inventory project](../../arena-inventory.project.json)
+also composes this profile with the existing named, single-read Text grant.
+The arena and its collection remain local to main; the imported stock
+module operates on primitive data and has no port. This uses the same
+independent interpreter and Text adapter, not a new application runtime.
+The caller grants the exact object `inventory` (for example, `7 5` returns
+12); the guest does not receive a path or write permission. The regular
+pure and Text-only defaults still refuse these combined artifacts. The
+independent forge accepts the canonical project catalog via
+`--text-input-modules --arena-buffers`; the corresponding host call is
+`run_text_input.run(..., arena_buffers=True)`. The product builds the same
+artifact bytes and is checked for the same outcomes with an explicit
+temporary input grant.
 
 ### Portable bounded event stream
 

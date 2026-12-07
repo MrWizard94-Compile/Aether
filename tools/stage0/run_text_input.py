@@ -10,9 +10,10 @@ from verify_primitive import verified_program
 
 
 def run(artifact: bytes, *, object_name: str, data: bytes | None = None,
-        record_values: bool = False) -> tuple[int, bytes]:
+        record_values: bool = False, arena_buffers: bool = False) -> tuple[int, bytes]:
     memory = TextMemory(object_name, data)
-    weaves, names, _ = verified_program(artifact, text_input_port=True, record_values=record_values)
+    weaves, names, _ = verified_program(artifact, text_input_port=True,
+                                       record_values=record_values, arena_buffers=arena_buffers)
     if "main" not in names or weaves[names["main"]].parameters or weaves[names["main"]].result != 2:
         raise ProfileError("expected zero-argument Whole main")
     result = execute(weaves, names["main"], (), atlas_ports=memory.call)
