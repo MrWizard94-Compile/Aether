@@ -141,10 +141,12 @@ struct ParsedModule {
     imports: Vec<ModuleImport>,
     /// weave name -> exported?
     weaves: BTreeMap<String, bool>,
-    /// Source without import lines; `export weave` still present until strip.
+    /// record name -> exported?
+    records: BTreeMap<String, bool>,
+    /// Source without import lines; `export weave`/`export record` still present until strip.
     body_source: String,
     has_main: bool,
-    has_records_or_shapes_or_host: bool,
+    has_shapes_or_host: bool,
 }
 
 fn module_error(code: &'static str, message: impl Into<String>) -> ProjectError {
@@ -160,12 +162,26 @@ fn module_error(code: &'static str, message: impl Into<String>) -> ProjectError 
 /// (`util::whole.ae`). Output uses only lowercase letters, digits, and `_`.
 #[must_use]
 pub fn mangle_weave(unit_path: &str, weave: &str) -> String {
-    let stem = unit_path
+    let stem = mangle_unit_stem(unit_path);
+    format!("m_{stem}_{weave}")
+}
+
+/// Stable mangled record name for a library unit path + record.
+///
+/// Accepts ordinary unit paths (`lib/math.ae`) and M22 package keys
+/// (`util::whole.ae`). Output uses only lowercase letters, digits, and `_`.
+#[must_use]
+pub fn mangle_record(unit_path: &str, record: &str) -> String {
+    let stem = mangle_unit_stem(unit_path);
+    format!("r_{stem}_{record}")
+}
+
+fn mangle_unit_stem(unit_path: &str) -> String {
+    unit_path
         .strip_suffix(".ae")
         .unwrap_or(unit_path)
         .replace(['/', ':', '.'], "_")
-        .to_ascii_lowercase();
-    format!("m_{stem}_{weave}")
+        .to_ascii_lowercase()
 }
 
 /// Parse one module unit source (project-relative path for identity).
@@ -223,19 +239,58 @@ fn parse_module_source(
     let body_lines = &lines[1 + imports.len()..];
 
     let mut weaves = BTreeMap::new();
-    let mut has_records_or_shapes_or_host = false;
+    let mut records = BTreeMap::new();
+    let mut has_shapes_or_host = false;
+    let mut saw_non_record_decl = false;
     for &line in body_lines {
         if line.starts_with([' ', '\t']) {
             continue;
         }
         let content = line;
-        if content.starts_with("record ")
-            || content.starts_with("shape ")
-            || content.starts_with("host ")
-        {
-            has_records_or_shapes_or_host = true;
+        if content.starts_with('#') {
+            continue;
         }
-        if let Some(rest) = content.strip_prefix("export weave ") {
+        if content.starts_with("shape ")
+            || content.starts_with("host ")
+            || content.starts_with("foreign ")
+        {
+            has_shapes_or_host = true;
+            saw_non_record_decl = true;
+        }
+        if let Some(rest) = content.strip_prefix("export record ") {
+            if saw_non_record_decl {
+                return Err(module_error(
+                    "AE-MOD-001",
+                    format!(
+                        "record declarations in {path} must appear before shapes, host weaves, and weaves"
+                    ),
+                ));
+            }
+            let name = record_name_from_header(rest, path)?;
+            if records.insert(name.clone(), true).is_some() {
+                return Err(module_error(
+                    "AE-MOD-005",
+                    format!("module {path} declares record {name} more than once"),
+                ));
+            }
+        } else if let Some(rest) = content.strip_prefix("record ") {
+            if saw_non_record_decl {
+                return Err(module_error(
+                    "AE-MOD-001",
+                    format!(
+                        "record declarations in {path} must appear before shapes, host weaves, and weaves"
+                    ),
+                ));
+            }
+            let name = record_name_from_header(rest, path)?;
+            if records.insert(name.clone(), false).is_some() {
+                return Err(module_error(
+                    "AE-MOD-005",
+                    format!("module {path} declares record {name} more than once"),
+                ));
+            }
+        } else if let Some(rest) = content.strip_prefix("export weave ") {
+            saw_non_record_decl = true;
             if rest.starts_with("main ") {
                 return Err(module_error(
                     "AE-MOD-006",
@@ -250,6 +305,7 @@ fn parse_module_source(
                 ));
             }
         } else if let Some(rest) = content.strip_prefix("weave ") {
+            saw_non_record_decl = true;
             let name = weave_name_from_header(rest, path)?;
             if weaves.insert(name.clone(), false).is_some() {
                 return Err(module_error(
@@ -257,6 +313,8 @@ fn parse_module_source(
                     format!("module {path} declares weave {name} more than once"),
                 ));
             }
+        } else if content.starts_with("task weave ") {
+            saw_non_record_decl = true;
         }
     }
 
@@ -277,11 +335,11 @@ fn parse_module_source(
                     format!("lib module {path} must not declare weave main"),
                 ));
             }
-            if has_records_or_shapes_or_host {
+            if has_shapes_or_host {
                 return Err(module_error(
                     "AE-MOD-001",
                     format!(
-                        "lib module {path} may only declare weaves in M11a (no records, shapes, or host weaves)"
+                        "lib module {path} may only declare records and weaves (no shapes, host weaves, or foreign weaves)"
                     ),
                 ));
             }
@@ -301,9 +359,10 @@ fn parse_module_source(
         role,
         imports,
         weaves,
+        records,
         body_source,
         has_main,
-        has_records_or_shapes_or_host,
+        has_shapes_or_host,
     })
 }
 
@@ -421,13 +480,39 @@ fn weave_name_from_header(rest: &str, module_path: &str) -> Result<String, Proje
     Ok(name.to_owned())
 }
 
+fn record_name_from_header(rest: &str, module_path: &str) -> Result<String, ProjectError> {
+    let Some(opening) = rest.find('[') else {
+        return Err(module_error(
+            "AE-MOD-001",
+            format!("record header in {module_path} is missing fields"),
+        ));
+    };
+    let name = rest[..opening].trim_end();
+    crate::validate_name(name, crate::Span::new(1, 1), "record name", false)
+        .map_err(|error| module_error("AE-MOD-001", format!("in {module_path}: {error}")))?;
+    let after_opening = &rest[opening + 1..];
+    let Some(closing) = after_opening.find(']') else {
+        return Err(module_error(
+            "AE-MOD-001",
+            format!("record header in {module_path} is missing its closing bracket"),
+        ));
+    };
+    if !after_opening[closing + 1..].is_empty() || after_opening[..closing].trim().is_empty() {
+        return Err(module_error(
+            "AE-MOD-001",
+            format!("record header in {module_path} has invalid field syntax"),
+        ));
+    }
+    Ok(name.to_owned())
+}
+
 /// Validate a lib unit that cannot seed-compile alone (no main).
 pub fn validate_lib_module_source(path: &str, source: &str) -> Result<(), ProjectError> {
     let parsed = parse_module_source(path, source, ProjectUnitRole::Lib)?;
-    if parsed.weaves.is_empty() {
+    if parsed.weaves.is_empty() && parsed.records.is_empty() {
         return Err(module_error(
             "AE-MOD-001",
-            format!("lib module {path} must declare at least one weave"),
+            format!("lib module {path} must declare at least one record or weave"),
         ));
     }
     if !parsed.imports.is_empty() {
@@ -459,7 +544,9 @@ pub fn validate_lib_module_source(path: &str, source: &str) -> Result<(), Projec
 #[must_use]
 pub fn source_requires_project_modules(source: &str) -> bool {
     source_imports(source).is_ok_and(|imports| !imports.is_empty())
-        || source.lines().any(|line| line.starts_with("export weave "))
+        || source
+            .lines()
+            .any(|line| line.starts_with("export weave ") || line.starts_with("export record "))
 }
 
 fn load_graph(
@@ -684,8 +771,10 @@ fn visit_code_parts(source: &str, mut visit: impl FnMut(&str, bool)) {
     visit(&source[start..], true);
 }
 
-fn rewrite_calls(
+fn rewrite_prefixed_tokens(
     body: &str,
+    prefix: &str,
+    delimiters: &[char],
     local_map: &BTreeMap<String, String>,
     import_map: &BTreeMap<String, String>,
 ) -> String {
@@ -693,10 +782,10 @@ fn rewrite_calls(
     visit_code_parts(body, |part, code| {
         let mut rest = part;
         if code {
-            while let Some((prefix, tail)) = rest.split_once("call ") {
+            while let Some((head, tail)) = rest.split_once(prefix) {
+                result.push_str(head);
                 result.push_str(prefix);
-                result.push_str("call ");
-                let end = tail.find([' ', '\n', '\r']).unwrap_or(tail.len());
+                let end = tail.find(delimiters).unwrap_or(tail.len());
                 let target = &tail[..end];
                 let replacement = import_map.get(target).or_else(|| local_map.get(target));
                 result.push_str(replacement.map_or(target, String::as_str));
@@ -708,11 +797,23 @@ fn rewrite_calls(
     result
 }
 
+fn rewrite_calls(
+    body: &str,
+    local_map: &BTreeMap<String, String>,
+    import_map: &BTreeMap<String, String>,
+) -> String {
+    rewrite_prefixed_tokens(body, "call ", &[' ', '\n', '\r'], local_map, import_map)
+}
+
 fn strip_export_keyword(body: &str) -> String {
     let mut output = String::with_capacity(body.len());
     visit_code_parts(body, |part, code| {
         if code {
-            output.push_str(&part.replace("export weave ", "weave "));
+            output.push_str(
+                &part
+                    .replace("export weave ", "weave ")
+                    .replace("export record ", "record "),
+            );
         } else {
             output.push_str(part);
         }
@@ -724,7 +825,9 @@ fn rename_weaves_in_body(body: &str, renames: &BTreeMap<String, String>) -> Stri
     let mut output = String::with_capacity(body.len());
     visit_code_parts(body, |part, code| {
         if code {
-            let mut result = part.replace("export weave ", "weave ");
+            let mut result = part
+                .replace("export weave ", "weave ")
+                .replace("export record ", "record ");
             for (from, to) in renames {
                 if from != to {
                     result = result.replace(&format!("weave {from} ["), &format!("weave {to} ["));
@@ -736,6 +839,112 @@ fn rename_weaves_in_body(body: &str, renames: &BTreeMap<String, String>) -> Stri
         }
     });
     output
+}
+
+fn rename_records_in_body(
+    body: &str,
+    local_map: &BTreeMap<String, String>,
+    import_map: &BTreeMap<String, String>,
+) -> String {
+    let mut output = String::with_capacity(body.len());
+    for (index, line) in body.split_inclusive('\n').enumerate() {
+        let mut updated = if index == 0 || !line.starts_with([' ', '\t', '"', '#']) {
+            let mut line_out = line.to_owned();
+            if let Some(rest) = line.strip_prefix("record ") {
+                for (from, to) in local_map {
+                    if from != to
+                        && rest
+                            .strip_prefix(from)
+                            .is_some_and(|tail| tail.starts_with([' ', '[']))
+                    {
+                        line_out = format!("record {to}{}", &rest[from.len()..]);
+                        break;
+                    }
+                }
+            }
+            line_out
+        } else {
+            line.to_owned()
+        };
+        let _ = index;
+        updated =
+            rewrite_prefixed_tokens(&updated, "make ", &[' ', '\n', '\r'], local_map, import_map);
+        updated = rewrite_prefixed_tokens(&updated, ": ", &[',', ']'], local_map, import_map);
+        updated = rewrite_prefixed_tokens(
+            &updated,
+            "-> ",
+            &[':', ' ', '\n', '\r'],
+            local_map,
+            import_map,
+        );
+        output.push_str(&updated);
+    }
+    output
+}
+
+fn find_missing_qualified_member(
+    body: &str,
+    prefix: &str,
+    delimiters: &[char],
+    exports: &BTreeMap<String, String>,
+) -> Option<String> {
+    let mut missing = None;
+    visit_code_parts(body, |part, code| {
+        if !code || missing.is_some() {
+            return;
+        }
+        for after in part.split(prefix).skip(1) {
+            let end = after.find(delimiters).unwrap_or(after.len());
+            let name = &after[..end];
+            if !exports.contains_key(name) {
+                missing = Some(name.to_owned());
+                break;
+            }
+        }
+    });
+    missing
+}
+
+fn split_unit_sections(body: &str, is_entry: bool) -> (String, String, String) {
+    let mut records = String::new();
+    let mut rest = String::new();
+    for line in body.split_inclusive('\n') {
+        if line.starts_with("record ") {
+            records.push_str(line);
+        } else {
+            rest.push_str(line);
+        }
+    }
+    if !is_entry {
+        return (records, String::new(), rest);
+    }
+    let mut has_prelude = false;
+    let mut weave_offset = None;
+    let mut offset = 0usize;
+    for line in rest.split_inclusive('\n') {
+        if line.starts_with("shape ")
+            || line.starts_with("host weave ")
+            || line.starts_with("foreign weave ")
+        {
+            has_prelude = true;
+        } else if weave_offset.is_none()
+            && (line.starts_with("weave ") || line.starts_with("task weave "))
+        {
+            weave_offset = Some(offset);
+        }
+        offset += line.len();
+    }
+    if has_prelude {
+        if let Some(split_at) = weave_offset {
+            return (
+                records,
+                rest[..split_at].to_owned(),
+                rest[split_at..].to_owned(),
+            );
+        }
+        return (records, rest, String::new());
+    }
+    (records, String::new(), rest)
 }
 
 /// Elaborate the main unit's import cone into one single-file Aether source.
@@ -2189,9 +2398,11 @@ fn elaborate_modules_map(
         }
     }
 
-    // Build export tables: path -> (weave -> mangled)
+    // Build export tables: path -> (name -> mangled) for weaves and records
     let mut export_tables: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
     let mut all_local_maps: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
+    let mut record_export_tables: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
+    let mut all_local_record_maps: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
     for path in &order {
         let module = &modules[path];
         let mut local = BTreeMap::new();
@@ -2209,14 +2420,32 @@ fn elaborate_modules_map(
         }
         all_local_maps.insert(path.clone(), local);
         export_tables.insert(path.clone(), exports);
+
+        let mut local_records = BTreeMap::new();
+        let mut exported_records = BTreeMap::new();
+        for (record, exported) in &module.records {
+            let mangled = if module.role == ProjectUnitRole::Lib {
+                mangle_record(path, record)
+            } else {
+                record.clone()
+            };
+            local_records.insert(record.clone(), mangled.clone());
+            if *exported {
+                exported_records.insert(record.clone(), mangled);
+            }
+        }
+        all_local_record_maps.insert(path.clone(), local_records);
+        record_export_tables.insert(path.clone(), exported_records);
     }
 
     // Alias maps per module: "alias.name" -> mangled, and validate exports
     let mut import_maps: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
+    let mut import_record_maps: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
     for path in &order {
         let module = &modules[path];
         let mut aliases = BTreeSet::new();
         let mut map = BTreeMap::new();
+        let mut record_map = BTreeMap::new();
         for import in &module.imports {
             if !aliases.insert(import.alias.clone()) {
                 return Err(module_error(
@@ -2234,33 +2463,32 @@ fn elaborate_modules_map(
             for (weave, mangled) in exports {
                 map.insert(format!("{}.{}", import.alias, weave), mangled.clone());
             }
+            let record_exports = record_export_tables.get(&target_key).ok_or_else(|| {
+                module_error(
+                    "AE-MOD-002",
+                    format!("import {target_key} missing record export table"),
+                )
+            })?;
+            for (record, mangled) in record_exports {
+                record_map.insert(format!("{}.{}", import.alias, record), mangled.clone());
+            }
         }
         import_maps.insert(path.clone(), map);
+        import_record_maps.insert(path.clone(), record_map);
     }
 
-    // Detect private access: any call alias.private left unmapped becomes invalid later;
-    // proactively scan for call alias.x where x not exported
+    // Detect private access: proactively scan code for alias.x where x is not exported.
     for path in &order {
         let module = &modules[path];
         for import in &module.imports {
             let target_key = import.graph_key();
             let exports = &export_tables[&target_key];
-            let needle = format!("call {}.", import.alias);
-            let mut missing = None;
-            visit_code_parts(&module.body_source, |part, code| {
-                if !code || missing.is_some() {
-                    return;
-                }
-                for after in part.split(&needle).skip(1) {
-                    let end = after.find([' ', '\n', '\r']).unwrap_or(after.len());
-                    let name = &after[..end];
-                    if !exports.contains_key(name) {
-                        missing = Some(name.to_owned());
-                        break;
-                    }
-                }
-            });
-            if let Some(name) = missing {
+            if let Some(name) = find_missing_qualified_member(
+                &module.body_source,
+                &format!("call {}.", import.alias),
+                &[' ', '\n', '\r'],
+                exports,
+            ) {
                 return Err(module_error(
                     "AE-MOD-003",
                     format!(
@@ -2269,25 +2497,73 @@ fn elaborate_modules_map(
                     ),
                 ));
             }
+            let record_exports = &record_export_tables[&target_key];
+            for (prefix, delimiters) in [
+                (format!("make {}.", import.alias), &[' ', '\n', '\r'][..]),
+                (format!(": {}.", import.alias), &[',', ']'][..]),
+                (format!("-> {}.", import.alias), &[':', ' ', '\n', '\r'][..]),
+            ] {
+                if let Some(name) = find_missing_qualified_member(
+                    &module.body_source,
+                    &prefix,
+                    delimiters,
+                    record_exports,
+                ) {
+                    return Err(module_error(
+                        "AE-MOD-003",
+                        format!(
+                            "module {path} references {}.{} but that record is not exported from {}",
+                            import.alias, name, import.path
+                        ),
+                    ));
+                }
+            }
         }
     }
 
     let entry_world = modules[entry_path].world.clone();
     let mut elaborated = format!("world {entry_world}\n");
 
-    // Emit libs first (order is post-order: deps before dependents), then entry last pieces
-    // order from dfs is post-order (deps first). Entry is last.
+    // Transform each unit and hoist records before entry prelude (shapes/host)
+    // and weaves in post-order (dependencies before dependents; entry last).
+    let mut record_blocks = Vec::new();
+    let mut entry_prelude = String::new();
+    let mut weave_blocks = Vec::new();
     for path in &order {
         let module = &modules[path];
         let local_map = &all_local_maps[path];
         let import_map = &import_maps[path];
+        let local_record_map = &all_local_record_maps[path];
+        let import_record_map = &import_record_maps[path];
         let mut body = rename_weaves_in_body(&module.body_source, local_map);
+        body = rename_records_in_body(&body, local_record_map, import_record_map);
         body = rewrite_calls(&body, local_map, import_map);
-        if body.trim().is_empty() {
-            continue;
+        let (records_part, prelude_part, weaves_part) =
+            split_unit_sections(&body, path == entry_path);
+        if !records_part.trim().is_empty() {
+            record_blocks.push(records_part);
         }
+        if !prelude_part.trim().is_empty() {
+            entry_prelude = prelude_part;
+        }
+        if !weaves_part.trim().is_empty() {
+            weave_blocks.push(weaves_part);
+        }
+    }
+
+    for block in record_blocks {
         elaborated.push('\n');
-        elaborated.push_str(body.trim_end());
+        elaborated.push_str(block.trim_end());
+        elaborated.push('\n');
+    }
+    if !entry_prelude.trim().is_empty() {
+        elaborated.push('\n');
+        elaborated.push_str(entry_prelude.trim_end());
+        elaborated.push('\n');
+    }
+    for block in weave_blocks {
+        elaborated.push('\n');
+        elaborated.push_str(block.trim_end());
         elaborated.push('\n');
     }
 
@@ -3437,5 +3713,510 @@ mod tests {
             bytecode, bootstrap,
             "general seed module elaboration must reproduce the established M11 artifact"
         );
+    }
+
+    fn seed_module_units_from_tuples(
+        units: &[(&str, &str, ProjectUnitRole)],
+    ) -> Vec<SeedModuleUnit> {
+        units
+            .iter()
+            .map(|(key, source, role)| SeedModuleUnit {
+                key: (*key).to_owned(),
+                role: *role,
+                source: (*source).to_owned(),
+            })
+            .collect()
+    }
+
+    fn assert_record_project_matches_bootstrap_and_runs(
+        units: &[(&str, &str, ProjectUnitRole)],
+        entry: &str,
+        expected_exit: i64,
+        expected_stdout: &str,
+    ) {
+        let root = temp_dir();
+        for (path, source, _) in units {
+            let full = root.join(path);
+            if let Some(parent) = full.parent() {
+                fs::create_dir_all(parent).unwrap();
+            }
+            fs::write(&full, source).unwrap();
+        }
+        let manifest_units = units
+            .iter()
+            .map(|(path, _, role)| {
+                let role_str = match role {
+                    ProjectUnitRole::Main => "main",
+                    ProjectUnitRole::Lib => "lib",
+                    ProjectUnitRole::Test => "test",
+                };
+                format!("{{ \"path\": \"{path}\", \"role\": \"{role_str}\" }}")
+            })
+            .collect::<Vec<_>>()
+            .join(",\n    ");
+        let manifest = format!(
+            "{{\n  \"schema\": \"aether.project/v1\",\n  \"name\": \"record_test\",\n  \"version\": \"0.1.0\",\n  \"units\": [\n    {manifest_units}\n  ]\n}}"
+        );
+        let document = parse_project_document(&manifest).expect("manifest parses");
+        let product = compile_project_entry(&root, &document, entry).expect("product compiles");
+
+        let seed_units = seed_module_units_from_tuples(units);
+        let catalog = encode_seed_module_catalog(entry, &[], &seed_units).expect("catalog encodes");
+        let seed_source = fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../seed/aether_seed.ae"),
+        )
+        .expect("read seed source");
+        let seed_compiler = crate::compile_to_bytecode(&seed_source)
+            .expect("bootstrap compiles seed")
+            .bytecode;
+        let forged = crate::forge_modules_bytecode(&seed_compiler, &catalog)
+            .expect("seed compile_modules builds");
+        let crate::InvocationValue::Bytes(forged_bytes) = forged.value else {
+            panic!(
+                "compile_modules must yield Bytes; stdout: {}",
+                forged.stdout
+            );
+        };
+        assert_eq!(
+            product, forged_bytes,
+            "product path must match GSM-001 seed forge"
+        );
+
+        let owned_units: Vec<(String, String, ProjectUnitRole)> = units
+            .iter()
+            .map(|(k, s, r)| ((*k).to_owned(), (*s).to_owned(), *r))
+            .collect();
+        let elaborated =
+            elaborate_in_memory_units(&owned_units, entry).expect("elaboration succeeds");
+        let bootstrap = crate::compile_to_bytecode(&elaborated)
+            .unwrap_or_else(|error| {
+                panic!("bootstrap compiles elaborated source: {error:?}\n--- ELABORATED ---\n{elaborated}")
+            })
+            .bytecode;
+        assert_eq!(
+            product, bootstrap,
+            "seed bytecode must equal bootstrap bytecode"
+        );
+
+        crate::verify_bytecode(&product).expect("bytecode verifies");
+        let run = crate::run_bytecode(&product).expect("bytecode runs");
+        assert_eq!(run.exit_code, expected_exit);
+        assert_eq!(run.stdout, expected_stdout);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn cross_module_exported_record_seed_and_bootstrap_match_and_run() {
+        let cards = "\
+world cards
+
+export record card [label: Text, score: Whole, active: Truth]
+
+export weave make_card [borrow label: Text, score: Whole] -> card:
+  yield make card borrow label score bright
+
+export weave score_of [borrow value: card] -> Whole:
+  bind mutable out <- 0
+  bind active <- field borrow value active
+  choose active:
+    revise out <- field borrow value score
+  yield out
+";
+        let main = "\
+world app
+
+import unit \"lib/cards.ae\" as cards
+
+weave double_card [borrow item: cards.card] -> cards.card:
+  bind lbl <- field borrow item label
+  bind s <- field borrow item score
+  bind twice <- sum s s
+  yield make cards.card borrow lbl twice bright
+
+weave main [] -> Whole:
+  bind built <- make cards.card \"direct\" 10 bright
+  bind from_lib <- call cards.make_card \"lib\" 11
+  bind doubled <- call double_card borrow from_lib
+  bind a <- call cards.score_of borrow built
+  bind b <- call cards.score_of borrow doubled
+  bind total <- sum a b
+  yield sum total 10
+";
+        assert_record_project_matches_bootstrap_and_runs(
+            &[
+                ("lib/cards.ae", cards, ProjectUnitRole::Lib),
+                ("src/main.ae", main, ProjectUnitRole::Main),
+            ],
+            "src/main.ae",
+            42,
+            "",
+        );
+    }
+
+    #[test]
+    fn cross_module_exported_record_transitive_three_unit_chain() {
+        let leaf = "\
+world leaf
+
+export record token [value: Whole, ok: Truth]
+
+export weave origin [] -> token:
+  yield make token 20 bright
+";
+        let mid = "\
+world mid
+
+import unit \"lib/leaf.ae\" as leaf
+
+export weave step [borrow item: leaf.token] -> leaf.token:
+  bind v <- field borrow item value
+  bind ok <- field borrow item ok
+  bind next <- sum v 22
+  yield make leaf.token next ok
+";
+        let main = "\
+world app
+
+import unit \"lib/mid.ae\" as mid
+import unit \"lib/leaf.ae\" as leaf
+
+weave main [] -> Whole:
+  bind start <- call leaf.origin
+  bind stepped <- call mid.step borrow start
+  bind ok <- field borrow stepped ok
+  bind mutable out <- 0
+  choose ok:
+    revise out <- field borrow stepped value
+  yield out
+";
+        assert_record_project_matches_bootstrap_and_runs(
+            &[
+                ("lib/leaf.ae", leaf, ProjectUnitRole::Lib),
+                ("lib/mid.ae", mid, ProjectUnitRole::Lib),
+                ("src/main.ae", main, ProjectUnitRole::Main),
+            ],
+            "src/main.ae",
+            42,
+            "",
+        );
+    }
+
+    #[test]
+    fn cross_module_exported_record_package_import_m22() {
+        let root = temp_dir();
+        let consumer_root = root.join("consumer");
+        let schema_root = root.join("schema_pkg");
+        fs::create_dir_all(consumer_root.join("src")).unwrap();
+        fs::create_dir_all(schema_root.join("lib")).unwrap();
+        fs::create_dir_all(schema_root.join("src")).unwrap();
+
+        let pkg_lib = "\
+world schema_lib
+
+export record pair [left: Whole, right: Whole]
+
+export weave make_pair [left: Whole, right: Whole] -> pair:
+  yield make pair left right
+";
+        let pkg_main = "world pkg_main\n\nweave main [] -> Whole:\n  yield 0\n";
+        let consumer = "\
+world consumer
+
+import unit \"lib/types.ae\" from package schema_pkg as types
+
+weave total [borrow p: types.pair] -> Whole:
+  bind l <- field borrow p left
+  bind r <- field borrow p right
+  yield sum l r
+
+weave main [] -> Whole:
+  bind pair_a <- call types.make_pair 20 12
+  bind pair_b <- make types.pair 5 5
+  bind sum_a <- call total borrow pair_a
+  bind sum_b <- call total borrow pair_b
+  yield sum sum_a sum_b
+";
+        fs::write(schema_root.join("lib/types.ae"), pkg_lib).unwrap();
+        fs::write(schema_root.join("src/main.ae"), pkg_main).unwrap();
+        fs::write(consumer_root.join("src/main.ae"), consumer).unwrap();
+        fs::write(
+            schema_root.join("aether.project.json"),
+            "{\n  \"schema\": \"aether.project/v1\",\n  \"name\": \"schema_pkg\",\n  \"version\": \"0.1.0\",\n  \"units\": [\n    { \"path\": \"src/main.ae\", \"role\": \"main\" },\n    { \"path\": \"lib/types.ae\", \"role\": \"lib\" }\n  ]\n}",
+        )
+        .unwrap();
+
+        let consumer_doc = parse_project_document(
+            "{\n  \"schema\": \"aether.project/v1\",\n  \"name\": \"consumer\",\n  \"version\": \"0.1.0\",\n  \"units\": [{ \"path\": \"src/main.ae\", \"role\": \"main\" }]\n}",
+        )
+        .unwrap();
+        let roots = BTreeMap::from([("schema_pkg".to_owned(), schema_root)]);
+        let allowed = BTreeSet::from(["schema_pkg".to_owned()]);
+
+        let product =
+            compile_project_modules_with_packages(&consumer_root, &consumer_doc, &roots, &allowed)
+                .expect("M22 package record build");
+        assert_eq!(run_bytecode(&product).unwrap().exit_code, 42);
+
+        let reference = elaborate_project_entry_with_packages(
+            &consumer_root,
+            &consumer_doc,
+            "src/main.ae",
+            &roots,
+            &allowed,
+        )
+        .expect("M22 package record reference elaboration");
+        let bootstrap = crate::compile_to_bytecode(&reference).unwrap().bytecode;
+        assert_eq!(product, bootstrap);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn cross_module_private_record_allowed_locally_and_refused_across_modules() {
+        let lib = "\
+world secret
+
+record hidden [value: Whole]
+
+export weave probe [] -> Whole:
+  bind item <- make hidden 42
+  yield field borrow item value
+";
+        let valid_main = "\
+world app
+
+import unit \"lib/secret.ae\" as secret
+
+weave main [] -> Whole:
+  yield call secret.probe
+";
+        assert_record_project_matches_bootstrap_and_runs(
+            &[
+                ("lib/secret.ae", lib, ProjectUnitRole::Lib),
+                ("src/main.ae", valid_main, ProjectUnitRole::Main),
+            ],
+            "src/main.ae",
+            42,
+            "",
+        );
+
+        let seed_source = fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../seed/aether_seed.ae"),
+        )
+        .expect("read seed source");
+        let seed_compiler = crate::compile_to_bytecode(&seed_source).unwrap().bytecode;
+
+        for bad_main in [
+            "world app\n\nimport unit \"lib/secret.ae\" as secret\n\nweave main [] -> Whole:\n  bind h <- make secret.hidden 1\n  yield field borrow h value\n",
+            "world app\n\nimport unit \"lib/secret.ae\" as secret\n\nweave bad [borrow h: secret.hidden] -> Whole:\n  yield 0\n\nweave main [] -> Whole:\n  yield 0\n",
+            "world app\n\nimport unit \"lib/secret.ae\" as secret\n\nweave bad [] -> secret.hidden:\n  yield make secret.missing 1\n\nweave main [] -> Whole:\n  yield 0\n",
+            "world app\n\nimport unit \"lib/secret.ae\" as secret\n\nweave main [] -> Whole:\n  bind h <- make secret.missing 1\n  yield 0\n",
+        ] {
+            let err = elaborate_in_memory_units(
+                &[
+                    ("lib/secret.ae".to_owned(), lib.to_owned(), ProjectUnitRole::Lib),
+                    ("src/main.ae".to_owned(), bad_main.to_owned(), ProjectUnitRole::Main),
+                ],
+                "src/main.ae",
+            )
+            .expect_err("private or unknown qualified record must fail");
+            assert_eq!(err.code, "AE-MOD-003", "{err}");
+
+            let catalog = encode_seed_module_catalog(
+                "src/main.ae",
+                &[],
+                &[
+                    SeedModuleUnit {
+                        key: "lib/secret.ae".to_owned(),
+                        role: ProjectUnitRole::Lib,
+                        source: lib.to_owned(),
+                    },
+                    SeedModuleUnit {
+                        key: "src/main.ae".to_owned(),
+                        role: ProjectUnitRole::Main,
+                        source: bad_main.to_owned(),
+                    },
+                ],
+            )
+            .unwrap();
+            let output = crate::forge_modules_bytecode(&seed_compiler, &catalog)
+                .expect("seed compiler invokes cleanly on private/unknown record refusal");
+            assert!(
+                output.stdout.contains("AE-SEED-017"),
+                "expected AE-SEED-017 diagnostic, got: {}",
+                output.stdout
+            );
+            assert_eq!(output.value, crate::InvocationValue::Bytes(Vec::new()));
+        }
+    }
+
+    #[test]
+    fn cross_module_same_name_record_in_entry_and_lib_isolated() {
+        let lib = "\
+world state
+
+record box [val: Whole]
+
+export weave make_lib_val [] -> Whole:
+  bind b <- make box 20
+  yield field borrow b val
+";
+        let main = "\
+world app
+
+import unit \"lib/state.ae\" as state
+
+record box [tag: Whole, bonus: Whole]
+
+weave main [] -> Whole:
+  bind from_lib <- call state.make_lib_val
+  bind local <- make box 12 10
+  bind tag <- field borrow local tag
+  bind bonus <- field borrow local bonus
+  bind local_sum <- sum tag bonus
+  yield sum from_lib local_sum
+";
+        assert_record_project_matches_bootstrap_and_runs(
+            &[
+                ("lib/state.ae", lib, ProjectUnitRole::Lib),
+                ("src/main.ae", main, ProjectUnitRole::Main),
+            ],
+            "src/main.ae",
+            42,
+            "",
+        );
+    }
+
+    #[test]
+    fn cross_module_entry_local_record_and_schema_only_lib_work_without_host_weaves() {
+        let schema = "\
+world schema
+
+export record item [count: Whole, ready: Truth]
+";
+        let main = "\
+world app
+
+import unit \"lib/schema.ae\" as schema
+
+record local_wrap [n: Whole]
+
+weave main [] -> Whole:
+  bind s <- make schema.item 40 bright
+  bind l <- make local_wrap 2
+  bind count <- field borrow s count
+  bind n <- field borrow l n
+  bind ready <- field borrow s ready
+  bind mutable out <- 0
+  choose ready:
+    revise out <- sum count n
+  yield out
+";
+        assert_record_project_matches_bootstrap_and_runs(
+            &[
+                ("lib/schema.ae", schema, ProjectUnitRole::Lib),
+                ("src/main.ae", main, ProjectUnitRole::Main),
+            ],
+            "src/main.ae",
+            42,
+            "",
+        );
+    }
+
+    #[test]
+    fn cross_module_record_rewriting_avoids_prefix_and_quoted_text_corruption() {
+        let states = "\
+world states
+
+export record state [a: Whole]
+export record state_v2 [a: Whole, b: Whole]
+";
+        let main = "\
+world app
+
+import unit \"lib/s.ae\" as s
+
+weave take_both [borrow one: s.state, borrow two: s.state_v2] -> Whole:
+  bind a1 <- field borrow one a
+  bind a2 <- field borrow two a
+  bind b2 <- field borrow two b
+  bind sub <- sum a2 b2
+  yield sum a1 sub
+
+weave main [] -> Whole:
+  bind label <- \"make s.state 1 : s.state -> s.state\"
+  speak borrow label
+  bind one <- make s.state 10
+  bind two <- make s.state_v2 12 20
+  yield call take_both borrow one borrow two
+";
+        assert_record_project_matches_bootstrap_and_runs(
+            &[
+                ("lib/s.ae", states, ProjectUnitRole::Lib),
+                ("src/main.ae", main, ProjectUnitRole::Main),
+            ],
+            "src/main.ae",
+            42,
+            "make s.state 1 : s.state -> s.state",
+        );
+
+        let import_map = BTreeMap::from([("s.state".to_owned(), "r_lib_s_state".to_owned())]);
+        let comment_source =
+            "# make s.state 1 : s.state -> s.state\nweave main [] -> Whole:\n  yield 42\n";
+        assert_eq!(
+            rename_records_in_body(comment_source, &BTreeMap::new(), &import_map),
+            comment_source,
+            "comment lines must remain untouched by record rewriting"
+        );
+        let root = temp_dir();
+        fs::create_dir_all(root.join("lib")).unwrap();
+        fs::create_dir_all(root.join("src")).unwrap();
+        fs::write(root.join("lib/s.ae"), states).unwrap();
+        let commented_main = main.replacen(
+            "weave take_both",
+            "# make s.state 1 : s.state -> s.state\nweave take_both",
+            1,
+        );
+        fs::write(root.join("src/main.ae"), commented_main).unwrap();
+        let doc = parse_project_document(
+            "{\n  \"schema\": \"aether.project/v1\",\n  \"name\": \"comment_test\",\n  \"version\": \"0.1.0\",\n  \"units\": [\n    { \"path\": \"src/main.ae\", \"role\": \"main\" },\n    { \"path\": \"lib/s.ae\", \"role\": \"lib\" }\n  ]\n}",
+        )
+        .unwrap();
+        let comment_product = compile_project_entry(&root, &doc, "src/main.ae")
+            .expect("product seed compiler handles top-level comment lines");
+        let run = crate::run_bytecode(&comment_product).unwrap();
+        assert_eq!(run.exit_code, 42);
+        assert_eq!(run.stdout, "make s.state 1 : s.state -> s.state");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn cross_module_record_hostile_rejections() {
+        assert!(parse_module_source(
+            "lib/bad.ae",
+            "world bad\n\nshape kind [flag: Truth]\nexport weave f [] -> Whole:\n  yield 1\n",
+            ProjectUnitRole::Lib,
+        )
+        .is_err());
+
+        assert!(parse_module_source(
+            "lib/bad.ae",
+            "world bad\n\nhost weave read [borrow path: Text] -> Text\nexport weave f [] -> Whole:\n  yield 1\n",
+            ProjectUnitRole::Lib,
+        )
+        .is_err());
+
+        assert!(parse_module_source(
+            "lib/bad.ae",
+            "world bad\n\nexport weave f [] -> Whole:\n  yield 1\n\nexport record late [a: Whole]\n",
+            ProjectUnitRole::Lib,
+        )
+        .is_err());
+
+        assert!(parse_module_source(
+            "lib/bad.ae",
+            "world bad\n\nrecord dup [a: Whole]\nexport record dup [b: Whole]\n",
+            ProjectUnitRole::Lib,
+        )
+        .is_err());
     }
 }

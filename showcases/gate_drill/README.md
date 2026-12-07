@@ -49,8 +49,7 @@ guest board supplies movement and outcomes, so the host has no duplicate
 layout. The display request is an @ prefix on the bounded caller-granted
 command text; the raw tape route still returns the original state line.
 The entry unit projects the replay bytes into a typed Aether view result.
-The host opts in to the existing immutable-record verifier; the tape and
-checkpoint formats stay unchanged.
+The console imports `drill_view` and `decode_view` from `showcases/gate_drill/view.ae` across module boundaries while the host opts in to the existing immutable-record verifier; the tape, `rules.ae`, and `stdlib/event_stream.ae` remain strictly primitive, and checkpoint formats stay unchanged.
 The guest never grants itself a display, file, or device capability, and
 the existing independent interpreter and command tape remain unchanged. Rebuild an
 older console artifact before passing it to the FRAME1-aware host. Use save, restore, reset, and q.

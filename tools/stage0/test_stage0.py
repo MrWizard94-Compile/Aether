@@ -13,7 +13,7 @@ from run_atlas_memory import run as run_atlas_memory, run_state
 from run_primitive import run as run_primitive
 from run_whole import run
 from run_text_input import run as run_text_input
-from verify_primitive import verify
+from verify_primitive import verified_program, verify
 
 HERE = Path(__file__).resolve().parent
 SEED = HERE.parents[1] / "seed/aether_seed.aeth"
@@ -58,18 +58,18 @@ class StageZero(unittest.TestCase):
     def test_real_seed_inventory_and_main(self):
         raw = SEED.read_bytes()
         inventory = inspect(raw)
-        self.assertEqual(inventory["weaves"], 79)
-        self.assertEqual(inventory["instruction_count"], 25647)
+        self.assertEqual(inventory["weaves"], 90)
+        self.assertEqual(inventory["instruction_count"], 27162)
         self.assertEqual(inventory["max_local_slots"], 133)
         self.assertEqual(len(inventory["opcodes"]), 41)
         plain = inventory["entrypoints"]["compile"]
         self.assertEqual((plain["weaves"], len(plain["opcodes"]), plain["direct_call_sites"]), (1, 39, 0))
         self.assertEqual(inventory["entrypoints"]["compile_bundle"]["weaves"], 14)
-        self.assertEqual(inventory["entrypoints"]["compile_modules"]["weaves"], 65)
+        self.assertEqual(inventory["entrypoints"]["compile_modules"]["weaves"], 76)
         self.assertEqual(run(raw), 0)
 
     def test_real_seed_typechecks_all_encoded_weaves(self):
-        self.assertEqual(verify(SEED.read_bytes()), (79, 25647))
+        self.assertEqual(verify(SEED.read_bytes()), (90, 27162))
 
     def test_typed_control_flow_and_call(self):
         # Conditional and unconditional edges join with the same Whole stack.
@@ -1693,6 +1693,85 @@ weave main [] -> Whole:
                 response = subprocess.run([*cmd, str(path)], capture_output=True, timeout=10)
                 self.assertNotEqual(response.returncode, 0)
                 self.assertEqual(response.stdout, b"")
+
+    def test_cross_module_exported_record_and_private_refusal(self):
+        leaf = (
+            "world leaf\n\n"
+            "export record badge [label: Text, score: Whole, active: Truth]\n"
+            "record hidden [secret: Whole]\n\n"
+            "export weave seed_badge [] -> badge:\n"
+            "  bind local <- make hidden 2\n"
+            "  bind s <- field borrow local secret\n"
+            "  bind start_score <- sum s 18\n"
+            "  yield make badge \"leaf\" start_score bright\n"
+        )
+        mid = (
+            "world mid\n\n"
+            "import unit \"lib/leaf.ae\" as leaf\n\n"
+            "export weave advance [borrow item: leaf.badge] -> leaf.badge:\n"
+            "  bind lbl <- field borrow item label\n"
+            "  bind score <- field borrow item score\n"
+            "  bind next_score <- sum score 22\n"
+            "  bind active <- field borrow item active\n"
+            "  yield make leaf.badge borrow lbl next_score active\n"
+        )
+        main = (
+            "world app\n\n"
+            "import unit \"lib/mid.ae\" as mid\n"
+            "import unit \"lib/leaf.ae\" as leaf\n\n"
+            "weave main [] -> Whole:\n"
+            "  bind initial <- call leaf.seed_badge\n"
+            "  bind updated <- call mid.advance borrow initial\n"
+            "  bind active <- field borrow updated active\n"
+            "  bind mutable out <- 0\n"
+            "  choose active:\n"
+            "    revise out <- field borrow updated score\n"
+            "  yield out\n"
+        )
+        units = (("lib/leaf.ae", "lib", leaf), ("lib/mid.ae", "lib", mid), ("src/main.ae", "main", main))
+        catalog = f"aether.seed-modules/v1\nentry src/main.ae\npackages 0\nunits {len(units)}\n"
+        catalog += "".join(f"unit {name} {role} {len(source)}\n" for name, role, source in units)
+        catalog += "source\n" + "".join(source for _, _, source in units)
+        seed = SEED.read_bytes()
+        artifact = forge(seed, catalog.encode("utf-8"), modules=True, record_values_output=True)
+        with self.assertRaisesRegex(ProfileError, "record table"):
+            verified_program(artifact)
+        weaves, names, _ = verified_program(artifact, record_values=True)
+        self.assertEqual(execute(weaves, names["main"], ()), (42, b""))
+
+        bad_main = (
+            "world app\n\n"
+            "import unit \"lib/leaf.ae\" as leaf\n\n"
+            "weave main [] -> Whole:\n"
+            "  bind h <- make leaf.hidden 1\n"
+            "  yield field borrow h secret\n"
+        )
+        bad_units = (("lib/leaf.ae", "lib", leaf), ("src/main.ae", "main", bad_main))
+        bad_catalog = f"aether.seed-modules/v1\nentry src/main.ae\npackages 0\nunits {len(bad_units)}\n"
+        bad_catalog += "".join(f"unit {name} {role} {len(source)}\n" for name, role, source in bad_units)
+        bad_catalog += "source\n" + "".join(source for _, _, source in bad_units)
+        with self.assertRaisesRegex(ProfileError, "AE-SEED-017"):
+            forge(seed, bad_catalog.encode("utf-8"), modules=True, record_values_output=True)
+
+        if reference := os.environ.get("AETHER_STAGE0_REFERENCE"):
+            with tempfile.TemporaryDirectory() as directory:
+                work = Path(directory)
+                for name, _, source in units:
+                    target = work / name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(source, encoding="utf-8", newline="\n")
+                project = work / "aether.project.json"
+                project.write_text(json.dumps({
+                    "schema": "aether.project/v1",
+                    "name": "cross_record_stage0",
+                    "version": "0.1.0",
+                    "units": [{"path": name, "role": role} for name, role, _ in units],
+                }), encoding="utf-8")
+                product = work / "product.aeth"
+                subprocess.run([str(Path(reference).resolve(strict=True)), "project", "build",
+                                str(project), "--output", str(product)],
+                               check=True, capture_output=True, timeout=45)
+                self.assertEqual(product.read_bytes(), artifact)
 
 
 if __name__ == "__main__":

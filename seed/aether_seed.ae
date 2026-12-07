@@ -6979,6 +6979,13 @@ weave modules_mangle [borrow key: Text, borrow name: Text] -> Text:
   revise output <- join borrow output borrow name
   yield move output
 
+weave modules_mangle_record [borrow key: Text, borrow name: Text] -> Text:
+  bind mangled <- call modules_mangle borrow key borrow name
+  bind length <- measure borrow mangled
+  bind tail <- cut borrow mangled 1 length
+  bind output <- join "r" borrow tail
+  yield move output
+
 weave modules_safe_package [borrow value: Text] -> Truth:
   bind mutable result <- bright
   bind mutable length <- measure borrow value
@@ -8365,9 +8372,9 @@ weave modules_lib_forbidden [borrow source: Text] -> Truth:
   bind mutable line <- ""
   bind mutable content <- ""
   bind mutable starts_space <- dim
-  bind mutable record_at <- -1
   bind mutable shape_at <- -1
   bind mutable host_at <- -1
+  bind mutable foreign_at <- -1
   while less cursor length:
     revise line_end <- seek borrow body "\n" cursor
     choose same line_end -1:
@@ -8381,30 +8388,263 @@ weave modules_lib_forbidden [borrow source: Text] -> Truth:
       revise result <- result
     otherwise:
       revise content <- call modules_trim_start borrow line
-      revise record_at <- seek borrow content "record " 0
       revise shape_at <- seek borrow content "shape " 0
       revise host_at <- seek borrow content "host " 0
-      choose same record_at 0:
+      revise foreign_at <- seek borrow content "foreign " 0
+      choose same shape_at 0:
         revise result <- bright
       otherwise:
-        choose same shape_at 0:
+        choose same host_at 0:
           revise result <- bright
         otherwise:
-          choose same host_at 0:
+          choose same foreign_at 0:
             revise result <- bright
           otherwise:
             revise result <- result
     revise cursor <- next
   yield result
 
+weave modules_record_name [borrow tail: Text] -> Text:
+  bind mutable output <- "!"
+  bind trimmed <- call modules_trim_end borrow tail
+  bind trimmed_length <- measure borrow trimmed
+  bind opening <- seek borrow trimmed "[" 0
+  bind closing <- seek borrow trimmed "]" 0
+  bind mutable name <- ""
+  bind mutable inner <- ""
+  bind mutable inner_length <- 0
+  bind mutable name_valid <- dim
+  bind mutable closing_next <- 0
+  bind mutable min_close <- 0
+  choose less 0 opening:
+    revise min_close <- sum opening 1
+    choose less min_close closing:
+      revise closing_next <- sum closing 1
+      choose same closing_next trimmed_length:
+        revise inner <- cut borrow trimmed min_close closing
+        revise inner <- call modules_trim_start borrow inner
+        revise inner_length <- measure borrow inner
+        choose less 0 inner_length:
+          revise name <- cut borrow trimmed 0 opening
+          revise name <- call modules_trim_end borrow name
+          revise name_valid <- call bundle_safe_identifier borrow name
+          choose same borrow name "main":
+            revise name_valid <- dim
+          choose name_valid:
+            revise output <- borrow name
+  yield move output
+
+weave modules_record_count [borrow source: Text] -> Whole:
+  bind mutable output <- 0
+  bind body <- call modules_body borrow source
+  bind length <- measure borrow body
+  bind mutable cursor <- 0
+  bind mutable line_end <- -1
+  bind mutable next <- 0
+  bind mutable line <- ""
+  bind mutable content <- ""
+  bind mutable content_length <- 0
+  bind mutable starts_space <- dim
+  bind mutable first_code <- 0
+  bind export_prefix <- "export record "
+  bind record_prefix <- "record "
+  bind export_length <- measure borrow export_prefix
+  bind record_length <- measure borrow record_prefix
+  bind mutable hit <- -1
+  bind mutable tail <- ""
+  bind mutable name <- ""
+  bind mutable saw_other <- dim
+  bind mutable valid <- bright
+  choose same borrow body "!":
+    revise valid <- dim
+  while less cursor length:
+    revise line_end <- seek borrow body "\n" cursor
+    choose same line_end -1:
+      revise line_end <- length
+      revise next <- length
+    otherwise:
+      revise next <- sum line_end 1
+    revise line <- cut borrow body cursor line_end
+    revise starts_space <- call modules_line_starts_space borrow line
+    choose not starts_space:
+      revise content <- call modules_trim_start borrow line
+      revise content_length <- measure borrow content
+      choose less 0 content_length:
+        revise first_code <- glyph borrow content 0
+        choose same first_code 35:
+          revise hit <- -1
+        otherwise:
+          revise hit <- seek borrow content borrow export_prefix 0
+          choose same hit 0:
+            choose saw_other:
+              revise valid <- dim
+            otherwise:
+              revise tail <- cut borrow content export_length content_length
+              revise name <- call modules_record_name borrow tail
+              choose same borrow name "!":
+                revise valid <- dim
+              otherwise:
+                revise output <- sum output 1
+          otherwise:
+            revise hit <- seek borrow content borrow record_prefix 0
+            choose same hit 0:
+              choose saw_other:
+                revise valid <- dim
+              otherwise:
+                revise tail <- cut borrow content record_length content_length
+                revise name <- call modules_record_name borrow tail
+                choose same borrow name "!":
+                  revise valid <- dim
+                otherwise:
+                  revise output <- sum output 1
+            otherwise:
+              revise hit <- seek borrow content "shape " 0
+              choose same hit 0:
+                revise saw_other <- bright
+              revise hit <- seek borrow content "host " 0
+              choose same hit 0:
+                revise saw_other <- bright
+              revise hit <- seek borrow content "foreign " 0
+              choose same hit 0:
+                revise saw_other <- bright
+              revise hit <- seek borrow content "weave " 0
+              choose same hit 0:
+                revise saw_other <- bright
+              revise hit <- seek borrow content "export weave " 0
+              choose same hit 0:
+                revise saw_other <- bright
+              revise hit <- seek borrow content "task weave " 0
+              choose same hit 0:
+                revise saw_other <- bright
+    revise cursor <- next
+  choose not valid:
+    revise output <- -1
+  yield output
+
+weave modules_record_name_at [borrow source: Text, wanted: Whole] -> Text:
+  bind mutable output <- "!"
+  bind count <- call modules_record_count borrow source
+  bind body <- call modules_body borrow source
+  bind length <- measure borrow body
+  bind mutable cursor <- 0
+  bind mutable line_end <- -1
+  bind mutable next <- 0
+  bind mutable line <- ""
+  bind mutable content <- ""
+  bind mutable content_length <- 0
+  bind mutable starts_space <- dim
+  bind export_prefix <- "export record "
+  bind record_prefix <- "record "
+  bind export_length <- measure borrow export_prefix
+  bind record_length <- measure borrow record_prefix
+  bind mutable export_at <- -1
+  bind mutable record_at <- -1
+  bind mutable tail <- ""
+  bind mutable name <- ""
+  bind mutable index <- 0
+  choose less -1 count:
+    choose less wanted count:
+      while less cursor length:
+        revise line_end <- seek borrow body "\n" cursor
+        choose same line_end -1:
+          revise line_end <- length
+          revise next <- length
+        otherwise:
+          revise next <- sum line_end 1
+        revise line <- cut borrow body cursor line_end
+        revise starts_space <- call modules_line_starts_space borrow line
+        choose starts_space:
+          revise cursor <- next
+        otherwise:
+          revise content <- call modules_trim_start borrow line
+          revise content_length <- measure borrow content
+          revise export_at <- seek borrow content borrow export_prefix 0
+          revise record_at <- seek borrow content borrow record_prefix 0
+          choose same export_at 0:
+            revise tail <- cut borrow content export_length content_length
+            revise name <- call modules_record_name borrow tail
+            choose same index wanted:
+              revise output <- borrow name
+              revise cursor <- length
+            otherwise:
+              revise index <- sum index 1
+              revise cursor <- next
+          otherwise:
+            choose same record_at 0:
+              revise tail <- cut borrow content record_length content_length
+              revise name <- call modules_record_name borrow tail
+              choose same index wanted:
+                revise output <- borrow name
+                revise cursor <- length
+              otherwise:
+                revise index <- sum index 1
+                revise cursor <- next
+            otherwise:
+              revise cursor <- next
+  yield move output
+
+weave modules_record_exported_at [borrow source: Text, wanted: Whole] -> Truth:
+  bind mutable output <- dim
+  bind count <- call modules_record_count borrow source
+  bind body <- call modules_body borrow source
+  bind length <- measure borrow body
+  bind mutable cursor <- 0
+  bind mutable line_end <- -1
+  bind mutable next <- 0
+  bind mutable line <- ""
+  bind mutable content <- ""
+  bind mutable starts_space <- dim
+  bind export_prefix <- "export record "
+  bind record_prefix <- "record "
+  bind mutable export_at <- -1
+  bind mutable record_at <- -1
+  bind mutable index <- 0
+  choose less -1 count:
+    choose less wanted count:
+      while less cursor length:
+        revise line_end <- seek borrow body "\n" cursor
+        choose same line_end -1:
+          revise line_end <- length
+          revise next <- length
+        otherwise:
+          revise next <- sum line_end 1
+        revise line <- cut borrow body cursor line_end
+        revise starts_space <- call modules_line_starts_space borrow line
+        choose starts_space:
+          revise cursor <- next
+        otherwise:
+          revise content <- call modules_trim_start borrow line
+          revise export_at <- seek borrow content borrow export_prefix 0
+          revise record_at <- seek borrow content borrow record_prefix 0
+          choose same export_at 0:
+            choose same index wanted:
+              revise output <- bright
+              revise cursor <- length
+            otherwise:
+              revise index <- sum index 1
+              revise cursor <- next
+          otherwise:
+            choose same record_at 0:
+              choose same index wanted:
+                revise output <- dim
+                revise cursor <- length
+              otherwise:
+                revise index <- sum index 1
+                revise cursor <- next
+            otherwise:
+              revise cursor <- next
+  yield output
+
 weave modules_unit_valid [borrow source: Text, borrow role: Text] -> Truth:
   bind mutable result <- bright
   bind mutable world_name <- call modules_world borrow source
   bind mutable imports <- call modules_import_count borrow source
   bind mutable declarations <- call modules_decl_count borrow source
+  bind mutable records <- call modules_record_count borrow source
   bind mutable index <- 0
   bind mutable name <- ""
   bind mutable names <- ""
+  bind mutable rec_names <- ""
   bind mutable duplicate <- dim
   bind mutable has_main <- dim
   bind mutable forbidden <- dim
@@ -8424,6 +8664,10 @@ weave modules_unit_valid [borrow source: Text, borrow role: Text] -> Truth:
     revise result <- result
   otherwise:
     revise result <- dim
+  choose less -1 records:
+    revise result <- result
+  otherwise:
+    revise result <- dim
   choose role_valid:
     revise result <- result
   otherwise:
@@ -8439,6 +8683,15 @@ weave modules_unit_valid [borrow source: Text, borrow role: Text] -> Truth:
       revise has_main <- bright
     otherwise:
       revise has_main <- has_main
+    revise index <- sum index 1
+  revise index <- 0
+  while less index records:
+    revise name <- call modules_record_name_at borrow source index
+    revise duplicate <- call modules_set_contains borrow rec_names borrow name
+    choose duplicate:
+      revise result <- dim
+    otherwise:
+      revise rec_names <- call modules_set_add borrow rec_names borrow name
     revise index <- sum index 1
   choose same borrow role "main":
     choose has_main:
@@ -8456,6 +8709,9 @@ weave modules_unit_valid [borrow source: Text, borrow role: Text] -> Truth:
         choose has_main:
           revise result <- dim
         otherwise:
+          choose same declarations 0:
+            choose same records 0:
+              revise result <- dim
           revise forbidden <- call modules_lib_forbidden borrow source
           choose forbidden:
             revise result <- dim
@@ -8552,12 +8808,176 @@ weave modules_rewrite_local_call [borrow value: Text, borrow from: Text, borrow 
     revise output <- "!"
   yield move output
 
+weave modules_rewrite_delimited [borrow value: Text, borrow prefix_token: Text, borrow from: Text, borrow to: Text, borrow delims: Text] -> Text:
+  bind mutable output <- ""
+  bind length <- measure borrow value
+  bind from_length <- measure borrow from
+  bind prefix_length <- measure borrow prefix_token
+  bind mutable cursor <- 0
+  bind mutable found <- -1
+  bind mutable prefix <- ""
+  bind mutable target_start <- 0
+  bind mutable target_end <- 0
+  bind mutable scan <- 0
+  bind mutable scan_next <- 0
+  bind mutable code <- 0
+  bind mutable ch <- ""
+  bind mutable delim_hit <- -1
+  bind mutable ended <- dim
+  bind mutable target <- ""
+  bind mutable valid <- bright
+  choose same from_length 0:
+    revise valid <- dim
+  while less cursor length:
+    choose valid:
+      revise found <- call modules_seek_code borrow value borrow prefix_token cursor
+      choose same found -1:
+        revise prefix <- cut borrow value cursor length
+        revise output <- join borrow output borrow prefix
+        revise cursor <- length
+      otherwise:
+        revise prefix <- cut borrow value cursor found
+        revise output <- join borrow output borrow prefix
+        revise output <- join borrow output borrow prefix_token
+        revise target_start <- sum found prefix_length
+        revise target_end <- target_start
+        revise scan <- target_start
+        revise ended <- dim
+        while less scan length:
+          choose ended:
+            revise scan <- length
+          otherwise:
+            revise code <- glyph borrow value scan
+            choose same code 10:
+              revise target_end <- scan
+              revise ended <- bright
+              revise scan <- length
+            otherwise:
+              choose same code 13:
+                revise target_end <- scan
+                revise ended <- bright
+                revise scan <- length
+              otherwise:
+                choose same code 34:
+                  revise target_end <- scan
+                  revise ended <- bright
+                  revise scan <- length
+                otherwise:
+                  choose same code 35:
+                    revise target_end <- scan
+                    revise ended <- bright
+                    revise scan <- length
+                  otherwise:
+                    revise scan_next <- sum scan 1
+                    revise ch <- cut borrow value scan scan_next
+                    revise delim_hit <- seek borrow delims borrow ch 0
+                    choose less -1 delim_hit:
+                      revise target_end <- scan
+                      revise ended <- bright
+                      revise scan <- length
+                    otherwise:
+                      revise scan <- scan_next
+        choose not ended:
+          revise target_end <- length
+        choose less target_start target_end:
+          revise target <- cut borrow value target_start target_end
+          choose same borrow target borrow from:
+            revise output <- join borrow output borrow to
+          otherwise:
+            revise output <- join borrow output borrow target
+        revise cursor <- target_end
+    otherwise:
+      revise cursor <- length
+  choose valid:
+    revise output <- borrow output
+  otherwise:
+    revise output <- "!"
+  yield move output
+
+weave modules_rewrite_record_header [borrow body: Text, borrow from: Text, borrow to: Text] -> Text:
+  bind mutable output <- ""
+  bind length <- measure borrow body
+  bind from_length <- measure borrow from
+  bind record_prefix <- "record "
+  bind pat_space_left <- join borrow record_prefix borrow from
+  bind pat_space <- join borrow pat_space_left " "
+  bind pat_bracket <- join borrow pat_space_left "["
+  bind rest_start <- sum 7 from_length
+  bind mutable cursor <- 0
+  bind mutable line_end <- -1
+  bind mutable next <- 0
+  bind mutable line <- ""
+  bind mutable line_length <- 0
+  bind mutable hit_space <- -1
+  bind mutable hit_bracket <- -1
+  bind mutable tail <- ""
+  while less cursor length:
+    revise line_end <- seek borrow body "\n" cursor
+    choose same line_end -1:
+      revise line_end <- length
+      revise next <- length
+    otherwise:
+      revise next <- sum line_end 1
+    revise line <- cut borrow body cursor line_end
+    revise line_length <- measure borrow line
+    revise hit_space <- seek borrow line borrow pat_space 0
+    revise hit_bracket <- seek borrow line borrow pat_bracket 0
+    choose same hit_space 0:
+      revise tail <- cut borrow line rest_start line_length
+      revise line <- join borrow record_prefix borrow to
+      revise line <- join borrow line borrow tail
+    otherwise:
+      choose same hit_bracket 0:
+        revise tail <- cut borrow line rest_start line_length
+        revise line <- join borrow record_prefix borrow to
+        revise line <- join borrow line borrow tail
+    revise output <- join borrow output borrow line
+    choose less line_end length:
+      revise output <- join borrow output "\n"
+    revise cursor <- next
+  yield move output
+
+weave modules_rewrite_record_refs [borrow body: Text, borrow from: Text, borrow to: Text] -> Text:
+  bind mutable output <- call modules_rewrite_delimited borrow body "make " borrow from borrow to " \n\r"
+  choose same borrow output "!":
+    revise output <- "!"
+  otherwise:
+    revise output <- call modules_rewrite_delimited borrow output ": " borrow from borrow to ",]"
+  choose same borrow output "!":
+    revise output <- "!"
+  otherwise:
+    revise output <- call modules_rewrite_delimited borrow output "-> " borrow from borrow to ": \n\r"
+  yield move output
+
+weave modules_has_unresolved_record [borrow body: Text, borrow alias: Text] -> Truth:
+  bind mutable unresolved <- "make "
+  revise unresolved <- join borrow unresolved borrow alias
+  revise unresolved <- join borrow unresolved "."
+  bind mutable hit <- call modules_seek_code borrow body borrow unresolved 0
+  bind mutable found <- less -1 hit
+  choose not found:
+    revise unresolved <- ": "
+    revise unresolved <- join borrow unresolved borrow alias
+    revise unresolved <- join borrow unresolved "."
+    revise hit <- call modules_seek_code borrow body borrow unresolved 0
+    revise found <- less -1 hit
+  choose not found:
+    revise unresolved <- "-> "
+    revise unresolved <- join borrow unresolved borrow alias
+    revise unresolved <- join borrow unresolved "."
+    revise hit <- call modules_seek_code borrow body borrow unresolved 0
+    revise found <- less -1 hit
+  yield found
+
 weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
   bind mutable output <- "!"
   bind mutable source <- call modules_catalog_source borrow catalog borrow key
+  bind role <- call modules_catalog_role borrow catalog borrow key
   bind mutable body <- ""
   bind mutable declarations <- 0
   bind mutable declaration_index <- 0
+  bind mutable records <- 0
+  bind mutable record_index <- 0
   bind mutable name <- ""
   bind mutable mangled <- ""
   bind mutable declaration_pattern <- ""
@@ -8572,6 +8992,7 @@ weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
   bind mutable target_role <- ""
   bind mutable target_source <- ""
   bind mutable target_declarations <- 0
+  bind mutable target_records <- 0
   bind mutable target_index <- 0
   bind mutable exported <- dim
   bind mutable target_name <- ""
@@ -8579,6 +9000,7 @@ weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
   bind mutable qualified <- ""
   bind mutable unresolved <- ""
   bind mutable unresolved_at <- -1
+  bind mutable unresolved_record <- dim
   bind mutable valid <- bright
   choose same borrow source "!":
     revise valid <- dim
@@ -8588,8 +9010,13 @@ weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
       revise valid <- dim
     otherwise:
       revise declarations <- call modules_decl_count borrow source
+      revise records <- call modules_record_count borrow source
       revise imports <- call modules_import_count borrow source
       choose less -1 declarations:
+        revise valid <- valid
+      otherwise:
+        revise valid <- dim
+      choose less -1 records:
         revise valid <- valid
       otherwise:
         revise valid <- dim
@@ -8599,8 +9026,18 @@ weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
         revise valid <- dim
   choose valid:
     revise body <- call modules_replace_source borrow body "export weave " "weave "
+    revise body <- call modules_replace_source borrow body "export record " "record "
   otherwise:
     revise body <- "!"
+  choose same borrow role "lib":
+    while less record_index records:
+      revise name <- call modules_record_name_at borrow source record_index
+      revise mangled <- call modules_mangle_record borrow key borrow name
+      revise body <- call modules_rewrite_record_header borrow body borrow name borrow mangled
+      revise body <- call modules_rewrite_record_refs borrow body borrow name borrow mangled
+      choose same borrow body "!":
+        revise valid <- dim
+      revise record_index <- sum record_index 1
   while less declaration_index declarations:
     revise name <- call modules_decl_name_at borrow source declaration_index
     choose same borrow name "main":
@@ -8621,6 +9058,7 @@ weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
     revise declaration_index <- sum declaration_index 1
   while less import_index imports:
     revise target_declarations <- 0
+    revise target_records <- 0
     revise target_source <- ""
     revise target <- call modules_import_target_at borrow source import_index
     revise alias <- call modules_import_alias_at borrow source import_index
@@ -8644,7 +9082,12 @@ weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
           revise valid <- dim
         otherwise:
           revise target_declarations <- call modules_decl_count borrow target_source
+          revise target_records <- call modules_record_count borrow target_source
           choose less -1 target_declarations:
+            revise valid <- valid
+          otherwise:
+            revise valid <- dim
+          choose less -1 target_records:
             revise valid <- valid
           otherwise:
             revise valid <- dim
@@ -8668,6 +9111,18 @@ weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
       otherwise:
         revise valid <- valid
       revise target_index <- sum target_index 1
+    revise target_index <- 0
+    while less target_index target_records:
+      revise exported <- call modules_record_exported_at borrow target_source target_index
+      choose exported:
+        revise target_name <- call modules_record_name_at borrow target_source target_index
+        revise target_mangled <- call modules_mangle_record borrow target borrow target_name
+        revise qualified <- join borrow alias "."
+        revise qualified <- join borrow qualified borrow target_name
+        revise body <- call modules_rewrite_record_refs borrow body borrow qualified borrow target_mangled
+        choose same borrow body "!":
+          revise valid <- dim
+      revise target_index <- sum target_index 1
     revise unresolved <- "call "
     revise unresolved <- join borrow unresolved borrow alias
     revise unresolved <- join borrow unresolved "."
@@ -8675,6 +9130,9 @@ weave modules_transform [borrow catalog: Text, borrow key: Text] -> Text:
     choose same unresolved_at -1:
       revise valid <- valid
     otherwise:
+      revise valid <- dim
+    revise unresolved_record <- call modules_has_unresolved_record borrow body borrow alias
+    choose unresolved_record:
       revise valid <- dim
     revise import_index <- sum import_index 1
   revise declaration_index <- 0
@@ -8864,13 +9322,75 @@ weave modules_host_prelude_end [borrow body: Text] -> Whole:
         revise boundary <- cursor
       revise cursor <- length
     otherwise:
-      revise host <- seek borrow line "host weave " 0
+      revise host <- seek borrow line "task weave " 0
       choose same host 0:
-        revise saw_host <- 1
-      revise cursor <- call modules_line_after borrow body cursor
-      choose same cursor -1:
+        choose same saw_host 1:
+          revise boundary <- cursor
         revise cursor <- length
+      otherwise:
+        revise host <- seek borrow line "host weave " 0
+        choose same host 0:
+          revise saw_host <- 1
+        revise host <- seek borrow line "foreign weave " 0
+        choose same host 0:
+          revise saw_host <- 1
+        revise host <- seek borrow line "shape " 0
+        choose same host 0:
+          revise saw_host <- 1
+        revise cursor <- call modules_line_after borrow body cursor
+        choose same cursor -1:
+          revise cursor <- length
   yield boundary
+
+weave modules_extract_records [borrow body: Text] -> Text:
+  bind mutable output <- ""
+  bind length <- measure borrow body
+  bind mutable cursor <- 0
+  bind mutable line_end <- -1
+  bind mutable next <- 0
+  bind mutable line <- ""
+  bind mutable hit <- -1
+  while less cursor length:
+    revise line_end <- seek borrow body "\n" cursor
+    choose same line_end -1:
+      revise line_end <- length
+      revise next <- length
+    otherwise:
+      revise next <- sum line_end 1
+    revise line <- cut borrow body cursor line_end
+    revise hit <- seek borrow line "record " 0
+    choose same hit 0:
+      revise output <- join borrow output borrow line
+      revise output <- join borrow output "\n"
+    revise cursor <- next
+  yield move output
+
+weave modules_strip_records [borrow body: Text] -> Text:
+  bind mutable output <- ""
+  bind length <- measure borrow body
+  bind mutable cursor <- 0
+  bind mutable line_end <- -1
+  bind mutable next <- 0
+  bind mutable line <- ""
+  bind mutable hit <- -1
+  while less cursor length:
+    revise line_end <- seek borrow body "\n" cursor
+    choose same line_end -1:
+      revise line_end <- length
+      revise next <- length
+    otherwise:
+      revise next <- sum line_end 1
+    revise line <- cut borrow body cursor line_end
+    revise hit <- seek borrow line "record " 0
+    choose same hit 0:
+      revise cursor <- next
+    otherwise:
+      revise output <- join borrow output borrow line
+      choose less line_end length:
+        revise output <- join borrow output "\n"
+      revise cursor <- next
+  revise output <- call modules_trim_end borrow output
+  yield move output
 
 weave modules_elaborate [borrow catalog: Text] -> Text:
   bind mutable output <- "!"
@@ -8881,14 +9401,17 @@ weave modules_elaborate [borrow catalog: Text] -> Text:
   bind mutable entry_source <- ""
   bind mutable entry_world <- ""
   bind mutable combined <- ""
+  bind mutable all_records <- ""
+  bind mutable entry_prelude <- ""
+  bind mutable all_weaves <- ""
+  bind mutable unit_records <- ""
+  bind mutable unit_rest <- ""
+  bind mutable rest_length <- 0
   bind mutable count <- 0
   bind mutable index <- 0
   bind mutable key <- ""
   bind mutable body <- ""
-  bind mutable body_length <- 0
-  bind mutable entry_body <- ""
   bind mutable prelude_end <- 0
-  bind mutable prelude <- ""
   choose valid:
     revise order <- call modules_graph_order borrow catalog
     choose same borrow order "!":
@@ -8904,12 +9427,6 @@ weave modules_elaborate [borrow catalog: Text] -> Text:
           revise combined <- "world "
           revise combined <- join borrow combined borrow entry_world
           revise combined <- join borrow combined "\n"
-          revise entry_body <- call modules_transform borrow catalog borrow entry
-          revise prelude_end <- call modules_host_prelude_end borrow entry_body
-          choose less 0 prelude_end:
-            revise prelude <- cut borrow entry_body 0 prelude_end
-            revise combined <- join borrow combined "\n"
-            revise combined <- join borrow combined borrow prelude
       otherwise:
         revise valid <- dim
   otherwise:
@@ -8917,22 +9434,37 @@ weave modules_elaborate [borrow catalog: Text] -> Text:
   revise count <- call modules_set_count borrow order
   while less index count:
     revise key <- call modules_set_nth borrow order index
-    choose same borrow key borrow entry:
-      revise body_length <- measure borrow entry_body
-      revise body <- cut borrow entry_body prelude_end body_length
-    otherwise:
-      revise body <- call modules_transform borrow catalog borrow key
+    revise body <- call modules_transform borrow catalog borrow key
     choose same borrow body "!":
       revise valid <- dim
     otherwise:
-      revise body_length <- measure borrow body
-      choose less 0 body_length:
-        revise combined <- join borrow combined "\n"
-        revise combined <- join borrow combined borrow body
-        revise combined <- join borrow combined "\n"
-      otherwise:
-        revise combined <- borrow combined
+      revise unit_records <- call modules_extract_records borrow body
+      revise all_records <- join borrow all_records borrow unit_records
+      revise unit_rest <- call modules_strip_records borrow body
+      choose same borrow key borrow entry:
+        revise prelude_end <- call modules_host_prelude_end borrow unit_rest
+        choose less 0 prelude_end:
+          revise entry_prelude <- cut borrow unit_rest 0 prelude_end
+          revise rest_length <- measure borrow unit_rest
+          revise unit_rest <- cut borrow unit_rest prelude_end rest_length
+          revise unit_rest <- call modules_trim_end borrow unit_rest
+      revise rest_length <- measure borrow unit_rest
+      choose less 0 rest_length:
+        revise all_weaves <- join borrow all_weaves "\n"
+        revise all_weaves <- join borrow all_weaves borrow unit_rest
+        revise all_weaves <- join borrow all_weaves "\n"
     revise index <- sum index 1
+  revise rest_length <- measure borrow all_records
+  choose less 0 rest_length:
+    revise combined <- join borrow combined "\n"
+    revise combined <- join borrow combined borrow all_records
+  revise rest_length <- measure borrow entry_prelude
+  choose less 0 rest_length:
+    revise combined <- join borrow combined "\n"
+    revise combined <- join borrow combined borrow entry_prelude
+  revise rest_length <- measure borrow all_weaves
+  choose less 0 rest_length:
+    revise combined <- join borrow combined borrow all_weaves
   choose valid:
     revise output <- borrow combined
   otherwise:

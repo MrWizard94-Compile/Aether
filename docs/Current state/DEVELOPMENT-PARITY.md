@@ -59,7 +59,7 @@ The shipped harness compiles and executes the app through both product
 seed and bootstrap paths and exercises the input grant. The original
 primitive level-adjustment application and its independent execution proof
 remain unchanged. This is application-level data composition with existing
-record syntax, not generic result types or cross-module record support.
+record syntax and cross-module `export record` / private `record` scoping (see [ADR-134](../historical%20docs/ADR-134-cross-module-immutable-records.md)), not generic result types.
 The [bounded independent record runner](RUST-INDEPENDENCE.md#immutable-record-execution-in-the-independent-runner)
 now also runs this application; the full record-capable production runtime
 still requires Rust.

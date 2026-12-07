@@ -5066,7 +5066,10 @@ pub fn product_surface_symbols(source: &str) -> Result<Vec<ProductSurfaceSymbol>
             }
             continue;
         }
-        if let Some(rest) = trimmed.strip_prefix("record ") {
+        if let Some(rest) = trimmed
+            .strip_prefix("export record ")
+            .or_else(|| trimmed.strip_prefix("record "))
+        {
             let name = rest.split([' ', '[']).next().unwrap_or("").to_owned();
             if !name.is_empty() {
                 let column = (line.find(&name).unwrap_or(0)) as u32;

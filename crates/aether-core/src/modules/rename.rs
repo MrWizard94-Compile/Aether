@@ -286,7 +286,10 @@ fn prepare_rename(
             "target must be an exact exported weave in a library unit",
         ));
     }
-    if owner.weaves.contains_key(new) || owner.imports.iter().any(|import| import.alias == new) {
+    if owner.weaves.contains_key(new)
+        || owner.records.contains_key(new)
+        || owner.imports.iter().any(|import| import.alias == new)
+    {
         return Err(refuse("name collision in the declaring unit"));
     }
     let baseline = build(&entry, units, "original")?;
@@ -689,5 +692,42 @@ mod tests {
         assert_eq!(updates.len(), 2);
         assert_eq!(updates[0].kind, "declaration");
         assert_eq!(updates[1].kind, "call");
+    }
+
+    #[test]
+    fn rename_weave_refuses_collision_with_record_in_same_unit() {
+        let unique = format!(
+            "aether-rename-record-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        );
+        let root = std::env::temp_dir().join(unique);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(root.join("lib")).unwrap();
+        let project = root.join("aether.project.json");
+        std::fs::write(
+            &project,
+            "{\n  \"schema\": \"aether.project/v1\",\n  \"name\": \"rename_record\",\n  \"version\": \"0.1.0\",\n  \"units\": [\n    { \"path\": \"src/main.ae\", \"role\": \"main\" },\n    { \"path\": \"lib/cards.ae\", \"role\": \"lib\" }\n  ]\n}",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("lib/cards.ae"),
+            "world cards\n\nrecord card [score: Whole]\n\nexport weave helper [] -> Whole:\n  bind c <- make card 42\n  yield field borrow c score\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("src/main.ae"),
+            "world app\n\nimport unit \"lib/cards.ae\" as cards\n\nweave main [] -> Whole:\n  yield call cards.helper\n",
+        )
+        .unwrap();
+
+        let err = prepare_rename(&project, "lib/cards.ae", "helper", "card", None)
+            .map(|(plan, _, _, _)| plan)
+            .expect_err("weave rename must not collide with existing record in same unit");
+        assert_eq!(err.code, "AE-RENAME-001", "{err}");
+        assert!(err.message.contains("name collision"), "{err}");
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

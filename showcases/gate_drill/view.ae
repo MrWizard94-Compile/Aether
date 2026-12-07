@@ -1,0 +1,14 @@
+world gate_drill_view
+
+export record drill_view [present: Truth, x: Whole, y: Whole, tick: Whole, phase: Whole, bump: Whole]
+
+export weave decode_view [borrow snapshot: Bytes] -> drill_view:
+  bind size <- extent borrow snapshot
+  choose same size 5:
+    bind x <- octet borrow snapshot 0
+    bind y <- octet borrow snapshot 1
+    bind tick <- octet borrow snapshot 2
+    bind phase <- octet borrow snapshot 3
+    bind bump <- octet borrow snapshot 4
+    yield make drill_view bright x y tick phase bump
+  yield make drill_view dim 0 0 0 0 0

@@ -18,6 +18,10 @@
     {
       "path": "showcases/gate_drill/content_v1.ae",
       "role": "lib"
+    },
+    {
+      "path": "showcases/gate_drill/view.ae",
+      "role": "lib"
     }
   ]
 }

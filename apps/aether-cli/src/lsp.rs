@@ -642,17 +642,20 @@ fn unit_listed_in_project(project_file: &Path, unit_path: &str) -> bool {
     document.units.iter().any(|unit| unit.path == unit_path)
 }
 
-/// An imported name must match a unique explicit export, not a private weave,
-/// a longer identifier or arbitrary text in the library.
-fn find_export_weave_line(source: &str, weave_name: &str) -> Option<(u64, u64)> {
-    let prefix = "export weave ";
+/// An imported name must match a unique explicit export (weave or record),
+/// not a private symbol, a longer identifier, or arbitrary text in the library.
+fn find_export_symbol_line(source: &str, symbol_name: &str) -> Option<(&'static str, u64, u64)> {
     let mut found = None;
     for (index, line) in source.lines().enumerate() {
         let trimmed = line.trim_start();
-        let Some(rest) = trimmed.strip_prefix(prefix) else {
+        let (kind, prefix, rest) = if let Some(rest) = trimmed.strip_prefix("export weave ") {
+            ("weave", "export weave ", rest)
+        } else if let Some(rest) = trimmed.strip_prefix("export record ") {
+            ("record", "export record ", rest)
+        } else {
             continue;
         };
-        let Some(suffix) = rest.strip_prefix(weave_name) else {
+        let Some(suffix) = rest.strip_prefix(symbol_name) else {
             continue;
         };
         if !suffix.trim_start_matches([' ', '\t']).starts_with('[') {
@@ -663,7 +666,7 @@ fn find_export_weave_line(source: &str, weave_name: &str) -> Option<(u64, u64)> 
         }
         let indent = line.len() - trimmed.len();
         let column = line[..indent].encode_utf16().count() + prefix.len();
-        found = Some((index as u64, column as u64));
+        found = Some((kind, index as u64, column as u64));
     }
     found
 }
@@ -701,18 +704,18 @@ pub fn hover_at(
                 }
             }
             if let Some(lib_source) = load_unit_source(&unit_path, project_root, documents) {
-                if find_export_weave_line(&lib_source, &name).is_some() {
+                if let Some((kind, _, _)) = find_export_symbol_line(&lib_source, &name) {
                     return json!({
                         "contents": {
                             "kind": "markdown",
-                            "value": format!("**export weave `{alias}.{name}`** from `{unit_path}`"),
+                            "value": format!("**export {kind} `{alias}.{name}`** from `{unit_path}`"),
                         }
                     });
                 }
                 return json!({
                     "contents": {
                         "kind": "markdown",
-                        "value": format!("`{name}` is not an exported weave in `{unit_path}`"),
+                        "value": format!("`{name}` is not an exported weave or record in `{unit_path}`"),
                     }
                 });
             }
@@ -811,7 +814,7 @@ pub fn definition_at(
             let Some(lib_source) = load_unit_source(&unit_path, project_root, documents) else {
                 return Value::Null;
             };
-            let Some((line, character)) = find_export_weave_line(&lib_source, &name) else {
+            let Some((_, line, character)) = find_export_symbol_line(&lib_source, &name) else {
                 return Value::Null;
             };
             let target_uri = project_root
@@ -1164,5 +1167,119 @@ mod tests {
         let source = "world app\n\nimport unit \"lib/math.ae\" as math\n\nweave main [] -> Whole:\n  yield 0\n";
         let imports = parse_imports(source);
         assert_eq!(imports, vec![("math".to_owned(), "lib/math.ae".to_owned())]);
+    }
+
+    #[test]
+    fn project_aware_hover_and_definition_resolve_exported_record_and_skip_private_record() {
+        let unique = format!(
+            "aether-lsp-record-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        );
+        let root = std::env::temp_dir().join(unique);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(root.join("lib")).unwrap();
+        let project = root.join("aether.project.json");
+        let schema_path = root.join("lib/schema.ae");
+        let main_path = root.join("src/main.ae");
+        std::fs::write(
+            &project,
+            "{\n  \"schema\": \"aether.project/v1\",\n  \"name\": \"lsp_record\",\n  \"version\": \"0.1.0\",\n  \"units\": [\n    { \"path\": \"src/main.ae\", \"role\": \"main\" },\n    { \"path\": \"lib/schema.ae\", \"role\": \"lib\" }\n  ]\n}",
+        )
+        .unwrap();
+        std::fs::write(
+            &schema_path,
+            "world schema\n\nexport record card [score: Whole]\nrecord secret [pin: Whole]\n\nexport weave read_secret [] -> Whole:\n  bind s <- make secret 7\n  yield field borrow s pin\n",
+        )
+        .unwrap();
+        let main_text = "\
+world app
+
+import unit \"lib/schema.ae\" as schema
+
+weave inspect [borrow c: schema.card] -> Whole:
+  yield field borrow c score
+
+# probe schema.secret
+weave main [] -> Whole:
+  bind c <- make schema.card 42
+  yield call inspect borrow c
+";
+        std::fs::write(&main_path, main_text).unwrap();
+
+        let main_lines: Vec<_> = main_text.lines().collect();
+        let param_line = main_lines
+            .iter()
+            .position(|line| line.contains("schema.card"))
+            .expect("schema.card line");
+        let param_col = main_lines[param_line].find("card").expect("card col");
+        let docs = BTreeMap::new();
+
+        let hover = hover_at(
+            main_text,
+            param_line,
+            param_col,
+            Some(&root),
+            Some(&project),
+            &docs,
+        );
+        assert!(
+            hover["contents"]["value"]
+                .as_str()
+                .is_some_and(|text| text.contains("export record `schema.card`")),
+            "expected exported record hover, got {hover}"
+        );
+
+        let main_uri = path_to_uri(&main_path);
+        let def = definition_at(
+            &main_uri,
+            main_text,
+            param_line,
+            param_col,
+            Some(&root),
+            Some(&project),
+            &docs,
+        );
+        assert!(
+            def["uri"]
+                .as_str()
+                .is_some_and(|uri| uri.ends_with("schema.ae")),
+            "expected schema.ae uri, got {def}"
+        );
+        assert_eq!(def["range"]["start"]["line"], 2);
+
+        let secret_line = main_lines
+            .iter()
+            .position(|line| line.contains("schema.secret"))
+            .expect("schema.secret line");
+        let secret_col = main_lines[secret_line].find("secret").expect("secret col");
+        let private_hover = hover_at(
+            main_text,
+            secret_line,
+            secret_col,
+            Some(&root),
+            Some(&project),
+            &docs,
+        );
+        assert!(
+            private_hover["contents"]["value"]
+                .as_str()
+                .is_some_and(|text| text.contains("not an exported weave or record")),
+            "expected explicit non-exported hover notice for private record, got {private_hover}"
+        );
+        assert!(definition_at(
+            &main_uri,
+            main_text,
+            secret_line,
+            secret_col,
+            Some(&root),
+            Some(&project),
+            &docs,
+        )
+        .is_null());
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

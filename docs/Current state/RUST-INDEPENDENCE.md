@@ -59,12 +59,12 @@ AETHER_STAGE0_FIXED_POINT=1 python3 -B tools/stage0/test_stage0.py
 ```
 
 These standard-library Python tools read the real checked-in AETH v11 seed
-without invoking Rust. The scanner found **79 weaves, 25,647 instructions,
+without invoking Rust. The scanner found **90 weaves, 27,162 instructions,
 41 distinct opcodes and up to 133 local slots**. It maps statically
 referenced weaves and their encoded opcodes. It does not claim that every
 instruction runs. The ordinary `compile` entry is self-contained: one
 weave, no call sites, and 39 distinct opcodes. `compile_bundle` and
-`compile_modules` have larger call graphs (14 and 65 weaves respectively).
+`compile_modules` have larger call graphs (14 and 76 weaves respectively).
 Ordinary forge is the narrower compiler entry. The separate bundle check
 exercises nested calls; it cannot substitute for module verification.
 
@@ -170,14 +170,19 @@ bounded to immutable records with primitive fields. It does not add nested
 records, generic values, mutation, native disk access, or production-host
 independence.
 
-The same opt-in now verifies a multi-unit artifact when the type is scoped
-to its entry unit. Gate Drill keeps its checkpoint wire bytes at the rules
-boundary, then uses a named immutable result in Aether for successful or
-refused display data. The imported rules and event units do not contain or
-exchange record types. Its independent console uses the same read-only Text
-grant and produces byte-identical AETH to the product compiler. Record
-declarations in libraries, cross-unit record types, arena/record composition
-and records in the Atlas-memory profile are outside this verified route.
+The same opt-in now verifies multi-unit artifacts that declare records in
+imported libraries (`export record` / private `record`) and exchange them
+across module boundaries ([ADR-134](../historical%20docs/ADR-134-cross-module-immutable-records.md)).
+Gate Drill keeps its checkpoint wire bytes and [`rules.ae`](../../showcases/gate_drill/rules.ae)
+/ [`event_stream.ae`](../../stdlib/event_stream.ae) units on the strict primitive
+profile (`gate-drill.project.json`), while [`view.ae`](../../showcases/gate_drill/view.ae)
+exports `drill_view` and `decode_view` across the module boundary to
+[`console.ae`](../../showcases/gate_drill/console.ae) on the opt-in
+`record_values` + read-only `Text` grant profile, producing byte-identical AETH
+to the product compiler. Unblocking modular records across the seed compiler
+also prepares Aether's compiler and authoring/verification modules to migrate
+onto self-hosted Aether packages. Arena/record composition and records in the
+Atlas-memory profile remain outside this verified route.
 
 
 ### Shared Text-object capability contract
