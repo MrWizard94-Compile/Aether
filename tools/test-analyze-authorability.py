@@ -34,6 +34,36 @@ class AuthorabilityAnalysis(unittest.TestCase):
         self.ledger = dict(schema="aether.authorability-outcomes/v1", mode="synthetic_self_test",
                            allocation_sha256=self.sha, outcomes=outcomes)
 
+    def configuration(self):
+        return dict(schema="aether.authorability-configuration/v1", allocation_sha256=self.sha,
+                    model_revision="fixture-model@2026-12-07", platform="offline test fixture",
+                    limits=dict(max_context_tokens=4096, max_output_tokens=512,
+                                max_tool_calls=20, max_repairs=0, max_elapsed_ms=60000),
+                    arm_reference_sha256={arm: "a" * 64 for arm in analyzer["ARMS"]},
+                    **{key: "b" * 64 for key in analyzer["CONFIG_DIGESTS"]})
+
+    def test_recorded_configuration_requires_allocation_and_matched_budget(self):
+        def verify(config):
+            data = json.dumps(config).encode()
+            return analyzer["validate_configuration"](data, analyzer["digest"](data), self.sha)
+
+        self.assertEqual(verify(self.configuration()), self.configuration())
+        for label, mutate in (
+            ("schema", lambda c: c.update(schema="unknown")),
+            ("allocation", lambda c: c.update(allocation_sha256="0" * 64)),
+            ("field", lambda c: c.pop("sealed_judge_sha256")),
+            ("field", lambda c: c.update(arm_limits={"D": 5})),
+            ("model_revision", lambda c: c.update(model_revision=" ")),
+            ("max_repairs", lambda c: c["limits"].update(max_repairs=True)),
+            ("output budget", lambda c: c["limits"].update(max_output_tokens=5000)),
+            ("reference bundle", lambda c: c["arm_reference_sha256"].pop("A")),
+        ):
+            with self.subTest(reject=label):
+                config = self.configuration()
+                mutate(config)
+                with self.assertRaisesRegex(ValueError, label):
+                    verify(config)
+
     def test_counts_keep_failures_in_the_primary_denominator(self):
         result = reduction(self.plan, self.sha, self.ledger)
         self.assertEqual(result["by_arm"]["C"]["allocated"], 4)
@@ -64,7 +94,7 @@ class AuthorabilityAnalysis(unittest.TestCase):
             self.assertIn(b"retain every allocated outcome", bad.stderr)
 
     def test_recorded_mode_binds_the_configuration_bytes_not_a_ledger_claim(self):
-        config = b'{"synthetic_test_fixture":true}\n'
+        config = json.dumps(self.configuration()).encode()
         pin = analyzer["digest"](config)
         ledger = dict(self.ledger, mode="recorded_trial_observations", configuration_sha256=pin)
         kwargs = dict(configuration_bytes=config, configuration_pin=pin)
@@ -83,7 +113,7 @@ class AuthorabilityAnalysis(unittest.TestCase):
             root = pathlib.Path(directory)
             plan, ledger, config = (root / name for name in ("plan.json", "ledger.json", "config.json"))
             plan.write_bytes(self.plan)
-            config.write_bytes(b'{"synthetic_test_fixture":true}\n')
+            config.write_bytes(json.dumps(self.configuration()).encode())
             pin = analyzer["digest"](config.read_bytes())
             ledger.write_text(json.dumps(dict(self.ledger, mode="recorded_trial_observations",
                                               configuration_sha256=pin)), encoding="utf-8")

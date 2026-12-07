@@ -119,7 +119,17 @@ frozen configuration file and a separately recorded SHA-256, passed via
 `--configuration PATH` and `--configuration-sha256 SHA256`. The reducer
 checks that the exact configuration bytes and the ledger's
 `configuration_sha256` both match that pre-observation pin. Do not take
-the expected digest from the ledger. Synthetic data are explicitly labeled
+the expected digest from the ledger. Use configuration schema
+aether.authorability-configuration/v1. It binds the frozen allocation SHA-256,
+one model_revision, one platform, and SHA-256 pins for the request parameters,
+neutral prompt, condition adapter and sealed judge (request_parameters_sha256,
+neutral_prompt_sha256, adapter_sha256, sealed_judge_sha256). Supply
+arm_reference_sha256 as an A/B/C/D digest map, and one shared limits object
+with max_context_tokens, max_output_tokens, max_tool_calls, max_repairs and
+max_elapsed_ms. Archive the original inputs separately. The reducer verifies
+this contract and refuses unequal arm-specific limit overrides; it cannot
+attest that the model, tools and judge actually honored these values.
+Synthetic data are explicitly labeled
 `synthetic_self_test` and do not carry a trial configuration digest.
 
 The reducer reports primary counts for every allocated trial, paired

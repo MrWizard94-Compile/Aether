@@ -46,6 +46,49 @@ def invalid_constant(_):
     raise ValueError("non-finite JSON number")
 
 
+CONFIG_DIGESTS = ("request_parameters_sha256", "neutral_prompt_sha256",
+                  "adapter_sha256", "sealed_judge_sha256")
+CONFIG_LIMITS = ("max_context_tokens", "max_output_tokens", "max_tool_calls",
+                 "max_repairs", "max_elapsed_ms")
+
+
+def validate_configuration(data, pin, allocation_pin):
+    require(type(data) is bytes and 0 < len(data) <= LIMIT
+            and type(pin) is str and HEX.fullmatch(pin),
+            "configuration file and independently frozen SHA-256 required")
+    require(digest(data) == pin, "configuration does not match frozen pin")
+    config = json.loads(data, object_pairs_hook=unique, parse_constant=invalid_constant)
+    require(type(config) is dict and config.get("schema") == "aether.authorability-configuration/v1",
+            "unsupported study configuration schema")
+    required = {"schema", "allocation_sha256", "model_revision", "platform", "limits",
+                "arm_reference_sha256", *CONFIG_DIGESTS}
+    require(set(config) == required, "missing or unexpected configuration field")
+    require(type(allocation_pin) is str and HEX.fullmatch(allocation_pin)
+            and config["allocation_sha256"] == allocation_pin,
+            "configuration not bound to frozen allocation")
+    for key in ("model_revision", "platform"):
+        value = config[key]
+        require(type(value) is str and 0 < len(value) <= 256 and value.strip() == value
+                and value.isprintable(), f"invalid configuration {key}")
+    for key in CONFIG_DIGESTS:
+        require(type(config[key]) is str and HEX.fullmatch(config[key]),
+                f"invalid configuration {key}")
+    limits = config["limits"]
+    require(type(limits) is dict and set(limits) == set(CONFIG_LIMITS),
+            "configuration must declare one shared set of limits")
+    for key in CONFIG_LIMITS:
+        floor = 0 if key == "max_repairs" else 1
+        require(type(limits[key]) is int and floor <= limits[key] <= 2**53 - 1,
+                f"invalid configuration limit {key}")
+    require(limits["max_output_tokens"] <= limits["max_context_tokens"],
+            "output budget exceeds context budget")
+    arms = config["arm_reference_sha256"]
+    require(type(arms) is dict and set(arms) == set(ARMS)
+            and all(type(value) is str and HEX.fullmatch(value) for value in arms.values()),
+            "configuration must pin one reference bundle per arm")
+    return config
+
+
 def reduction(allocation_bytes, pinned_sha256, ledger, *,
               configuration_bytes=None, configuration_pin=None):
     require(digest(allocation_bytes) == pinned_sha256, "allocation does not match frozen pin")
@@ -81,11 +124,7 @@ def reduction(allocation_bytes, pinned_sha256, ledger, *,
     require(mode in ("synthetic_self_test", "recorded_trial_observations"), "invalid ledger mode")
     verified_configuration = None
     if mode == "recorded_trial_observations":
-        require(type(configuration_bytes) is bytes and 0 < len(configuration_bytes) <= LIMIT
-                and type(configuration_pin) is str and HEX.fullmatch(configuration_pin),
-                "configuration file and independently frozen SHA-256 required")
-        require(digest(configuration_bytes) == configuration_pin,
-                "configuration does not match frozen pin")
+        validate_configuration(configuration_bytes, configuration_pin, pinned_sha256)
         require(ledger.get("configuration_sha256") == configuration_pin,
                 "ledger not bound to frozen configuration")
         verified_configuration = configuration_pin
