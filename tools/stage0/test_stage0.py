@@ -1055,6 +1055,76 @@ weave main [] -> Whole:
                         with self.assertRaisesRegex(ValueError, "lock unit"):
                             audit(wrong, expected_bundle=digest(wrong), expected_plan=plan_pin, seed=SEED.read_bytes())
 
+    @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"), "requires the product comparator")
+    def test_project_transaction_validates_coordinated_non_rename(self):
+        from audit_rename_candidate import audit, digest
+        from shutil import copytree
+
+        cli = str(Path(os.environ["AETHER_STAGE0_REFERENCE"]).resolve(strict=True))
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            project = root / "project"
+            copytree(HERE.parents[1] / "examples/project-modules", project)
+            manifest = project / "aether.project.json"
+            request = root / "request.json"
+            output = root / "candidate.json"
+            originals = {k: (project / k).read_bytes() for k in ("lib/math.ae", "src/main.ae")}
+            manifest_original = manifest.read_bytes()
+            source = {k: v.decode() for k, v in originals.items()}
+            replacements = {
+                "lib/math.ae": source["lib/math.ae"].replace(
+                    "double [n: Whole] -> Whole:\n  yield product n 2",
+                    "double [n: Whole, delta: Whole] -> Whole:\n  bind base <- product n 2\n  yield sum base delta"),
+                "src/main.ae": source["src/main.ae"].replace("call math.double 21", "call math.double 21 1"),
+            }
+            changes = [{"unit": k, "expected_unit_sha256": digest(originals[k]), "source": v}
+                       for k, v in replacements.items()]
+
+            def set_packet(rows, project_pin=digest(manifest_original)):
+                request.write_text(json.dumps({"schema": "aether.project-transaction/v1",
+                                               "expected_project_sha256": project_pin, "changes": rows}),
+                                   encoding="utf-8")
+
+            def invoke(action, *more, check=False):
+                return subprocess.run([cli, "project", action, str(manifest), str(request), *more],
+                                      check=check, capture_output=True, timeout=60)
+
+            for rows, message in (
+                (changes[:1], b"transaction project does not build"),
+                (changes[1:], b"transaction project does not build"),
+                ([changes[0], changes[0]], b"duplicate transaction unit"),
+                ([dict(changes[0], unit="other.ae")], b"outside the closed project"),
+                ([dict(changes[0], expected_unit_sha256="0" * 64)], b"unit pin is stale"),
+            ):
+                with self.subTest(refusal=message):
+                    set_packet(rows)
+                    report = invoke("transaction-plan")
+                    self.assertEqual((report.returncode, report.stdout), (1, b""))
+                    self.assertIn(message, report.stderr)
+                    self.assertFalse(output.exists())
+            set_packet(changes, "0" * 64)
+            self.assertIn(b"manifest pin is stale", invoke("transaction-plan").stderr)
+            set_packet(changes)
+            report = json.loads(invoke("transaction-plan", check=True).stdout)
+            self.assertEqual(sum(row["changed"] for row in report["files"]), 2)
+            self.assertNotEqual(report["baseline_aeth_sha256"], report["candidate_aeth_sha256"])
+            pin = report["plan_sha256"]
+            candidate_args = ("--expect-plan-sha256", pin, "--output-new", str(output))
+            request.write_bytes(request.read_bytes() + b"\n")
+            stale = invoke("transaction-candidate", *candidate_args)
+            self.assertIn(b"stale transaction plan", stale.stderr)
+            self.assertFalse(output.exists())
+            set_packet(changes)
+            invoke("transaction-candidate", *candidate_args, check=True)
+            frozen = output.read_bytes()
+            evidence, result = audit(frozen, expected_bundle=digest(frozen), expected_plan=pin, seed=SEED.read_bytes())
+            self.assertEqual(evidence["candidate_aeth_sha256"], report["candidate_aeth_sha256"])
+            self.assertEqual(run_primitive(result), (43, b""))
+            self.assertNotEqual(invoke("transaction-candidate", *candidate_args).returncode, 0)
+            self.assertEqual(output.read_bytes(), frozen)
+            self.assertEqual(manifest.read_bytes(), manifest_original)
+            self.assertEqual({k: (project / k).read_bytes() for k in originals}, originals)
+
     def test_gate_drill_rules_replay_on_independent_runtime(self):
         root = HERE.parents[1]
         project = root / "gate-drill.project.json"

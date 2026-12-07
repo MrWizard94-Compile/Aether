@@ -69,3 +69,32 @@ and deliberately refuses artifacts needing records, arenas, or host ports.
 It verifies the candidate bytes, not the current workspace, plan provenance,
 or behavioral equivalence. Tests separately execute the locked module
 example and Gate Drill replay after independent rebuild.
+
+## Prepare a general coordinated project change
+
+Rename now shares the bounded snapshot and candidate packaging code with
+a caller-supplied multi-unit transaction. Its targets are existing units
+in the same closed project. A request JSON object has schema
+aether.project-transaction/v1, expected_project_sha256 (of the exact
+manifest bytes), and a changes array with unit, expected_unit_sha256
+(of the original unit bytes), and source (the full replacement) per unit.
+
+    aether project transaction-plan project.json change.json
+    aether project transaction-candidate project.json change.json --expect-plan-sha256 PLAN_SHA256 --output-new candidate.json
+
+The plan shows original and candidate digests for all units and both
+compiled artifacts, without returning source. The expected plan binds
+the exact request bytes, the original snapshot and the compiled result.
+The publisher revalidates and re-reads the originals, then delivers a
+single new verified bundle and refreshes any lock inside that bundle
+only. The same independent audit accepts its candidate schema when the
+project stays within the pure profile. After building both preimages,
+the transaction fixture changes a library function's arity and its
+caller together. Either half alone is refused; the complete locked
+candidate independently executes the intended result.
+
+This first foundation accepts explicit replacements, not general
+semantic intents. It does not interpret prose, discover edits beyond
+the rename command, apply changes in place, add or remove units, accept
+package-spanning edits, or establish behavior for arbitrary candidates
+from compilation alone.

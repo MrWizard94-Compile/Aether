@@ -7,7 +7,7 @@ use crate::project::{
     ProjectError, ProjectUnitRole,
 };
 use crate::{compile_product_seed_modules, sha256_hex, tokenize_fragment, validate_name, Span};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
@@ -141,14 +141,14 @@ impl SourceSnapshot {
     }
 }
 
-/// A fully compiled rename snapshot, serialized as a single portable bundle.
-pub struct ProjectWeaveRenameCandidate {
+/// A fully compiled project snapshot, serialized as a single portable bundle.
+pub struct ProjectCandidate {
     bundle: String,
     snapshot: SourceSnapshot,
     project: PathBuf,
 }
 
-impl ProjectWeaveRenameCandidate {
+impl ProjectCandidate {
     pub fn bundle(&self) -> &str {
         &self.bundle
     }
@@ -159,6 +159,8 @@ impl ProjectWeaveRenameCandidate {
     }
 }
 
+pub type ProjectWeaveRenameCandidate = ProjectCandidate;
+
 /// Prepare a new candidate without modifying the originals or writing anything.
 /// The expected digest is mandatory; no client-supplied edit ranges are applied.
 pub fn prepare_project_weave_rename_candidate(
@@ -168,8 +170,26 @@ pub fn prepare_project_weave_rename_candidate(
     new: &str,
     expected: &str,
 ) -> Result<ProjectWeaveRenameCandidate, ProjectError> {
-    let (plan, snapshot, candidate, mut document) =
+    let (plan, snapshot, candidate, document) =
         prepare_rename(project, target, old, new, Some(expected))?;
+    package_candidate(
+        project,
+        "aether.project-weave-rename-candidate/v1",
+        plan,
+        snapshot,
+        candidate,
+        document,
+    )
+}
+
+fn package_candidate(
+    project: &Path,
+    schema: &str,
+    plan: Value,
+    snapshot: SourceSnapshot,
+    candidate: Vec<SeedModuleUnit>,
+    mut document: ProjectDocument,
+) -> Result<ProjectCandidate, ProjectError> {
     let manifest = if let Some(lock) = &mut document.lock {
         let hashes: BTreeMap<_, _> = candidate
             .iter()
@@ -194,7 +214,7 @@ pub fn prepare_project_weave_rename_candidate(
         })
         .collect();
     let bundle = json!({
-        "schema": "aether.project-weave-rename-candidate/v1",
+        "schema": schema,
         "plan_sha256": plan["plan_sha256"],
         "original_project_sha256": plan["project_sha256"],
         "candidate_aeth_sha256": plan["candidate_aeth_sha256"],
@@ -206,7 +226,7 @@ pub fn prepare_project_weave_rename_candidate(
     if bundle.len() > 12 * 1024 * 1024 {
         return Err(refuse("serialized rename candidate exceeds bundle limit"));
     }
-    Ok(ProjectWeaveRenameCandidate {
+    Ok(ProjectCandidate {
         bundle,
         snapshot,
         project: project.to_path_buf(),
@@ -227,7 +247,7 @@ pub fn plan_project_weave_rename(
     prepare_rename(project, target, old, new, expected).map(|(plan, _, _, _)| plan)
 }
 
-type PreparedRename = (Value, SourceSnapshot, Vec<SeedModuleUnit>, ProjectDocument);
+type PreparedProject = (Value, SourceSnapshot, Vec<SeedModuleUnit>, ProjectDocument);
 
 fn prepare_rename(
     project: &Path,
@@ -235,7 +255,7 @@ fn prepare_rename(
     old: &str,
     new: &str,
     expected: Option<&str>,
-) -> Result<PreparedRename, ProjectError> {
+) -> Result<PreparedProject, ProjectError> {
     for name in [old, new] {
         if name.len() > 128 {
             return Err(refuse("weave name exceeds rename limit"));
@@ -255,82 +275,9 @@ fn prepare_rename(
             return Err(refuse("expected a lowercase SHA-256 plan digest"));
         }
     }
-    let signature = read_bounded(project)?;
-    let document = parse_project_document(
-        std::str::from_utf8(&signature).map_err(|_| refuse("project manifest is not UTF-8"))?,
-    )?;
-    if document.units.len() > MAX_UNITS
-        || document
-            .units
-            .iter()
-            .any(|unit| unit.role == ProjectUnitRole::Test)
-    {
-        return Err(refuse(
-            "rename supports one closed project, at most 32 units and no test entry",
-        ));
-    }
-    let root = project_root(project);
-    let entry = document
-        .units
-        .iter()
-        .find(|unit| unit.role == ProjectUnitRole::Main)
-        .ok_or_else(|| refuse("project has no main unit"))?
-        .path
-        .clone();
-    let mut units = Vec::new();
-    let mut total = 0;
-    let mut modules = BTreeMap::new();
-    let mut paths = BTreeMap::new();
-    let mut real_paths = BTreeSet::new();
-    for unit in &document.units {
-        let path = resolve_unit_path(root, &unit.path)?;
-        if !real_paths.insert(path.clone()) {
-            return Err(refuse("project units must resolve to distinct files"));
-        }
-        let raw = read_bounded(&path)?;
-        total += raw.len();
-        if total > MAX_SOURCE_BYTES {
-            return Err(refuse("project source exceeds rename limit"));
-        }
-        if let Some(lock) = &document.lock {
-            let sha = sha256_hex(&raw);
-            if !lock
-                .units
-                .iter()
-                .any(|locked| locked.path == unit.path && locked.sha256 == sha)
-            {
-                return Err(refuse(format!("stale project lock for {}", unit.path)));
-            }
-        }
-        let source = String::from_utf8(raw).map_err(|_| refuse("project unit is not UTF-8"))?;
-        if source
-            .lines()
-            .any(|line| line.starts_with("task weave ") || line.starts_with("comptime "))
-        {
-            return Err(refuse(
-                "rename does not yet cover tasks or top-level comptime",
-            ));
-        }
-        let parsed = parse_module_source(&unit.path, &source, unit.role)?;
-        if parsed.imports.iter().any(|import| import.package.is_some()) {
-            return Err(refuse(
-                "rename does not yet cover workspace package imports",
-            ));
-        }
-        paths.insert(unit.path.clone(), path);
-        modules.insert(unit.path.clone(), parsed);
-        units.push(SeedModuleUnit {
-            key: unit.path.clone(),
-            role: unit.role,
-            source,
-        });
-    }
-    if closed_cone(&entry, &modules)?.len() != units.len() {
-        return Err(refuse(
-            "all declared units must be in the validated main import graph",
-        ));
-    }
-    units.sort_by(|a, b| a.key.cmp(&b.key));
+    let (entry, snapshot, document) = load_snapshot(project)?;
+    let units = &snapshot.units;
+    let modules = closed_modules(&entry, units)?;
     let owner = modules
         .get(target)
         .ok_or_else(|| refuse("target is not a project unit"))?;
@@ -342,8 +289,8 @@ fn prepare_rename(
     if owner.weaves.contains_key(new) || owner.imports.iter().any(|import| import.alias == new) {
         return Err(refuse("name collision in the declaring unit"));
     }
-    let baseline = build(&entry, &units, "original")?;
-    let mut candidate = units.clone();
+    let baseline = build(&entry, units, "original")?;
+    let mut candidate = units.to_vec();
     let mut files = Vec::new();
     let mut declarations = 0;
     let mut total_edits = 0;
@@ -377,11 +324,6 @@ fn prepare_rename(
         return Err(refuse("expected exactly one exported declaration span"));
     }
     let renamed = build(&entry, &candidate, "renamed")?;
-    let snapshot = SourceSnapshot {
-        manifest: signature,
-        units,
-        paths,
-    };
     snapshot.recheck(project)?;
     let mut report = json!({
         "schema": "aether.project-weave-rename-plan/v1",
@@ -395,6 +337,232 @@ fn prepare_rename(
     }
     report["plan_sha256"] = json!(digest);
     Ok((report, snapshot, candidate, document))
+}
+
+fn load_snapshot(
+    project: &Path,
+) -> Result<(String, SourceSnapshot, ProjectDocument), ProjectError> {
+    let signature = read_bounded(project)?;
+    let document = parse_project_document(
+        std::str::from_utf8(&signature).map_err(|_| refuse("project manifest is not UTF-8"))?,
+    )?;
+    if document.units.len() > MAX_UNITS
+        || document
+            .units
+            .iter()
+            .any(|unit| unit.role == ProjectUnitRole::Test)
+    {
+        return Err(refuse(
+            "rename supports one closed project, at most 32 units and no test entry",
+        ));
+    }
+    let root = project_root(project);
+    let entry = document
+        .units
+        .iter()
+        .find(|unit| unit.role == ProjectUnitRole::Main)
+        .ok_or_else(|| refuse("project has no main unit"))?
+        .path
+        .clone();
+    let mut units = Vec::new();
+    let mut total = 0;
+    let mut paths = BTreeMap::new();
+    let mut real_paths = BTreeSet::new();
+    for unit in &document.units {
+        let path = resolve_unit_path(root, &unit.path)?;
+        if !real_paths.insert(path.clone()) {
+            return Err(refuse("project units must resolve to distinct files"));
+        }
+        let raw = read_bounded(&path)?;
+        total += raw.len();
+        if total > MAX_SOURCE_BYTES {
+            return Err(refuse("project source exceeds rename limit"));
+        }
+        if let Some(lock) = &document.lock {
+            let sha = sha256_hex(&raw);
+            if !lock
+                .units
+                .iter()
+                .any(|locked| locked.path == unit.path && locked.sha256 == sha)
+            {
+                return Err(refuse(format!("stale project lock for {}", unit.path)));
+            }
+        }
+        let source = String::from_utf8(raw).map_err(|_| refuse("project unit is not UTF-8"))?;
+        paths.insert(unit.path.clone(), path);
+        units.push(SeedModuleUnit {
+            key: unit.path.clone(),
+            role: unit.role,
+            source,
+        });
+    }
+    units.sort_by(|a, b| a.key.cmp(&b.key));
+    Ok((
+        entry,
+        SourceSnapshot {
+            manifest: signature,
+            units,
+            paths,
+        },
+        document,
+    ))
+}
+
+fn closed_modules(
+    entry: &str,
+    units: &[SeedModuleUnit],
+) -> Result<BTreeMap<String, super::ParsedModule>, ProjectError> {
+    let mut modules = BTreeMap::new();
+    for unit in units {
+        if unit
+            .source
+            .lines()
+            .any(|line| line.starts_with("task weave ") || line.starts_with("comptime "))
+        {
+            return Err(refuse(
+                "closed project candidates do not cover tasks or top-level comptime",
+            ));
+        }
+        let parsed = parse_module_source(&unit.key, &unit.source, unit.role)?;
+        if parsed.imports.iter().any(|import| import.package.is_some()) {
+            return Err(refuse(
+                "closed project candidates do not cover workspace package imports",
+            ));
+        }
+        modules.insert(unit.key.clone(), parsed);
+    }
+    if closed_cone(entry, &modules)?.len() != units.len() {
+        return Err(refuse(
+            "all declared units must be in the validated main import graph",
+        ));
+    }
+    Ok(modules)
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TransactionRequest {
+    schema: String,
+    expected_project_sha256: String,
+    changes: Vec<UnitReplacement>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct UnitReplacement {
+    unit: String,
+    expected_unit_sha256: String,
+    source: String,
+}
+
+fn is_sha256(digest: &str) -> bool {
+    digest.len() == 64
+        && digest
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn prepare_transaction(
+    project: &Path,
+    request_bytes: &[u8],
+    expected: Option<&str>,
+) -> Result<PreparedProject, ProjectError> {
+    if request_bytes.len() > 12 * MAX_SOURCE_BYTES {
+        return Err(refuse("transaction packet exceeds size limit"));
+    }
+    if expected.is_some_and(|value| !is_sha256(value)) {
+        return Err(refuse("expected a lowercase SHA-256 plan digest"));
+    }
+    let req: TransactionRequest = serde_json::from_slice(request_bytes)
+        .map_err(|error| refuse(format!("invalid transaction packet: {error}")))?;
+    if req.schema != "aether.project-transaction/v1"
+        || req.changes.is_empty()
+        || req.changes.len() > MAX_UNITS
+    {
+        return Err(refuse("unsupported schema or transaction change count"));
+    }
+    let (entry, snapshot, document) = load_snapshot(project)?;
+    let project_digest = sha256_hex(&snapshot.manifest);
+    if req.expected_project_sha256 != project_digest {
+        return Err(refuse("transaction manifest pin is stale"));
+    }
+    let mut candidate = snapshot.units.clone();
+    let mut changed = BTreeSet::new();
+    for replacement in req.changes {
+        if !changed.insert(replacement.unit.clone()) {
+            return Err(refuse("duplicate transaction unit"));
+        }
+        let unit = candidate
+            .iter_mut()
+            .find(|unit| unit.key == replacement.unit)
+            .ok_or_else(|| refuse("transaction unit is outside the closed project"))?;
+        if replacement.expected_unit_sha256 != sha256_hex(unit.source.as_bytes()) {
+            return Err(refuse(format!(
+                "transaction unit pin is stale: {}",
+                unit.key
+            )));
+        }
+        if replacement.source.is_empty()
+            || replacement.source.len() > MAX_FILE_BYTES
+            || replacement.source == unit.source
+        {
+            return Err(refuse(
+                "transaction replacement is empty, too large, or unchanged",
+            ));
+        }
+        unit.source = replacement.source;
+    }
+    if candidate
+        .iter()
+        .map(|unit| unit.source.len())
+        .sum::<usize>()
+        > MAX_SOURCE_BYTES
+    {
+        return Err(refuse("transaction source exceeds size limit"));
+    }
+    closed_modules(&entry, &snapshot.units)?;
+    closed_modules(&entry, &candidate)?;
+    let baseline = build(&entry, &snapshot.units, "original")?;
+    let proposed = build(&entry, &candidate, "transaction")?;
+    let files: Vec<_> = snapshot.units.iter().zip(&candidate).map(|(before, after)| {
+        json!({"unit": before.key, "before_sha256": sha256_hex(before.source.as_bytes()),
+               "after_sha256": sha256_hex(after.source.as_bytes()), "changed": changed.contains(&before.key)})
+    }).collect();
+    snapshot.recheck(project)?;
+    let mut report = json!({
+        "schema": "aether.project-transaction-plan/v1", "project_sha256": project_digest, "entry": entry,
+        "request_sha256": sha256_hex(request_bytes), "baseline_aeth_sha256": baseline,
+        "candidate_aeth_sha256": proposed, "files": files,
+    });
+    let digest = sha256_hex(report.to_string().as_bytes());
+    if expected.is_some_and(|value| value != digest) {
+        return Err(refuse("stale transaction plan; no files were changed"));
+    }
+    report["plan_sha256"] = json!(digest);
+    Ok((report, snapshot, candidate, document))
+}
+
+/// Validate all explicitly pinned unit replacements together without writing files.
+pub fn plan_project_transaction(project: &Path, request: &[u8]) -> Result<Value, ProjectError> {
+    prepare_transaction(project, request, None).map(|(plan, _, _, _)| plan)
+}
+
+/// Revalidate a reviewed plan and package its whole candidate snapshot.
+pub fn prepare_project_transaction_candidate(
+    project: &Path,
+    request: &[u8],
+    expected: &str,
+) -> Result<ProjectCandidate, ProjectError> {
+    let (plan, snapshot, candidate, document) =
+        prepare_transaction(project, request, Some(expected))?;
+    package_candidate(
+        project,
+        "aether.project-transaction-candidate/v1",
+        plan,
+        snapshot,
+        candidate,
+        document,
+    )
 }
 
 #[cfg(test)]

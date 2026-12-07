@@ -57,7 +57,8 @@ def audit(raw, *, expected_bundle, expected_plan, seed):
     doc = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
     object_keys(doc, ("schema", "plan_sha256", "original_project_sha256",
                       "candidate_aeth_sha256", "manifest_sha256", "manifest", "files"), "candidate object")
-    require(doc["schema"] == "aether.project-weave-rename-candidate/v1", "unsupported candidate schema")
+    require(doc["schema"] in ("aether.project-weave-rename-candidate/v1", "aether.project-transaction-candidate/v1"),
+            "unsupported candidate schema")
     require(is_digest(expected_plan) and doc["plan_sha256"] == expected_plan,
             "candidate does not match reviewed plan SHA-256")
     for key in ("original_project_sha256", "candidate_aeth_sha256", "manifest_sha256"):
