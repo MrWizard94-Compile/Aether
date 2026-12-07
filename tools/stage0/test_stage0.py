@@ -446,6 +446,73 @@ class StageZero(unittest.TestCase):
                 self.assertEqual(report["source"].encode("utf-8"),
                                  authored.splitlines()[3])
 
+    def test_gate_drill_durable_tape_replays_across_processes(self):
+        import os
+        import subprocess
+        import sys
+        from runpy import run_path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from tape_file import read_tape, write_tape
+
+        path = HERE.parents[1] / "showcases/gate_drill/play.py"
+        console = run_path(str(path))
+        tag, limit = console["SAVE_TAG"], console["MOVE_LIMIT"]
+        with TemporaryDirectory() as temp:
+            artifact = Path(temp) / "console.aeth"
+            artifact.write_bytes(console["build"]())
+            save = Path(temp) / "chosen checkpoint.bin"
+            args = [sys.executable, "-B", str(path), "--artifact", str(artifact),
+                    "--save-file", str(save)]
+
+            rustless = {**os.environ, "PATH": ""}
+
+            def session(commands):
+                run = subprocess.run(args, input=commands, text=True,
+                                     capture_output=True, timeout=15, check=True, env=rustless)
+                self.assertEqual(run.stderr, "")
+                return run.stdout
+
+            transcript = session("n\ne\nsave\nq\n")
+            self.assertIn("Saved to file.", transcript)
+            self.assertEqual(read_tape(save, tag=tag, limit=limit), b"ne")
+            original = save.read_bytes()
+            wire_payload = b"AETHER GATE-DRILL TAPE v1\nne"
+            self.assertEqual(original, wire_payload + sha256(wire_payload).digest())
+            with patch("tape_file.os.replace", side_effect=OSError("simulated failure")):
+                with self.assertRaisesRegex(OSError, "simulated failure"):
+                    write_tape(save, b"s", tag=tag, limit=limit)
+            self.assertEqual(save.read_bytes(), original)
+            self.assertEqual(sorted(p.name for p in Path(temp).iterdir()),
+                             sorted([artifact.name, save.name]))
+
+            transcript = session("restore\ne\ns\ns\nq\n")
+            self.assertIn("Playing | tick 2 | (2,1)", transcript)
+            self.assertIn("Win | tick 5 | (3,3)", transcript)
+            self.assertEqual(save.read_bytes(), original)
+
+            for case in ("missing", "oversized", "truncated", "corrupt", "wrong version",
+                         "invalid direction", "post-win suffix"):
+                with self.subTest(case=case):
+                    if case == "missing":
+                        save.unlink()
+                    elif case == "oversized":
+                        save.write_bytes(original + b"\x00" * limit)
+                    elif case == "truncated":
+                        save.write_bytes(original[:len(tag) + 10])
+                    elif case == "corrupt":
+                        save.write_bytes(original[:-1] + bytes([original[-1] ^ 1]))
+                    elif case == "wrong version":
+                        write_tape(save, b"ne", tag=tag.replace(b"v1", b"v2"), limit=limit)
+                    else:
+                        wrong_tape = b"x" if case == "invalid direction" else b"eessn"
+                        write_tape(save, wrong_tape, tag=tag, limit=limit)
+                    transcript = session("n\nrestore\nsave\ne\nq\n")
+                    self.assertIn("Restore refused:", transcript)
+                    self.assertNotIn("Restored.", transcript)
+                    self.assertIn("Playing | tick 2 | (2,1)", transcript)
+                    self.assertEqual(read_tape(save, tag=tag, limit=limit), b"n")
+
     def test_gate_drill_console_reuses_granted_text_runner(self):
         from io import StringIO
         from runpy import run_path

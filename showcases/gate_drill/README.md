@@ -40,6 +40,18 @@ the gate is G, and # is a wall. The terminal renders the five-byte state
 reported as decimal by Aether. It passes a bounded, caller-granted text
 object to the existing independent interpreter; the host never decides
 whether a move hits a wall, pit, or gate. Use save, restore, reset, and q.
-Save remembers the command tape in this session only. Restore replays that
-tape; it is not a durable save or a CGP save document. No Rust executable is
-needed to compile or play through this route.
+Without a path, save remembers the tape in this session only. For a
+checkpoint you can restore after exiting, start the console with an explicit
+path in an existing directory:
+
+    python -B showcases/gate_drill/play.py --save-file "gate-drill.save"
+
+In this mode, `save` replaces that path with a versioned command tape, and
+`restore` loads it. Restart with the same path and type `restore` to resume.
+The host bounds reads and checks the version and corruption checksum; Aether
+replays the tape before the session changes. A rejected restore leaves the
+current game alone. The v1 file stores the ASCII header `AETHER GATE-DRILL TAPE v1\n`,
+0-128 direction bytes, and a raw SHA-256 digest over the header and tape.
+The checksum is not authentication, and this is not a CGP-compatible save.
+The guest never sees the host path. No Rust executable is needed to compile
+or play through this route.

@@ -12,6 +12,10 @@ sys.path.insert(0, str(ROOT / "tools" / "stage0"))
 from aeth11 import ProfileError
 from forge_primitive import bounded_read, forge
 from run_text_input import run
+from tape_file import TapeFileError, read_tape, write_tape
+
+SAVE_TAG = b"AETHER GATE-DRILL TAPE v1\n"
+MOVE_LIMIT = 128
 
 RESULT = re.compile(rb"([1-3]) ([1-3]) ([0-9]{1,3}) ([0-2]) ([01])\n")
 
@@ -34,7 +38,7 @@ def state(artifact, tape):
     if result != 0 or fields is None:
         raise ProfileError("Aether refused the command tape or returned invalid display data")
     x, y, tick, phase, bump = map(int, fields.groups())
-    if tick > min(len(tape), 128):
+    if tick > min(len(tape), MOVE_LIMIT):
         raise ProfileError("Aether returned a display tick outside the tape")
     return x, y, tick, phase, bump
 
@@ -49,7 +53,7 @@ def draw(view, output):
     print(f"{label} | tick {tick} | ({x},{y})" + (" | wall bump" if bump else ""), file=output)
 
 
-def play(artifact, commands, output):
+def play(artifact, commands, output, *, save_file=None):
     tape = b""
     checkpoint = None
     view = state(artifact, tape)
@@ -68,21 +72,37 @@ def play(artifact, commands, output):
         if command == "q":
             return
         if command == "save":
-            checkpoint = tape
-            print("Saved in memory.", file=output)
+            if save_file is None:
+                checkpoint = tape
+                print("Saved in memory.", file=output)
+            else:
+                try:
+                    write_tape(save_file, tape, tag=SAVE_TAG, limit=MOVE_LIMIT)
+                except (OSError, TapeFileError) as error:
+                    print(f"Save refused: {error}", file=output)
+                    continue
+                print("Saved to file.", file=output)
             continue
         if command == "restore":
-            if checkpoint is None:
+            if save_file is None and checkpoint is None:
                 print("No checkpoint.", file=output)
                 continue
-            tape = checkpoint
-            view = state(artifact, tape)
+            try:
+                restored = (checkpoint if save_file is None else
+                            read_tape(save_file, tag=SAVE_TAG, limit=MOVE_LIMIT))
+                restored_view = state(artifact, restored)
+                if restored_view[2] != len(restored):
+                    raise TapeFileError("tape contains moves after a terminal outcome")
+            except (OSError, TapeFileError, ProfileError) as error:
+                print(f"Restore refused: {error}", file=output)
+                continue
+            tape, view = restored, restored_view
             print("Restored.", file=output)
         elif command == "reset":
             tape = b""
             view = state(artifact, tape)
         elif command in ("n", "e", "s", "w"):
-            if len(tape) == 128:
+            if len(tape) == MOVE_LIMIT:
                 print("Move limit reached for this tape. Reset or restore.", file=output)
                 continue
             proposed = tape + command.encode("ascii")
@@ -100,9 +120,12 @@ def play(artifact, commands, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifact", type=Path, help="Previously built Gate Drill console AETH")
+    parser.add_argument("--save-file", type=Path,
+                        help="Use this explicit host file for save and restore (save replaces it).")
     args = parser.parse_args()
     try:
-        play(bounded_read(args.artifact) if args.artifact else build(), sys.stdin, sys.stdout)
+        play(bounded_read(args.artifact) if args.artifact else build(), sys.stdin, sys.stdout,
+             save_file=args.save_file)
     except (OSError, ProfileError) as error:
         parser.exit(1, f"Gate Drill refused: {error}\n")
 
