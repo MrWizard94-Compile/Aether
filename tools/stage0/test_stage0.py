@@ -919,7 +919,7 @@ weave main [] -> Whole:
             run_text_input(artifact, object_name="commands", data=b"eess")
         self.assertEqual(run_text_input(artifact, object_name="commands", data=b"eess", record_values=True),
                          (0, b"3 3 4 1 0\n"))
-        # Move only the guest's pit tile in a disposable source snapshot.
+        # Move only the pit tile in the disposable content module. The rules stay byte-identical.
         # The unchanged consumer must render it and replay the new outcome.
         project = root / "gate-drill-console.project.json"
         manifest = json.loads(project.read_bytes())
@@ -928,7 +928,7 @@ weave main [] -> Whole:
         entry, = (name for name, role, _ in units if role == "main")
         altered = [(name, role, source.replace("######...##.P.##..G######",
                                                 "######...##P..##..G######")
-                    if name == "showcases/gate_drill/rules.ae" else source)
+                    if name == "showcases/gate_drill/content_v1.ae" else source)
                    for name, role, source in units]
         catalog = f"aether.seed-modules/v1\nentry {entry}\npackages 0\nunits {len(altered)}\n"
         catalog += "".join(f"unit {name} {role} {len(source)}\n" for name, role, source in altered)

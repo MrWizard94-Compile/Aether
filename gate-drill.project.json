@@ -14,6 +14,10 @@
     {
       "path": "stdlib/event_stream.ae",
       "role": "lib"
+    },
+    {
+      "path": "showcases/gate_drill/content_v1.ae",
+      "role": "lib"
     }
   ]
 }

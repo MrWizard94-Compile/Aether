@@ -3,7 +3,13 @@
 This is a local, headless acceptance slice for the shared stdlib event tape,
 not a replacement for CGP or its console. The board and expected move traces
 come from [the pinned CGP reference](https://github.com/MrWizard94-Compile/Composable-Game-Platform/blob/0deefa50d6580719f0e30a61112915335aeca8cb/src/modules/drill.test.ts).
-Aether owns the move, wall, pit, gate and terminal-state rules.
+Aether owns the move, wall, pit, gate and terminal-state rules. Both the
+headless and terminal builds explicitly import the same authored board from
+[content v1](content_v1.ae); neither the rules nor the host embeds a copy.
+The module path identifies the wired-in content version, not a dynamic level
+selector or a content hash in the save file. It retains the original board,
+wire format and save behavior. Do not replace this v1 board in place for a
+release: changed content needs a new module and an explicit save identity.
 
 Build from the Aether repository root:
 

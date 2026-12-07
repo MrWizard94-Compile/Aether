@@ -1,6 +1,7 @@
 world gate_drill_rules
 
 import unit "stdlib/event_stream.ae" as stream
+import unit "showcases/gate_drill/content_v1.ae" as content
 
 # State bytes: x, y, tick, outcome (0 playing / 1 win / 2 loss), bump.
 export weave start [] -> Bytes:
@@ -14,17 +15,14 @@ weave state [x: Whole, y: Whole, tick: Whole, outcome: Whole, bump: Whole] -> By
   bind d <- append move c outcome
   yield append move d bump
 
-weave board [] -> Text:
-  yield "######...##.P.##..G######"
-
 weave tile [x: Whole, y: Whole] -> Whole:
-  bind layout <- call board
+  bind layout <- call content.board
   bind row <- product y 5
   bind index <- sum row x
   yield glyph borrow layout index
 
 export weave display [x: Whole, y: Whole] -> Text:
-  bind layout <- call board
+  bind layout <- call content.board
   bind row <- product y 5
   bind index <- sum row x
   bind next <- sum index 1

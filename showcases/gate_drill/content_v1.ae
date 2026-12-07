@@ -1,0 +1,5 @@
+world gate_drill_content_v1
+
+# Canonical v1 board: 5x5 row-major ASCII. Keep this authored payload stable.
+export weave board [] -> Text:
+  yield "######...##.P.##..G######"
