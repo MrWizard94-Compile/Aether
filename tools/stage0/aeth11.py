@@ -130,7 +130,13 @@ def read_code(code: memoryview, base: int, slots: int, instruction_budget: int, 
     return ops, calls, decoded
 
 
-def load(data: bytes, *, atlas_ports=False) -> tuple[list[Weave], dict[str, int]]:
+def load(data: bytes, *, atlas_ports=False, text_input_port=False) -> tuple[list[Weave], dict[str, int]]:
+    if atlas_ports and text_input_port:
+        raise ProfileError("memory port profiles are mutually exclusive")
+    host_signatures = (
+        ATLAS_HOST_SIGNATURES if atlas_ports else
+        {"read_text": ATLAS_HOST_SIGNATURES["read_text"]} if text_input_port else {}
+    )
     if len(data) > MAX_ARTIFACT:
         raise ProfileError(f"artifact exceeds stage-0 limit ({MAX_ARTIFACT} bytes)")
     r = Reader(data)
@@ -157,10 +163,10 @@ def load(data: bytes, *, atlas_ports=False) -> tuple[list[Weave], dict[str, int]
         )
         result = r.tag(TYPES, "result type")
         effect, kind = r.take(2)
-        if effect or kind not in ((0, 1) if atlas_ports else (0,)):
+        if effect or kind not in ((0, 1) if host_signatures else (0,)):
             r.fail("only total guest weaves are supported")
-        if kind and ATLAS_HOST_SIGNATURES.get(name) != (params, result):
-            r.fail("unsupported Atlas memory port signature")
+        if kind and host_signatures.get(name) != (params, result):
+            r.fail("unsupported memory port signature" if text_input_port else "unsupported Atlas memory port signature")
         slots = r.u(2)
         locals_ = tuple(
             (r.tag(TYPES, "local type"), bool(r.tag((0, 1), "mutability flag")))
@@ -173,10 +179,10 @@ def load(data: bytes, *, atlas_ports=False) -> tuple[list[Weave], dict[str, int]
         code = r.take(size)
         if kind:
             if size or locals_ != tuple((tag, False) for tag, _ in params):
-                r.fail("invalid Atlas port locals or guest code")
+                r.fail("invalid memory port locals or guest code" if text_input_port else "invalid Atlas port locals or guest code")
             ops, calls, instructions = Counter(), [], {}
         else:
-            ops, calls, instructions = read_code(code, base, slots, remaining, atlas_ports)
+            ops, calls, instructions = read_code(code, base, slots, remaining, bool(host_signatures))
         remaining -= len(instructions)
         weave = Weave(name, params, result, locals_, code, instructions, ops, calls, bool(kind))
         by_name[name] = len(ordered)
@@ -193,9 +199,9 @@ def load(data: bytes, *, atlas_ports=False) -> tuple[list[Weave], dict[str, int]
             if ordered[idx].host != (op == ATLAS_HOST_CALL):
                 raise ProfileError(f"{weave.name}: host/guest call kind mismatch")
             if op == ATLAS_HOST_CALL and weave.name != "main":
-                raise ProfileError("only Atlas main may call memory ports")
-    if atlas_ports and {w.name for w in ordered if w.host} != ATLAS_HOST_SIGNATURES.keys():
-        raise ProfileError("expected both exact Atlas memory ports")
+                raise ProfileError("only main may call text input" if text_input_port else "only Atlas main may call memory ports")
+    if host_signatures and {w.name for w in ordered if w.host} != host_signatures.keys():
+        raise ProfileError("expected exact read_text input port" if text_input_port else "expected both exact Atlas memory ports")
 
     return ordered, by_name
 

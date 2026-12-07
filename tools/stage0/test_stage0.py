@@ -12,6 +12,7 @@ from forge_primitive import execute, forge
 from run_atlas_memory import run as run_atlas_memory, run_state
 from run_primitive import run as run_primitive
 from run_whole import run
+from run_text_input import run as run_text_input
 from verify_primitive import verify
 
 HERE = Path(__file__).resolve().parent
@@ -444,6 +445,77 @@ class StageZero(unittest.TestCase):
                                  authored.splitlines()[3])
                 self.assertEqual(report["source"].encode("utf-8"),
                                  authored.splitlines()[3])
+
+    def test_non_atlas_level_adjustment_uses_one_granted_text_input(self):
+        root = HERE.parents[1] / "stdlib"
+        units = [(name, role, (root / name).read_text(encoding="utf-8"))
+                 for name, role in (("level-adjustment.ae", "main"), ("text.ae", "lib"))]
+        catalog = "aether.seed-modules/v1\nentry level-adjustment.ae\npackages 0\nunits 2\n"
+        catalog += "".join(f"unit {name} {role} {len(unit)}\n" for name, role, unit in units)
+        catalog += "source\n" + "".join(unit for _, _, unit in units)
+        raw = catalog.encode("utf-8")
+        artifact = forge(SEED.read_bytes(), raw, modules=True, text_input_output=True)
+        with self.assertRaisesRegex(ProfileError, "only total guest"):
+            forge(SEED.read_bytes(), raw, modules=True)
+        with self.assertRaisesRegex(ProfileError, "both exact Atlas memory ports"):
+            forge(SEED.read_bytes(), raw, modules=True, atlas_memory_output=True)
+        for data, result in (
+            (b"-12\r\n", (0, b"accepted adjustment (dB): -12\n")),
+            (b"+7", (0, b"accepted adjustment (dB): +7\n")),
+            (b"13\n", (1, b"expected one signed integer from -12 to +12 dB\n")),
+            (b"oops", (1, b"expected one signed integer from -12 to +12 dB\n")),
+        ):
+            with self.subTest(data=data):
+                self.assertEqual(run_text_input(artifact, object_name="adjustment.txt", data=data),
+                                 result)
+        for name, data, reason in (
+            ("adjustment.txt", None, "memory read refused"),
+            ("other.txt", b"1", "memory read refused"),
+            ("../adjustment.txt", b"1", "invalid text input object name"),
+            ("adjustment.txt", b"\xff", "invalid UTF-8"),
+            ("adjustment.txt", b"x" * 4097, "bounded caller-provided bytes"),
+        ):
+            with self.subTest(name=name, reason=reason), self.assertRaisesRegex(ProfileError, reason):
+                run_text_input(artifact, object_name=name, data=data)
+        atlas_catalog = self.atlas_operator_catalog(HERE.parents[1] / "showcases" / "aether-atlas")
+        with self.assertRaisesRegex(ProfileError, "unsupported memory port signature"):
+            forge(SEED.read_bytes(), atlas_catalog, modules=True, text_input_output=True)
+
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            catalog_path = work / "level.catalog"
+            catalog_path.write_bytes(raw)
+            emitted = work / "independent.aeth"
+            env = {key: os.environ[key] for key in ("SystemRoot",) if key in os.environ}
+            env["PATH"] = str(work / "no-tools")
+            subprocess.run(
+                [sys.executable, "-E", "-s", "-B", str(HERE / "forge_primitive.py"),
+                 str(SEED), str(catalog_path), "--text-input-modules", "--output", str(emitted)],
+                env=env, check=True, capture_output=True, timeout=30,
+            )
+            self.assertEqual(emitted.read_bytes(), artifact)
+
+        if reference := os.environ.get("AETHER_STAGE0_REFERENCE"):
+            with tempfile.TemporaryDirectory() as directory:
+                out = Path(directory) / "level.aeth"
+                subprocess.run(
+                    [str(Path(reference).resolve(strict=True)), "project", "build",
+                     str(root / "level-adjustment.project.json"), "--output", str(out)],
+                    check=True, capture_output=True, timeout=30,
+                )
+                self.assertEqual(out.read_bytes(), artifact)
+                grants = Path(directory) / "input"
+                grants.mkdir()
+                for data in (b"-12\r\n", b"+7", b"13\n", b"oops"):
+                    (grants / "adjustment.txt").write_bytes(data)
+                    status, spoken = run_text_input(artifact, object_name="adjustment.txt", data=data)
+                    product = subprocess.run(
+                        [str(Path(reference).resolve(strict=True)), "run", str(out),
+                         "--grant-read", str(grants)],
+                        check=True, capture_output=True, encoding="utf-8", timeout=30,
+                    )
+                    self.assertEqual(product.stdout.splitlines()[0], spoken.decode("utf-8").rstrip())
+                    self.assertTrue(product.stdout.rstrip().endswith(f"exited with {status}"))
 
     def atlas_operator_catalog(self, root, entrypoint='operator'):
         # Independent encoding of the exact shipped Atlas operator cone, not

@@ -269,11 +269,13 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
 
 
 def forge(compiler, source, *, bundle=False, modules=False,
-          atlas_memory_output=False, **limits):
+          atlas_memory_output=False, text_input_output=False, **limits):
     if bundle and modules:
         raise ProfileError("bundle and module catalog modes are mutually exclusive")
     if atlas_memory_output and not modules:
         raise ProfileError("Atlas memory output requires the module catalog entry")
+    if text_input_output and (not modules or atlas_memory_output):
+        raise ProfileError("text input output requires its own module catalog profile")
     if len(source) > MAX_ARTIFACT:
         raise ProfileError("source exceeds stage-0 limit")
     try:
@@ -294,7 +296,7 @@ def forge(compiler, source, *, bundle=False, modules=False,
         raise ProfileError(f"{name} returned guest diagnostics: {summary}")
     # The checked seed itself always ran on the pure interpreter. The only
     # opt-in concerns verification of the newly emitted application's ABI.
-    verified_program(artifact, atlas_ports=atlas_memory_output)
+    verified_program(artifact, atlas_ports=atlas_memory_output, text_input_port=text_input_output)
     return artifact
 
 
@@ -314,13 +316,17 @@ def main():
                        help="invoke compile_modules explicitly; source is an opaque module catalog")
     modes.add_argument("--atlas-memory-modules", action="store_true",
                        help="compile_modules with the explicit Atlas memory output verifier")
+    modes.add_argument("--text-input-modules", action="store_true",
+                       help="compile_modules with the read-only memory text input verifier")
     parser.add_argument("--output", type=Path, required=True,
                         help="new path; existing files are never overwritten")
     args = parser.parse_args()
     try:
         artifact = forge(bounded_read(args.compiler), bounded_read(args.source),
-                         bundle=args.bundle, modules=args.modules or args.atlas_memory_modules,
-                         atlas_memory_output=args.atlas_memory_modules)
+                         bundle=args.bundle,
+                         modules=args.modules or args.atlas_memory_modules or args.text_input_modules,
+                         atlas_memory_output=args.atlas_memory_modules,
+                         text_input_output=args.text_input_modules)
         # A failed forge or verification never opens the destination.
         with args.output.open("xb") as output:
             output.write(artifact)

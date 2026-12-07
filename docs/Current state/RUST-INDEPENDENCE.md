@@ -137,3 +137,19 @@ an output file. These observations cover the tested primitive AETH v11
 profile, not arbitrary module catalogs or other bytecode profiles.
 Non-primitive AETH and full authoring workflows remain out of scope. The
 production `aether` CLI and release are unchanged.
+
+### Non-Atlas read-only text input
+
+The separate read-only memory profile accepts an artifact with exactly one
+`read_text` declaration and permits only `main` to call it. The caller
+supplies one named object and at most 4 KiB of UTF-8 bytes. The guest receives
+those bytes as Text after exactly one granted read; the interface never opens
+a guest path and admits no write declaration. Atlas's distinct two-port
+profile and the default pure profile are unchanged.
+
+The real signed level-adjustment application is independently compiled from
+its existing main and Text library. Its artifact matches the product route
+byte for byte and the memory test exercises accepted signed values, rejected
+values, and absent or wrong grants. This establishes a second application
+using an input boundary without a Rust host; it does not replace production
+disk I/O, full release tooling, or the remaining non-primitive features.

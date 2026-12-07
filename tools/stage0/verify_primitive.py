@@ -126,8 +126,8 @@ def verify_weave(weave, functions):
     return len(reached)
 
 
-def verified_program(data: bytes, *, atlas_ports=False):
-    weaves, names = load(data, atlas_ports=atlas_ports)
+def verified_program(data: bytes, *, atlas_ports=False, text_input_port=False):
+    weaves, names = load(data, atlas_ports=atlas_ports, text_input_port=text_input_port)
     if "main" not in names:
         raise ProfileError("missing main")
     main = weaves[names["main"]]
