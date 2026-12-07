@@ -156,7 +156,7 @@ disk I/O, full release tooling, or the remaining non-primitive features.
 
 ### Immutable record execution in the independent runner
 
-An opt-in ordinary-source profile decodes the existing v11 record table and
+An opt-in record value profile decodes the existing v11 record table and
 verifies exact schema IDs and primitive field types through construction,
 function calls, locals and projection. The runner stores immutable record
 values and charges an aggregate payload limit and the existing live/work
@@ -169,6 +169,15 @@ Text input, producing the expected typed outcome projections. This is
 bounded to immutable records with primitive fields. It does not add nested
 records, generic values, mutation, native disk access, or production-host
 independence.
+
+The same opt-in now verifies a multi-unit artifact when the type is scoped
+to its entry unit. Gate Drill keeps its checkpoint wire bytes at the rules
+boundary, then uses a named immutable result in Aether for successful or
+refused display data. The imported rules and event units do not contain or
+exchange record types. Its independent console uses the same read-only Text
+grant and produces byte-identical AETH to the product compiler. Record
+declarations in libraries, cross-unit record types, arena/record composition
+and records in the Atlas-memory profile are outside this verified route.
 
 
 ### Shared Text-object capability contract

@@ -29,11 +29,11 @@ def build():
     catalog += "".join(f"unit {name} {role} {len(source)}\n" for name, role, source in units)
     catalog += "source\n" + "".join(source for _, _, source in units)
     return forge(bounded_read(ROOT / "seed" / "aether_seed.aeth"), catalog.encode("utf-8"),
-                 modules=True, text_input_output=True)
+                 modules=True, text_input_output=True, record_values_output=True)
 
 
 def read_view(artifact, tape):
-    result, output = run(artifact, object_name="commands", data=b"@" + tape)
+    result, output = run(artifact, object_name="commands", data=b"@" + tape, record_values=True)
     fields = RESULT.fullmatch(output)
     if result != 0 or fields is None:
         raise ProfileError("Aether refused the command tape or returned invalid display data")

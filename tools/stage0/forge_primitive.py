@@ -374,8 +374,8 @@ def forge(compiler, source, *, bundle=False, modules=False,
         raise ProfileError("Atlas memory output requires the module catalog entry")
     if text_input_output and (atlas_memory_output or (not modules and not record_values_output)):
         raise ProfileError("text input output requires its own catalog or record profile")
-    if record_values_output and (modules or bundle or atlas_memory_output):
-        raise ProfileError("record output is scoped to ordinary source")
+    if record_values_output and (bundle or atlas_memory_output):
+        raise ProfileError("record output requires ordinary source or a module catalog without Atlas ports")
     if len(source) > MAX_ARTIFACT:
         raise ProfileError("source exceeds stage-0 limit")
     try:

@@ -915,7 +915,9 @@ weave main [] -> Whole:
         rendered = console["read_view"]
         self.assertEqual(rendered(artifact, b""), ((1, 1, 0, 0, 0), b"######@..##.P.##..G######"))
         self.assertEqual(rendered(artifact, b"eess"), ((3, 3, 4, 1, 0), b"######...##.P.##..@######"))
-        self.assertEqual(run_text_input(artifact, object_name="commands", data=b"eess"),
+        with self.assertRaisesRegex(ProfileError, "record table is outside"):
+            run_text_input(artifact, object_name="commands", data=b"eess")
+        self.assertEqual(run_text_input(artifact, object_name="commands", data=b"eess", record_values=True),
                          (0, b"3 3 4 1 0\n"))
         # Move only the guest's pit tile in a disposable source snapshot.
         # The unchanged consumer must render it and replay the new outcome.
@@ -932,7 +934,7 @@ weave main [] -> Whole:
         catalog += "".join(f"unit {name} {role} {len(source)}\n" for name, role, source in altered)
         catalog += "source\n" + "".join(source for _, _, source in altered)
         alternate = forge(SEED.read_bytes(), catalog.encode("utf-8"), modules=True,
-                          text_input_output=True)
+                          text_input_output=True, record_values_output=True)
         self.assertEqual(rendered(alternate, b"")[1], b"######@..##P..##..G######")
         self.assertEqual(view(artifact, b"s"), (1, 2, 1, 0, 0))
         self.assertEqual(view(alternate, b"s"), (1, 2, 1, 2, 0))
@@ -948,7 +950,7 @@ weave main [] -> Whole:
             with self.assertRaisesRegex(ProfileError, "refused the command tape"):
                 view(artifact, invalid)
         with self.assertRaisesRegex(ProfileError, "read refused"):
-            run_text_input(artifact, object_name="other", data=b"n")
+            run_text_input(artifact, object_name="other", data=b"n", record_values=True)
         output = StringIO()
         console["play"](artifact, StringIO("n\nsave\ne\nrestore\ne\ne\ns\ns\nw\nreset\ne\ns\nq\n"), output)
         transcript = output.getvalue()

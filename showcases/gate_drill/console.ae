@@ -3,7 +3,20 @@ world gate_drill_console
 import unit "showcases/gate_drill/rules.ae" as drill
 import unit "stdlib/event_stream.ae" as stream
 
+record view_state [present: Truth, x: Whole, y: Whole, tick: Whole, phase: Whole, bump: Whole]
+
 host weave read_text [borrow path: Text] -> Text
+
+weave decode_view [borrow snapshot: Bytes] -> view_state:
+  bind size <- extent borrow snapshot
+  choose same size 5:
+    bind x <- octet borrow snapshot 0
+    bind y <- octet borrow snapshot 1
+    bind tick <- octet borrow snapshot 2
+    bind phase <- octet borrow snapshot 3
+    bind bump <- octet borrow snapshot 4
+    yield make view_state bright x y tick phase bump
+  yield make view_state dim 0 0 0 0 0
 
 weave direction [value: Whole] -> Whole:
   bind mutable move_code <- 0
@@ -46,20 +59,16 @@ weave main [] -> Whole:
   bind mutable snapshot <- bytes ""
   choose accepted:
     revise snapshot <- call drill.replay borrow frames 0 borrow start
-  bind extent_value <- extent borrow snapshot
+  bind view <- call decode_view borrow snapshot
+  bind present <- field borrow view present
   bind mutable status <- 1
-  bind mutable x <- 0
-  bind mutable y <- 0
-  bind mutable tick <- 0
-  bind mutable phase <- 0
-  bind mutable bump <- 0
   bind mutable frame <- ""
-  choose same extent_value 5:
-    revise x <- octet borrow snapshot 0
-    revise y <- octet borrow snapshot 1
-    revise tick <- octet borrow snapshot 2
-    revise phase <- octet borrow snapshot 3
-    revise bump <- octet borrow snapshot 4
+  bind x <- field borrow view x
+  bind y <- field borrow view y
+  bind tick <- field borrow view tick
+  bind phase <- field borrow view phase
+  bind bump <- field borrow view bump
+  choose present:
     speak render x
     speak " "
     speak render y
