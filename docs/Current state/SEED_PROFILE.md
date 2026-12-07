@@ -308,6 +308,14 @@ compiled from source, including `main`.
   unallocated owner placeholders. Resource owner replacement uses only closed
   outcomes, never `revise`.
 
+  Total-weave resource outcomes still have a terminal scope. In canonical
+  project source, a non-terminal root resource outcome, or a resource
+  outcome nested under an ordinary root control block, now yields
+  `AE-SEED-018` before bytecode emission rather than an internal opcode
+  error. The guard runs in the Aether-written seed's modular compile entry. This is a bounded source-form diagnostic, not full
+  bootstrap diagnostic parity: reported coordinates are synthetic and
+  this does not extend resource operations into loops or alter task rules.
+
 ## Statements
 
 Supported forms:

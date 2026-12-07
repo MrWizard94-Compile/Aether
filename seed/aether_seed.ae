@@ -8911,8 +8911,123 @@ weave compile_modules [borrow catalog: Text] -> Bytes:
     otherwise:
       speak "AETHER_SEED_ERROR:{\"schema\":\"aether.seed-error/v1\",\"code\":\"AE-SEED-017\",\"message\":\"seed module catalog framing rejected\",\"line\":1,\"column\":1,\"origin\":\"seed-speak\"}"
   otherwise:
-    revise output <- call compile borrow elaborated
+    revise failed <- call total_resource_scope_rejected borrow elaborated
+    choose failed:
+      speak "AETHER_SEED_ERROR:{\"schema\":\"aether.seed-error/v1\",\"code\":\"AE-SEED-018\",\"message\":\"a resource outcome choose must be the final statement of a weave root or continue its terminal resource branches\",\"line\":1,\"column\":1,\"origin\":\"seed-speak\"}"
+    otherwise:
+      revise output <- call compile borrow elaborated
   yield move output
+
+weave total_resource_scope_rejected [borrow source: Text] -> Truth:
+  bind mutable possible <- call source_has_resource_outcome borrow source
+  bind mutable cursor <- 0
+  bind mutable end <- 0
+  bind mutable indent <- 0
+  bind mutable code <- 0
+  bind mutable hit <- 0
+  bind mutable comment <- dim
+  bind mutable total <- dim
+  bind mutable pending <- dim
+  bind mutable rejected <- dim
+  bind mutable line <- ""
+  bind mutable body <- ""
+  bind size <- measure borrow source
+  choose possible:
+    while less cursor size:
+      revise end <- seek borrow source "\n" cursor
+      choose less end 0:
+        revise end <- size
+      revise line <- cut borrow source cursor end
+      revise cursor <- sum end 1
+      revise indent <- 0
+      revise code <- glyph borrow line indent
+      while same code 32:
+        revise indent <- sum indent 1
+        revise code <- glyph borrow line indent
+      revise comment <- same code 35
+      choose less 0 indent:
+        choose less 0 code:
+          choose not comment:
+            choose total:
+              revise end <- measure borrow line
+              revise body <- cut borrow line indent end
+              choose same indent 2:
+                choose pending:
+                  revise hit <- seek borrow body "otherwise:" 0
+                  choose less hit 0:
+                    revise rejected <- bright
+                otherwise:
+                  revise pending <- call resource_outcome_line borrow body
+              otherwise:
+                choose not pending:
+                  revise possible <- call resource_outcome_line borrow body
+                  choose possible:
+                    revise rejected <- bright
+      otherwise:
+        choose less 0 code:
+          choose not comment:
+            revise pending <- dim
+            revise hit <- seek borrow line "weave " 0
+            revise total <- same hit 0
+            choose not total:
+              revise hit <- seek borrow line "export weave " 0
+              revise total <- same hit 0
+      choose rejected:
+        revise cursor <- size
+  yield rejected
+
+weave source_has_resource_outcome [borrow source: Text] -> Truth:
+  bind mutable found <- call source_has_indented_line_prefix borrow source "choose allocate "
+  choose not found:
+    revise found <- call source_has_indented_line_prefix borrow source "choose append "
+  choose not found:
+    revise found <- call source_has_indented_line_prefix borrow source "choose at "
+  choose not found:
+    revise found <- call source_has_indented_line_prefix borrow source "choose store "
+  choose not found:
+    revise found <- call source_has_indented_line_prefix borrow source "choose load "
+  yield found
+
+weave source_has_indented_line_prefix [borrow source: Text, borrow prefix: Text] -> Truth:
+  bind mutable hit <- seek borrow source borrow prefix 0
+  bind mutable before <- 0
+  bind mutable code <- 0
+  bind mutable next <- 0
+  bind mutable matched <- dim
+  while less -1 hit:
+    revise before <- difference hit 1
+    revise code <- glyph borrow source before
+    choose same code 32:
+      while same code 32:
+        revise before <- difference before 1
+        revise code <- glyph borrow source before
+      choose same code 10:
+        revise matched <- bright
+    choose matched:
+      revise hit <- -1
+    otherwise:
+      revise next <- sum hit 1
+      revise hit <- seek borrow source borrow prefix next
+  yield matched
+
+weave resource_outcome_line [borrow line: Text] -> Truth:
+  bind mutable hit <- seek borrow line "choose allocate " 0
+  bind mutable found <- same hit 0
+  choose not found:
+    revise hit <- seek borrow line " into " 0
+    choose less -1 hit:
+      revise hit <- seek borrow line "choose append " 0
+      revise found <- same hit 0
+      choose not found:
+        revise hit <- seek borrow line "choose at " 0
+        revise found <- same hit 0
+      choose not found:
+        revise hit <- seek borrow line "choose store " 0
+        revise found <- same hit 0
+      choose not found:
+        revise hit <- seek borrow line "choose load " 0
+        revise found <- same hit 0
+  yield found
 
 weave main [] -> Whole:
   yield 0

@@ -384,6 +384,78 @@ weave main [] -> Whole:
             self.assertEqual(run_text_input(data, object_name="inventory", data=b"7 5",
                                             arena_buffers=True), (12, b""))
 
+    def test_module_seed_rejects_nonterminal_resource_outcomes(self):
+        prefix = """world resource_scope
+
+weave main [] -> Whole:
+  bind memory <- arena 32
+  bind mutable items <- buffer Whole
+  bind mutable result <- 0
+"""
+        valid_tail = """  choose allocate access memory move items 2 into items:
+    choose append move items 9 into items:
+      choose at borrow items 0 into result:
+        yield result
+      otherwise:
+        yield -3
+    otherwise:
+      yield -2
+  otherwise:
+    yield -1
+"""
+        nested = """  choose bright:
+    choose allocate access memory move items 2 into items:
+      yield 1
+    otherwise:
+      yield -2
+  yield 0
+"""
+        def catalog(source):
+            return ("aether.seed-modules/v1\nentry main.ae\npackages 0\nunits 1\n"
+                    f"unit main.ae main {len(source)}\nsource\n" + source).encode("utf-8")
+
+        valid = prefix + valid_tail
+        invalid = (prefix + valid_tail + "  yield 0\n", prefix + nested)
+        seed = SEED.read_bytes()
+        artifact = forge(seed, catalog(valid), modules=True, arena_buffers_output=True)
+        self.assertEqual(run_primitive(artifact, arena_buffers=True), (9, b""))
+        for source in invalid:
+            with self.subTest(source=source), self.assertRaisesRegex(
+                    ProfileError, "AE-SEED-018.*resource outcome choose"):
+                forge(seed, catalog(source), modules=True, arena_buffers_output=True)
+
+        if os.environ.get("AETHER_STAGE0_REFERENCE"):
+            cli = str(Path(os.environ["AETHER_STAGE0_REFERENCE"]).resolve(strict=True))
+            with tempfile.TemporaryDirectory() as directory:
+                work = Path(directory)
+                path = work / "project.json"
+                unit = work / "main.ae"
+                out = work / "probe.aeth"
+                path.write_text(json.dumps({
+                    "schema": "aether.project/v1", "name": "resource_scope",
+                    "version": "0.1.0", "units": [{"path": "main.ae", "role": "main"}],
+                }), encoding="utf-8")
+                for source in invalid:
+                    unit.write_bytes(source.encode("utf-8"))
+                    result = subprocess.run([cli, "project", "build", str(path),
+                                             "--output", str(out)],
+                                            capture_output=True, timeout=45)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(b"AE-SEED-018", result.stderr)
+                    self.assertNotIn(b"unknown Aether opcode", result.stderr)
+                    self.assertNotIn(b"artifact is shorter", result.stderr)
+                    line, = (line for line in result.stderr.splitlines()
+                             if line.startswith(b"AETHER_SEED_ERROR:"))
+                    packet = json.loads(line.removeprefix(b"AETHER_SEED_ERROR:"))
+                    self.assertEqual((packet["code"], packet["origin"]),
+                                     ("AE-SEED-018", "seed-speak"))
+                    self.assertIn("final statement of a weave root", packet["message"])
+                    self.assertFalse(out.exists())
+                unit.write_bytes(valid.encode("utf-8"))
+                subprocess.run([cli, "project", "build", str(path), "--output", str(out)],
+                               check=True, capture_output=True, timeout=45)
+                self.assertEqual(out.read_bytes(), artifact)
+
     def test_inventory_modules_compose_arena_with_granted_text(self):
         root = HERE.parents[1]
         project = root / "arena-inventory.project.json"
