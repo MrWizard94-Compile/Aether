@@ -1,0 +1,85 @@
+world level_report
+
+record adjustment [accepted: Truth, value: Whole, reason: Whole]
+
+host weave read_text [borrow path: Text] -> Text
+
+weave assess [borrow source: Text] -> adjustment:
+  bind mutable end <- measure borrow source
+  bind mutable last <- 0
+  bind mutable previous <- 0
+  bind mutable end_code <- 0
+  choose less 0 end:
+    revise last <- difference end 1
+    revise end_code <- glyph borrow source last
+    choose same end_code 10:
+      revise end <- last
+      choose less 0 end:
+        revise previous <- difference end 1
+        revise end_code <- glyph borrow source previous
+        choose same end_code 13:
+          revise end <- previous
+  bind first <- glyph borrow source 0
+  bind mutable start <- 0
+  choose same first 43:
+    revise start <- 1
+  choose same first 45:
+    revise start <- 1
+  bind mutable cursor <- start
+  bind mutable parsed <- 0
+  bind mutable reason <- 0
+  bind mutable digit <- 0
+  bind mutable outside <- dim
+  choose less start end:
+    revise reason <- 0
+  otherwise:
+    revise reason <- 1
+  choose less 256 end:
+    revise reason <- 3
+    revise cursor <- end
+  while less cursor end:
+    revise digit <- glyph borrow source cursor
+    choose less digit 48:
+      revise reason <- 1
+    choose less 57 digit:
+      revise reason <- 1
+    choose same reason 0:
+      choose not outside:
+        revise digit <- difference digit 48
+        revise parsed <- product parsed 10
+        revise parsed <- sum parsed digit
+        choose less 12 parsed:
+          revise outside <- bright
+    revise cursor <- sum cursor 1
+  choose same reason 0:
+    choose outside:
+      revise reason <- 2
+  bind accepted <- same reason 0
+  choose accepted:
+    choose same first 45:
+      revise parsed <- difference 0 parsed
+  otherwise:
+    revise parsed <- 0
+  yield make adjustment accepted parsed reason
+
+weave main [] -> Whole:
+  bind path <- "adjustment.txt"
+  bind input <- call read_text borrow path
+  bind result <- call assess borrow input
+  bind accepted <- field borrow result accepted
+  bind value <- field borrow result value
+  bind reason <- field borrow result reason
+  bind value_text <- render value
+  choose accepted:
+    speak "accepted adjustment (dB): "
+    speak borrow value_text
+    speak "\n"
+  otherwise:
+    choose same reason 1:
+      speak "adjustment must be one signed ASCII integer\n"
+    otherwise:
+      choose same reason 2:
+        speak "adjustment is outside -12 to +12 dB\n"
+      otherwise:
+        speak "adjustment exceeds 256 characters\n"
+  yield reason

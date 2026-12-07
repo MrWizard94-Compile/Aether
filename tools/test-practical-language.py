@@ -64,7 +64,47 @@ def test_application(cli):
     print("PASS: signed file input, exact guest results, denied grant, rejected late host declaration")
 
 
+def test_structured_application(cli):
+    source = PROJECT.parent / "level-report.ae"
+    cases = (
+        (b"-12\r\n", 0, "accepted adjustment (dB): -12"),
+        (b"+0007", 0, "accepted adjustment (dB): 7"),
+        (b"-0", 0, "accepted adjustment (dB): 0"),
+        (b"0" * 255 + b"1\r\n", 0, "accepted adjustment (dB): 1"),
+        (b"0" * 256 + b"1", 3, "adjustment exceeds 256 characters"),
+        (b"9999999999999999999999999", 2, "adjustment is outside -12 to +12 dB"),
+        (b"9999999999999999999999999x", 1, "adjustment must be one signed ASCII integer"),
+        (b"+13\n", 2, "adjustment is outside -12 to +12 dB"),
+        (b"-", 1, "adjustment must be one signed ASCII integer"),
+        (b"1\n2", 1, "adjustment must be one signed ASCII integer"),
+        ("１２".encode(), 1, "adjustment must be one signed ASCII integer"),
+    )
+    with TemporaryDirectory(prefix="aether-level-report-") as temp:
+        root = Path(temp)
+        setting = root / "adjustment.txt"
+
+        def run(*args):
+            return subprocess.run([cli, *map(str, args)], capture_output=True,
+                                  text=True, encoding="utf-8", timeout=45)
+
+        for mode in ((), ("--bootstrap",)):
+            out = root / ("bootstrap.aeth" if mode else "product.aeth")
+            built = run("compile", source, "--output", out, *mode)
+            assert built.returncode == 0 and out.is_file(), built
+            setting.write_bytes(b"1")
+            denied = run("run", out)
+            assert denied.returncode != 0 and "AE-HOST-003" in denied.stderr, denied
+            for payload, status, expected in cases:
+                setting.write_bytes(payload)
+                result = run("run", out, "--grant-read", root)
+                assert result.returncode == 0, result
+                lines = result.stdout.splitlines()
+                assert lines[0] == expected and lines[-1].endswith(f"exited with {status}"), result
+    print("PASS: immutable adjustment record, distinct rejection reasons, product and bootstrap execution")
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--aether", type=Path, required=True)
-    test_application(str(parser.parse_args().aether.resolve(strict=True)))
+    cli = str(parser.parse_args().aether.resolve(strict=True))
+    test_application(cli)
+    test_structured_application(cli)

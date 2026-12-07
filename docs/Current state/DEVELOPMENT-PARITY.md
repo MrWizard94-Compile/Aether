@@ -42,3 +42,22 @@ Run independent work concurrently, but merge and verify one exact
 publication candidate at a time. Refresh this evidence when a workflow
 changes, not when a check merely repeats. No area is declared fully
 developed by this baseline.
+
+### Structured level-adjustment report
+
+`stdlib/level-report.ae` is a product-path variant of the signed-input
+application. Its parser constructs one immutable `adjustment` record with
+typed acceptance, a normalized dB value, and a reason code. The CLI's app
+output distinguishes success (0), malformed signed ASCII syntax (1),
+outside the allowed -12 to +12 dB range (2), and input over 256 Unicode
+scalars after an optional final LF or CRLF (3). Length takes precedence,
+then syntax, then range. Rejected records hold a placeholder value which
+the consumer does not display. The bounded accumulator never converts a
+huge dB number into a host integer.
+
+The shipped harness compiles and executes the app through both product
+seed and bootstrap paths and exercises the input grant. The original
+primitive level-adjustment application and its independent execution proof
+remain unchanged. This is application-level data composition with existing
+record syntax, not generic result types, cross-module record support or
+proof that the record-capable runtime is Rust-independent.
