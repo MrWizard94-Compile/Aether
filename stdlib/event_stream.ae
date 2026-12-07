@@ -11,6 +11,25 @@ export weave count_or [borrow events: Bytes, fallback: Whole] -> Whole:
       revise result <- quotient size 3
   yield result
 
+# Count a half-open window [first, end); a valid empty window returns zero.
+# Bounds and framing are checked before arithmetic on guest-supplied cursors.
+export weave range_count_or [borrow events: Bytes, first: Whole, end: Whole, fallback: Whole] -> Whole:
+  bind count <- call count_or borrow events -1
+  bind mutable result <- fallback
+  choose less -1 first:
+    choose less end 129:
+      choose less end count:
+        choose less first end:
+          revise result <- difference end first
+        choose same first end:
+          revise result <- 0
+      choose same end count:
+        choose less first end:
+          revise result <- difference end first
+        choose same first end:
+          revise result <- 0
+  yield result
+
 export weave opcode_or [borrow events: Bytes, index: Whole, fallback: Whole] -> Whole:
   bind count <- call count_or borrow events -1
   bind mutable result <- fallback

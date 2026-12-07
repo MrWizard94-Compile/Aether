@@ -112,10 +112,9 @@ export weave replay [borrow tape: Bytes, first: Whole, borrow initial: Bytes] ->
   bind mutable direction <- 0
   bind mutable operand <- 0
   bind mutable flag <- 0
+  bind remaining <- call stream.range_count_or borrow tape first count -1
   choose valid:
-    choose less first count:
-      revise current <- slice borrow initial 0 5
-    choose same first count:
+    choose less -1 remaining:
       revise current <- slice borrow initial 0 5
   bind mutable active <- extent borrow current
   while less cursor count:

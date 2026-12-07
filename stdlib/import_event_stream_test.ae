@@ -121,4 +121,31 @@ weave main [] -> Whole:
   bind denied_full_count <- call stream.count_or borrow denied_full -1
   bind denied_full_ok <- call matches denied_full_count 0
   revise failures <- sum failures denied_full_ok
+  bind suffix <- call stream.range_count_or borrow events 1 3 -7
+  bind terminal <- call stream.range_count_or borrow events 3 3 -7
+  bind middle_empty <- call stream.range_count_or borrow events 1 1 -7
+  bind bad_window <- call stream.range_count_or borrow malformed 0 0 -7
+  bind reversed_window <- call stream.range_count_or borrow events 2 1 -7
+  bind negative_window <- call stream.range_count_or borrow events -1 1 -7
+  bind outside_window <- call stream.range_count_or borrow events 0 4 -7
+  bind far_window <- call stream.range_count_or borrow full 0 9223372036854775807 -7
+  bind full_window <- call stream.range_count_or borrow full 0 128 -7
+  bind suffix_ok <- call matches suffix 2
+  revise failures <- sum failures suffix_ok
+  bind terminal_ok <- call matches terminal 0
+  revise failures <- sum failures terminal_ok
+  bind middle_empty_ok <- call matches middle_empty 0
+  revise failures <- sum failures middle_empty_ok
+  bind full_window_ok <- call matches full_window 128
+  revise failures <- sum failures full_window_ok
+  bind bad_window_ok <- call matches bad_window -7
+  revise failures <- sum failures bad_window_ok
+  bind reversed_window_ok <- call matches reversed_window -7
+  revise failures <- sum failures reversed_window_ok
+  bind negative_window_ok <- call matches negative_window -7
+  revise failures <- sum failures negative_window_ok
+  bind outside_window_ok <- call matches outside_window -7
+  revise failures <- sum failures outside_window_ok
+  bind far_window_ok <- call matches far_window -7
+  revise failures <- sum failures far_window_ok
   yield failures

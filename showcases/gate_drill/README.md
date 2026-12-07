@@ -20,7 +20,8 @@ The program constructs command tapes in Aether and tests a win at tick four,
 loss at tick two, north-wall bump at tick one, no further move after a win,
 and replaying the suffix from an in-memory checkpoint. It also refuses
 malformed frames, unknown commands, unsupported operands and invalid
-checkpoint shape, cursor or fields. The fixture returns Whole zero only
+checkpoint shape, cursor or fields. Replay validates its half-open event range through the shared stdlib tape,
+including empty ranges at the end. The fixture returns Whole zero only
 after comparing exact expected state bytes. The product CLI prints this
 guest result independently of its shell exit status.
 
