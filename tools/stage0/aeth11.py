@@ -23,12 +23,22 @@ OPS = (
     "octet", "slice", "encode", "decode", "seek", "number", "pack16", "pack32",
     "unpack16", "unpack32", "poke", "poke32", "pack64",
 )
+MAKE_RECORD, READ_FIELD = 43, 44
+RECORD_BASE = 256
+MAX_RECORDS, MAX_RECORD_FIELDS = 256, 64
 ATLAS_HOST_CALL = 65
 ATLAS_HOST_SIGNATURES = {
     "read_text": (((1, 2),), 1),
     "write_text": (((1, 2), (1, 2)), 2),
 }
 NAME = re.compile(rb"[a-z_][a-z0-9_]*\Z")
+SPECIAL_OPS = {ATLAS_HOST_CALL: "atlas_host_call", MAKE_RECORD: "make_record", READ_FIELD: "field"}
+
+
+def opname(op):
+    if op in SPECIAL_OPS:
+        return SPECIAL_OPS[op]
+    return OPS[op]
 
 
 class ProfileError(ValueError):
@@ -83,7 +93,7 @@ class Weave:
         return len(self.locals)
 
 
-def read_code(code: memoryview, base: int, slots: int, instruction_budget: int, atlas_ports=False):
+def read_code(code: memoryview, base: int, slots: int, instruction_budget: int, atlas_ports=False, records=()):
     r = Reader(code, base)
     ops = Counter()
     decoded = {}
@@ -96,7 +106,9 @@ def read_code(code: memoryview, base: int, slots: int, instruction_budget: int, 
         operands = ()
         op = r.u(1)
         if op == ATLAS_HOST_CALL and atlas_ports:
-            ops["atlas_host_call"] += 1
+            ops[opname(op)] += 1
+        elif op in (MAKE_RECORD, READ_FIELD) and records:
+            ops[opname(op)] += 1
         elif 1 <= op < len(OPS):
             ops[OPS[op]] += 1
         else:
@@ -119,6 +131,17 @@ def read_code(code: memoryview, base: int, slots: int, instruction_budget: int, 
         elif op in (21, ATLAS_HOST_CALL):
             operands = (r.u(2), r.u(1))
             calls.append(operands)
+        elif op in (MAKE_RECORD, READ_FIELD):
+            schema = r.u(2)
+            if schema >= len(records):
+                r.fail("record instruction references an unknown schema")
+            if op == MAKE_RECORD:
+                operands = (schema + RECORD_BASE, *records[schema])
+            else:
+                field = r.u(1)
+                if field >= len(records[schema]):
+                    r.fail("record instruction references an unknown field")
+                operands = (schema + RECORD_BASE, field, records[schema][field])
         elif op in (22, 23):
             operands = (r.u(4),)
             targets.add(operands[0])
@@ -130,7 +153,7 @@ def read_code(code: memoryview, base: int, slots: int, instruction_budget: int, 
     return ops, calls, decoded
 
 
-def load(data: bytes, *, atlas_ports=False, text_input_port=False) -> tuple[list[Weave], dict[str, int]]:
+def load(data: bytes, *, atlas_ports=False, text_input_port=False, record_values=False) -> tuple[list[Weave], dict[str, int]]:
     if atlas_ports and text_input_port:
         raise ProfileError("memory port profiles are mutually exclusive")
     host_signatures = (
@@ -142,8 +165,42 @@ def load(data: bytes, *, atlas_ports=False, text_input_port=False) -> tuple[list
     r = Reader(data)
     if r.take(5) != b"AETH\x0b":
         r.fail("only AETH v11 is supported")
-    if any(r.take(8)):
-        r.fail("arena, record and shape tables must be empty")
+    if r.u(4):
+        r.fail("arena, record and shape tables must be empty in the primitive profile")
+    record_count = r.u(2)
+    if (record_count and not record_values) or record_count > MAX_RECORDS:
+        r.fail("record table is outside the enabled profile")
+    records = []
+    record_names = set()
+    for _ in range(record_count):
+        name = bytes(r.take(r.u(1)))
+        if not NAME.fullmatch(name) or name in record_names:
+            r.fail("invalid or duplicate record name")
+        record_names.add(name)
+        fields = []
+        field_names = set()
+        field_count = r.u(1)
+        if not 1 <= field_count <= MAX_RECORD_FIELDS:
+            r.fail("record field count is outside stage-0 limits")
+        for _ in range(field_count):
+            field = bytes(r.take(r.u(1)))
+            if not NAME.fullmatch(field) or field in field_names:
+                r.fail("invalid or duplicate record field name")
+            field_names.add(field)
+            fields.append(r.tag(TYPES, "record field type"))
+        records.append(tuple(fields))
+    if r.u(2):
+        r.fail("arena, record and shape tables must be empty in the primitive profile")
+
+    def type_tag(description):
+        tag = r.tag((*TYPES, 5) if records else TYPES, description)
+        if tag != 5:
+            return tag
+        index = r.u(2)
+        if index >= len(records):
+            r.fail("record type reference is outside schema table")
+        return RECORD_BASE + index
+
     count = r.u(2)
     if not 1 <= count <= MAX_FUNCTIONS:
         r.fail("weave count outside stage-0 limit")
@@ -158,10 +215,10 @@ def load(data: bytes, *, atlas_ports=False, text_input_port=False) -> tuple[list
         if name in by_name:
             r.fail("duplicate weave name")
         params = tuple(
-            (r.tag(TYPES, "parameter type"), r.tag(MODES, "parameter mode"))
+            (type_tag("parameter type"), r.tag(MODES, "parameter mode"))
             for _ in range(r.u(1))
         )
-        result = r.tag(TYPES, "result type")
+        result = type_tag("result type")
         effect, kind = r.take(2)
         if effect or kind not in ((0, 1) if host_signatures else (0,)):
             r.fail("only total guest weaves are supported")
@@ -169,7 +226,7 @@ def load(data: bytes, *, atlas_ports=False, text_input_port=False) -> tuple[list
             r.fail("unsupported memory port signature" if text_input_port else "unsupported Atlas memory port signature")
         slots = r.u(2)
         locals_ = tuple(
-            (r.tag(TYPES, "local type"), bool(r.tag((0, 1), "mutability flag")))
+            (type_tag("local type"), bool(r.tag((0, 1), "mutability flag")))
             for _ in range(slots)
         )
         if [t for t, _ in locals_[:len(params)]] != [t for t, _ in params]:
@@ -182,7 +239,7 @@ def load(data: bytes, *, atlas_ports=False, text_input_port=False) -> tuple[list
                 r.fail("invalid memory port locals or guest code" if text_input_port else "invalid Atlas port locals or guest code")
             ops, calls, instructions = Counter(), [], {}
         else:
-            ops, calls, instructions = read_code(code, base, slots, remaining, bool(host_signatures))
+            ops, calls, instructions = read_code(code, base, slots, remaining, bool(host_signatures), records)
         remaining -= len(instructions)
         weave = Weave(name, params, result, locals_, code, instructions, ops, calls, bool(kind))
         by_name[name] = len(ordered)

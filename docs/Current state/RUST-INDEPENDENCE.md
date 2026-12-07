@@ -153,3 +153,19 @@ byte for byte and the memory test exercises accepted signed values, rejected
 values, and absent or wrong grants. This establishes a second application
 using an input boundary without a Rust host; it does not replace production
 disk I/O, full release tooling, or the remaining non-primitive features.
+
+### Immutable record execution in the independent runner
+
+An opt-in ordinary-source profile decodes the existing v11 record table and
+verifies exact schema IDs and primitive field types through construction,
+function calls, locals and projection. The runner stores immutable record
+values and charges an aggregate payload limit and the existing live/work
+budgets. Invalid IDs, fields and operand types are rejected before any host
+call. The default pure and Atlas-memory profiles still refuse record tables.
+
+The actual level-report application compiles to the same artifact as the
+product CLI and runs under the independent interpreter with one read-only
+Text input, producing the expected typed outcome projections. This is
+bounded to immutable records with primitive fields. It does not add nested
+records, generic values, mutation, native disk access, or production-host
+independence.

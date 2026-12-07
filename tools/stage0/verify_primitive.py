@@ -4,7 +4,7 @@ import argparse
 from collections import deque
 from pathlib import Path
 
-from aeth11 import ATLAS_HOST_CALL, MAX_ARTIFACT, OPS, ProfileError, load
+from aeth11 import ATLAS_HOST_CALL, MAKE_RECORD, MAX_ARTIFACT, OPS, READ_FIELD, ProfileError, load, opname
 
 TEXT, WHOLE, TRUTH, BYTES = range(1, 5)
 MAX_STACK = 256
@@ -48,7 +48,7 @@ def verify_weave(weave, functions):
         next_offset, op, args = weave.instructions[offset]
 
         def fail(reason):
-            raise ProfileError(f"{weave.name}+{offset} {'atlas_host_call' if op == ATLAS_HOST_CALL else OPS[op]}: {reason}")
+            raise ProfileError(f"{weave.name}+{offset} {opname(op)}: {reason}")
 
         def transfer(inputs, outputs):
             if inputs and (len(stack) < len(inputs) or stack[-len(inputs):] != inputs):
@@ -88,13 +88,17 @@ def verify_weave(weave, functions):
             yielded = True
             successors = ()
         elif op == 14:
-            if len(stack) < 2 or stack[-1] != stack[-2]:
+            if len(stack) < 2 or stack[-1] != stack[-2] or stack[-1] not in (TEXT, WHOLE, TRUTH, BYTES):
                 fail("same requires matching operands")
             stack = stack[:-2] + (TRUTH,)
         elif op == 20:
             if not stack or stack[-1] not in (TEXT, WHOLE, TRUTH):
                 fail("render requires Text, Whole, or Truth")
             stack = stack[:-1] + (TEXT,)
+        elif op == MAKE_RECORD:
+            stack = transfer(args[1:], (args[0],))
+        elif op == READ_FIELD:
+            stack = transfer((args[0],), (args[2],))
         elif op in (21, ATLAS_HOST_CALL):
             callee = functions[args[0]]
             stack = transfer(tuple(t for t, _ in callee.parameters), (callee.result,))
@@ -126,8 +130,9 @@ def verify_weave(weave, functions):
     return len(reached)
 
 
-def verified_program(data: bytes, *, atlas_ports=False, text_input_port=False):
-    weaves, names = load(data, atlas_ports=atlas_ports, text_input_port=text_input_port)
+def verified_program(data: bytes, *, atlas_ports=False, text_input_port=False, record_values=False):
+    weaves, names = load(data, atlas_ports=atlas_ports, text_input_port=text_input_port,
+                         record_values=record_values)
     if "main" not in names:
         raise ProfileError("missing main")
     main = weaves[names["main"]]

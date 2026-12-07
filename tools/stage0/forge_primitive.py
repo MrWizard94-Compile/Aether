@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Forge verified primitive AETH v11 from ordinary source, a seed bundle, or a module catalog."""
 import argparse
+from dataclasses import dataclass
 from pathlib import Path
 import re
 
-from aeth11 import ATLAS_HOST_CALL, MAX_ARTIFACT, OPS, ProfileError
+from aeth11 import ATLAS_HOST_CALL, MAKE_RECORD, MAX_ARTIFACT, READ_FIELD, ProfileError, opname
 from verify_primitive import verified_program
 
 MAX_FUEL = 100_000_000
@@ -17,7 +18,16 @@ MAX_WHOLE = (1 << 63) - 1
 DECIMAL = re.compile(r"0|-?[1-9][0-9]{0,18}", re.ASCII)
 
 
+@dataclass(frozen=True, slots=True)
+class RecordValue:
+    schema: int
+    fields: tuple
+    payload: int
+
+
 def weight(value):
+    if isinstance(value, RecordValue):
+        return value.payload
     if isinstance(value, bytes):
         return len(value)
     if isinstance(value, str):
@@ -218,6 +228,18 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
                 value = atlas_ports(weaves[target].name, values)
                 charge(weight(value))
                 push(value)
+            elif op == MAKE_RECORD:
+                fields = tuple(pop() for _ in args[1:])[::-1]
+                payload = sum(weight(field) + 8 for field in fields)
+                charge(payload)
+                if payload > MAX_ARTIFACT:
+                    raise ProfileError("record exceeds stage-0 aggregate payload limit")
+                push(RecordValue(args[0], fields, payload))
+            elif op == READ_FIELD:
+                record = pop()
+                if not isinstance(record, RecordValue) or record.schema != args[0]:
+                    raise ProfileError("record does not match the verified field schema")
+                push(record.fields[args[1]])
             elif op == 22:
                 if not pop():
                     following = args[0]
@@ -263,19 +285,20 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
             else:
                 raise ProfileError("unsupported execution instruction")
         except (ProfileError, UnicodeError) as error:
-            opcode = "atlas_host_call" if op == ATLAS_HOST_CALL else OPS[op]
-            raise ProfileError(f"{weave.name}+{pc} {opcode}: {error}") from None
+            raise ProfileError(f"{weave.name}+{pc} {opname(op)}: {error}") from None
     raise ProfileError("instruction fuel exhausted")
 
 
 def forge(compiler, source, *, bundle=False, modules=False,
-          atlas_memory_output=False, text_input_output=False, **limits):
+          atlas_memory_output=False, text_input_output=False, record_values_output=False, **limits):
     if bundle and modules:
         raise ProfileError("bundle and module catalog modes are mutually exclusive")
     if atlas_memory_output and not modules:
         raise ProfileError("Atlas memory output requires the module catalog entry")
-    if text_input_output and (not modules or atlas_memory_output):
-        raise ProfileError("text input output requires its own module catalog profile")
+    if text_input_output and (atlas_memory_output or (not modules and not record_values_output)):
+        raise ProfileError("text input output requires its own catalog or record profile")
+    if record_values_output and (modules or bundle or atlas_memory_output):
+        raise ProfileError("record output is scoped to ordinary source")
     if len(source) > MAX_ARTIFACT:
         raise ProfileError("source exceeds stage-0 limit")
     try:
@@ -296,7 +319,8 @@ def forge(compiler, source, *, bundle=False, modules=False,
         raise ProfileError(f"{name} returned guest diagnostics: {summary}")
     # The checked seed itself always ran on the pure interpreter. The only
     # opt-in concerns verification of the newly emitted application's ABI.
-    verified_program(artifact, atlas_ports=atlas_memory_output, text_input_port=text_input_output)
+    verified_program(artifact, atlas_ports=atlas_memory_output, text_input_port=text_input_output,
+                     record_values=record_values_output)
     return artifact
 
 

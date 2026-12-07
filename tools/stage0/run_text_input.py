@@ -10,7 +10,8 @@ from verify_primitive import verified_program
 MAX_TEXT_INPUT_BYTES = 4096
 
 
-def run(artifact: bytes, *, object_name: str, data: bytes | None = None) -> tuple[int, bytes]:
+def run(artifact: bytes, *, object_name: str, data: bytes | None = None,
+        record_values: bool = False) -> tuple[int, bytes]:
     if (type(object_name) is not str or not 1 <= len(object_name) <= 128
             or any(not (ch.isascii() and (ch.isalnum() or ch in "._-")) for ch in object_name)
             or object_name in (".", "..")):
@@ -21,7 +22,7 @@ def run(artifact: bytes, *, object_name: str, data: bytes | None = None) -> tupl
         source = data.decode("utf-8") if data is not None else None
     except UnicodeDecodeError:
         raise ProfileError("invalid UTF-8 text input") from None
-    weaves, names, _ = verified_program(artifact, text_input_port=True)
+    weaves, names, _ = verified_program(artifact, text_input_port=True, record_values=record_values)
     if "main" not in names or weaves[names["main"]].parameters or weaves[names["main"]].result != 2:
         raise ProfileError("expected zero-argument Whole main")
     read_once = False

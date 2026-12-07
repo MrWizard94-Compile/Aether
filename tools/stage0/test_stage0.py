@@ -446,6 +446,57 @@ class StageZero(unittest.TestCase):
                 self.assertEqual(report["source"].encode("utf-8"),
                                  authored.splitlines()[3])
 
+    def test_structured_level_report_independent_record_execution(self):
+        source = HERE.parents[1] / "stdlib" / "level-report.ae"
+        seed = SEED.read_bytes()
+        raw = source.read_bytes()
+        with self.assertRaisesRegex(ProfileError, "record table"):
+            forge(seed, raw)
+        artifact = forge(seed, raw, text_input_output=True, record_values_output=True)
+        with self.assertRaisesRegex(ProfileError, "record table"):
+            run_text_input(artifact, object_name="adjustment.txt", data=b"7")
+        for data, outcome in (
+            (b"+0007", (0, b"accepted adjustment (dB): 7\n")),
+            (b"-12\r\n", (0, b"accepted adjustment (dB): -12\n")),
+            (b"x", (1, b"adjustment must be one signed ASCII integer\n")),
+            (b"9999999999999999999999999", (2, b"adjustment is outside -12 to +12 dB\n")),
+            (b"0" * 257, (3, b"adjustment exceeds 256 characters\n")),
+        ):
+            with self.subTest(data=data):
+                self.assertEqual(run_text_input(artifact, object_name="adjustment.txt",
+                                                data=data, record_values=True), outcome)
+        with self.assertRaisesRegex(ProfileError, "read refused"):
+            run_text_input(artifact, object_name="other.txt", data=b"7", record_values=True)
+        payload = bytearray(artifact)
+        payload[10] = 1  # Increase the record count by 256.
+        with self.assertRaisesRegex(ProfileError, "record table"):
+            run_text_input(bytes(payload), object_name="adjustment.txt", data=b"7", record_values=True)
+        if reference := os.environ.get("AETHER_STAGE0_REFERENCE"):
+            with tempfile.TemporaryDirectory() as directory:
+                out = Path(directory) / "level-report.aeth"
+                subprocess.run([str(Path(reference).resolve(strict=True)), "compile", str(source),
+                                "--output", str(out)], check=True, capture_output=True, timeout=30)
+                self.assertEqual(out.read_bytes(), artifact)
+
+    def test_record_profile_rejects_wrong_fields_and_operand_types(self):
+        schema = b"\x01r\x01\x01x\x02"  # record r [x: Whole]
+        header = b"AETH\x0b" + bytes(4) + uint(1, 2) + schema + bytes(2) + uint(1, 2)
+        make = bytes((43, 0, 0))
+        read = bytes((44, 0, 0, 0))
+        good = header + weave(b"main", whole(7) + make + read + b"\x09")
+        from verify_primitive import verified_program
+        functions, names, _ = verified_program(good, record_values=True)
+        self.assertEqual(execute(functions, names["main"], ()), (7, b""))
+        wrong_cases = (
+            (whole(7) + make + read[:-1] + b"\x01\x09", "unknown field"),
+            (whole(7) + bytes((43, 1, 0)) + read + b"\x09", "unknown schema"),
+            (literal(b"text") + make + read + b"\x09", "wrong type or depth"),
+            (whole(7) + read + b"\x09", "wrong type or depth"),
+        )
+        for code, reason in wrong_cases:
+            with self.subTest(reason=reason), self.assertRaisesRegex(ProfileError, reason):
+                verified_program(header + weave(b"main", code), record_values=True)
+
     def test_non_atlas_level_adjustment_uses_one_granted_text_input(self):
         root = HERE.parents[1] / "stdlib"
         units = [(name, role, (root / name).read_text(encoding="utf-8"))
