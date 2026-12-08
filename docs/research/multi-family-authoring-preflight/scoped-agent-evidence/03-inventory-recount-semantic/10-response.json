@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\"action\":\"propose\",\"region\":\"exercise\",\"before\":\"  bind mutable used <- call field.occupied n\\n  choose less used 2:\\n    revise used <- used - 2\\n  yield used\",\"after\":\"  bind mutable used <- call field.occupied n\\n  choose less used 2:\\n    revise used <- used - 2\\n  yield used\"}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796769987,
+  "id": "chatcmpl-vi6IbEmKhKAGIxKMyukExP7HcPZ8PHI2",
+  "model": "<WORKSTATION>\\local-model\\qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 19635.904,
+    "predicted_n": 79,
+    "predicted_per_second": 3.972315203822549,
+    "predicted_per_token_ms": 251.74235897435895,
+    "prompt_ms": 33583.943,
+    "prompt_n": 1093,
+    "prompt_per_second": 32.54531488455659,
+    "prompt_per_token_ms": 30.726388838060384
+  },
+  "usage": {
+    "completion_tokens": 79,
+    "prompt_tokens": 1093,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1172
+  }
+}

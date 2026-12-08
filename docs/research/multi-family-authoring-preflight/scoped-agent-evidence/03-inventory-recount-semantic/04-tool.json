@@ -1,0 +1,18 @@
+{
+  "hint": "Copy exactly one anchor from the original editable region.",
+  "regions": [
+    {
+      "first_line": 6,
+      "last_line": 6,
+      "region": "exercise",
+      "unit": "src/main.ae"
+    },
+    {
+      "first_line": 4,
+      "last_line": 4,
+      "region": "adjust",
+      "unit": "lib/math.ae"
+    }
+  ],
+  "status": "anchor_not_unique"
+}

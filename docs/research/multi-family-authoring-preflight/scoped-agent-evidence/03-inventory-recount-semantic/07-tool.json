@@ -1,0 +1,14 @@
+{
+  "lines": [
+    "world field_app",
+    "",
+    "import unit \"lib/math.ae\" as field",
+    "",
+    "export weave exercise [n: Whole] -> Whole:",
+    "  yield call field.adjust n",
+    "",
+    "weave main [] -> Whole:",
+    "  yield call exercise 6"
+  ],
+  "start": 1
+}

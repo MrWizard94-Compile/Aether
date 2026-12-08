@@ -1,0 +1,676 @@
+{
+  "action_limit": 10,
+  "aether_sha256": "349d415fadac053f14947013fd04d51ce069e3e0b68d69bdc864c1e00d700eba",
+  "allocation": [
+    {
+      "arm": "ordinary",
+      "request": {
+        "cache_prompt": false,
+        "max_tokens": 192,
+        "messages": [
+          {
+            "content": "Use exactly one JSON object per reply to operate the editor.\n{\"action\":\"list\"}\n{\"action\":\"regions\"}\n{\"action\":\"read\",\"unit\":\"lib/math.ae\",\"start\":1,\"count\":12}\n{\"action\":\"propose\",\"region\":\"adjust\",\"before\":\"original editable text\",\"after\":\"new text\"}\n{\"action\":\"public_check\"}\n{\"action\":\"finish\"}\nThe only editable bodies are named exercise (caller) and adjust (library policy).\nUse regions to learn the exact line windows. The helper and every weave header are read-only.\nA proposal replaces exact original text in one region and replaces the previous candidate.\nRead and reuse the helper. If rejected, change your action using the returned hint.\nUse the existing prefix Aether forms, e.g. bind mutable x <- product n 2,\nchoose less 5 n:, revise x <- sum x 1, yield x. Declare bindings before choose.\nUse two spaces per indent level. Check the public example before finish.\n\nSearch with {\"action\":\"grep\",\"symbol\":\"name\"} to find source lines.",
+            "role": "system"
+          },
+          {
+            "content": "Return twice the parcel count plus 3 for batches of at least five parcels; below five, no fee. Reuse the existing packing helper for the doubled count. Negative counts keep the helper's existing zero behavior.\nPublic check: exercise(6) = 15. Start with an editor action.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "scoped_editor_action",
+            "schema": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "read",
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "start": {
+                      "type": "integer"
+                    },
+                    "unit": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "start",
+                    "count"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "regions",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "propose",
+                      "type": "string"
+                    },
+                    "after": {
+                      "type": "string"
+                    },
+                    "before": {
+                      "type": "string"
+                    },
+                    "region": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "region",
+                    "before",
+                    "after"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "public_check",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "finish",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "grep",
+                      "type": "string"
+                    },
+                    "symbol": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "symbol"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 2537,
+        "temperature": 0
+      },
+      "seed": 2537,
+      "task": "shipping-lane"
+    },
+    {
+      "arm": "semantic",
+      "request": {
+        "cache_prompt": false,
+        "max_tokens": 192,
+        "messages": [
+          {
+            "content": "Use exactly one JSON object per reply to operate the editor.\n{\"action\":\"list\"}\n{\"action\":\"regions\"}\n{\"action\":\"read\",\"unit\":\"lib/math.ae\",\"start\":1,\"count\":12}\n{\"action\":\"propose\",\"region\":\"adjust\",\"before\":\"original editable text\",\"after\":\"new text\"}\n{\"action\":\"public_check\"}\n{\"action\":\"finish\"}\nThe only editable bodies are named exercise (caller) and adjust (library policy).\nUse regions to learn the exact line windows. The helper and every weave header are read-only.\nA proposal replaces exact original text in one region and replaces the previous candidate.\nRead and reuse the helper. If rejected, change your action using the returned hint.\nUse the existing prefix Aether forms, e.g. bind mutable x <- product n 2,\nchoose less 5 n:, revise x <- sum x 1, yield x. Declare bindings before choose.\nUse two spaces per indent level. Check the public example before finish.\n\nInspect with {\"action\":\"structure\"} to see compiled weave and call names, or {\"action\":\"source_line\",\"unit\":\"lib/math.ae\",\"weave\":\"adjust\",\"statement\":\"exact statement\"}.",
+            "role": "system"
+          },
+          {
+            "content": "Return twice the parcel count plus 3 for batches of at least five parcels; below five, no fee. Reuse the existing packing helper for the doubled count. Negative counts keep the helper's existing zero behavior.\nPublic check: exercise(6) = 15. Start with an editor action.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "scoped_editor_action",
+            "schema": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "read",
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "start": {
+                      "type": "integer"
+                    },
+                    "unit": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "start",
+                    "count"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "regions",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "propose",
+                      "type": "string"
+                    },
+                    "after": {
+                      "type": "string"
+                    },
+                    "before": {
+                      "type": "string"
+                    },
+                    "region": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "region",
+                    "before",
+                    "after"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "public_check",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "finish",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "structure",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "source_line",
+                      "type": "string"
+                    },
+                    "statement": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "type": "string"
+                    },
+                    "weave": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "weave",
+                    "statement"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 2537,
+        "temperature": 0
+      },
+      "seed": 2537,
+      "task": "shipping-lane"
+    },
+    {
+      "arm": "semantic",
+      "request": {
+        "cache_prompt": false,
+        "max_tokens": 192,
+        "messages": [
+          {
+            "content": "Use exactly one JSON object per reply to operate the editor.\n{\"action\":\"list\"}\n{\"action\":\"regions\"}\n{\"action\":\"read\",\"unit\":\"lib/math.ae\",\"start\":1,\"count\":12}\n{\"action\":\"propose\",\"region\":\"adjust\",\"before\":\"original editable text\",\"after\":\"new text\"}\n{\"action\":\"public_check\"}\n{\"action\":\"finish\"}\nThe only editable bodies are named exercise (caller) and adjust (library policy).\nUse regions to learn the exact line windows. The helper and every weave header are read-only.\nA proposal replaces exact original text in one region and replaces the previous candidate.\nRead and reuse the helper. If rejected, change your action using the returned hint.\nUse the existing prefix Aether forms, e.g. bind mutable x <- product n 2,\nchoose less 5 n:, revise x <- sum x 1, yield x. Declare bindings before choose.\nUse two spaces per indent level. Check the public example before finish.\n\nInspect with {\"action\":\"structure\"} to see compiled weave and call names, or {\"action\":\"source_line\",\"unit\":\"lib/math.ae\",\"weave\":\"adjust\",\"statement\":\"exact statement\"}.",
+            "role": "system"
+          },
+          {
+            "content": "Return the used shelf space after rechecking inventory. Reuse the existing occupied helper. Subtract two spaces only when the occupied count is greater than two. Otherwise keep the helper result unchanged.\nPublic check: exercise(6) = 4. Start with an editor action.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "scoped_editor_action",
+            "schema": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "read",
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "start": {
+                      "type": "integer"
+                    },
+                    "unit": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "start",
+                    "count"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "regions",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "propose",
+                      "type": "string"
+                    },
+                    "after": {
+                      "type": "string"
+                    },
+                    "before": {
+                      "type": "string"
+                    },
+                    "region": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "region",
+                    "before",
+                    "after"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "public_check",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "finish",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "structure",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "source_line",
+                      "type": "string"
+                    },
+                    "statement": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "type": "string"
+                    },
+                    "weave": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "weave",
+                    "statement"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 3861,
+        "temperature": 0
+      },
+      "seed": 3861,
+      "task": "inventory-recount"
+    },
+    {
+      "arm": "ordinary",
+      "request": {
+        "cache_prompt": false,
+        "max_tokens": 192,
+        "messages": [
+          {
+            "content": "Use exactly one JSON object per reply to operate the editor.\n{\"action\":\"list\"}\n{\"action\":\"regions\"}\n{\"action\":\"read\",\"unit\":\"lib/math.ae\",\"start\":1,\"count\":12}\n{\"action\":\"propose\",\"region\":\"adjust\",\"before\":\"original editable text\",\"after\":\"new text\"}\n{\"action\":\"public_check\"}\n{\"action\":\"finish\"}\nThe only editable bodies are named exercise (caller) and adjust (library policy).\nUse regions to learn the exact line windows. The helper and every weave header are read-only.\nA proposal replaces exact original text in one region and replaces the previous candidate.\nRead and reuse the helper. If rejected, change your action using the returned hint.\nUse the existing prefix Aether forms, e.g. bind mutable x <- product n 2,\nchoose less 5 n:, revise x <- sum x 1, yield x. Declare bindings before choose.\nUse two spaces per indent level. Check the public example before finish.\n\nSearch with {\"action\":\"grep\",\"symbol\":\"name\"} to find source lines.",
+            "role": "system"
+          },
+          {
+            "content": "Return the used shelf space after rechecking inventory. Reuse the existing occupied helper. Subtract two spaces only when the occupied count is greater than two. Otherwise keep the helper result unchanged.\nPublic check: exercise(6) = 4. Start with an editor action.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "scoped_editor_action",
+            "schema": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "read",
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "start": {
+                      "type": "integer"
+                    },
+                    "unit": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "start",
+                    "count"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "regions",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "propose",
+                      "type": "string"
+                    },
+                    "after": {
+                      "type": "string"
+                    },
+                    "before": {
+                      "type": "string"
+                    },
+                    "region": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "region",
+                    "before",
+                    "after"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "public_check",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "finish",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "grep",
+                      "type": "string"
+                    },
+                    "symbol": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "symbol"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 3861,
+        "temperature": 0
+      },
+      "seed": 3861,
+      "task": "inventory-recount"
+    }
+  ],
+  "classification": "two public pilot tasks, not held out or confirmatory",
+  "cold_start": true,
+  "context": 8192,
+  "model_sha256": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c",
+  "response_bytes": 1400,
+  "server_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+  "sources": {
+    "bounded_agent_tools.py": "a3488ca81355c9ba2b341e7dda78ab8e9d8f0fc387f93448497471144ab380bb",
+    "calibrate.py": "c3fd14f42071bcf23090183be65e8d71a197dd31532cf18d823f9fbad232fb3a",
+    "preflight.py": "57905f1ad8931a03f8ffa33f9cbb8cc2ff4e842c990c171f9504a5de4a822ab1",
+    "rehearse_slots_7b.py": "4bf107864fbbff695bb24c3cfcdfb4bff0843dc9b7a67812f67406d27da347ba",
+    "run_bounded_agent.py": "cd18f8aef419879b457c230edfb3bcff9bb9bcc8abaf95ff3801db8673816175",
+    "run_full_units.py": "3ed95306af6bab5de639c8e74e7ba85cf930332245af543b7e20699901901be9",
+    "run_scoped_agent.py": "53bfcfb03a886055bf83376339c1cdad394e2d1761827bbc4e1c3c777545153a",
+    "scoped_agent_tools.py": "7103773cfa618a23f59b390c5cd00e1b4c50239b7f78c1239b2e268374ca94e1",
+    "tool_routes.py": "d946af0ab35acb8c8a0c619d658846225a6c4ad9c38593885d7ee57b4781f872",
+    "whole_units.py": "ae2683e46f70b74fd3d77495fc55dc8ab8ce6d83384314ca031757e39b0ff04d"
+  },
+  "timeout_seconds": 100,
+  "tokens_per_reply": 192
+}

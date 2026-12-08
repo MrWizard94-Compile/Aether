@@ -1,0 +1,17 @@
+{
+  "lines": [
+    "world field_math",
+    "",
+    "export weave adjust [n: Whole] -> Whole:",
+    "  yield call packing n",
+    "",
+    "export weave packing [n: Whole] -> Whole:",
+    "  bind mutable total <- 0",
+    "  choose less 0 n:",
+    "    revise total <- product n 2",
+    "  yield total",
+    "",
+    "weave sentinel [] -> Whole:"
+  ],
+  "start": 1
+}

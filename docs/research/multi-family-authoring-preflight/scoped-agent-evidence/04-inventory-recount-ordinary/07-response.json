@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\"action\":\"propose\",\"region\":\"adjust\",\"before\":\"bind mutable used <- n\\n  choose less n 0:\\n    revise used <- 0\\n  yield used\",\"after\":\"bind mutable used <- n\\n  choose less n 0:\\n    revise used <- 0\\n  yield used\"}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796770188,
+  "id": "chatcmpl-KtLPLQHxd0CAoUDsIEwcNRG3nrdCrLVL",
+  "model": "<WORKSTATION>\\local-model\\qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 15869.693,
+    "predicted_n": 65,
+    "predicted_per_second": 4.032844239645972,
+    "predicted_per_token_ms": 247.963953125,
+    "prompt_ms": 24728.435,
+    "prompt_n": 810,
+    "prompt_per_second": 32.7558132975257,
+    "prompt_per_token_ms": 30.528932098765434
+  },
+  "usage": {
+    "completion_tokens": 65,
+    "prompt_tokens": 810,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 875
+  }
+}

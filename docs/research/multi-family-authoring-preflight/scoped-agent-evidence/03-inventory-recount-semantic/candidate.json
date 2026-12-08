@@ -1,0 +1,4 @@
+{
+  "lib/math.ae": "world field_math\n\nexport weave adjust [n: Whole] -> Whole:\n  yield call occupied n\n\nexport weave occupied [n: Whole] -> Whole:\n  bind mutable used <- n\n  choose less n 0:\n    revise used <- 0\n  yield used\n\nweave sentinel [] -> Whole:\n  yield 733\n",
+  "src/main.ae": "world field_app\n\nimport unit \"lib/math.ae\" as field\n\nexport weave exercise [n: Whole] -> Whole:\n  bind mutable used <- call field.occupied n\n  choose less used 2:\n    revise used <- used - 2\n  yield used\n\nweave main [] -> Whole:\n  yield call exercise 6\n"
+}

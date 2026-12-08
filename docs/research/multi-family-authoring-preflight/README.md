@@ -199,3 +199,42 @@ all requests, tool receipts, candidate bytes and disposition. The [evidence
 exporter](export_scoped_agent.py) independently rebuilds request history and
 checks completeness before creating the archive. These are public pilot
 tasks; neither the preflight nor the live runs certify a professional claim.
+
+
+### Scope-aware live results
+
+All four allocated episodes reached the ten-action limit and final scoring.
+On shipping-lane, both instances read the library and repeatedly proposed an
+infix addition that the common statement guard rejected before either writer.
+On inventory-recount, both writers saved candidates; both failed the public
+example as well as the independent behavior checks. The ordinary candidate
+recreated the unchanged helper behavior in the editable policy; the final
+semantic candidate chose the wrong comparison direction and failed behavior.
+The semantic run recovered from an anchor error and a protected edit to save
+a second candidate, while the ordinary run saved one. Neither run chose the
+exclusive discovery tool. These are useful traces of editor reachability and
+recovery, not evidence of superior engineering performance or equivalence.
+
+| Task | Editor | Final outcome | Total tokens | Seconds |
+| --- | --- | --- | ---: | ---: |
+| Shipping lane | Ordinary | No candidate | 7,978 | 361.047 |
+| Shipping lane | Semantic | No candidate | 8,218 | 375.094 |
+| Inventory recount | Semantic | Wrong behavior | 7,588 | 333.344 |
+| Inventory recount | Ordinary | Wrong behavior | 7,341 | 342.531 |
+
+[Every disposition](scoped-agent-evidence/results.json) and the
+[132-file hash manifest](scoped-agent-evidence/artifact-manifest.json)
+retain all 40 local replies and their context, both final candidates, and
+runtime logs. Elapsed seconds include cold start and the bounded tool work.
+Both pairs were public calibration. Do not pool them with older runs or
+reuse their cases or templates as held-out data.
+
+For the next calibration, separate language coaching from environment
+comparison. First measure whether the local model can carry out a verified
+behavior change with an equivalent executable syntax reference in both arms.
+Then test real semantic tool usage on a multi-unit task where equally
+available ordinary search is useful but not identical to call-graph
+inspection. Add terminal detection for repeated identical refusals only as
+a predeclared common rule; do not silently remove those failures or change
+existing budgets and outcomes. Scope-aware feedback alone did not clear the
+behavior floor for this model.

@@ -1,0 +1,18 @@
+{
+  "hint": "The anchor is outside the selected body. Read the editable lines.",
+  "regions": [
+    {
+      "first_line": 6,
+      "last_line": 6,
+      "region": "exercise",
+      "unit": "src/main.ae"
+    },
+    {
+      "first_line": 4,
+      "last_line": 4,
+      "region": "adjust",
+      "unit": "lib/math.ae"
+    }
+  ],
+  "status": "immutable_region"
+}
