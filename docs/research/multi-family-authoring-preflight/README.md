@@ -90,3 +90,28 @@ information or authoring tools to the model. An effectiveness study needs
 a stronger, conventional search/read/edit baseline and a semantic
 inspect/edit treatment, with equal budgets, scoring and admissible edits.
 Do not assume adding more identical-response repetitions can measure that.
+
+## Tool-operated preflight
+
+The [scripted route receipt](scripted-tool-routes.json) exercises materially
+different ways to find the same edit. The conventional arm uses literal
+symbol search and line windows. The other arm calls the product's locked
+workspace structure and source-line tools, then publishes a scoped
+transaction candidate. Both arms accept the same two allowed path names,
+exact before/after edits, call and returned-byte caps, and final behavior
+cases. Both reject the other arm's exclusive tool and an out-of-scope path.
+Both reproduce the same verified caller-only edit. The product inspection
+requires a workspace lock and nested project lock; the runner applies the
+same preparation to both arms. No new inference.
+
+For a model-operated pilot, expose a common bounded text search/read base
+or a competitive ordinary baseline with named actions, and add the real
+semantic inspection capability in the treatment. Do not force both arms
+to receive the same observations. Separate submit, public build/test and
+final verification: the present script's verification field is for offline
+receipts only and must never be returned to a model. Use a fixed checked
+action schema and receipt for every dispatch, including failures, per-arm
+caps for actions and model tokens, and the same public diagnostics and
+compiler. Measure effective prompt budget and model completion, not just
+writer success. Freeze a feasible development pilot before inference and
+use new, independent task clusters for the registered held-out experiment.

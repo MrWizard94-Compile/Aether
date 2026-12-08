@@ -1,0 +1,85 @@
+{
+  "arms": {
+    "ordinary": {
+      "actions": [
+        {
+          "action": "list",
+          "bytes": 29,
+          "sha256": "639197975af2c95fa1198c267346e41134160bc545fd2ddfc4d4d81103f19893",
+          "status": "ok"
+        },
+        {
+          "action": "grep",
+          "bytes": 196,
+          "sha256": "c94e35ad8ce15c7e84092671f50a92c59c7783d8d6b90e7c38561714bf33f21b",
+          "status": "ok"
+        },
+        {
+          "action": "read",
+          "bytes": 101,
+          "sha256": "0a33e137a79763430ff47cfd1a69898fc75f9e344bf5c4a79fe86a38f8064311",
+          "status": "ok"
+        },
+        {
+          "action": "structure",
+          "status": "refused"
+        },
+        {
+          "action": "submit",
+          "status": "refused"
+        },
+        {
+          "action": "submit",
+          "bytes": 102,
+          "sha256": "ac1228de54895e920f52725bf0a58b0b325ebf36d3688f7035c120c29d8076a3",
+          "status": "ok"
+        }
+      ],
+      "result": {
+        "candidate": "e4060d1de432ac5eccbe953f30b2b96d490300fabedd8546470993bcebb7564e",
+        "verification": "pass"
+      }
+    },
+    "semantic": {
+      "actions": [
+        {
+          "action": "list",
+          "bytes": 29,
+          "sha256": "639197975af2c95fa1198c267346e41134160bc545fd2ddfc4d4d81103f19893",
+          "status": "ok"
+        },
+        {
+          "action": "structure",
+          "bytes": 121,
+          "sha256": "7d0d779fa8b00b238a9a0fa4bf7e52e01031648b52355944a09c1eedae27f3c9",
+          "status": "ok"
+        },
+        {
+          "action": "source_line",
+          "bytes": 152,
+          "sha256": "f1bf09aae64b16d6b404a1bd201bc14e9cb25cefedd71606fd6359c6dfa50749",
+          "status": "ok"
+        },
+        {
+          "action": "grep",
+          "status": "refused"
+        },
+        {
+          "action": "submit",
+          "status": "refused"
+        },
+        {
+          "action": "submit",
+          "bytes": 102,
+          "sha256": "ac1228de54895e920f52725bf0a58b0b325ebf36d3688f7035c120c29d8076a3",
+          "status": "ok"
+        }
+      ],
+      "result": {
+        "candidate": "e4060d1de432ac5eccbe953f30b2b96d490300fabedd8546470993bcebb7564e",
+        "verification": "pass"
+      }
+    }
+  },
+  "classification": "scripted affordance preflight; no inference"
+}
