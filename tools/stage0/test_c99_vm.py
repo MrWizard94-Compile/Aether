@@ -118,7 +118,7 @@ class C99VmTests(unittest.TestCase):
                 ("sef-core.project.json", "dispatch_core", "OP=evaluate_policy\nmode=stage2_readonly\ncapability=evidence.project\ntrust_class=class_a_trusted_in_process\ntarget=trackforge\n", "OK"),
                 ("cgp-foundations.project.json", "dispatch_foundations", 'OP=profile_digest\n{"modules":[{"moduleId":"org.cgp.drill-core","version":"1.0.0"}],"profileId":"org.cgp.drill"}', "sha256:"),
                 ("cgp-packages.project.json", "dispatch_packages", "OP=validate_descriptor\nformatVersion=1\nkind=aether-v11\nentry=module.aeth\ntrust=class_c_verified_aether_guest\n", "OK:aether-v11"),
-                ("cgp-runtime.project.json", "dispatch_runtime", "OP=play_game\ngame=drill\nmoves=eess\n", "PHASE=win"),
+                ("cgp-runtime.project.json", "dispatch_runtime", "OP=play_drill\neess", "PHASE:win"),
             ):
                 _, catalog, _, _ = build_project_catalog(ROOT / manifest)
                 cat_path = tmp / f"{manifest}.cat"
