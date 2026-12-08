@@ -1,0 +1,158 @@
+[
+  {
+    "arm": "text",
+    "elapsed_seconds": 14.829,
+    "outcome": "adapter rejected replacement",
+    "seed": 719,
+    "startup_seconds": 2.407,
+    "turns": [
+      {
+        "adapter_error": "ValueError",
+        "inference_seconds": 5.734,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 27,
+          "prompt_tokens": 184,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 211
+        },
+        "turn": 1,
+        "validation_seconds": -0.0
+      },
+      {
+        "adapter_error": "ValueError",
+        "inference_seconds": 6.344,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 27,
+          "prompt_tokens": 228,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 255
+        },
+        "turn": 2,
+        "validation_seconds": 0.0
+      }
+    ]
+  },
+  {
+    "arm": "semantic",
+    "elapsed_seconds": 14.203,
+    "outcome": "adapter rejected replacement",
+    "seed": 719,
+    "startup_seconds": 2.391,
+    "turns": [
+      {
+        "adapter_error": "ValueError",
+        "inference_seconds": 5.422,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 27,
+          "prompt_tokens": 184,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 211
+        },
+        "turn": 1,
+        "validation_seconds": 0.0
+      },
+      {
+        "adapter_error": "ValueError",
+        "inference_seconds": 6.016,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 27,
+          "prompt_tokens": 228,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 255
+        },
+        "turn": 2,
+        "validation_seconds": -0.0
+      }
+    ]
+  },
+  {
+    "arm": "semantic",
+    "elapsed_seconds": 14.75,
+    "outcome": "adapter rejected replacement",
+    "seed": 337,
+    "startup_seconds": 2.391,
+    "turns": [
+      {
+        "adapter_error": "ValueError",
+        "inference_seconds": 5.609,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 27,
+          "prompt_tokens": 184,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 211
+        },
+        "turn": 1,
+        "validation_seconds": 0.0
+      },
+      {
+        "adapter_error": "ValueError",
+        "inference_seconds": 6.391,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 27,
+          "prompt_tokens": 228,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 255
+        },
+        "turn": 2,
+        "validation_seconds": -0.0
+      }
+    ]
+  },
+  {
+    "arm": "text",
+    "elapsed_seconds": 14.907,
+    "outcome": "adapter rejected replacement",
+    "seed": 337,
+    "startup_seconds": 2.672,
+    "turns": [
+      {
+        "adapter_error": "ValueError",
+        "inference_seconds": 5.672,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 27,
+          "prompt_tokens": 184,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 211
+        },
+        "turn": 1,
+        "validation_seconds": 0.0
+      },
+      {
+        "adapter_error": "ValueError",
+        "inference_seconds": 6.172,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 27,
+          "prompt_tokens": 228,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 255
+        },
+        "turn": 2,
+        "validation_seconds": 0.0
+      }
+    ]
+  }
+]

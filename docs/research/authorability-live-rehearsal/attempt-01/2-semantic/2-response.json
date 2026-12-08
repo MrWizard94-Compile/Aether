@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\n  \"app\": \"world/bench_app\",\n  \"lib\": \"world/bench_math\"\n}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796745813,
+  "id": "chatcmpl-0AE1N1sqc4FMIr6KBYqxvFlqXXYtq0R3",
+  "model": "<WORKSTATION>\\local-model\\qwen2.5-coder-3b-instruct-q4_k_m.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 3001.396,
+    "predicted_n": 27,
+    "predicted_per_second": 8.662635653542551,
+    "predicted_per_token_ms": 115.4383076923077,
+    "prompt_ms": 3020.816,
+    "prompt_n": 228,
+    "prompt_per_second": 75.47629514674182,
+    "prompt_per_token_ms": 13.24919298245614
+  },
+  "usage": {
+    "completion_tokens": 27,
+    "prompt_tokens": 228,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 255
+  }
+}

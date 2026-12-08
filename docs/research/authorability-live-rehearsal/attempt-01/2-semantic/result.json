@@ -1,0 +1,39 @@
+{
+  "arm": "semantic",
+  "elapsed_seconds": 14.203,
+  "outcome": "adapter rejected replacement",
+  "seed": 719,
+  "startup_seconds": 2.391,
+  "turns": [
+    {
+      "adapter_error": "ValueError",
+      "inference_seconds": 5.422,
+      "outcome": "adapter rejected replacement",
+      "tokens": {
+        "completion_tokens": 27,
+        "prompt_tokens": 184,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 211
+      },
+      "turn": 1,
+      "validation_seconds": 0.0
+    },
+    {
+      "adapter_error": "ValueError",
+      "inference_seconds": 6.016,
+      "outcome": "adapter rejected replacement",
+      "tokens": {
+        "completion_tokens": 27,
+        "prompt_tokens": 228,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 255
+      },
+      "turn": 2,
+      "validation_seconds": -0.0
+    }
+  ]
+}
