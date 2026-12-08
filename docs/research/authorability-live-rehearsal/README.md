@@ -68,6 +68,31 @@ The command surface reports an indirect seed error, not a useful source
 diagnostic. Adapter-level timing does not establish an effectiveness
 difference. This public fixture cannot enter the holdout.
 
+## Larger local model: matched feasibility replay
+
+Attempt 05 kept the same short-fragment contract and used the local
+Qwen2.5-Coder-7B-Instruct Q4_K_M weights, pinned to publisher revision
+`13fb94bfda8c8cf22497dc57b78f391a9acb426a` and the SHA-256 in the freeze
+receipt. The runtime, product binary, fixture, two paired seeds, arm
+order and action budget remained fixed. All four responses parsed, built
+and reached the blind behavior grader. None passed: every candidate used
+a constant caller expression (`call math.double 10 1`) rather than passing
+the live input. This is progress in tool feasibility, not task correctness
+or evidence that either editor improves performance. Both writers failed
+the same public task; the two seeds are not independent tasks. No paid
+inference or held-out allocation was used.
+
+Each episode made one model call with 217 tokens (189 prompt and 28
+completion; zero cached). Median cold wall time across all four was
+19.19 seconds; the two text episodes took 17.250 and 18.688 seconds and
+the two semantic episodes took 20.110 and 19.688 seconds. This four-episode
+diagnostic is not an estimate of comparative latency or successful-task
+throughput. The blind-judge verdict terminated each episode without exposing
+hidden checks or offering a retry; the two-turn cap applied to format/build
+recovery only. All four responses, requests, candidate sources, runtime
+logs, verdicts and the allocation receipts are in attempt 05. The archived
+`rehearse_slots_7b.py` is the exact calibration runner.
+
 To reproduce a run, use Python to invoke rehearse.py, rehearse_grammar.py,
 or rehearse_slots.py
 with --aether, --server, --model and --out, using the byte-verified local

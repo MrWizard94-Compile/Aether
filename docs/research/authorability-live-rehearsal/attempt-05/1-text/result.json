@@ -1,0 +1,25 @@
+{
+  "arm": "text",
+  "elapsed_seconds": 17.25,
+  "outcome": "behavior",
+  "seed": 719,
+  "startup_seconds": 4.578,
+  "turns": [
+    {
+      "inference_seconds": 10.875,
+      "judge_seconds": 0.594,
+      "outcome": "behavior",
+      "public_build_code": 0,
+      "tokens": {
+        "completion_tokens": 28,
+        "prompt_tokens": 189,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 217
+      },
+      "turn": 1,
+      "validation_seconds": 0.422
+    }
+  ]
+}

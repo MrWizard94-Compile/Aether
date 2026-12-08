@@ -1,0 +1,4 @@
+{
+  "lib/math.ae": "world bench_math\n\nexport weave double [n: Whole, delta: Whole] -> Whole:\n  bind doubled <- product n 2\n  yield sum doubled delta\n\nweave sentinel [] -> Whole:\n  yield 911\n",
+  "src/main.ae": "world bench_app\n\nimport unit \"lib/math.ae\" as math\n\nexport weave score [n: Whole] -> Whole:\n  yield call math.double 10 1\n\nweave main [] -> Whole:\n  yield call score 21\n"
+}
