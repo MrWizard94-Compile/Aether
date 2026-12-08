@@ -270,3 +270,12 @@ This is an atom-consumption correction, not full syntax-rejection parity.
 The diagnostic still has a synthetic source location; mapping back from
 elaborated text to the originating unit remains open. The original pilot
 and historical defect receipt continue to refer to an earlier binary.
+
+
+### Shared language reference before the next pilot
+
+Both tool conditions will receive the same [executable syntax reference](authoring-language-reference.md).
+It demonstrates prefix operators, call syntax, variable revision, and both
+sides of a conditional. [Verification](verify_authoring_reference.py)
+checks the exact reference through the Aether CLI rather than assuming a
+written example compiles. It is not a model outcome or a task solution.
