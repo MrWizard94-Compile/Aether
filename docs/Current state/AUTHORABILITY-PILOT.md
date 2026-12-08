@@ -10,6 +10,10 @@ recorded 16 actual model attempts on two small task families. It is neither
 a run of this four-condition protocol nor a general productivity estimate.
 Its mixed results and all failures remain part of the evidence.
 
+A separate [prospective effectiveness design](../research/AUTHORABILITY-CLAIM-GATES.md)
+defines publication and claim gates for a stronger same-language workflow comparison.
+It has not yet been sealed or run and does not replace this four-condition protocol.
+
 ## Conditions and contrasts
 
 | ID | Language | Read | Write |

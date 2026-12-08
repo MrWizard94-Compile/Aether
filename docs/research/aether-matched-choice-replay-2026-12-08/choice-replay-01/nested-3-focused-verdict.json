@@ -1,0 +1,20 @@
+{
+  "aeth_sha256": "96f914512f0380bfbb0b909bf116f293955c5b8156b5e7a1f0def7b36f4b2455",
+  "arm": "focused",
+  "candidate_sha256": "fc759a559a6bc4c03bb1cd6ee0a1521e857b1a2cf5beee4c50b59043eaf3ae6a",
+  "family": "nested-branch",
+  "inference_s": 6.843,
+  "outcome": "wrong_behavior",
+  "program_result": 117,
+  "startup_s": 2.438,
+  "task": "nested-3",
+  "total_elapsed_s": 10.953,
+  "usage": {
+    "completion_tokens": 21,
+    "prompt_tokens": 350,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 371
+  }
+}

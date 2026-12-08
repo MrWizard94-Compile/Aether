@@ -1,0 +1,45 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 128,
+  "messages": [
+    {
+      "content": "Return exactly one JSON object with keys \"target\" (string) and \"value\" (integer). Select one integer assignment to value. Return no Markdown.",
+      "role": "system"
+    },
+    {
+      "content": "In adjust change the assignment to value only when mode equals 3 and level does not equal 13 from 1 to 8. Leave all else unchanged.\n\nNumbered source:\n1: world focused_nested_1\n2: \n3: weave adjust [mode: Whole, level: Whole] -> Whole:\n4:   bind mutable value <- 1\n5:   choose same mode 3:\n6:     choose same level 13:\n7:       revise value <- 1\n8:     otherwise:\n9:       revise value <- 1\n10:   otherwise:\n11:     revise value <- 1\n12:   yield value\n13: \n14: weave main [] -> Whole:\n15:   bind a <- call adjust 3 13\n16:   bind b <- call adjust 3 0\n17:   bind c <- call adjust 0 0\n18:   bind p <- product a 16\n19:   bind q <- product b 4\n20:   bind score <- sum p q\n21:   yield sum score c\n\nAllowed target choices (return choice number, not line number):\n1: line 7\n2: line 9\n3: line 11",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "edit",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "enum": [
+              "1",
+              "2",
+              "3"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target",
+          "value"
+        ],
+        "type": "object"
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 54323,
+  "temperature": 0
+}

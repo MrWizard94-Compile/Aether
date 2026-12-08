@@ -1,0 +1,17 @@
+0.00.067.223 I srv  llama_server: initializing ...
+0.00.067.236 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.068.112 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.079.544 I srv    load_model: loading model '<STUDY_ROOT>\local-model\qwen2.5-coder-3b-instruct-q4_k_m.gguf'
+0.00.441.717 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.763.841 I cmn          init: llama threadpool init, n_threads = 4
+0.02.153.403 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 4096, kv_unified = 'false'
+0.02.158.852 I srv  server_run_i: model loaded
+0.02.158.952 I srv  server_on_li: listening on http://127.0.0.1:58852
+0.02.381.198 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.02.381.474 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.08.954.639 I slot print_timing: id  0 | task 0 | prompt eval time =    4343.47 ms /   314 tokens (   13.83 ms per token,    72.29 tokens per second)
+0.08.954.644 I slot print_timing: id  0 | task 0 |        eval time =    2229.64 ms /    21 tokens (  111.48 ms per token,     8.97 tokens per second)
+0.08.954.646 I slot print_timing: id  0 | task 0 |       total time =    6573.11 ms /   335 tokens
+0.08.954.646 I slot print_timing: id  0 | task 0 |    graphs reused =         20
+0.08.954.647 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.08.954.691 I slot      release: id  0 | task 0 | stop processing: n_tokens = 334, truncated = 0

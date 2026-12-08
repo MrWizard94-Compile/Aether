@@ -1,0 +1,33 @@
+{
+  "arms": {
+    "focused": {
+      "episodes_with_usage": 6,
+      "median_elapsed_s": 10.905999999999999,
+      "pass": 2,
+      "prompt_tokens": 2029,
+      "stop_reasons": {
+        "pass": 2,
+        "wrong_behavior": 4
+      },
+      "total_tokens": 2155
+    },
+    "line-choice": {
+      "episodes_with_usage": 6,
+      "median_elapsed_s": 9.984,
+      "pass": 2,
+      "prompt_tokens": 1891,
+      "stop_reasons": {
+        "pass": 2,
+        "wrong_behavior": 4
+      },
+      "total_tokens": 2017
+    }
+  },
+  "attempts": 12,
+  "controls": 18,
+  "paired": {
+    "both": 2,
+    "neither": 4
+  },
+  "tasks": 6
+}
