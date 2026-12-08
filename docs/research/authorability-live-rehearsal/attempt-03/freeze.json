@@ -1,0 +1,41 @@
+{
+  "aether_sha256": "349d415fadac053f14947013fd04d51ce069e3e0b68d69bdc864c1e00d700eba",
+  "classification": "public matched slot feasibility replay; one reused task, two seeds",
+  "context": 4096,
+  "initial_messages": [
+    {
+      "content": "Complete only the three short source fragments.",
+      "role": "system"
+    },
+    {
+      "content": "Make math.double accept a second Whole input named delta and return doubled plus delta.\nUpdate score so it passes 1 as the second argument to math.double, without changing score's input.\n\nThe runner inserts your JSON string values in these three holes:\nexport weave double [n: Whole, <second_parameter>] -> Whole:\n  bind doubled <- product n 2\n  yield <library_yield>\n\nexport weave score [n: Whole] -> Whole:\n  yield <caller_yield>\n\nExample of the output shape for an unrelated change:\n{\"second_parameter\":\"bonus: Whole\",\"library_yield\":\"sum subtotal bonus\",\"caller_yield\":\"call sales.total 50 2\"}\n\nReturn only one JSON object with these three keys. Fill the holes using the task's names and values.\nDo not include brackets around parameters or the word yield in the values.",
+      "role": "user"
+    }
+  ],
+  "judge_sha256": "c3fd14f42071bcf23090183be65e8d71a197dd31532cf18d823f9fbad232fb3a",
+  "max_generated_tokens_per_turn": 96,
+  "max_turns": 2,
+  "model_sha256": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7",
+  "order": [
+    [
+      "text",
+      719
+    ],
+    [
+      "semantic",
+      719
+    ],
+    [
+      "semantic",
+      337
+    ],
+    [
+      "text",
+      337
+    ]
+  ],
+  "request_seconds": 60,
+  "runner_sha256": "2e15363c7668dc7dbf727c3151084a8774a1b566a2ed9385a72d0059e152c11d",
+  "server_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+  "threads": 4
+}

@@ -39,7 +39,37 @@ authored preflight. A future rehearsal should check a simpler bounded
 action format and a more capable local model separately before settling
 on a live study interface or cost estimate.
 
-To reproduce a run, use Python to invoke rehearse.py or rehearse_grammar.py
+## Matched short-fragment feasibility replay
+
+The next diagnostic used three short source fragments under the same format,
+model, seeds, order and repair cap across both writers. The shared adapter
+inserted the fragments into explicitly shown holes; this measures response
+and writer feasibility on a heavily scaffolded public task, not independent
+software engineering. Its 96-token cap and different format prevent a
+causal timing comparison with the earlier full-weave runs.
+
+Attempt 03 started one model request and obtained a parseable response. The
+text writer was exercised, but the harness aborted on a missing public
+build helper before it could build or grade the candidate. The initial
+script, that response, original artifact hashes and every allocation
+disposition are retained separately. Attempt 04 keeps the same frozen
+response contract and restores the missing helper before rerunning the
+full allocation. Do not combine attempts as independent evidence.
+
+In attempt 04, all eight answers parsed as short fragments, a change from
+the earlier full-weave runs. None built or reached the blind behavior
+grader. The text writer emitted candidates for the product build to
+reject; the semantic transaction refused them during plan/build, before
+candidate publication. Each arm had two failed episodes, with 503 total
+tokens per episode and 17.15 seconds median cold elapsed time across both
+arms. The first answer replay, performed separately without new inference,
+confirmed the same product compiler rejection from both entry points.
+The command surface reports an indirect seed error, not a useful source
+diagnostic. Adapter-level timing does not establish an effectiveness
+difference. This public fixture cannot enter the holdout.
+
+To reproduce a run, use Python to invoke rehearse.py, rehearse_grammar.py,
+or rehearse_slots.py
 with --aether, --server, --model and --out, using the byte-verified local
 artifacts and a fresh directory. The per-run freeze receipt records hashes
 and exact initial requests and limits. The export records hashes of original

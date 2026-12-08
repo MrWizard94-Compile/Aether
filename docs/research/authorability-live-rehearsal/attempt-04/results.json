@@ -1,0 +1,158 @@
+[
+  {
+    "arm": "text",
+    "elapsed_seconds": 17.063,
+    "outcome": "public build rejected",
+    "seed": 719,
+    "startup_seconds": 2.407,
+    "turns": [
+      {
+        "inference_seconds": 6.734,
+        "outcome": "public build rejected",
+        "public_build_code": 1,
+        "tokens": {
+          "completion_tokens": 37,
+          "prompt_tokens": 189,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 226
+        },
+        "turn": 1,
+        "validation_seconds": 0.391
+      },
+      {
+        "inference_seconds": 6.765,
+        "outcome": "public build rejected",
+        "public_build_code": 1,
+        "tokens": {
+          "completion_tokens": 33,
+          "prompt_tokens": 244,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 277
+        },
+        "turn": 2,
+        "validation_seconds": 0.391
+      }
+    ]
+  },
+  {
+    "arm": "semantic",
+    "elapsed_seconds": 17.234,
+    "outcome": "adapter rejected replacement",
+    "seed": 719,
+    "startup_seconds": 2.406,
+    "turns": [
+      {
+        "adapter_error": "RuntimeError",
+        "inference_seconds": 6.531,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 37,
+          "prompt_tokens": 189,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 226
+        },
+        "turn": 1,
+        "validation_seconds": 0.469
+      },
+      {
+        "adapter_error": "RuntimeError",
+        "inference_seconds": 7.0,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 33,
+          "prompt_tokens": 244,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 277
+        },
+        "turn": 2,
+        "validation_seconds": 0.485
+      }
+    ]
+  },
+  {
+    "arm": "semantic",
+    "elapsed_seconds": 17.094,
+    "outcome": "adapter rejected replacement",
+    "seed": 337,
+    "startup_seconds": 2.375,
+    "turns": [
+      {
+        "adapter_error": "RuntimeError",
+        "inference_seconds": 6.437,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 37,
+          "prompt_tokens": 189,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 226
+        },
+        "turn": 1,
+        "validation_seconds": 0.485
+      },
+      {
+        "adapter_error": "RuntimeError",
+        "inference_seconds": 6.937,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 33,
+          "prompt_tokens": 244,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 277
+        },
+        "turn": 2,
+        "validation_seconds": 0.5
+      }
+    ]
+  },
+  {
+    "arm": "text",
+    "elapsed_seconds": 17.203,
+    "outcome": "public build rejected",
+    "seed": 337,
+    "startup_seconds": 2.437,
+    "turns": [
+      {
+        "inference_seconds": 6.563,
+        "outcome": "public build rejected",
+        "public_build_code": 1,
+        "tokens": {
+          "completion_tokens": 37,
+          "prompt_tokens": 189,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 226
+        },
+        "turn": 1,
+        "validation_seconds": 0.39
+      },
+      {
+        "inference_seconds": 7.047,
+        "outcome": "public build rejected",
+        "public_build_code": 1,
+        "tokens": {
+          "completion_tokens": 33,
+          "prompt_tokens": 244,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 277
+        },
+        "turn": 2,
+        "validation_seconds": 0.406
+      }
+    ]
+  }
+]

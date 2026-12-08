@@ -1,0 +1,37 @@
+[
+  {
+    "original_sha256": "df439805f90c5925c6f2aff1e634eb15d99eac884e6875cf04e257b3d81b7c23",
+    "path": "1-text/1-request.json",
+    "redacted": false,
+    "sha256": "df439805f90c5925c6f2aff1e634eb15d99eac884e6875cf04e257b3d81b7c23",
+    "size_bytes": 1682
+  },
+  {
+    "original_sha256": "5bd32b7b05f44d61eb8b50a890afe8a95a68eeb3b635bd9f6b94324ca635d5ae",
+    "path": "1-text/1-response.json",
+    "redacted": true,
+    "sha256": "3a20fc8eda8694be288bfe0aa17ec435670e8bfd9e3caee31089c3f756fbac20",
+    "size_bytes": 1015
+  },
+  {
+    "original_sha256": "4f3ea467f5a7284fe1d2974c9e59c4f8b7ec6d4783b9a0a7dfa293d51864d8f1",
+    "path": "1-text/runtime.log",
+    "redacted": true,
+    "sha256": "4004abd95e96fbf834b9718129ea3001a838c1ab326ac1a61da5f039bf9cc7db",
+    "size_bytes": 1758
+  },
+  {
+    "original_sha256": "68466b29f2b24c7ac8a690ba48ac5264e2dd6e09400dd06ed403cf8b46939b93",
+    "path": "freeze.json",
+    "redacted": false,
+    "sha256": "68466b29f2b24c7ac8a690ba48ac5264e2dd6e09400dd06ed403cf8b46939b93",
+    "size_bytes": 1804
+  },
+  {
+    "original_sha256": "fab88c7ad3587c1000c980b272aca42427eb2c0b878796eab31f0ebd9508e7ef",
+    "path": "preflight.json",
+    "redacted": false,
+    "sha256": "fab88c7ad3587c1000c980b272aca42427eb2c0b878796eab31f0ebd9508e7ef",
+    "size_bytes": 83
+  }
+]

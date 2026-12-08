@@ -1,0 +1,27 @@
+{
+  "completed_model_requests": 1,
+  "episodes": [
+    {
+      "arm": "text",
+      "seed": 719,
+      "status": "harness_abort_no_judgment"
+    },
+    {
+      "arm": "semantic",
+      "seed": 719,
+      "status": "not_started"
+    },
+    {
+      "arm": "semantic",
+      "seed": 337,
+      "status": "not_started"
+    },
+    {
+      "arm": "text",
+      "seed": 337,
+      "status": "not_started"
+    }
+  ],
+  "reason": "NameError: name 'public_build' is not defined",
+  "stage": "harness stopped after valid model response and first writer, before public build and blind outcome"
+}

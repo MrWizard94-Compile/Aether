@@ -1,0 +1,11 @@
+{
+  "classification": "separate post-run diagnostic replay, no new model call",
+  "semantic": {
+    "diagnostics": "Aether failed: Aether 0.37.0 project error [AE-RENAME-001]: transaction project does not build: Aether error at line 1, column 1: AE-SEED-008: product seed path failed (Aether artifact error at byte 40874: unpack16 index is invalid). Full diagnostics: aether check <source>\nAETHER_SEED_ERROR:{\"schema\":\"aether.seed-error/v1\",\"code\":\"AE-SEED-008\",\"message\":\"AE-SEED-008: product seed path failed (Aether artifact error at byte 40874: unpack16 index is invalid). Full diagnostics: aether check <source>\",\"line\":1,\"column\":1,\"origin\":\"host-classify\"}\nrun 'aether --help' for usage\n"
+  },
+  "source_response_sha256": "096d3603d4f34944b289e7bdc668e2707fee751ba4a142dbee223b4e2e2d020d",
+  "text": {
+    "diagnostics": "Aether failed: Aether 0.37.0 project error [AE-PROJECT-004]: seed module project compile failed: Aether error at line 1, column 1: AE-SEED-008: product seed path failed (Aether artifact error at byte 40874: unpack16 index is invalid). Full diagnostics: aether check <source>\nAETHER_SEED_ERROR:{\"schema\":\"aether.seed-error/v1\",\"code\":\"AE-SEED-008\",\"message\":\"AE-SEED-008: product seed path failed (Aether artifact error at byte 40874: unpack16 index is invalid). Full diagnostics: aether check <source>\",\"line\":1,\"column\":1,\"origin\":\"host-classify\"}\nrun 'aether --help' for usage\n",
+    "exit_code": 1
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "arm": "text",
+  "elapsed_seconds": 17.063,
+  "outcome": "public build rejected",
+  "seed": 719,
+  "startup_seconds": 2.407,
+  "turns": [
+    {
+      "inference_seconds": 6.734,
+      "outcome": "public build rejected",
+      "public_build_code": 1,
+      "tokens": {
+        "completion_tokens": 37,
+        "prompt_tokens": 189,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 226
+      },
+      "turn": 1,
+      "validation_seconds": 0.391
+    },
+    {
+      "inference_seconds": 6.765,
+      "outcome": "public build rejected",
+      "public_build_code": 1,
+      "tokens": {
+        "completion_tokens": 33,
+        "prompt_tokens": 244,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 277
+      },
+      "turn": 2,
+      "validation_seconds": 0.391
+    }
+  ]
+}

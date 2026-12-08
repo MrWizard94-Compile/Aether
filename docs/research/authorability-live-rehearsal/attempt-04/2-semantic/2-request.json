@@ -1,0 +1,52 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 96,
+  "messages": [
+    {
+      "content": "Complete only the three short source fragments.",
+      "role": "system"
+    },
+    {
+      "content": "Make math.double accept a second Whole input named delta and return doubled plus delta.\nUpdate score so it passes 1 as the second argument to math.double, without changing score's input.\n\nThe runner inserts your JSON string values in these three holes:\nexport weave double [n: Whole, <second_parameter>] -> Whole:\n  bind doubled <- product n 2\n  yield <library_yield>\n\nexport weave score [n: Whole] -> Whole:\n  yield <caller_yield>\n\nExample of the output shape for an unrelated change:\n{\"second_parameter\":\"bonus: Whole\",\"library_yield\":\"sum subtotal bonus\",\"caller_yield\":\"call sales.total 50 2\"}\n\nReturn only one JSON object with these three keys. Fill the holes using the task's names and values.\nDo not include brackets around parameters or the word yield in the values.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"second_parameter\": \"delta: Whole\",\n  \"library_yield\": \"product doubled delta\",\n  \"caller_yield\": \"score n delta\"\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "adapter rejected replacement. Resubmit all three short source fragments.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "bounded_three_slot_edit",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "caller_yield": {
+            "type": "string"
+          },
+          "library_yield": {
+            "type": "string"
+          },
+          "second_parameter": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "second_parameter",
+          "library_yield",
+          "caller_yield"
+        ],
+        "type": "object"
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 720,
+  "temperature": 0
+}
