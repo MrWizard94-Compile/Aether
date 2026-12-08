@@ -177,3 +177,25 @@ and test whether the model can actually recover or reach both writers. Keep
 those changes in a new frozen run. Include fresh tasks that give each
 exclusive lookup tool a meaningful opportunity to help. The present pair
 tests neither a treatment gain nor equivalence.
+
+
+### Scope-aware follow-on preflight
+
+[Named editable bodies and focused diagnostics](scoped_agent_tools.py)
+replace the prior generic rejection for this separate development pilot. Both
+arms can ask for the same editable line windows, choose an explicit body,
+receive the same specific protected-source or missing-anchor feedback and
+use the same public check. The library helper stays visibly read-only.
+Neither arm is given the full candidate or the additional behavior cases.
+The original run, including its rejections, remains untouched.
+
+Two fresh public tasks exercise packing-fee and inventory-recount behavior.
+The authored tests recover from protected anchors and reproduce two
+independent implementations of each task through both real writers. The
+exclusive ordinary grep and Aether structure routes are exercised by the
+scripted controls, not yet shown to be used by the model. The [paired local
+runner](run_scoped_agent.py) reverses order across the two tasks and records
+all requests, tool receipts, candidate bytes and disposition. The [evidence
+exporter](export_scoped_agent.py) independently rebuilds request history and
+checks completeness before creating the archive. These are public pilot
+tasks; neither the preflight nor the live runs certify a professional claim.
