@@ -1,0 +1,227 @@
+world json_lib
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "stdlib/json_scan.ae" as js
+import unit "stdlib/json_canon.ae" as jc
+
+export weave json_unquote [borrow raw: Text] -> Text:
+  yield call js.unquote_string borrow raw
+
+export weave validate_json [borrow raw: Text, max_depth: Whole] -> Text:
+  bind res <- call jc.canonicalize_bounded borrow raw max_depth
+  bind is_err <- call tx.starts_with_at borrow res 0 "ERR:"
+  bind mutable out <- "OK"
+  choose is_err:
+    revise out <- borrow res
+  yield move out
+
+export weave canonicalize_json [borrow raw: Text] -> Text:
+  yield call jc.canonicalize_bounded borrow raw 16
+
+export weave json_type [borrow raw: Text] -> Text:
+  bind valid <- call validate_json borrow raw 16
+  bind length <- measure borrow raw
+  bind mutable start <- 0
+  bind mutable ch <- 0
+  bind mutable out <- "invalid"
+  bind mutable dot_idx <- 0
+  bind mutable e_idx <- 0
+  bind mutable e2_idx <- 0
+  choose same borrow valid "OK":
+    revise start <- call js.skip_ws borrow raw 0 length
+    revise ch <- glyph borrow raw start
+    choose same ch 123:
+      revise out <- "object"
+    otherwise:
+      choose same ch 91:
+        revise out <- "array"
+      otherwise:
+        choose same ch 34:
+          revise out <- "string"
+        otherwise:
+          choose same ch 116:
+            revise out <- "boolean"
+          otherwise:
+            choose same ch 102:
+              revise out <- "boolean"
+            otherwise:
+              choose same ch 110:
+                revise out <- "null"
+              otherwise:
+                revise dot_idx <- call tx.find_char_from borrow raw start 46
+                revise e_idx <- call tx.find_char_from borrow raw start 101
+                revise e2_idx <- call tx.find_char_from borrow raw start 69
+                choose less -1 dot_idx:
+                  revise out <- "number"
+                otherwise:
+                  choose less -1 e_idx:
+                    revise out <- "number"
+                  otherwise:
+                    choose less -1 e2_idx:
+                      revise out <- "number"
+                    otherwise:
+                      revise out <- "integer"
+  yield move out
+
+export weave json_get_field [borrow obj: Text, borrow target_key: Text] -> Text:
+  bind canon <- call canonicalize_json borrow obj
+  bind clen <- measure borrow canon
+  bind mutable out <- "__MISSING__"
+  bind is_err <- call tx.starts_with_at borrow canon 0 "ERR:"
+  bind mutable cur <- 1
+  bind mutable k_end <- -1
+  bind mutable v_end <- -1
+  bind mutable k_raw <- ""
+  bind mutable k_unq <- ""
+  bind mutable c <- 0
+  bind mutable c0 <- 0
+  bind mutable is_obj <- dim
+  bind mutable cur_lt <- dim
+  bind mutable scanning <- bright
+  choose is_err:
+    revise out <- borrow canon
+  otherwise:
+    revise c0 <- glyph borrow canon 0
+    revise is_obj <- same c0 123
+    choose not is_obj:
+      revise out <- "ERR:NOT_OBJECT"
+    otherwise:
+      choose same borrow canon "{}":
+        revise scanning <- dim
+      while same scanning bright:
+        revise cur_lt <- less cur clen
+        choose not cur_lt:
+          revise scanning <- dim
+        otherwise:
+          revise k_end <- call js.scan_string_end borrow canon cur clen
+          revise k_raw <- cut borrow canon cur k_end
+          revise k_unq <- call js.unquote_string borrow k_raw
+          revise cur <- sum k_end 1
+          revise v_end <- call js.skip_value_end borrow canon cur clen 16
+          choose same borrow k_unq borrow target_key:
+            revise out <- cut borrow canon cur v_end
+            revise scanning <- dim
+          otherwise:
+            revise c <- glyph borrow canon v_end
+            choose same c 44:
+              revise cur <- sum v_end 1
+            otherwise:
+              revise scanning <- dim
+  yield move out
+
+export weave json_object_keys [borrow obj: Text] -> Text:
+  bind canon <- call canonicalize_json borrow obj
+  bind clen <- measure borrow canon
+  bind mutable out <- ""
+  bind is_err <- call tx.starts_with_at borrow canon 0 "ERR:"
+  bind mutable cur <- 1
+  bind mutable k_end <- -1
+  bind mutable v_end <- -1
+  bind mutable k_raw <- ""
+  bind mutable k_unq <- ""
+  bind mutable c <- 0
+  bind mutable c0 <- 0
+  bind mutable is_obj <- dim
+  bind mutable cur_lt <- dim
+  bind mutable first <- bright
+  bind mutable scanning <- bright
+  choose is_err:
+    revise out <- borrow canon
+  otherwise:
+    revise c0 <- glyph borrow canon 0
+    revise is_obj <- same c0 123
+    choose not is_obj:
+      revise out <- "ERR:NOT_OBJECT"
+    otherwise:
+      choose same borrow canon "{}":
+        revise scanning <- dim
+      while same scanning bright:
+        revise cur_lt <- less cur clen
+        choose not cur_lt:
+          revise scanning <- dim
+        otherwise:
+          revise k_end <- call js.scan_string_end borrow canon cur clen
+          revise k_raw <- cut borrow canon cur k_end
+          revise k_unq <- call js.unquote_string borrow k_raw
+          choose not first:
+            revise out <- join borrow out "\n"
+          revise first <- dim
+          revise out <- join borrow out borrow k_unq
+          revise cur <- sum k_end 1
+          revise v_end <- call js.skip_value_end borrow canon cur clen 16
+          revise c <- glyph borrow canon v_end
+          choose same c 44:
+            revise cur <- sum v_end 1
+          otherwise:
+            revise scanning <- dim
+  yield move out
+
+export weave json_array_len [borrow arr: Text] -> Whole:
+  bind canon <- call canonicalize_json borrow arr
+  bind clen <- measure borrow canon
+  bind is_err <- call tx.starts_with_at borrow canon 0 "ERR:"
+  bind mutable out <- -1
+  bind mutable count <- 0
+  bind mutable cur <- 1
+  bind mutable v_end <- -1
+  bind mutable c <- 0
+  bind mutable c0 <- 0
+  bind mutable empty_arr <- dim
+  bind mutable scanning <- bright
+  choose not is_err:
+    revise c0 <- glyph borrow canon 0
+    choose same c0 91:
+      revise empty_arr <- same borrow canon "[]"
+      choose empty_arr:
+        revise out <- 0
+      otherwise:
+        while same scanning bright:
+          revise v_end <- call js.skip_value_end borrow canon cur clen 16
+          revise count <- sum count 1
+          revise c <- glyph borrow canon v_end
+          choose same c 44:
+            revise cur <- sum v_end 1
+          otherwise:
+            revise out <- count
+            revise scanning <- dim
+  yield out
+
+export weave json_array_get [borrow arr: Text, target_idx: Whole] -> Text:
+  bind canon <- call canonicalize_json borrow arr
+  bind clen <- measure borrow canon
+  bind is_err <- call tx.starts_with_at borrow canon 0 "ERR:"
+  bind mutable out <- "__MISSING__"
+  bind mutable count <- 0
+  bind mutable cur <- 1
+  bind mutable v_end <- -1
+  bind mutable c <- 0
+  bind mutable c0 <- 0
+  bind mutable is_arr <- dim
+  bind mutable empty_arr <- dim
+  bind mutable neg_idx <- dim
+  bind mutable scanning <- bright
+  choose is_err:
+    revise out <- borrow canon
+  otherwise:
+    revise c0 <- glyph borrow canon 0
+    revise is_arr <- same c0 91
+    choose not is_arr:
+      revise out <- "ERR:NOT_ARRAY"
+    otherwise:
+      revise empty_arr <- same borrow canon "[]"
+      choose not empty_arr:
+        revise neg_idx <- less target_idx 0
+        choose not neg_idx:
+          while same scanning bright:
+            revise v_end <- call js.skip_value_end borrow canon cur clen 16
+            choose same count target_idx:
+              revise out <- cut borrow canon cur v_end
+              revise scanning <- dim
+            otherwise:
+              revise count <- sum count 1
+              revise c <- glyph borrow canon v_end
+              choose same c 44:
+                revise cur <- sum v_end 1
+              otherwise:
+                revise scanning <- dim
+  yield move out

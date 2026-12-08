@@ -1,0 +1,13 @@
+{
+  "schema": "aether.project/v1",
+  "name": "aether_stdlib_crypto_graph",
+  "version": "0.1.0",
+  "units": [
+    { "path": "stdlib/crypto_graph_main.ae", "role": "main" },
+    { "path": "stdlib/text_ext.ae", "role": "lib" },
+    { "path": "stdlib/semver.ae", "role": "lib" },
+    { "path": "stdlib/sha256.ae", "role": "lib" },
+    { "path": "stdlib/graph.ae", "role": "lib" },
+    { "path": "stdlib/import_crypto_graph_test.ae", "role": "test" }
+  ]
+}

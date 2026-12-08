@@ -1,0 +1,421 @@
+world semver_lib
+
+export record semver_ver [major: Whole, minor: Whole, patch: Whole, valid: Truth]
+
+weave find_ch [borrow src: Text, start: Whole, code: Whole] -> Whole:
+  bind length <- measure borrow src
+  bind mutable cursor <- start
+  choose less cursor 0:
+    revise cursor <- 0
+  bind mutable found <- -1
+  bind mutable ch <- 0
+  while less cursor length:
+    revise ch <- glyph borrow src cursor
+    choose same ch code:
+      revise found <- cursor
+      revise cursor <- length
+    otherwise:
+      revise cursor <- sum cursor 1
+  yield found
+
+weave trim_ws [borrow src: Text] -> Text:
+  bind length <- measure borrow src
+  bind mutable left <- 0
+  bind mutable right <- length
+  bind mutable scanning <- bright
+  bind mutable ch <- 0
+  while same scanning bright:
+    choose less left length:
+      revise ch <- glyph borrow src left
+      choose same ch 32:
+        revise left <- sum left 1
+      otherwise:
+        choose same ch 9:
+          revise left <- sum left 1
+        otherwise:
+          choose same ch 10:
+            revise left <- sum left 1
+          otherwise:
+            choose same ch 13:
+              revise left <- sum left 1
+            otherwise:
+              revise scanning <- dim
+    otherwise:
+      revise scanning <- dim
+  revise scanning <- bright
+  bind mutable prev <- 0
+  while same scanning bright:
+    choose less left right:
+      revise prev <- difference right 1
+      revise ch <- glyph borrow src prev
+      choose same ch 32:
+        revise right <- prev
+      otherwise:
+        choose same ch 9:
+          revise right <- prev
+        otherwise:
+          choose same ch 10:
+            revise right <- prev
+          otherwise:
+            choose same ch 13:
+              revise right <- prev
+            otherwise:
+              revise scanning <- dim
+    otherwise:
+      revise scanning <- dim
+  yield cut borrow src left right
+
+weave parse_nonneg_part [borrow src: Text, start: Whole, end_pos: Whole] -> Whole:
+  bind width <- difference end_pos start
+  bind mutable result <- -1
+  bind mutable cursor <- start
+  bind mutable first <- 0
+  bind mutable ch <- 0
+  bind mutable digit <- 0
+  bind mutable acc <- 0
+  bind mutable ok <- bright
+  choose less 0 width:
+    choose less width 10:
+      revise first <- glyph borrow src start
+      choose less 1 width:
+        choose same first 48:
+          revise ok <- dim
+      while less cursor end_pos:
+        revise ch <- glyph borrow src cursor
+        choose less ch 48:
+          revise ok <- dim
+        choose less 57 ch:
+          revise ok <- dim
+        choose ok:
+          revise digit <- difference ch 48
+          revise acc <- product acc 10
+          revise acc <- sum acc digit
+        revise cursor <- sum cursor 1
+      choose ok:
+        revise result <- acc
+  yield result
+
+weave is_contract_id_char [ch: Whole] -> Truth:
+  bind mutable ok <- dim
+  choose less 96 ch:
+    choose less ch 123:
+      revise ok <- bright
+  choose less 47 ch:
+    choose less ch 58:
+      revise ok <- bright
+  choose same ch 45:
+    revise ok <- bright
+  choose same ch 46:
+    revise ok <- bright
+  yield ok
+
+weave is_valid_contract_id [borrow id: Text] -> Truth:
+  bind length <- measure borrow id
+  bind mutable ok <- bright
+  bind mutable dots <- 0
+  bind mutable cursor <- 0
+  bind mutable ch <- 0
+  bind mutable prev <- 0
+  bind mutable seg_len <- 0
+  bind mutable ch_ok <- dim
+  choose same length 0:
+    revise ok <- dim
+  choose ok:
+    revise prev <- glyph borrow id 0
+    choose less prev 97:
+      revise ok <- dim
+    choose less 122 prev:
+      revise ok <- dim
+    while less cursor length:
+      revise ch <- glyph borrow id cursor
+      revise ch_ok <- call is_contract_id_char ch
+      choose not ch_ok:
+        revise ok <- dim
+      choose same ch 46:
+        choose same seg_len 0:
+          revise ok <- dim
+        revise dots <- sum dots 1
+        revise seg_len <- 0
+      otherwise:
+        choose same seg_len 0:
+          choose same ch 45:
+            revise ok <- dim
+        revise seg_len <- sum seg_len 1
+      revise cursor <- sum cursor 1
+    choose same seg_len 0:
+      revise ok <- dim
+    choose same dots 0:
+      revise ok <- dim
+  yield ok
+
+export weave parse_semver [borrow src: Text] -> semver_ver:
+  bind trimmed <- call trim_ws borrow src
+  bind length <- measure borrow trimmed
+  bind dot1 <- call find_ch borrow trimmed 0 46
+  bind mutable dot2 <- -1
+  bind mutable dot3 <- -1
+  bind mutable major <- -1
+  bind mutable minor <- -1
+  bind mutable patch <- -1
+  bind mutable after_dot1 <- 0
+  bind mutable after_dot2 <- 0
+  bind mutable result <- make semver_ver 0 0 0 dim
+  choose less 0 dot1:
+    revise after_dot1 <- sum dot1 1
+    revise dot2 <- call find_ch borrow trimmed after_dot1 46
+    choose less after_dot1 dot2:
+      revise after_dot2 <- sum dot2 1
+      revise dot3 <- call find_ch borrow trimmed after_dot2 46
+      choose same dot3 -1:
+        revise major <- call parse_nonneg_part borrow trimmed 0 dot1
+        revise minor <- call parse_nonneg_part borrow trimmed after_dot1 dot2
+        revise patch <- call parse_nonneg_part borrow trimmed after_dot2 length
+        choose less -1 major:
+          choose less -1 minor:
+            choose less -1 patch:
+              revise result <- make semver_ver major minor patch bright
+  yield move result
+
+export weave compare_semver [borrow a: semver_ver, borrow b: semver_ver] -> Whole:
+  bind am <- field borrow a major
+  bind bm <- field borrow b major
+  bind an <- field borrow a minor
+  bind bn <- field borrow b minor
+  bind ap <- field borrow a patch
+  bind bp <- field borrow b patch
+  bind mutable out <- 0
+  choose less am bm:
+    revise out <- -1
+  otherwise:
+    choose less bm am:
+      revise out <- 1
+    otherwise:
+      choose less an bn:
+        revise out <- -1
+      otherwise:
+        choose less bn an:
+          revise out <- 1
+        otherwise:
+          choose less ap bp:
+            revise out <- -1
+          otherwise:
+            choose less bp ap:
+              revise out <- 1
+  yield out
+
+weave matches_comparator [borrow ver: semver_ver, borrow tok: Text] -> Truth:
+  bind tlen <- measure borrow tok
+  bind mutable op <- 0
+  bind mutable vstart <- 0
+  bind mutable c0 <- 0
+  bind mutable c1 <- 0
+  bind mutable vtext <- ""
+  bind mutable req <- make semver_ver 0 0 0 dim
+  bind mutable req_ok <- dim
+  bind mutable cmp <- 0
+  bind mutable cmp_neg <- dim
+  bind mutable cmp_pos <- dim
+  bind mutable ok <- dim
+  choose less 0 tlen:
+    revise c0 <- glyph borrow tok 0
+    choose same c0 61:
+      revise op <- 1
+      revise vstart <- 1
+    otherwise:
+      choose same c0 62:
+        choose less 1 tlen:
+          revise c1 <- glyph borrow tok 1
+          choose same c1 61:
+            revise op <- 3
+            revise vstart <- 2
+          otherwise:
+            revise op <- 2
+            revise vstart <- 1
+        otherwise:
+          revise op <- 2
+          revise vstart <- 1
+      otherwise:
+        choose same c0 60:
+          choose less 1 tlen:
+            revise c1 <- glyph borrow tok 1
+            choose same c1 61:
+              revise op <- 5
+              revise vstart <- 2
+            otherwise:
+              revise op <- 4
+              revise vstart <- 1
+          otherwise:
+            revise op <- 4
+            revise vstart <- 1
+        otherwise:
+          revise op <- 1
+          revise vstart <- 0
+    choose less vstart tlen:
+      revise vtext <- cut borrow tok vstart tlen
+      revise req <- call parse_semver borrow vtext
+      revise req_ok <- field borrow req valid
+      choose req_ok:
+        revise cmp <- call compare_semver borrow ver borrow req
+        revise cmp_neg <- less cmp 0
+        revise cmp_pos <- less 0 cmp
+        choose same op 1:
+          revise ok <- same cmp 0
+        choose same op 2:
+          revise ok <- less 0 cmp
+        choose same op 3:
+          revise ok <- not cmp_neg
+        choose same op 4:
+          revise ok <- less cmp 0
+        choose same op 5:
+          revise ok <- not cmp_pos
+  yield ok
+
+export weave matches_range [borrow ver_text: Text, borrow range_text: Text] -> Truth:
+  bind ver <- call parse_semver borrow ver_text
+  bind ver_ok <- field borrow ver valid
+  bind trimmed <- call trim_ws borrow range_text
+  bind rlen <- measure borrow trimmed
+  bind mutable first <- 0
+  bind mutable tail <- ""
+  bind mutable base <- make semver_ver 0 0 0 dim
+  bind mutable base_ok <- dim
+  bind mutable cmp <- 0
+  bind mutable ok <- dim
+  bind mutable space_in_tail <- -1
+  bind mutable vm <- 0
+  bind mutable bm <- 0
+  bind mutable vn <- 0
+  bind mutable bn <- 0
+  bind mutable vp <- 0
+  bind mutable bp <- 0
+  bind mutable cursor <- 0
+  bind mutable tok_start <- 0
+  bind mutable tok <- ""
+  bind mutable ch <- 0
+  bind mutable matched_tok <- dim
+  bind mutable all_ok <- bright
+  bind mutable tok_count <- 0
+  bind mutable cmp_neg <- dim
+  choose ver_ok:
+    choose less 0 rlen:
+      revise first <- glyph borrow trimmed 0
+      choose same first 94:
+        revise tail <- cut borrow trimmed 1 rlen
+        revise tail <- call trim_ws borrow tail
+        revise space_in_tail <- call find_ch borrow tail 0 32
+        choose same space_in_tail -1:
+          revise base <- call parse_semver borrow tail
+          revise base_ok <- field borrow base valid
+          choose base_ok:
+            revise cmp <- call compare_semver borrow ver borrow base
+            revise cmp_neg <- less cmp 0
+            choose not cmp_neg:
+              revise vm <- field borrow ver major
+              revise bm <- field borrow base major
+              revise vn <- field borrow ver minor
+              revise bn <- field borrow base minor
+              revise vp <- field borrow ver patch
+              revise bp <- field borrow base patch
+              choose less 0 bm:
+                revise ok <- same vm bm
+              otherwise:
+                choose less 0 bn:
+                  choose same vm 0:
+                    revise ok <- same vn bn
+                otherwise:
+                  choose same vm 0:
+                    choose same vn 0:
+                      revise ok <- same vp bp
+      otherwise:
+        choose same first 126:
+          revise tail <- cut borrow trimmed 1 rlen
+          revise tail <- call trim_ws borrow tail
+          revise space_in_tail <- call find_ch borrow tail 0 32
+          choose same space_in_tail -1:
+            revise base <- call parse_semver borrow tail
+            revise base_ok <- field borrow base valid
+            choose base_ok:
+              revise cmp <- call compare_semver borrow ver borrow base
+              revise cmp_neg <- less cmp 0
+              choose not cmp_neg:
+                revise vm <- field borrow ver major
+                revise bm <- field borrow base major
+                revise vn <- field borrow ver minor
+                revise bn <- field borrow base minor
+                choose same vm bm:
+                  revise ok <- same vn bn
+        otherwise:
+          while less cursor rlen:
+            revise ch <- glyph borrow trimmed cursor
+            choose same ch 32:
+              choose less tok_start cursor:
+                revise tok <- cut borrow trimmed tok_start cursor
+                revise matched_tok <- call matches_comparator borrow ver borrow tok
+                choose not matched_tok:
+                  revise all_ok <- dim
+                revise tok_count <- sum tok_count 1
+              revise tok_start <- sum cursor 1
+            otherwise:
+              choose same ch 9:
+                choose less tok_start cursor:
+                  revise tok <- cut borrow trimmed tok_start cursor
+                  revise matched_tok <- call matches_comparator borrow ver borrow tok
+                  choose not matched_tok:
+                    revise all_ok <- dim
+                  revise tok_count <- sum tok_count 1
+                revise tok_start <- sum cursor 1
+            revise cursor <- sum cursor 1
+          choose less tok_start rlen:
+            revise tok <- cut borrow trimmed tok_start rlen
+            revise matched_tok <- call matches_comparator borrow ver borrow tok
+            choose not matched_tok:
+              revise all_ok <- dim
+            revise tok_count <- sum tok_count 1
+          choose all_ok:
+            choose less 0 tok_count:
+              revise ok <- bright
+  yield ok
+
+export weave matches_contract_ref [borrow actual_id: Text, borrow actual_ver: Text, borrow expected_ref: Text] -> Truth:
+  bind parsed_ver <- call parse_semver borrow actual_ver
+  bind parsed_ok <- field borrow parsed_ver valid
+  bind p_major <- field borrow parsed_ver major
+  bind ref_len <- measure borrow expected_ref
+  bind mutable slash <- -1
+  bind mutable i <- 0
+  bind mutable ch <- 0
+  bind mutable ref_id <- ""
+  bind mutable ref_ver <- ""
+  bind mutable after_slash <- 0
+  bind mutable ref_ver_len <- 0
+  bind mutable id_ok <- dim
+  bind mutable exact_ver <- make semver_ver 0 0 0 dim
+  bind mutable exact_ok <- dim
+  bind mutable exact_cmp <- 0
+  bind mutable maj_only <- -1
+  bind mutable ok <- dim
+  while less i ref_len:
+    revise ch <- glyph borrow expected_ref i
+    choose same ch 47:
+      revise slash <- i
+    revise i <- sum i 1
+  choose parsed_ok:
+    choose less 0 slash:
+      revise after_slash <- sum slash 1
+      revise ref_id <- cut borrow expected_ref 0 slash
+      revise ref_ver <- cut borrow expected_ref after_slash ref_len
+      revise ref_ver_len <- measure borrow ref_ver
+      revise id_ok <- call is_valid_contract_id borrow ref_id
+      choose id_ok:
+        choose same borrow ref_id borrow actual_id:
+          revise maj_only <- call parse_nonneg_part borrow ref_ver 0 ref_ver_len
+          choose less -1 maj_only:
+            revise ok <- same p_major maj_only
+          otherwise:
+            revise exact_ver <- call parse_semver borrow ref_ver
+            revise exact_ok <- field borrow exact_ver valid
+            choose exact_ok:
+              revise exact_cmp <- call compare_semver borrow parsed_ver borrow exact_ver
+              choose same exact_cmp 0:
+                revise ok <- bright
+  yield ok

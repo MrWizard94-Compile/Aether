@@ -1,0 +1,13 @@
+{
+  "schema": "aether.project/v1",
+  "name": "aether_stdlib_layer2",
+  "version": "0.1.0",
+  "units": [
+    { "path": "stdlib/layer2_main.ae", "role": "main" },
+    { "path": "stdlib/text_ext.ae", "role": "lib" },
+    { "path": "stdlib/json_scan.ae", "role": "lib" },
+    { "path": "stdlib/json_canon.ae", "role": "lib" },
+    { "path": "stdlib/json.ae", "role": "lib" },
+    { "path": "stdlib/import_json_test.ae", "role": "test" }
+  ]
+}

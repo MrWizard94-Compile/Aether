@@ -1,0 +1,457 @@
+world sha256_lib
+
+weave hex_nib [nibble: Whole] -> Text:
+  bind digits <- "0123456789abcdef"
+  bind mutable out <- ""
+  bind mutable end_pos <- 0
+  choose less -1 nibble:
+    choose less nibble 16:
+      revise end_pos <- sum nibble 1
+      revise out <- cut borrow digits nibble end_pos
+  yield move out
+
+weave xor_table [] -> Text:
+  yield "ABCDEFGHIJKLMNOPBADCFEHGJILKNMPOCDABGHEFKLIJOPMNDCBAHGFELKJIPONMEFGHABCDMNOPIJKLFEHGBADCNMPOJILKGHEFCDABOPMNKLIJHGFEDCBAPONMLKJIIJKLMNOPABCDEFGHJILKNMPOBADCFEHGKLIJOPMNCDABGHEFLKJIPONMDCBAHGFEMNOPIJKLEFGHABCDNMPOJILKFEHGBADCOPMNKLIJGHEFCDABPONMLKJIHGFEDCBA"
+
+weave and_table [] -> Text:
+  yield "AAAAAAAAAAAAAAAAABABABABABABABABAACCAACCAACCAACCABCDABCDABCDABCDAAAAEEEEAAAAEEEEABABEFEFABABEFEFAACCEEGGAACCEEGGABCDEFGHABCDEFGHAAAAAAAAIIIIIIIIABABABABIJIJIJIJAACCAACCIIKKIIKKABCDABCDIJKLIJKLAAAAEEEEIIIIMMMMABABEFEFIJIJMNMNAACCEEGGIIKKMMOOABCDEFGHIJKLMNOP"
+
+weave k_hex_table [] -> Text:
+  yield "428a2f9871374491b5c0fbcfe9b5dba53956c25b59f111f1923f82a4ab1c5ed5d807aa9812835b01243185be550c7dc372be5d7480deb1fe9bdc06a7c19bf174e49b69c1efbe47860fc19dc6240ca1cc2de92c6f4a7484aa5cb0a9dc76f988da983e5152a831c66db00327c8bf597fc7c6e00bf3d5a7914706ca63511429296727b70a852e1b21384d2c6dfc53380d13650a7354766a0abb81c2c92e92722c85a2bfe8a1a81a664bc24b8b70c76c51a3d192e819d6990624f40e3585106aa07019a4c1161e376c082748774c34b0bcb5391c0cb34ed8aa4a5b9cca4f682e6ff3748f82ee78a5636f84c878148cc7020890befffaa4506cebbef9a3f7c67178f2"
+
+weave hex_val [ch: Whole] -> Whole:
+  bind mutable v <- 0
+  choose less ch 58:
+    revise v <- difference ch 48
+  otherwise:
+    revise v <- difference ch 87
+  yield v
+
+weave k_at [borrow tbl: Text, idx: Whole] -> Whole:
+  bind base <- product idx 8
+  bind p1 <- sum base 1
+  bind p2 <- sum base 2
+  bind p3 <- sum base 3
+  bind p4 <- sum base 4
+  bind p5 <- sum base 5
+  bind p6 <- sum base 6
+  bind p7 <- sum base 7
+  bind c0 <- glyph borrow tbl base
+  bind c1 <- glyph borrow tbl p1
+  bind c2 <- glyph borrow tbl p2
+  bind c3 <- glyph borrow tbl p3
+  bind c4 <- glyph borrow tbl p4
+  bind c5 <- glyph borrow tbl p5
+  bind c6 <- glyph borrow tbl p6
+  bind c7 <- glyph borrow tbl p7
+  bind h0 <- call hex_val c0
+  bind h1 <- call hex_val c1
+  bind h2 <- call hex_val c2
+  bind h3 <- call hex_val c3
+  bind h4 <- call hex_val c4
+  bind h5 <- call hex_val c5
+  bind h6 <- call hex_val c6
+  bind h7 <- call hex_val c7
+  bind mutable acc <- h0
+  revise acc <- product acc 16
+  revise acc <- sum acc h1
+  revise acc <- product acc 16
+  revise acc <- sum acc h2
+  revise acc <- product acc 16
+  revise acc <- sum acc h3
+  revise acc <- product acc 16
+  revise acc <- sum acc h4
+  revise acc <- product acc 16
+  revise acc <- sum acc h5
+  revise acc <- product acc 16
+  revise acc <- sum acc h6
+  revise acc <- product acc 16
+  revise acc <- sum acc h7
+  yield acc
+
+weave rotr32 [x: Whole, p2: Whole, q2: Whole] -> Whole:
+  bind hi <- quotient x p2
+  bind lo <- remainder x p2
+  bind shifted <- product lo q2
+  yield sum shifted hi
+
+weave add32 [a: Whole, b: Whole] -> Whole:
+  bind raw <- sum a b
+  yield remainder raw 4294967296
+
+weave xor3_32 [borrow xt: Text, a: Whole, b: Whole, c: Whole] -> Whole:
+  bind mutable x <- a
+  bind mutable y <- b
+  bind mutable z <- c
+  bind mutable acc <- 0
+  bind mutable mul <- 1
+  bind mutable step <- 0
+  bind mutable nx <- 0
+  bind mutable ny <- 0
+  bind mutable nz <- 0
+  bind mutable i1 <- 0
+  bind mutable i2 <- 0
+  bind mutable g1 <- 0
+  bind mutable g2 <- 0
+  bind mutable t1 <- 0
+  bind mutable t2 <- 0
+  bind mutable term <- 0
+  while less step 8:
+    revise nx <- remainder x 16
+    revise x <- quotient x 16
+    revise ny <- remainder y 16
+    revise y <- quotient y 16
+    revise nz <- remainder z 16
+    revise z <- quotient z 16
+    revise i1 <- product nx 16
+    revise i1 <- sum i1 ny
+    revise g1 <- glyph borrow xt i1
+    revise t1 <- difference g1 65
+    revise i2 <- product t1 16
+    revise i2 <- sum i2 nz
+    revise g2 <- glyph borrow xt i2
+    revise t2 <- difference g2 65
+    revise term <- product t2 mul
+    revise acc <- sum acc term
+    revise mul <- product mul 16
+    revise step <- sum step 1
+  yield acc
+
+weave ch32 [borrow xt: Text, borrow at: Text, e: Whole, f: Whole, g: Whole] -> Whole:
+  bind mutable ve <- e
+  bind mutable vf <- f
+  bind mutable vg <- g
+  bind mutable acc <- 0
+  bind mutable mul <- 1
+  bind mutable step <- 0
+  bind mutable ne <- 0
+  bind mutable nf <- 0
+  bind mutable ng <- 0
+  bind mutable not_ne <- 0
+  bind mutable idx1 <- 0
+  bind mutable idx2 <- 0
+  bind mutable idx3 <- 0
+  bind mutable g1 <- 0
+  bind mutable g2 <- 0
+  bind mutable g3 <- 0
+  bind mutable p1 <- 0
+  bind mutable p2 <- 0
+  bind mutable res <- 0
+  bind mutable term <- 0
+  while less step 8:
+    revise ne <- remainder ve 16
+    revise ve <- quotient ve 16
+    revise nf <- remainder vf 16
+    revise vf <- quotient vf 16
+    revise ng <- remainder vg 16
+    revise vg <- quotient vg 16
+    revise idx1 <- product ne 16
+    revise idx1 <- sum idx1 nf
+    revise g1 <- glyph borrow at idx1
+    revise p1 <- difference g1 65
+    revise not_ne <- difference 15 ne
+    revise idx2 <- product not_ne 16
+    revise idx2 <- sum idx2 ng
+    revise g2 <- glyph borrow at idx2
+    revise p2 <- difference g2 65
+    revise idx3 <- product p1 16
+    revise idx3 <- sum idx3 p2
+    revise g3 <- glyph borrow xt idx3
+    revise res <- difference g3 65
+    revise term <- product res mul
+    revise acc <- sum acc term
+    revise mul <- product mul 16
+    revise step <- sum step 1
+  yield acc
+
+weave maj32 [borrow xt: Text, borrow at: Text, a: Whole, b: Whole, c: Whole] -> Whole:
+  bind mutable va <- a
+  bind mutable vb <- b
+  bind mutable vc <- c
+  bind mutable acc <- 0
+  bind mutable mul <- 1
+  bind mutable step <- 0
+  bind mutable na <- 0
+  bind mutable nb <- 0
+  bind mutable nc <- 0
+  bind mutable ab <- 0
+  bind mutable ac <- 0
+  bind mutable bc <- 0
+  bind mutable idx <- 0
+  bind mutable gv <- 0
+  bind mutable t1 <- 0
+  bind mutable res <- 0
+  bind mutable term <- 0
+  while less step 8:
+    revise na <- remainder va 16
+    revise va <- quotient va 16
+    revise nb <- remainder vb 16
+    revise vb <- quotient vb 16
+    revise nc <- remainder vc 16
+    revise vc <- quotient vc 16
+    revise idx <- product na 16
+    revise idx <- sum idx nb
+    revise gv <- glyph borrow at idx
+    revise ab <- difference gv 65
+    revise idx <- product na 16
+    revise idx <- sum idx nc
+    revise gv <- glyph borrow at idx
+    revise ac <- difference gv 65
+    revise idx <- product nb 16
+    revise idx <- sum idx nc
+    revise gv <- glyph borrow at idx
+    revise bc <- difference gv 65
+    revise idx <- product ab 16
+    revise idx <- sum idx ac
+    revise gv <- glyph borrow xt idx
+    revise t1 <- difference gv 65
+    revise idx <- product t1 16
+    revise idx <- sum idx bc
+    revise gv <- glyph borrow xt idx
+    revise res <- difference gv 65
+    revise term <- product res mul
+    revise acc <- sum acc term
+    revise mul <- product mul 16
+    revise step <- sum step 1
+  yield acc
+
+weave append_u32_be [borrow buf: Bytes, val: Whole] -> Bytes:
+  bind q24 <- quotient val 16777216
+  bind b0 <- remainder q24 256
+  bind q16 <- quotient val 65536
+  bind b1 <- remainder q16 256
+  bind q8 <- quotient val 256
+  bind b2 <- remainder q8 256
+  bind b3 <- remainder val 256
+  bind mutable out <- append borrow buf b0
+  revise out <- append borrow out b1
+  revise out <- append borrow out b2
+  revise out <- append borrow out b3
+  yield move out
+
+weave pad_sha256 [borrow msg: Bytes] -> Bytes:
+  bind msg_len <- extent borrow msg
+  bind bit_len <- product msg_len 8
+  bind copy <- slice borrow msg 0 msg_len
+  bind empty <- bytes ""
+  bind mutable padded <- fuse move copy move empty
+  revise padded <- append borrow padded 128
+  bind len1 <- sum msg_len 1
+  bind rem_mod <- remainder len1 64
+  bind mutable zeros <- 0
+  choose less rem_mod 56:
+    revise zeros <- difference 56 rem_mod
+  otherwise:
+    choose less 56 rem_mod:
+      revise zeros <- difference 120 rem_mod
+  bind mutable z <- 0
+  while less z zeros:
+    revise padded <- append borrow padded 0
+    revise z <- sum z 1
+  bind hi32 <- quotient bit_len 4294967296
+  bind lo32 <- remainder bit_len 4294967296
+  revise padded <- call append_u32_be borrow padded hi32
+  revise padded <- call append_u32_be borrow padded lo32
+  yield move padded
+
+weave zero_256 [] -> Bytes:
+  bind z4 <- pack32 0
+  bind z4b <- pack32 0
+  bind z8 <- fuse move z4 move z4b
+  bind z8b <- slice borrow z8 0 8
+  bind z16 <- fuse move z8 move z8b
+  bind z16b <- slice borrow z16 0 16
+  bind z32 <- fuse move z16 move z16b
+  bind z32b <- slice borrow z32 0 32
+  bind z64 <- fuse move z32 move z32b
+  bind z64b <- slice borrow z64 0 64
+  bind z128 <- fuse move z64 move z64b
+  bind z128b <- slice borrow z128 0 128
+  yield fuse move z128 move z128b
+
+export weave sha256_bytes [borrow msg: Bytes] -> Bytes:
+  bind xt <- call xor_table
+  bind at <- call and_table
+  bind ktbl <- call k_hex_table
+  bind padded <- call pad_sha256 borrow msg
+  bind total_len <- extent borrow padded
+  bind mutable h0 <- 1779033703
+  bind mutable h1 <- 3144134277
+  bind mutable h2 <- 1013904242
+  bind mutable h3 <- 2773480762
+  bind mutable h4 <- 1359893119
+  bind mutable h5 <- 2600822924
+  bind mutable h6 <- 528734635
+  bind mutable h7 <- 1541459225
+  bind mutable w <- call zero_256
+  bind mutable blk <- 0
+  bind mutable t <- 0
+  bind mutable woff <- 0
+  bind mutable boff <- 0
+  bind mutable boff1 <- 0
+  bind mutable boff2 <- 0
+  bind mutable boff3 <- 0
+  bind mutable b0 <- 0
+  bind mutable b1 <- 0
+  bind mutable b2 <- 0
+  bind mutable b3 <- 0
+  bind mutable word <- 0
+  bind mutable w15 <- 0
+  bind mutable w2 <- 0
+  bind mutable w16 <- 0
+  bind mutable w7 <- 0
+  bind mutable idx15 <- 0
+  bind mutable idx2 <- 0
+  bind mutable idx16 <- 0
+  bind mutable idx7 <- 0
+  bind mutable r1 <- 0
+  bind mutable r2 <- 0
+  bind mutable r3 <- 0
+  bind mutable s0 <- 0
+  bind mutable s1 <- 0
+  bind mutable sum_a <- 0
+  bind mutable sum_b <- 0
+  bind mutable a <- 0
+  bind mutable b <- 0
+  bind mutable c <- 0
+  bind mutable d <- 0
+  bind mutable e <- 0
+  bind mutable f <- 0
+  bind mutable g <- 0
+  bind mutable h <- 0
+  bind mutable sig1 <- 0
+  bind mutable ch <- 0
+  bind mutable temp1 <- 0
+  bind mutable sig0 <- 0
+  bind mutable maj <- 0
+  bind mutable temp2 <- 0
+  bind mutable kv <- 0
+  bind mutable wv <- 0
+  while less blk total_len:
+    revise t <- 0
+    while less t 16:
+      revise woff <- product t 4
+      revise boff <- sum blk woff
+      revise boff1 <- sum boff 1
+      revise boff2 <- sum boff 2
+      revise boff3 <- sum boff 3
+      revise b0 <- octet borrow padded boff
+      revise b1 <- octet borrow padded boff1
+      revise b2 <- octet borrow padded boff2
+      revise b3 <- octet borrow padded boff3
+      revise word <- product b0 16777216
+      revise sum_a <- product b1 65536
+      revise word <- sum word sum_a
+      revise sum_a <- product b2 256
+      revise word <- sum word sum_a
+      revise word <- sum word b3
+      revise w <- poke32 borrow w woff word
+      revise t <- sum t 1
+    while less t 64:
+      revise woff <- product t 4
+      revise idx15 <- difference t 15
+      revise idx15 <- product idx15 4
+      revise idx2 <- difference t 2
+      revise idx2 <- product idx2 4
+      revise idx16 <- difference t 16
+      revise idx16 <- product idx16 4
+      revise idx7 <- difference t 7
+      revise idx7 <- product idx7 4
+      revise w15 <- unpack32 borrow w idx15
+      revise w2 <- unpack32 borrow w idx2
+      revise w16 <- unpack32 borrow w idx16
+      revise w7 <- unpack32 borrow w idx7
+      revise r1 <- call rotr32 w15 128 33554432
+      revise r2 <- call rotr32 w15 262144 16384
+      revise r3 <- quotient w15 8
+      revise s0 <- call xor3_32 borrow xt r1 r2 r3
+      revise r1 <- call rotr32 w2 131072 32768
+      revise r2 <- call rotr32 w2 524288 8192
+      revise r3 <- quotient w2 1024
+      revise s1 <- call xor3_32 borrow xt r1 r2 r3
+      revise sum_a <- call add32 w16 s0
+      revise sum_b <- call add32 w7 s1
+      revise word <- call add32 sum_a sum_b
+      revise w <- poke32 borrow w woff word
+      revise t <- sum t 1
+    revise a <- h0
+    revise b <- h1
+    revise c <- h2
+    revise d <- h3
+    revise e <- h4
+    revise f <- h5
+    revise g <- h6
+    revise h <- h7
+    revise t <- 0
+    while less t 64:
+      revise r1 <- call rotr32 e 64 67108864
+      revise r2 <- call rotr32 e 2048 2097152
+      revise r3 <- call rotr32 e 33554432 128
+      revise sig1 <- call xor3_32 borrow xt r1 r2 r3
+      revise ch <- call ch32 borrow xt borrow at e f g
+      revise kv <- call k_at borrow ktbl t
+      revise woff <- product t 4
+      revise wv <- unpack32 borrow w woff
+      revise sum_a <- call add32 h sig1
+      revise sum_b <- call add32 kv wv
+      revise temp1 <- call add32 ch sum_b
+      revise temp1 <- call add32 sum_a temp1
+      revise r1 <- call rotr32 a 4 1073741824
+      revise r2 <- call rotr32 a 8192 524288
+      revise r3 <- call rotr32 a 4194304 1024
+      revise sig0 <- call xor3_32 borrow xt r1 r2 r3
+      revise maj <- call maj32 borrow xt borrow at a b c
+      revise temp2 <- call add32 sig0 maj
+      revise h <- g
+      revise g <- f
+      revise f <- e
+      revise e <- call add32 d temp1
+      revise d <- c
+      revise c <- b
+      revise b <- a
+      revise a <- call add32 temp1 temp2
+      revise t <- sum t 1
+    revise h0 <- call add32 h0 a
+    revise h1 <- call add32 h1 b
+    revise h2 <- call add32 h2 c
+    revise h3 <- call add32 h3 d
+    revise h4 <- call add32 h4 e
+    revise h5 <- call add32 h5 f
+    revise h6 <- call add32 h6 g
+    revise h7 <- call add32 h7 h
+    revise blk <- sum blk 64
+  bind mutable digest <- bytes ""
+  revise digest <- call append_u32_be borrow digest h0
+  revise digest <- call append_u32_be borrow digest h1
+  revise digest <- call append_u32_be borrow digest h2
+  revise digest <- call append_u32_be borrow digest h3
+  revise digest <- call append_u32_be borrow digest h4
+  revise digest <- call append_u32_be borrow digest h5
+  revise digest <- call append_u32_be borrow digest h6
+  revise digest <- call append_u32_be borrow digest h7
+  yield move digest
+
+export weave sha256_hex [borrow msg: Bytes] -> Text:
+  bind digest <- call sha256_bytes borrow msg
+  bind mutable out <- ""
+  bind mutable idx <- 0
+  bind mutable byte_val <- 0
+  bind mutable qv <- 0
+  bind mutable rv <- 0
+  bind mutable hi <- ""
+  bind mutable lo <- ""
+  bind mutable pair <- ""
+  while less idx 32:
+    revise byte_val <- octet borrow digest idx
+    revise qv <- quotient byte_val 16
+    revise rv <- remainder byte_val 16
+    revise hi <- call hex_nib qv
+    revise lo <- call hex_nib rv
+    revise pair <- join borrow hi borrow lo
+    revise out <- join borrow out borrow pair
+    revise idx <- sum idx 1
+  yield move out
+
+export weave sha256_text_hex [borrow src: Text] -> Text:
+  bind raw <- encode borrow src
+  yield call sha256_hex borrow raw

@@ -1,0 +1,12 @@
+world stdlib_layer2_entry
+
+import unit "stdlib/json.ae" as js
+
+weave main [] -> Whole:
+  bind mutable code <- 1
+  bind c <- call js.canonicalize_json "{\"b\":1,\"a\":2}"
+  bind keys <- call js.json_object_keys "{\"z\":1,\"a\":2}"
+  choose same borrow c "{\"a\":2,\"b\":1}":
+    choose same borrow keys "a\nz":
+      revise code <- 0
+  yield code

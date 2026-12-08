@@ -1,0 +1,403 @@
+world graph_lib
+
+weave cmp_text [borrow left: Text, borrow right: Text] -> Whole:
+  bind len_left <- measure borrow left
+  bind len_right <- measure borrow right
+  bind mutable limit <- len_left
+  choose less len_right len_left:
+    revise limit <- len_right
+  bind mutable idx <- 0
+  bind mutable outcome <- 0
+  bind mutable done <- dim
+  bind mutable gl <- 0
+  bind mutable gr <- 0
+  while same done dim:
+    choose same idx limit:
+      revise done <- bright
+    otherwise:
+      revise gl <- glyph borrow left idx
+      revise gr <- glyph borrow right idx
+      choose less gl gr:
+        revise outcome <- -1
+        revise done <- bright
+      otherwise:
+        choose less gr gl:
+          revise outcome <- 1
+          revise done <- bright
+        otherwise:
+          revise idx <- sum idx 1
+  choose same outcome 0:
+    choose less len_left len_right:
+      revise outcome <- -1
+    otherwise:
+      choose less len_right len_left:
+        revise outcome <- 1
+  yield outcome
+
+weave starts_at [borrow src: Text, pos: Whole, borrow prefix: Text] -> Truth:
+  bind len_src <- measure borrow src
+  bind len_pre <- measure borrow prefix
+  bind end_pos <- sum pos len_pre
+  bind too_short <- less len_src end_pos
+  bind mutable ok <- dim
+  bind mutable sub <- ""
+  choose less -1 pos:
+    choose not too_short:
+      revise sub <- cut borrow src pos end_pos
+      choose same borrow sub borrow prefix:
+        revise ok <- bright
+  yield ok
+
+weave find_ch [borrow src: Text, start: Whole, code: Whole] -> Whole:
+  bind length <- measure borrow src
+  bind mutable cursor <- start
+  choose less cursor 0:
+    revise cursor <- 0
+  bind mutable found <- -1
+  bind mutable ch <- 0
+  while less cursor length:
+    revise ch <- glyph borrow src cursor
+    choose same ch code:
+      revise found <- cursor
+      revise cursor <- length
+    otherwise:
+      revise cursor <- sum cursor 1
+  yield found
+
+weave trim_ws [borrow src: Text] -> Text:
+  bind length <- measure borrow src
+  bind mutable left <- 0
+  bind mutable right <- length
+  bind mutable scanning <- bright
+  bind mutable ch <- 0
+  while same scanning bright:
+    choose less left length:
+      revise ch <- glyph borrow src left
+      choose same ch 32:
+        revise left <- sum left 1
+      otherwise:
+        choose same ch 9:
+          revise left <- sum left 1
+        otherwise:
+          choose same ch 10:
+            revise left <- sum left 1
+          otherwise:
+            choose same ch 13:
+              revise left <- sum left 1
+            otherwise:
+              revise scanning <- dim
+    otherwise:
+      revise scanning <- dim
+  revise scanning <- bright
+  bind mutable prev <- 0
+  while same scanning bright:
+    choose less left right:
+      revise prev <- difference right 1
+      revise ch <- glyph borrow src prev
+      choose same ch 32:
+        revise right <- prev
+      otherwise:
+        choose same ch 9:
+          revise right <- prev
+        otherwise:
+          choose same ch 10:
+            revise right <- prev
+          otherwise:
+            choose same ch 13:
+              revise right <- prev
+            otherwise:
+              revise scanning <- dim
+    otherwise:
+      revise scanning <- dim
+  yield cut borrow src left right
+
+weave pack2 [a: Whole, b: Whole] -> Bytes:
+  bind p0 <- pack32 a
+  bind p1 <- pack32 b
+  yield fuse move p0 move p1
+
+weave find_node_idx [borrow names: Text, borrow spans: Bytes, count: Whole, borrow target: Text] -> Whole:
+  bind mutable i <- 0
+  bind mutable off <- 0
+  bind mutable off4 <- 0
+  bind mutable ns <- 0
+  bind mutable nl <- 0
+  bind mutable ne <- 0
+  bind mutable nm <- ""
+  bind mutable out <- -1
+  while less i count:
+    revise off <- product i 8
+    revise off4 <- sum off 4
+    revise ns <- unpack32 borrow spans off
+    revise nl <- unpack32 borrow spans off4
+    revise ne <- sum ns nl
+    revise nm <- cut borrow names ns ne
+    choose same borrow nm borrow target:
+      revise out <- i
+      revise i <- count
+    otherwise:
+      revise i <- sum i 1
+  yield out
+
+weave resolve_graph_internal [borrow spec: Text, want_depth: Truth] -> Text:
+  bind length <- measure borrow spec
+  bind mutable cur <- 0
+  bind mutable line_end <- 0
+  bind mutable line <- ""
+  bind mutable llen <- 0
+  bind mutable names <- ""
+  bind mutable spans <- bytes ""
+  bind mutable row <- bytes ""
+  bind mutable node_count <- 0
+  bind mutable edges <- bytes ""
+  bind mutable edge_count <- 0
+  bind mutable is_node <- dim
+  bind mutable is_edge <- dim
+  bind mutable nid <- ""
+  bind mutable pipe <- -1
+  bind mutable pipe1 <- 0
+  bind mutable src_name <- ""
+  bind mutable dst_name <- ""
+  bind mutable src_idx <- -1
+  bind mutable dst_idx <- -1
+  bind mutable dup_idx <- -1
+  bind mutable err <- ""
+  bind mutable ok_run <- bright
+  bind mutable i <- 0
+  bind mutable j <- 0
+  bind mutable pos <- 0
+  bind mutable prev <- 0
+  bind mutable off <- 0
+  bind mutable off4 <- 0
+  bind mutable prev_off <- 0
+  bind mutable prev4 <- 0
+  bind mutable ns <- 0
+  bind mutable nl <- 0
+  bind mutable ne <- 0
+  bind mutable ps <- 0
+  bind mutable pl <- 0
+  bind mutable pe <- 0
+  bind mutable nm_a <- ""
+  bind mutable nm_b <- ""
+  bind mutable cmp <- 0
+  bind mutable room <- bright
+  bind mutable shift <- dim
+  while less cur length:
+    revise line_end <- call find_ch borrow spec cur 10
+    choose less line_end 0:
+      revise line_end <- length
+    revise line <- cut borrow spec cur line_end
+    revise line <- call trim_ws borrow line
+    revise cur <- sum line_end 1
+    revise llen <- measure borrow line
+    choose less 0 llen:
+      revise is_node <- call starts_at borrow line 0 "N:"
+      choose is_node:
+        revise nid <- cut borrow line 2 llen
+        revise llen <- measure borrow nid
+        choose same llen 0:
+          revise err <- "ERR:EMPTY_NODE"
+          revise cur <- length
+        otherwise:
+          revise dup_idx <- call find_node_idx borrow names borrow spans node_count borrow nid
+          choose less -1 dup_idx:
+            revise err <- "ERR:DUPLICATE_NODE"
+            revise cur <- length
+          otherwise:
+            revise room <- less node_count 128
+            choose not room:
+              revise err <- "ERR:MAX_NODES"
+              revise cur <- length
+            otherwise:
+              revise ns <- measure borrow names
+              revise names <- join borrow names borrow nid
+              revise row <- call pack2 ns llen
+              revise spans <- fuse borrow spans borrow row
+              revise node_count <- sum node_count 1
+  bind mutable empty_err <- same borrow err ""
+  choose empty_err:
+    revise i <- 1
+    while less i node_count:
+      revise pos <- i
+      revise shift <- bright
+      while same shift bright:
+        choose less 0 pos:
+          revise prev <- difference pos 1
+          revise off <- product pos 8
+          revise off4 <- sum off 4
+          revise prev_off <- product prev 8
+          revise prev4 <- sum prev_off 4
+          revise ns <- unpack32 borrow spans off
+          revise nl <- unpack32 borrow spans off4
+          revise ne <- sum ns nl
+          revise ps <- unpack32 borrow spans prev_off
+          revise pl <- unpack32 borrow spans prev4
+          revise pe <- sum ps pl
+          revise nm_a <- cut borrow names ps pe
+          revise nm_b <- cut borrow names ns ne
+          revise cmp <- call cmp_text borrow nm_a borrow nm_b
+          choose less 0 cmp:
+            revise spans <- poke32 borrow spans prev_off ns
+            revise spans <- poke32 borrow spans prev4 nl
+            revise spans <- poke32 borrow spans off ps
+            revise spans <- poke32 borrow spans off4 pl
+            revise pos <- prev
+          otherwise:
+            revise shift <- dim
+        otherwise:
+          revise shift <- dim
+      revise i <- sum i 1
+  bind mutable indeg <- bytes ""
+  bind mutable visited <- bytes ""
+  bind mutable depth_tbl <- bytes ""
+  bind mutable z4 <- pack32 0
+  revise i <- 0
+  while less i node_count:
+    revise indeg <- fuse borrow indeg borrow z4
+    revise visited <- fuse borrow visited borrow z4
+    revise depth_tbl <- fuse borrow depth_tbl borrow z4
+    revise i <- sum i 1
+  choose empty_err:
+    revise cur <- 0
+    while less cur length:
+      revise line_end <- call find_ch borrow spec cur 10
+      choose less line_end 0:
+        revise line_end <- length
+      revise line <- cut borrow spec cur line_end
+      revise line <- call trim_ws borrow line
+      revise cur <- sum line_end 1
+      revise llen <- measure borrow line
+      choose less 0 llen:
+        revise is_edge <- call starts_at borrow line 0 "E:"
+        revise is_node <- call starts_at borrow line 0 "N:"
+        choose is_edge:
+          revise pipe <- call find_ch borrow line 2 124
+          choose less pipe 3:
+            revise err <- "ERR:BAD_EDGE"
+            revise cur <- length
+          otherwise:
+            revise pipe1 <- sum pipe 1
+            revise src_name <- cut borrow line 2 pipe
+            revise dst_name <- cut borrow line pipe1 llen
+            revise src_idx <- call find_node_idx borrow names borrow spans node_count borrow src_name
+            revise dst_idx <- call find_node_idx borrow names borrow spans node_count borrow dst_name
+            choose less src_idx 0:
+              revise err <- "ERR:UNKNOWN_NODE"
+              revise cur <- length
+            otherwise:
+              choose less dst_idx 0:
+                revise err <- "ERR:UNKNOWN_NODE"
+                revise cur <- length
+              otherwise:
+                choose same src_idx dst_idx:
+                  revise err <- "ERR:CYCLE:"
+                  revise err <- join borrow err borrow src_name
+                  revise cur <- length
+                otherwise:
+                  revise row <- call pack2 src_idx dst_idx
+                  revise edges <- fuse borrow edges borrow row
+                  revise edge_count <- sum edge_count 1
+                  revise off <- product dst_idx 4
+                  revise cmp <- unpack32 borrow indeg off
+                  revise cmp <- sum cmp 1
+                  revise indeg <- poke32 borrow indeg off cmp
+        otherwise:
+          choose not is_node:
+            revise err <- "ERR:BAD_LINE"
+            revise cur <- length
+  bind mutable out <- ""
+  bind mutable emitted <- 0
+  bind mutable picked <- -1
+  bind mutable vis_val <- 0
+  bind mutable ind_val <- 0
+  bind mutable du <- 0
+  bind mutable dv <- 0
+  bind mutable cand_depth <- 0
+  bind mutable max_d <- 0
+  bind mutable vis_zero <- dim
+  bind mutable ind_zero <- dim
+  revise empty_err <- same borrow err ""
+  choose not empty_err:
+    revise out <- borrow err
+  otherwise:
+    revise out <- "OK"
+    while less emitted node_count:
+      revise picked <- -1
+      revise i <- 0
+      while less i node_count:
+        revise off <- product i 4
+        revise vis_val <- unpack32 borrow visited off
+        revise ind_val <- unpack32 borrow indeg off
+        revise vis_zero <- same vis_val 0
+        revise ind_zero <- same ind_val 0
+        choose vis_zero:
+          choose ind_zero:
+            revise picked <- i
+            revise i <- node_count
+        revise i <- sum i 1
+      choose less picked 0:
+        revise i <- 0
+        while less i node_count:
+          revise off <- product i 4
+          revise vis_val <- unpack32 borrow visited off
+          choose same vis_val 0:
+            revise prev_off <- product i 8
+            revise prev4 <- sum prev_off 4
+            revise ns <- unpack32 borrow spans prev_off
+            revise nl <- unpack32 borrow spans prev4
+            revise ne <- sum ns nl
+            revise nm_a <- cut borrow names ns ne
+            revise out <- join "ERR:CYCLE:" borrow nm_a
+            revise i <- node_count
+          revise i <- sum i 1
+        revise emitted <- sum node_count 1
+      otherwise:
+        revise off <- product picked 4
+        revise visited <- poke32 borrow visited off 1
+        revise prev_off <- product picked 8
+        revise prev4 <- sum prev_off 4
+        revise ns <- unpack32 borrow spans prev_off
+        revise nl <- unpack32 borrow spans prev4
+        revise ne <- sum ns nl
+        revise nm_a <- cut borrow names ns ne
+        revise out <- join borrow out "\n"
+        revise out <- join borrow out borrow nm_a
+        revise du <- unpack32 borrow depth_tbl off
+        choose less max_d du:
+          revise max_d <- du
+        revise j <- 0
+        while less j edge_count:
+          revise off <- product j 8
+          revise off4 <- sum off 4
+          revise src_idx <- unpack32 borrow edges off
+          revise dst_idx <- unpack32 borrow edges off4
+          choose same src_idx picked:
+            revise prev_off <- product dst_idx 4
+            revise ind_val <- unpack32 borrow indeg prev_off
+            revise ind_val <- difference ind_val 1
+            revise indeg <- poke32 borrow indeg prev_off ind_val
+            revise dv <- unpack32 borrow depth_tbl prev_off
+            revise cand_depth <- sum du 1
+            choose less dv cand_depth:
+              revise depth_tbl <- poke32 borrow depth_tbl prev_off cand_depth
+          revise j <- sum j 1
+        revise emitted <- sum emitted 1
+  bind is_ok <- call starts_at borrow out 0 "OK"
+  choose want_depth:
+    choose is_ok:
+      revise out <- render max_d
+    otherwise:
+      revise out <- "-1"
+  yield move out
+
+export weave topo_sort [borrow spec: Text] -> Text:
+  yield call resolve_graph_internal borrow spec dim
+
+export weave graph_max_depth [borrow spec: Text] -> Whole:
+  bind res <- call resolve_graph_internal borrow spec bright
+  bind mutable out <- -1
+  bind c0 <- glyph borrow res 0
+  bind neg <- same c0 45
+  choose not neg:
+    revise out <- number borrow res
+  yield out

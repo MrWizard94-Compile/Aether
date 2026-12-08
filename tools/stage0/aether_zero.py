@@ -21,6 +21,8 @@ ROOT = HERE.parents[1]
 SEED_PATH = ROOT / "seed" / "aether_seed.aeth"
 SEED_SOURCE_PATH = ROOT / "seed" / "aether_seed.ae"
 SELFHOST_PROJECT = ROOT / "selfhost-authoring.project.json"
+COMPILER_FUEL_BUDGET = 250_000_000
+COMPILER_WORK_BUDGET = 256 * 1024**3
 HEX64 = re.compile(r"[0-9a-f]{64}")
 IMPORT_RE = re.compile(r'^import unit "([^"]+)" as ([a-z_][a-z0-9_]*)\s*$')
 
@@ -86,12 +88,26 @@ def load_project_units(manifest_path: Path) -> tuple[Path, dict, list[tuple[str,
     return project_root, doc, units
 
 
+def reachable_project_units(entry: str, units: list[tuple[str, str, str, bytes]]) -> list[tuple[str, str, str]]:
+    by_path = {path: (path, role, src) for path, role, src, _ in units}
+    needed: set[str] = {entry}
+    stack = [entry]
+    while stack:
+        current = stack.pop()
+        _, _, src = by_path[current]
+        for target in parse_local_imports(src):
+            if target in by_path and target not in needed:
+                needed.add(target)
+                stack.append(target)
+    return [(p, r, s) for p, r, s, _ in units if p in needed]
+
+
 def build_project_catalog(
     manifest_path: Path, *, entry_override: str | None = None
 ) -> tuple[dict, bytes, str, list[tuple[str, str, str, bytes]]]:
     _, doc, units = load_project_units(manifest_path)
     if entry_override is not None:
-        selected = [(p, r, s) for p, r, s, _ in units if r == "lib" or p == entry_override]
+        selected = reachable_project_units(entry_override, units)
         entry = entry_override
     else:
         mains = [p for p, r, _, _ in units if r == "main"]
@@ -142,6 +158,8 @@ def build_project_units_artifact(
         record_values_output=record_values,
         text_input_output=text_input,
         arena_buffers_output=arena_buffers,
+        fuel=COMPILER_FUEL_BUDGET,
+        work=COMPILER_WORK_BUDGET,
     )
 
 
@@ -155,6 +173,20 @@ def parse_local_imports(source: str) -> dict[str, str]:
             path, alias = match.groups()
             aliases[path] = alias
     return aliases
+
+
+def has_record_decls(units: list[tuple[str, str, str, bytes]]) -> bool:
+    for _, _, source, _ in units:
+        for line in source.splitlines():
+            if line.startswith("record ") or line.startswith("export record "):
+                return True
+    return False
+
+
+def resolve_text_input_arg(raw_arg: str) -> str:
+    if raw_arg.startswith("@"):
+        return bounded_read(Path(raw_arg[1:])).decode("utf-8")
+    return raw_arg
 
 
 def cmd_check(args) -> int:
@@ -187,26 +219,46 @@ def cmd_compile(args) -> int:
 
 def cmd_run(args) -> int:
     raw = bounded_read(args.artifact)
+    entry = args.entry
+    text_port = entry == "main" and args.text_input is not None
     weaves, names, _ = verified_program(
-        raw, record_values=args.record_values, arena_buffers=args.arena_buffers
+        raw,
+        record_values=args.record_values,
+        text_input_port=text_port,
+        arena_buffers=args.arena_buffers,
     )
-    result, spoken = execute(weaves, names["main"], ())
+    if entry not in names:
+        raise ZeroCliError(f"entry weave {entry} not found in artifact")
+    run_args = (
+        (resolve_text_input_arg(args.text_input),)
+        if (entry != "main" and args.text_input is not None)
+        else ()
+    )
+    result, spoken = execute(weaves, names[entry], run_args)
     if spoken:
         sys.stdout.write(spoken.decode("utf-8"))
-    print(f"Aether Zero exited with {result}")
+    if isinstance(result, str):
+        sys.stdout.write(result)
+        if not result.endswith("\n"):
+            sys.stdout.write("\n")
+    else:
+        print(f"Aether Zero exited with {result}")
     return 0
 
 
 def cmd_project_build(args) -> int:
     seed = bounded_read(SEED_PATH)
-    doc, catalog, _, _ = build_project_catalog(args.manifest)
+    doc, catalog, _, units = build_project_catalog(args.manifest)
+    use_records = args.record_values or has_record_decls(units)
     artifact = forge(
         seed,
         catalog,
         modules=True,
-        record_values_output=args.record_values,
+        record_values_output=use_records,
         text_input_output=args.text_input,
         arena_buffers_output=args.arena_buffers,
+        fuel=COMPILER_FUEL_BUDGET,
+        work=COMPILER_WORK_BUDGET,
     )
     with args.output.open("xb") as handle:
         handle.write(artifact)
@@ -223,10 +275,18 @@ def cmd_project_test(args) -> int:
     tests = [path for path, role, _, _ in units if role == "test"]
     if not tests:
         raise ZeroCliError("project has no role=test units")
+    use_records = args.record_values or has_record_decls(units)
     for test_path in tests:
         _, catalog, _, _ = build_project_catalog(args.manifest, entry_override=test_path)
-        artifact = forge(seed, catalog, modules=True, record_values_output=args.record_values)
-        weaves, names, _ = verified_program(artifact, record_values=args.record_values)
+        artifact = forge(
+            seed,
+            catalog,
+            modules=True,
+            record_values_output=use_records,
+            fuel=COMPILER_FUEL_BUDGET,
+            work=COMPILER_WORK_BUDGET,
+        )
+        weaves, names, _ = verified_program(artifact, record_values=use_records)
         exit_code, _ = execute(weaves, names["main"], ())
         if exit_code != 0:
             raise ZeroCliError(f"test unit {test_path} exited with {exit_code}")
@@ -368,7 +428,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_run = sub.add_parser("run", help="verify and run an AETH artifact in Stage-0")
     p_run.add_argument("artifact", type=Path)
+    p_run.add_argument("--entry", default="main", help="weave entry name to invoke (default: main)")
     p_run.add_argument("--record-values", action="store_true")
+    p_run.add_argument("--text-input", default=None, help="Text payload or @path for non-main entry")
     p_run.add_argument("--arena-buffers", action="store_true")
     p_run.set_defaults(func=cmd_run)
 

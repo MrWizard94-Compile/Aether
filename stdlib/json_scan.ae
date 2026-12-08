@@ -1,0 +1,470 @@
+world json_scan
+
+import unit "stdlib/text_ext.ae" as tx
+
+weave is_ws [ch: Whole] -> Truth:
+  bind mutable ok <- dim
+  choose same ch 32:
+    revise ok <- bright
+  choose same ch 9:
+    revise ok <- bright
+  choose same ch 10:
+    revise ok <- bright
+  choose same ch 13:
+    revise ok <- bright
+  yield ok
+
+export weave skip_ws [borrow src: Text, pos: Whole, length: Whole] -> Whole:
+  bind mutable cur <- pos
+  bind mutable ch <- 0
+  bind mutable ws <- dim
+  bind mutable run <- bright
+  while same run bright:
+    choose less cur length:
+      revise ch <- glyph borrow src cur
+      revise ws <- call is_ws ch
+      choose ws:
+        revise cur <- sum cur 1
+      otherwise:
+        revise run <- dim
+    otherwise:
+      revise run <- dim
+  yield cur
+
+weave is_digit [ch: Whole] -> Truth:
+  bind mutable ok <- dim
+  choose less 47 ch:
+    choose less ch 58:
+      revise ok <- bright
+  yield ok
+
+weave hex_digit_val [ch: Whole] -> Whole:
+  bind mutable v <- -1
+  choose less 47 ch:
+    choose less ch 58:
+      revise v <- difference ch 48
+  choose less 96 ch:
+    choose less ch 103:
+      revise v <- difference ch 87
+  choose less 64 ch:
+    choose less ch 71:
+      revise v <- difference ch 55
+  yield v
+
+weave parse_hex4 [borrow src: Text, pos: Whole, length: Whole] -> Whole:
+  bind end_pos <- sum pos 4
+  bind too_short <- less length end_pos
+  bind mutable out <- -1
+  bind mutable c0 <- 0
+  bind mutable c1 <- 0
+  bind mutable c2 <- 0
+  bind mutable c3 <- 0
+  bind mutable d0 <- 0
+  bind mutable d1 <- 0
+  bind mutable d2 <- 0
+  bind mutable d3 <- 0
+  bind mutable acc <- 0
+  bind mutable t1 <- 0
+  bind mutable p1 <- 0
+  bind mutable p2 <- 0
+  bind mutable p3 <- 0
+  choose not too_short:
+    revise p1 <- sum pos 1
+    revise p2 <- sum pos 2
+    revise p3 <- sum pos 3
+    revise c0 <- glyph borrow src pos
+    revise c1 <- glyph borrow src p1
+    revise c2 <- glyph borrow src p2
+    revise c3 <- glyph borrow src p3
+    revise d0 <- call hex_digit_val c0
+    revise d1 <- call hex_digit_val c1
+    revise d2 <- call hex_digit_val c2
+    revise d3 <- call hex_digit_val c3
+    choose less -1 d0:
+      choose less -1 d1:
+        choose less -1 d2:
+          choose less -1 d3:
+            revise acc <- product d0 4096
+            revise t1 <- product d1 256
+            revise acc <- sum acc t1
+            revise t1 <- product d2 16
+            revise acc <- sum acc t1
+            revise out <- sum acc d3
+  yield out
+
+export weave scan_string_end [borrow src: Text, start: Whole, length: Whole] -> Whole:
+  bind mutable cur <- start
+  bind mutable ch <- 0
+  bind mutable esc <- 0
+  bind mutable h4 <- -1
+  bind mutable end_pos <- -1
+  bind mutable done <- dim
+  bind mutable cur_bad <- dim
+  bind mutable h4_start <- 0
+  choose less cur length:
+    revise ch <- glyph borrow src cur
+    choose same ch 34:
+      revise cur <- sum cur 1
+      while same done dim:
+        choose less cur length:
+          revise ch <- glyph borrow src cur
+          choose same ch 34:
+            revise end_pos <- sum cur 1
+            revise done <- bright
+          otherwise:
+            choose less ch 32:
+              revise done <- bright
+            otherwise:
+              choose same ch 92:
+                revise cur <- sum cur 1
+                revise cur_bad <- less cur length
+                choose not cur_bad:
+                  revise done <- bright
+                otherwise:
+                  revise esc <- glyph borrow src cur
+                  choose same esc 117:
+                    revise h4_start <- sum cur 1
+                    revise h4 <- call parse_hex4 borrow src h4_start length
+                    choose less h4 0:
+                      revise done <- bright
+                    otherwise:
+                      revise cur <- sum cur 5
+                  otherwise:
+                    choose same esc 34:
+                      revise cur <- sum cur 1
+                    otherwise:
+                      choose same esc 92:
+                        revise cur <- sum cur 1
+                      otherwise:
+                        choose same esc 47:
+                          revise cur <- sum cur 1
+                        otherwise:
+                          choose same esc 98:
+                            revise cur <- sum cur 1
+                          otherwise:
+                            choose same esc 102:
+                              revise cur <- sum cur 1
+                            otherwise:
+                              choose same esc 110:
+                                revise cur <- sum cur 1
+                              otherwise:
+                                choose same esc 114:
+                                  revise cur <- sum cur 1
+                                otherwise:
+                                  choose same esc 116:
+                                    revise cur <- sum cur 1
+                                  otherwise:
+                                    revise done <- bright
+              otherwise:
+                revise cur <- sum cur 1
+        otherwise:
+          revise done <- bright
+  yield end_pos
+
+weave scan_digits [borrow src: Text, start: Whole, length: Whole] -> Whole:
+  bind mutable cur <- start
+  bind mutable run <- bright
+  bind mutable ch <- 0
+  bind mutable dig <- dim
+  while same run bright:
+    choose less cur length:
+      revise ch <- glyph borrow src cur
+      revise dig <- call is_digit ch
+      choose dig:
+        revise cur <- sum cur 1
+      otherwise:
+        revise run <- dim
+    otherwise:
+      revise run <- dim
+  yield cur
+
+weave scan_number_end [borrow src: Text, start: Whole, length: Whole] -> Whole:
+  bind mutable cur <- start
+  bind mutable ch <- 0
+  bind mutable ok <- bright
+  bind mutable dig <- dim
+  bind mutable past <- 0
+  bind mutable next_cur <- 0
+  bind mutable cur_lt <- dim
+  choose less cur length:
+    revise ch <- glyph borrow src cur
+    choose same ch 45:
+      revise cur <- sum cur 1
+  revise cur_lt <- less cur length
+  choose not cur_lt:
+    revise ok <- dim
+  choose ok:
+    revise ch <- glyph borrow src cur
+    choose same ch 48:
+      revise cur <- sum cur 1
+    otherwise:
+      revise dig <- call is_digit ch
+      choose dig:
+        revise cur <- sum cur 1
+        revise cur <- call scan_digits borrow src cur length
+      otherwise:
+        revise ok <- dim
+  choose ok:
+    choose less cur length:
+      revise ch <- glyph borrow src cur
+      choose same ch 46:
+        revise past <- sum cur 1
+        revise next_cur <- call scan_digits borrow src past length
+        choose same next_cur past:
+          revise ok <- dim
+        otherwise:
+          revise cur <- next_cur
+  choose ok:
+    choose less cur length:
+      revise ch <- glyph borrow src cur
+      choose same ch 101:
+        revise cur <- sum cur 1
+        choose less cur length:
+          revise ch <- glyph borrow src cur
+          choose same ch 43:
+            revise cur <- sum cur 1
+          otherwise:
+            choose same ch 45:
+              revise cur <- sum cur 1
+        revise next_cur <- call scan_digits borrow src cur length
+        choose same next_cur cur:
+          revise ok <- dim
+        otherwise:
+          revise cur <- next_cur
+      otherwise:
+        choose same ch 69:
+          revise cur <- sum cur 1
+          choose less cur length:
+            revise ch <- glyph borrow src cur
+            choose same ch 43:
+              revise cur <- sum cur 1
+            otherwise:
+              choose same ch 45:
+                revise cur <- sum cur 1
+          revise next_cur <- call scan_digits borrow src cur length
+          choose same next_cur cur:
+            revise ok <- dim
+          otherwise:
+            revise cur <- next_cur
+  bind mutable out <- -1
+  choose ok:
+    revise out <- cur
+  yield out
+
+export weave skip_scalar_end [borrow src: Text, start: Whole, length: Whole] -> Whole:
+  bind mutable out <- -1
+  bind mutable ch <- 0
+  bind mutable ok <- dim
+  choose less start length:
+    revise ch <- glyph borrow src start
+    choose same ch 34:
+      revise out <- call scan_string_end borrow src start length
+    otherwise:
+      choose same ch 116:
+        revise ok <- call tx.starts_with_at borrow src start "true"
+        choose ok:
+          revise out <- sum start 4
+      otherwise:
+        choose same ch 102:
+          revise ok <- call tx.starts_with_at borrow src start "false"
+          choose ok:
+            revise out <- sum start 5
+        otherwise:
+          choose same ch 110:
+            revise ok <- call tx.starts_with_at borrow src start "null"
+            choose ok:
+              revise out <- sum start 4
+          otherwise:
+            revise out <- call scan_number_end borrow src start length
+  yield out
+
+export weave skip_value_end [borrow src: Text, start: Whole, length: Whole, max_depth: Whole] -> Whole:
+  bind mutable depth <- 0
+  bind mutable cur <- start
+  bind mutable ch <- 0
+  bind mutable s_end <- -1
+  bind mutable done <- dim
+  bind mutable out <- -1
+  choose less start length:
+    revise ch <- glyph borrow src start
+    choose same ch 123:
+      revise depth <- 1
+      revise cur <- sum start 1
+    otherwise:
+      choose same ch 91:
+        revise depth <- 1
+        revise cur <- sum start 1
+      otherwise:
+        revise out <- call skip_scalar_end borrow src start length
+        revise done <- bright
+    choose same depth 1:
+      choose less max_depth 1:
+        revise done <- bright
+      otherwise:
+        while same done dim:
+          choose less cur length:
+            revise ch <- glyph borrow src cur
+            choose same ch 34:
+              revise s_end <- call scan_string_end borrow src cur length
+              choose less s_end 0:
+                revise done <- bright
+              otherwise:
+                revise cur <- s_end
+            otherwise:
+              choose same ch 123:
+                revise depth <- sum depth 1
+                choose less max_depth depth:
+                  revise done <- bright
+                revise cur <- sum cur 1
+              otherwise:
+                choose same ch 91:
+                  revise depth <- sum depth 1
+                  choose less max_depth depth:
+                    revise done <- bright
+                  revise cur <- sum cur 1
+                otherwise:
+                  choose same ch 125:
+                    revise depth <- difference depth 1
+                    revise cur <- sum cur 1
+                    choose same depth 0:
+                      revise out <- cur
+                      revise done <- bright
+                  otherwise:
+                    choose same ch 93:
+                      revise depth <- difference depth 1
+                      revise cur <- sum cur 1
+                      choose same depth 0:
+                        revise out <- cur
+                        revise done <- bright
+                    otherwise:
+                      revise cur <- sum cur 1
+          otherwise:
+            revise done <- bright
+  yield out
+
+export weave unquote_string [borrow raw: Text] -> Text:
+  bind length <- measure borrow raw
+  bind s_end <- call scan_string_end borrow raw 0 length
+  bind mutable out <- "ERR:INVALID_STRING"
+  bind mutable cur <- 1
+  bind last <- difference length 1
+  bind mutable acc <- ""
+  bind mutable ch <- 0
+  bind mutable esc <- 0
+  bind mutable code <- 0
+  bind mutable piece <- ""
+  bind mutable err <- dim
+  bind mutable cur1 <- 0
+  choose same s_end length:
+    while less cur last:
+      revise ch <- glyph borrow raw cur
+      choose same ch 92:
+        revise cur <- sum cur 1
+        revise esc <- glyph borrow raw cur
+        choose same esc 34:
+          revise acc <- join borrow acc "\""
+          revise cur <- sum cur 1
+        otherwise:
+          choose same esc 92:
+            revise acc <- join borrow acc "\\"
+            revise cur <- sum cur 1
+          otherwise:
+            choose same esc 47:
+              revise acc <- join borrow acc "/"
+              revise cur <- sum cur 1
+            otherwise:
+              choose same esc 98:
+                revise piece <- call tx.char_from_code 8
+                revise acc <- join borrow acc borrow piece
+                revise cur <- sum cur 1
+              otherwise:
+                choose same esc 102:
+                  revise piece <- call tx.char_from_code 12
+                  revise acc <- join borrow acc borrow piece
+                  revise cur <- sum cur 1
+                otherwise:
+                  choose same esc 110:
+                    revise acc <- join borrow acc "\n"
+                    revise cur <- sum cur 1
+                  otherwise:
+                    choose same esc 114:
+                      revise acc <- join borrow acc "\r"
+                      revise cur <- sum cur 1
+                    otherwise:
+                      choose same esc 116:
+                        revise acc <- join borrow acc "\t"
+                        revise cur <- sum cur 1
+                      otherwise:
+                        choose same esc 117:
+                          revise cur1 <- sum cur 1
+                          revise code <- call parse_hex4 borrow raw cur1 length
+                          revise cur <- sum cur 5
+                          choose less code 55296:
+                            revise piece <- call tx.char_from_code code
+                            revise acc <- join borrow acc borrow piece
+                          otherwise:
+                            choose less 57343 code:
+                              revise piece <- call tx.char_from_code code
+                              revise acc <- join borrow acc borrow piece
+                            otherwise:
+                              revise err <- bright
+                        otherwise:
+                          revise err <- bright
+      otherwise:
+        revise cur1 <- sum cur 1
+        revise piece <- cut borrow raw cur cur1
+        revise acc <- join borrow acc borrow piece
+        revise cur <- cur1
+    choose not err:
+      revise out <- borrow acc
+  yield move out
+
+export weave escape_canonical_str [borrow unquoted: Text] -> Text:
+  bind length <- measure borrow unquoted
+  bind mutable cur <- 0
+  bind mutable cur1 <- 0
+  bind mutable ch <- 0
+  bind mutable acc <- "\""
+  bind mutable piece <- ""
+  bind mutable q <- 0
+  bind mutable r <- 0
+  bind mutable h1 <- ""
+  bind mutable h2 <- ""
+  while less cur length:
+    revise ch <- glyph borrow unquoted cur
+    choose same ch 34:
+      revise acc <- join borrow acc "\\\""
+    otherwise:
+      choose same ch 92:
+        revise acc <- join borrow acc "\\\\"
+      otherwise:
+        choose same ch 8:
+          revise acc <- join borrow acc "\\b"
+        otherwise:
+          choose same ch 12:
+            revise acc <- join borrow acc "\\f"
+          otherwise:
+            choose same ch 10:
+              revise acc <- join borrow acc "\\n"
+            otherwise:
+              choose same ch 13:
+                revise acc <- join borrow acc "\\r"
+              otherwise:
+                choose same ch 9:
+                  revise acc <- join borrow acc "\\t"
+                otherwise:
+                  choose less ch 32:
+                    revise q <- quotient ch 16
+                    revise r <- remainder ch 16
+                    revise h1 <- call tx.hex_nibble_char q
+                    revise h2 <- call tx.hex_nibble_char r
+                    revise acc <- join borrow acc "\\u00"
+                    revise acc <- join borrow acc borrow h1
+                    revise acc <- join borrow acc borrow h2
+                  otherwise:
+                    revise cur1 <- sum cur 1
+                    revise piece <- cut borrow unquoted cur cur1
+                    revise acc <- join borrow acc borrow piece
+    revise cur <- sum cur 1
+  revise acc <- join borrow acc "\""
+  yield move acc

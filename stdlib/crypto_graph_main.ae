@@ -1,0 +1,24 @@
+world crypto_graph_main
+
+import unit "stdlib/semver.ae" as sv
+import unit "stdlib/sha256.ae" as sh
+import unit "stdlib/graph.ae" as gr
+
+export weave evaluate [borrow input: Text] -> Text:
+  bind mutable out <- "ERR:SEMVER"
+  bind v <- call sv.parse_semver "1.2.3"
+  bind v_ok <- field borrow v valid
+  bind digest <- call sh.sha256_text_hex borrow input
+  bind order <- call gr.topo_sort "N:b\nN:a\nE:b|a\n"
+  bind joined <- join borrow digest "\n"
+  bind full <- join borrow joined borrow order
+  choose v_ok:
+    revise out <- borrow full
+  yield out
+
+weave main [] -> Whole:
+  bind mutable code <- 1
+  bind res <- call evaluate "abc"
+  choose same borrow res "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\nOK\nb\na":
+    revise code <- 0
+  yield code

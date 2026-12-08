@@ -1,0 +1,198 @@
+world text_ext_lib
+
+export weave compare_text [borrow left: Text, borrow right: Text] -> Whole:
+  bind len_left <- measure borrow left
+  bind len_right <- measure borrow right
+  bind mutable limit <- len_left
+  choose less len_right len_left:
+    revise limit <- len_right
+  bind mutable idx <- 0
+  bind mutable outcome <- 0
+  bind mutable done <- dim
+  bind mutable gl <- 0
+  bind mutable gr <- 0
+  while same done dim:
+    choose same idx limit:
+      revise done <- bright
+    otherwise:
+      revise gl <- glyph borrow left idx
+      revise gr <- glyph borrow right idx
+      choose less gl gr:
+        revise outcome <- -1
+        revise done <- bright
+      otherwise:
+        choose less gr gl:
+          revise outcome <- 1
+          revise done <- bright
+        otherwise:
+          revise idx <- sum idx 1
+  choose same outcome 0:
+    choose less len_left len_right:
+      revise outcome <- -1
+    otherwise:
+      choose less len_right len_left:
+        revise outcome <- 1
+  yield outcome
+
+export weave starts_with_at [borrow src: Text, pos: Whole, borrow prefix: Text] -> Truth:
+  bind len_src <- measure borrow src
+  bind len_pre <- measure borrow prefix
+  bind end_pos <- sum pos len_pre
+  bind too_short <- less len_src end_pos
+  bind mutable ok <- dim
+  bind mutable sub <- ""
+  choose less -1 pos:
+    choose not too_short:
+      revise sub <- cut borrow src pos end_pos
+      choose same borrow sub borrow prefix:
+        revise ok <- bright
+  yield ok
+
+export weave contains_text [borrow src: Text, borrow needle: Text] -> Truth:
+  bind found <- seek borrow src borrow needle 0
+  bind missing <- less found 0
+  yield not missing
+
+export weave find_char_from [borrow src: Text, start: Whole, code: Whole] -> Whole:
+  bind length <- measure borrow src
+  bind mutable cursor <- start
+  choose less cursor 0:
+    revise cursor <- 0
+  bind mutable found <- -1
+  bind mutable ch <- 0
+  while less cursor length:
+    revise ch <- glyph borrow src cursor
+    choose same ch code:
+      revise found <- cursor
+      revise cursor <- length
+    otherwise:
+      revise cursor <- sum cursor 1
+  yield found
+
+export weave hex_nibble_char [nibble: Whole] -> Text:
+  bind digits <- "0123456789abcdef"
+  bind mutable out <- ""
+  bind mutable end_pos <- 0
+  choose less -1 nibble:
+    choose less nibble 16:
+      revise end_pos <- sum nibble 1
+      revise out <- cut borrow digits nibble end_pos
+  yield move out
+
+export weave encode_u32_hex [val: Whole] -> Text:
+  bind digits <- "0123456789abcdef"
+  bind mutable cur <- remainder val 4294967296
+  choose less cur 0:
+    revise cur <- sum cur 4294967296
+  bind mutable out <- ""
+  bind mutable step <- 0
+  bind mutable nib <- 0
+  bind mutable nib_end <- 0
+  bind mutable ch <- ""
+  while less step 8:
+    revise nib <- remainder cur 16
+    revise cur <- quotient cur 16
+    revise nib_end <- sum nib 1
+    revise ch <- cut borrow digits nib nib_end
+    revise out <- join borrow ch borrow out
+    revise step <- sum step 1
+  yield move out
+
+export weave char_from_code [code: Whole] -> Text:
+  bind mutable buf <- bytes ""
+  bind mutable b1 <- 0
+  bind mutable b2 <- 0
+  bind mutable b3 <- 0
+  bind mutable q1 <- 0
+  bind mutable q2 <- 0
+  bind mutable r1 <- 0
+  bind mutable r2 <- 0
+  bind mutable out <- ""
+  choose less -1 code:
+    choose less code 128:
+      revise buf <- append borrow buf code
+      revise out <- decode borrow buf
+    otherwise:
+      choose less code 2048:
+        revise q1 <- quotient code 64
+        revise r1 <- remainder code 64
+        revise b1 <- sum 192 q1
+        revise b2 <- sum 128 r1
+        revise buf <- append borrow buf b1
+        revise buf <- append borrow buf b2
+        revise out <- decode borrow buf
+      otherwise:
+        choose less code 55296:
+          revise q2 <- quotient code 4096
+          revise q1 <- quotient code 64
+          revise r1 <- remainder q1 64
+          revise r2 <- remainder code 64
+          revise b1 <- sum 224 q2
+          revise b2 <- sum 128 r1
+          revise b3 <- sum 128 r2
+          revise buf <- append borrow buf b1
+          revise buf <- append borrow buf b2
+          revise buf <- append borrow buf b3
+          revise out <- decode borrow buf
+        otherwise:
+          choose less 57343 code:
+            choose less code 65536:
+              revise q2 <- quotient code 4096
+              revise q1 <- quotient code 64
+              revise r1 <- remainder q1 64
+              revise r2 <- remainder code 64
+              revise b1 <- sum 224 q2
+              revise b2 <- sum 128 r1
+              revise b3 <- sum 128 r2
+              revise buf <- append borrow buf b1
+              revise buf <- append borrow buf b2
+              revise buf <- append borrow buf b3
+              revise out <- decode borrow buf
+  yield move out
+
+export weave trim_ascii [borrow src: Text] -> Text:
+  bind length <- measure borrow src
+  bind mutable left <- 0
+  bind mutable right <- length
+  bind mutable scanning <- bright
+  bind mutable ch <- 0
+  while same scanning bright:
+    choose less left length:
+      revise ch <- glyph borrow src left
+      choose same ch 32:
+        revise left <- sum left 1
+      otherwise:
+        choose same ch 9:
+          revise left <- sum left 1
+        otherwise:
+          choose same ch 10:
+            revise left <- sum left 1
+          otherwise:
+            choose same ch 13:
+              revise left <- sum left 1
+            otherwise:
+              revise scanning <- dim
+    otherwise:
+      revise scanning <- dim
+  revise scanning <- bright
+  bind mutable prev <- 0
+  while same scanning bright:
+    choose less left right:
+      revise prev <- difference right 1
+      revise ch <- glyph borrow src prev
+      choose same ch 32:
+        revise right <- prev
+      otherwise:
+        choose same ch 9:
+          revise right <- prev
+        otherwise:
+          choose same ch 10:
+            revise right <- prev
+          otherwise:
+            choose same ch 13:
+              revise right <- prev
+            otherwise:
+              revise scanning <- dim
+    otherwise:
+      revise scanning <- dim
+  yield cut borrow src left right

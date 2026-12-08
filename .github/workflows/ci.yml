@@ -151,6 +151,10 @@ jobs:
           $cli = if ($IsWindows) { "./target/debug/aether.exe" } else { "./target/debug/aether" }
           & $cli project test stdlib/aether.project.json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/stage0/aether_zero.py project test stdlib-crypto-graph.project.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/stage0/aether_zero.py project test stdlib-layer2.project.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Validate signed input in an Aether application
         shell: pwsh

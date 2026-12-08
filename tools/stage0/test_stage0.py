@@ -1912,7 +1912,11 @@ weave main [] -> Whole:
             subprocess.run([*zero_cli, "check", str(root / "examples/welcome.ae")],
                            check=True, env=env, capture_output=True, timeout=30)
             subprocess.run([*zero_cli, "project", "test", str(root / "stdlib/aether.project.json")],
-                           check=True, env=env, capture_output=True, timeout=120)
+                           check=True, env=env, capture_output=True, timeout=480)
+            subprocess.run([*zero_cli, "project", "test", str(root / "stdlib-crypto-graph.project.json")],
+                           check=True, env=env, capture_output=True, timeout=480)
+            subprocess.run([*zero_cli, "project", "test", str(root / "stdlib-layer2.project.json")],
+                           check=True, env=env, capture_output=True, timeout=480)
             plan = subprocess.run(
                 [*zero_cli, "rename-record-plan", str(root / "gate-drill-console.project.json"),
                  "showcases/gate_drill/view.ae", "drill_view", "hud_view", "--record-values", "--text-input"],

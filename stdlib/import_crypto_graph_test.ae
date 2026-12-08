@@ -1,0 +1,99 @@
+world crypto_graph_test
+
+import unit "stdlib/semver.ae" as sv
+import unit "stdlib/sha256.ae" as sh
+import unit "stdlib/graph.ae" as gr
+import unit "stdlib/text_ext.ae" as tx
+
+weave make_a1000 [] -> Text:
+  bind a10 <- "aaaaaaaaaa"
+  bind mutable a50 <- ""
+  bind mutable i <- 0
+  while less i 5:
+    revise a50 <- join borrow a50 borrow a10
+    revise i <- sum i 1
+  bind mutable out <- ""
+  revise i <- 0
+  while less i 20:
+    revise out <- join borrow out borrow a50
+    revise i <- sum i 1
+  yield move out
+
+weave test_semver [] -> Whole:
+  bind mutable code <- 1
+  bind v1 <- call sv.parse_semver "1.2.3"
+  bind v1_ok <- field borrow v1 valid
+  bind vbad <- call sv.parse_semver "01.2.3"
+  bind vbad_ok <- field borrow vbad valid
+  bind vpre <- call sv.parse_semver "1.2.3-alpha"
+  bind vpre_ok <- field borrow vpre valid
+  bind c_exact <- call sv.matches_range "1.2.3" "1.2.3"
+  bind c_caret1 <- call sv.matches_range "1.9.0" "^1.2.3"
+  bind c_caret2 <- call sv.matches_range "2.0.0" "^1.2.3"
+  bind c_caret0 <- call sv.matches_range "0.2.5" "^0.2.3"
+  bind c_caret0_fail <- call sv.matches_range "0.3.0" "^0.2.3"
+  bind c_tilde <- call sv.matches_range "1.2.9" "~1.2.3"
+  bind c_tilde_fail <- call sv.matches_range "1.3.0" "~1.2.3"
+  bind c_range <- call sv.matches_range "1.5.0" ">=1.0.0 <2.0.0"
+  bind cref1 <- call sv.matches_contract_ref "cgp.runtime" "1.4.2" "cgp.runtime/1"
+  bind cref2 <- call sv.matches_contract_ref "cgp.runtime" "1.4.2" "cgp.runtime/1.4.2"
+  bind cref3 <- call sv.matches_contract_ref "cgp.runtime" "1.4.2" "cgp.runtime/1.4.3"
+  choose v1_ok:
+    choose not vbad_ok:
+      choose not vpre_ok:
+        choose c_exact:
+          choose c_caret1:
+            choose not c_caret2:
+              choose c_caret0:
+                choose not c_caret0_fail:
+                  choose c_tilde:
+                    choose not c_tilde_fail:
+                      choose c_range:
+                        choose cref1:
+                          choose cref2:
+                            choose not cref3:
+                              revise code <- 0
+  yield code
+
+weave test_sha256 [] -> Whole:
+  bind mutable code <- 1
+  bind h_empty <- call sh.sha256_text_hex ""
+  bind h_abc <- call sh.sha256_text_hex "abc"
+  bind h_56 <- call sh.sha256_text_hex "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+  bind a1000 <- call make_a1000
+  bind h_1000 <- call sh.sha256_text_hex borrow a1000
+  choose same borrow h_empty "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855":
+    choose same borrow h_abc "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad":
+      choose same borrow h_56 "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1":
+        choose same borrow h_1000 "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3":
+          revise code <- 0
+  yield code
+
+weave test_graph [] -> Whole:
+  bind mutable code <- 1
+  bind o1 <- call gr.topo_sort "N:c\nN:a\nN:b\nE:b|a\nE:c|b\n"
+  bind o2 <- call gr.topo_sort "N:b\nN:c\nN:a\nE:c|b\nE:b|a\n"
+  bind d1 <- call gr.topo_sort "N:b\nN:a\nN:d\nN:c\nE:d|b\nE:d|a\nE:b|c\nE:a|c\n"
+  bind cyc <- call gr.topo_sort "N:a\nN:b\nE:a|b\nE:b|a\n"
+  bind cyc_err <- call tx.starts_with_at borrow cyc 0 "ERR:CYCLE:"
+  bind depth_cyc <- call gr.graph_max_depth "N:a\nN:b\nE:a|b\nE:b|a\n"
+  bind depth_ok <- call gr.graph_max_depth "N:a\nN:b\nN:c\nE:a|b\nE:b|c\n"
+  choose same borrow o1 "OK\nc\nb\na":
+    choose same borrow o2 "OK\nc\nb\na":
+      choose same borrow d1 "OK\nd\na\nb\nc":
+        choose cyc_err:
+          choose same depth_cyc -1:
+            choose same depth_ok 2:
+              revise code <- 0
+  yield code
+
+weave main [] -> Whole:
+  bind mutable code <- 1
+  bind r1 <- call test_semver
+  bind r2 <- call test_sha256
+  bind r3 <- call test_graph
+  choose same r1 0:
+    choose same r2 0:
+      choose same r3 0:
+        revise code <- 0
+  yield code

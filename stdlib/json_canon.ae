@@ -1,0 +1,386 @@
+world json_canon
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "stdlib/json_scan.ae" as js
+
+weave canon_string_token [borrow raw_tok: Text] -> Text:
+  bind unq <- call js.unquote_string borrow raw_tok
+  bind is_err <- call tx.starts_with_at borrow unq 0 "ERR:"
+  bind mutable out <- "ERR:INVALID_STRING"
+  choose not is_err:
+    revise out <- call js.escape_canonical_str borrow unq
+  yield move out
+
+weave pack_entry6 [a: Whole, b: Whole, c: Whole, d: Whole, e: Whole, f: Whole] -> Bytes:
+  bind p0 <- pack32 a
+  bind p1 <- pack32 b
+  bind p2 <- pack32 c
+  bind p3 <- pack32 d
+  bind p4 <- pack32 e
+  bind p5 <- pack32 f
+  bind ab <- fuse move p0 move p1
+  bind cd <- fuse move p2 move p3
+  bind ef <- fuse move p4 move p5
+  bind abcd <- fuse move ab move cd
+  yield fuse move abcd move ef
+
+weave swap_entries [borrow tbl: Bytes, idx_a: Whole, idx_b: Whole] -> Bytes:
+  bind off_a <- product idx_a 24
+  bind off_b <- product idx_b 24
+  bind a_off4 <- sum off_a 4
+  bind a_off8 <- sum off_a 8
+  bind a_off12 <- sum off_a 12
+  bind a_off16 <- sum off_a 16
+  bind a_off20 <- sum off_a 20
+  bind b_off4 <- sum off_b 4
+  bind b_off8 <- sum off_b 8
+  bind b_off12 <- sum off_b 12
+  bind b_off16 <- sum off_b 16
+  bind b_off20 <- sum off_b 20
+  bind a0 <- unpack32 borrow tbl off_a
+  bind a1 <- unpack32 borrow tbl a_off4
+  bind a2 <- unpack32 borrow tbl a_off8
+  bind a3 <- unpack32 borrow tbl a_off12
+  bind a4 <- unpack32 borrow tbl a_off16
+  bind a5 <- unpack32 borrow tbl a_off20
+  bind b0 <- unpack32 borrow tbl off_b
+  bind b1 <- unpack32 borrow tbl b_off4
+  bind b2 <- unpack32 borrow tbl b_off8
+  bind b3 <- unpack32 borrow tbl b_off12
+  bind b4 <- unpack32 borrow tbl b_off16
+  bind b5 <- unpack32 borrow tbl b_off20
+  bind mutable res <- poke32 borrow tbl off_a b0
+  revise res <- poke32 borrow res a_off4 b1
+  revise res <- poke32 borrow res a_off8 b2
+  revise res <- poke32 borrow res a_off12 b3
+  revise res <- poke32 borrow res a_off16 b4
+  revise res <- poke32 borrow res a_off20 b5
+  revise res <- poke32 borrow res off_b a0
+  revise res <- poke32 borrow res b_off4 a1
+  revise res <- poke32 borrow res b_off8 a2
+  revise res <- poke32 borrow res b_off12 a3
+  revise res <- poke32 borrow res b_off16 a4
+  revise res <- poke32 borrow res b_off20 a5
+  yield move res
+
+weave canonicalize_node [borrow src: Text, start: Whole, end_pos: Whole, depth: Whole, max_depth: Whole] -> Text:
+  bind ch <- glyph borrow src start
+  bind mutable out <- "ERR:INVALID_VALUE"
+  bind mutable scalar_end <- -1
+  bind mutable tok <- ""
+  bind next_depth <- sum depth 1
+  bind rem_depth <- difference max_depth depth
+  bind mutable cur <- sum start 1
+  bind mutable c <- 0
+  bind mutable first <- bright
+  bind mutable obj_run <- bright
+  bind mutable arr_run <- bright
+  bind mutable shifting <- bright
+  bind mutable cur_lt_end <- dim
+  bind mutable is_quote <- dim
+  bind mutable is_colon <- dim
+  bind mutable k_end <- -1
+  bind mutable v_end <- -1
+  bind mutable k_raw <- ""
+  bind mutable k_unq <- ""
+  bind mutable k_canon <- ""
+  bind mutable v_canon <- ""
+  bind mutable is_err <- dim
+  bind mutable blob <- ""
+  bind mutable entries <- bytes ""
+  bind mutable row <- bytes ""
+  bind mutable count <- 0
+  bind mutable j <- 0
+  bind mutable off <- 0
+  bind mutable prev_idx <- 0
+  bind mutable prev_off <- 0
+  bind mutable off4 <- 0
+  bind mutable off8 <- 0
+  bind mutable off12 <- 0
+  bind mutable off16 <- 0
+  bind mutable off20 <- 0
+  bind mutable e_koff <- 0
+  bind mutable e_klen <- 0
+  bind mutable e_kend <- 0
+  bind mutable e_unq <- ""
+  bind mutable sw_koff <- 0
+  bind mutable sw_klen <- 0
+  bind mutable sw_kend <- 0
+  bind mutable sw_unq <- ""
+  bind mutable cmp <- 0
+  bind mutable dup <- dim
+  bind mutable pos <- 0
+  bind mutable c_koff <- 0
+  bind mutable c_klen <- 0
+  bind mutable c_voff <- 0
+  bind mutable c_vlen <- 0
+  bind mutable c_end <- 0
+  bind mutable idx <- 0
+  bind mutable acc <- ""
+  bind mutable chunk <- ""
+  bind mutable blob_len <- 0
+  bind mutable cur1 <- 0
+  choose same ch 123:
+    choose less max_depth next_depth:
+      revise out <- "ERR:MAX_DEPTH"
+    otherwise:
+      revise cur <- call js.skip_ws borrow src cur end_pos
+      revise c <- glyph borrow src cur
+      choose same c 125:
+        revise out <- "{}"
+      otherwise:
+        revise obj_run <- bright
+        while same obj_run bright:
+          revise cur <- call js.skip_ws borrow src cur end_pos
+          revise cur_lt_end <- less cur end_pos
+          choose not cur_lt_end:
+            revise out <- "ERR:TRUNCATED_OBJECT"
+            revise obj_run <- dim
+          otherwise:
+            revise c <- glyph borrow src cur
+            revise is_quote <- same c 34
+            choose not is_quote:
+              revise out <- "ERR:EXPECTED_KEY"
+              revise obj_run <- dim
+            otherwise:
+              revise k_end <- call js.scan_string_end borrow src cur end_pos
+              choose less k_end 0:
+                revise out <- "ERR:INVALID_KEY"
+                revise obj_run <- dim
+              otherwise:
+                revise k_raw <- cut borrow src cur k_end
+                revise k_unq <- call js.unquote_string borrow k_raw
+                revise is_err <- call tx.starts_with_at borrow k_unq 0 "ERR:"
+                choose is_err:
+                  revise out <- borrow k_unq
+                  revise obj_run <- dim
+                otherwise:
+                  revise k_canon <- call js.escape_canonical_str borrow k_unq
+                  revise cur <- call js.skip_ws borrow src k_end end_pos
+                  revise cur_lt_end <- less cur end_pos
+                  choose not cur_lt_end:
+                    revise out <- "ERR:EXPECTED_COLON"
+                    revise obj_run <- dim
+                  otherwise:
+                    revise c <- glyph borrow src cur
+                    revise is_colon <- same c 58
+                    choose not is_colon:
+                      revise out <- "ERR:EXPECTED_COLON"
+                      revise obj_run <- dim
+                    otherwise:
+                      revise cur1 <- sum cur 1
+                      revise cur <- call js.skip_ws borrow src cur1 end_pos
+                      revise cur_lt_end <- less cur end_pos
+                      choose not cur_lt_end:
+                        revise out <- "ERR:EXPECTED_VALUE"
+                        revise obj_run <- dim
+                      otherwise:
+                        revise v_end <- call js.skip_value_end borrow src cur end_pos rem_depth
+                        choose less v_end 0:
+                          revise out <- "ERR:INVALID_VALUE"
+                          revise obj_run <- dim
+                        otherwise:
+                          revise v_canon <- call canonicalize_node borrow src cur v_end next_depth max_depth
+                          revise is_err <- call tx.starts_with_at borrow v_canon 0 "ERR:"
+                          choose is_err:
+                            revise out <- borrow v_canon
+                            revise obj_run <- dim
+                          otherwise:
+                            revise dup <- dim
+                            revise j <- 0
+                            while less j count:
+                              revise off <- product j 24
+                              revise off4 <- sum off 4
+                              revise e_koff <- unpack32 borrow entries off
+                              revise e_klen <- unpack32 borrow entries off4
+                              revise e_kend <- sum e_koff e_klen
+                              revise e_unq <- cut borrow blob e_koff e_kend
+                              choose same borrow e_unq borrow k_unq:
+                                revise dup <- bright
+                                revise j <- count
+                              otherwise:
+                                revise j <- sum j 1
+                            choose dup:
+                              revise out <- "ERR:DUPLICATE_KEY"
+                              revise obj_run <- dim
+                            otherwise:
+                              revise blob_len <- measure borrow blob
+                              revise e_klen <- measure borrow k_unq
+                              revise blob <- join borrow blob borrow k_unq
+                              revise c_koff <- measure borrow blob
+                              revise c_klen <- measure borrow k_canon
+                              revise blob <- join borrow blob borrow k_canon
+                              revise c_voff <- measure borrow blob
+                              revise c_vlen <- measure borrow v_canon
+                              revise blob <- join borrow blob borrow v_canon
+                              revise row <- call pack_entry6 blob_len e_klen c_koff c_klen c_voff c_vlen
+                              revise entries <- fuse borrow entries borrow row
+                              revise count <- sum count 1
+                              revise cur <- call js.skip_ws borrow src v_end end_pos
+                              revise cur_lt_end <- less cur end_pos
+                              choose not cur_lt_end:
+                                revise out <- "ERR:UNCLOSED_OBJECT"
+                                revise obj_run <- dim
+                              otherwise:
+                                revise c <- glyph borrow src cur
+                                choose same c 44:
+                                  revise cur <- sum cur 1
+                                otherwise:
+                                  choose same c 125:
+                                    revise out <- "OK_OBJ"
+                                    revise obj_run <- dim
+                                  otherwise:
+                                    revise out <- "ERR:EXPECTED_COMMA_OR_END"
+                                    revise obj_run <- dim
+        choose same borrow out "OK_OBJ":
+          revise idx <- 1
+          while less idx count:
+            revise pos <- idx
+            revise shifting <- bright
+            while same shifting bright:
+              choose less 0 pos:
+                revise prev_idx <- difference pos 1
+                revise off <- product pos 24
+                revise prev_off <- product prev_idx 24
+                revise off4 <- sum off 4
+                revise prev_idx <- sum prev_off 4
+                revise sw_koff <- unpack32 borrow entries off
+                revise sw_klen <- unpack32 borrow entries off4
+                revise sw_kend <- sum sw_koff sw_klen
+                revise e_koff <- unpack32 borrow entries prev_off
+                revise e_klen <- unpack32 borrow entries prev_idx
+                revise e_kend <- sum e_koff e_klen
+                revise e_unq <- cut borrow blob e_koff e_kend
+                revise sw_unq <- cut borrow blob sw_koff sw_kend
+                revise cmp <- call tx.compare_text borrow e_unq borrow sw_unq
+                choose less 0 cmp:
+                  revise prev_idx <- difference pos 1
+                  revise entries <- call swap_entries borrow entries prev_idx pos
+                  revise pos <- prev_idx
+                otherwise:
+                  revise shifting <- dim
+              otherwise:
+                revise shifting <- dim
+            revise idx <- sum idx 1
+          revise acc <- "{"
+          revise j <- 0
+          while less j count:
+            choose less 0 j:
+              revise acc <- join borrow acc ","
+            revise off <- product j 24
+            revise off8 <- sum off 8
+            revise off12 <- sum off 12
+            revise off16 <- sum off 16
+            revise off20 <- sum off 20
+            revise c_koff <- unpack32 borrow entries off8
+            revise c_klen <- unpack32 borrow entries off12
+            revise c_end <- sum c_koff c_klen
+            revise chunk <- cut borrow blob c_koff c_end
+            revise acc <- join borrow acc borrow chunk
+            revise acc <- join borrow acc ":"
+            revise c_voff <- unpack32 borrow entries off16
+            revise c_vlen <- unpack32 borrow entries off20
+            revise c_end <- sum c_voff c_vlen
+            revise chunk <- cut borrow blob c_voff c_end
+            revise acc <- join borrow acc borrow chunk
+            revise j <- sum j 1
+          revise acc <- join borrow acc "}"
+          revise out <- borrow acc
+  otherwise:
+    choose same ch 91:
+      choose less max_depth next_depth:
+        revise out <- "ERR:MAX_DEPTH"
+      otherwise:
+        revise cur <- call js.skip_ws borrow src cur end_pos
+        revise c <- glyph borrow src cur
+        choose same c 93:
+          revise out <- "[]"
+        otherwise:
+          revise acc <- "["
+          revise arr_run <- bright
+          while same arr_run bright:
+            revise cur <- call js.skip_ws borrow src cur end_pos
+            revise cur_lt_end <- less cur end_pos
+            choose not cur_lt_end:
+              revise out <- "ERR:TRUNCATED_ARRAY"
+              revise arr_run <- dim
+            otherwise:
+              revise v_end <- call js.skip_value_end borrow src cur end_pos rem_depth
+              choose less v_end 0:
+                revise out <- "ERR:INVALID_VALUE"
+                revise arr_run <- dim
+              otherwise:
+                revise v_canon <- call canonicalize_node borrow src cur v_end next_depth max_depth
+                revise is_err <- call tx.starts_with_at borrow v_canon 0 "ERR:"
+                choose is_err:
+                  revise out <- borrow v_canon
+                  revise arr_run <- dim
+                otherwise:
+                  choose not first:
+                    revise acc <- join borrow acc ","
+                  revise first <- dim
+                  revise acc <- join borrow acc borrow v_canon
+                  revise cur <- call js.skip_ws borrow src v_end end_pos
+                  revise cur_lt_end <- less cur end_pos
+                  choose not cur_lt_end:
+                    revise out <- "ERR:UNCLOSED_ARRAY"
+                    revise arr_run <- dim
+                  otherwise:
+                    revise c <- glyph borrow src cur
+                    choose same c 44:
+                      revise cur <- sum cur 1
+                    otherwise:
+                      choose same c 93:
+                        revise acc <- join borrow acc "]"
+                        revise out <- borrow acc
+                        revise arr_run <- dim
+                      otherwise:
+                        revise out <- "ERR:EXPECTED_COMMA_OR_END"
+                        revise arr_run <- dim
+    otherwise:
+      choose same ch 34:
+        revise scalar_end <- call js.scan_string_end borrow src start end_pos
+        choose same scalar_end end_pos:
+          revise tok <- cut borrow src start end_pos
+          revise out <- call canon_string_token borrow tok
+      otherwise:
+        revise scalar_end <- call js.skip_scalar_end borrow src start end_pos
+        choose same scalar_end end_pos:
+          revise out <- cut borrow src start end_pos
+  yield move out
+
+export weave canonicalize_bounded [borrow raw: Text, max_depth: Whole] -> Text:
+  bind raw_bytes <- encode borrow raw
+  bind byte_len <- extent borrow raw_bytes
+  bind length <- measure borrow raw
+  bind mutable out <- "ERR:EMPTY"
+  bind mutable c0 <- 0
+  bind mutable start <- 0
+  bind mutable v_end <- -1
+  bind mutable tail <- 0
+  bind mutable start_lt <- dim
+  bind mutable tail_ok <- dim
+  choose less 98304 byte_len:
+    revise out <- "ERR:MAX_BYTES"
+  otherwise:
+    choose less 0 length:
+      revise c0 <- glyph borrow raw 0
+      choose same c0 65279:
+        revise out <- "ERR:UTF8_BOM"
+      otherwise:
+        revise start <- call js.skip_ws borrow raw 0 length
+        revise start_lt <- less start length
+        choose not start_lt:
+          revise out <- "ERR:EMPTY"
+        otherwise:
+          revise v_end <- call js.skip_value_end borrow raw start length max_depth
+          choose less v_end 0:
+            revise out <- "ERR:SYNTAX_OR_DEPTH"
+          otherwise:
+            revise tail <- call js.skip_ws borrow raw v_end length
+            revise tail_ok <- same tail length
+            choose not tail_ok:
+              revise out <- "ERR:TRAILING_DATA"
+            otherwise:
+              revise out <- call canonicalize_node borrow raw start v_end 0 max_depth
+  yield move out
