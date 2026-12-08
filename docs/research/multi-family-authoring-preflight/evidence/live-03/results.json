@@ -1,0 +1,212 @@
+[
+  {
+    "arm": "text",
+    "elapsed_seconds": 94.688,
+    "outcome": "public_format",
+    "seed": 719,
+    "task": "threshold",
+    "turns": [
+      {
+        "finish_reason": "stop",
+        "seconds": 40.25,
+        "tokens": {
+          "completion_tokens": 137,
+          "prompt_tokens": 276,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 413
+        },
+        "turn": 1
+      },
+      {
+        "finish_reason": "stop",
+        "seconds": 48.828,
+        "tokens": {
+          "completion_tokens": 133,
+          "prompt_tokens": 434,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 567
+        },
+        "turn": 2
+      }
+    ]
+  },
+  {
+    "arm": "semantic",
+    "elapsed_seconds": 96.515,
+    "outcome": "public_format",
+    "seed": 719,
+    "task": "threshold",
+    "turns": [
+      {
+        "finish_reason": "stop",
+        "seconds": 41.875,
+        "tokens": {
+          "completion_tokens": 137,
+          "prompt_tokens": 276,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 413
+        },
+        "turn": 1
+      },
+      {
+        "finish_reason": "stop",
+        "seconds": 48.75,
+        "tokens": {
+          "completion_tokens": 133,
+          "prompt_tokens": 434,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 567
+        },
+        "turn": 2
+      }
+    ]
+  },
+  {
+    "arm": "semantic",
+    "elapsed_seconds": 109.313,
+    "outcome": "public_format",
+    "seed": 337,
+    "task": "series",
+    "turns": [
+      {
+        "finish_reason": "stop",
+        "seconds": 48.422,
+        "tokens": {
+          "completion_tokens": 153,
+          "prompt_tokens": 293,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 446
+        },
+        "turn": 1
+      },
+      {
+        "finish_reason": "stop",
+        "seconds": 55.296,
+        "tokens": {
+          "completion_tokens": 149,
+          "prompt_tokens": 467,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 616
+        },
+        "turn": 2
+      }
+    ]
+  },
+  {
+    "arm": "text",
+    "elapsed_seconds": 108.031,
+    "outcome": "public_format",
+    "seed": 337,
+    "task": "series",
+    "turns": [
+      {
+        "finish_reason": "stop",
+        "seconds": 48.188,
+        "tokens": {
+          "completion_tokens": 153,
+          "prompt_tokens": 293,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 446
+        },
+        "turn": 1
+      },
+      {
+        "finish_reason": "stop",
+        "seconds": 54.453,
+        "tokens": {
+          "completion_tokens": 149,
+          "prompt_tokens": 467,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 616
+        },
+        "turn": 2
+      }
+    ]
+  },
+  {
+    "arm": "text",
+    "elapsed_seconds": 111.062,
+    "outcome": "public_format",
+    "seed": 581,
+    "task": "pipeline",
+    "turns": [
+      {
+        "finish_reason": "stop",
+        "seconds": 53.125,
+        "tokens": {
+          "completion_tokens": 162,
+          "prompt_tokens": 268,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 430
+        },
+        "turn": 1
+      },
+      {
+        "finish_reason": "stop",
+        "seconds": 52.344,
+        "tokens": {
+          "completion_tokens": 158,
+          "prompt_tokens": 451,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 609
+        },
+        "turn": 2
+      }
+    ]
+  },
+  {
+    "arm": "semantic",
+    "elapsed_seconds": 111.735,
+    "outcome": "public_format",
+    "seed": 581,
+    "task": "pipeline",
+    "turns": [
+      {
+        "finish_reason": "stop",
+        "seconds": 51.328,
+        "tokens": {
+          "completion_tokens": 162,
+          "prompt_tokens": 268,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 430
+        },
+        "turn": 1
+      },
+      {
+        "finish_reason": "stop",
+        "seconds": 55.0,
+        "tokens": {
+          "completion_tokens": 158,
+          "prompt_tokens": 451,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 609
+        },
+        "turn": 2
+      }
+    ]
+  }
+]

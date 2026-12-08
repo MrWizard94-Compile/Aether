@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\n  \"caller_body\": \"world field_app\\n\\nimport unit \\\"lib/math.ae\\\" as field\\n\\nexport weave exercise [n: Whole] -> Whole:\\n  yield call field.series n 2\\n\\nweave main [] -> Whole:\\n  yield call exercise 6\",\n  \"library_exports\": \"world field_math\\n\\nexport weave series [n: Whole, stride: Whole] -> Whole:\\n  bind mutable i <- 1\\n  bind mutable total <- 0\\n  while less i n:\\n    revise total <- sum total i\\n    revise i <- sum i stride\\n  yield total\\n\\nweave sentinel [] -> Whole:\\n  yield 733\"\n}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796756709,
+  "id": "chatcmpl-D0ZeO4FFIC6uZymKeUiK0cLjdzFBHoOy",
+  "model": "<WORKSTATION>\\local-model\\qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 39036.565,
+    "predicted_n": 153,
+    "predicted_per_second": 3.8937852241866056,
+    "predicted_per_token_ms": 256.81950657894737,
+    "prompt_ms": 9376.806,
+    "prompt_n": 293,
+    "prompt_per_second": 31.247313850793113,
+    "prompt_per_token_ms": 32.002750853242325
+  },
+  "usage": {
+    "completion_tokens": 153,
+    "prompt_tokens": 293,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 446
+  }
+}

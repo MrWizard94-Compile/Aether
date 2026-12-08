@@ -1,0 +1,35 @@
+{
+  "arm": "text",
+  "elapsed_seconds": 111.062,
+  "outcome": "public_format",
+  "seed": 581,
+  "task": "pipeline",
+  "turns": [
+    {
+      "finish_reason": "stop",
+      "seconds": 53.125,
+      "tokens": {
+        "completion_tokens": 162,
+        "prompt_tokens": 268,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 430
+      },
+      "turn": 1
+    },
+    {
+      "finish_reason": "stop",
+      "seconds": 52.344,
+      "tokens": {
+        "completion_tokens": 158,
+        "prompt_tokens": 451,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 609
+      },
+      "turn": 2
+    }
+  ]
+}

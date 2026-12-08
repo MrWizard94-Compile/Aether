@@ -1,0 +1,40 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 256,
+  "messages": [
+    {
+      "content": "Return only a JSON object. caller_body replaces the indented body of exercise, preserving its declaration. library_exports replaces the entire library export section, preserving its world and sentinel. Both units must change. Use JSON newline escapes in strings. Statements in weave bodies use two spaces; nested statements use four. A choose branch revises a mutable binding; yield once at the outer weave level. Calls are prefix, e.g. call module.helper variable. Builtins are prefix too. Use the live variable n rather than substituting a constant public example.",
+      "role": "system"
+    },
+    {
+      "content": "Accept Whole n. Return 1 when n is at least 6, otherwise 0. Keep exercise's signature and forward its live argument.\nVisible test: exercise(6) = 1\n\nCurrent caller:\nworld field_app\n\nimport unit \"lib/math.ae\" as field\n\nexport weave exercise [n: Whole] -> Whole:\n  yield call field.qualifies n 3\n\nweave main [] -> Whole:\n  yield call exercise 6\n\nCurrent library:\nworld field_math\n\nexport weave qualifies [n: Whole, threshold: Whole] -> Whole:\n  bind mutable result <- 1\n  choose less n threshold:\n    revise result <- 0\n  yield result\n\nweave sentinel [] -> Whole:\n  yield 733\n",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "source_sections",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "caller_body": {
+            "type": "string"
+          },
+          "library_exports": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "caller_body",
+          "library_exports"
+        ],
+        "type": "object"
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 719,
+  "temperature": 0
+}

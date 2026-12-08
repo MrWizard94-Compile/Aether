@@ -1,0 +1,53 @@
+{
+  "live_03": {
+    "assignments": 6,
+    "replies": 12,
+    "status": "complete"
+  },
+  "setup_01": {
+    "allocations": [
+      {
+        "arm": "text",
+        "seed": 719,
+        "status": "not_started",
+        "task": "threshold"
+      },
+      {
+        "arm": "semantic",
+        "seed": 719,
+        "status": "not_started",
+        "task": "threshold"
+      },
+      {
+        "arm": "semantic",
+        "seed": 337,
+        "status": "not_started",
+        "task": "series"
+      },
+      {
+        "arm": "text",
+        "seed": 337,
+        "status": "not_started",
+        "task": "series"
+      },
+      {
+        "arm": "text",
+        "seed": 581,
+        "status": "not_started",
+        "task": "pipeline"
+      },
+      {
+        "arm": "semantic",
+        "seed": 581,
+        "status": "not_started",
+        "task": "pipeline"
+      }
+    ],
+    "status": "no calls; candidate substring preflight AssertionError"
+  },
+  "setup_02": {
+    "source": "../run_local_setup_02.py.txt",
+    "source_sha256": "14419306f1489ae4e0b3d5059feda6d30f6cf65e6d6a8ca4de0564ced7a6771c",
+    "status": "no calls; parser SyntaxError on feedback-guard line, no allocation emitted"
+  }
+}

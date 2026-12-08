@@ -30,3 +30,25 @@ tests, blind correctness, tokens and full latency separately under fixed limits.
 
 See the [prior timed rehearsals](../authorability-live-rehearsal/README.md)
 and [claim gates](../AUTHORABILITY-CLAIM-GATES.md).
+
+## First live multi-family replay
+
+The same local 7B weights returned 12 JSON objects across six matched
+episodes. All 12 values supplied entire source units instead of the two
+requested replacement sections. The parser rejected all of them, so neither
+writer nor behavior grader received a live candidate. Paired replies had
+identical content. No response hit the 256-token cap. Both arms used 3,081
+tokens; median cold episode time across the allocation was 108.67 seconds.
+These are not successful-edit timings or evidence of a writer tie on
+behavior. Both reversible setup failures and every raw reply are retained in
+[live evidence](evidence/dispositions.json), with original and published
+hashes. No API spend or held-out inference.
+
+The next diagnostic should treat the full-unit response as a first-class
+format, preserving framing and authority rather than guessing or silently
+discarding extra sources. In particular, accept only the two declared units,
+reject changed immutable sections and undisclosed imports, preflight
+legitimate one-unit edits separately from a requirement to change both, and
+keep exactly the same validation in both arms. Any offline normalization of
+these original replies is exploratory and must not change their recorded
+outcomes.
