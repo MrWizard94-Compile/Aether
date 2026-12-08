@@ -1,0 +1,41 @@
+world sef_engine_main
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "platforms/sef/planner.ae" as pl
+import unit "platforms/sef/scheduler.ae" as sc
+import unit "platforms/sef/workflows.ae" as wf
+
+export weave dispatch_engine [borrow req: Text] -> Text:
+  bind mutable out <- "ERR:unknown_op"
+  bind is_plan <- call tx.starts_with_at borrow req 0 "OP=compile_plan\n"
+  bind is_cat <- call tx.starts_with_at borrow req 0 "OP=catalog\n"
+  bind is_w1 <- call tx.starts_with_at borrow req 0 "OP=project_w1\n"
+  bind is_w2 <- call tx.starts_with_at borrow req 0 "OP=project_w2\n"
+  bind is_next <- call tx.starts_with_at borrow req 0 "OP=next_step\n"
+  bind is_agg <- call tx.starts_with_at borrow req 0 "OP=aggregate\n"
+  bind length <- measure borrow req
+  bind nl <- call tx.find_char_from borrow req 0 10
+  bind mutable body_start <- length
+  choose less -1 nl:
+    revise body_start <- sum nl 1
+  bind body <- cut borrow req body_start length
+  choose is_plan:
+    revise out <- call pl.compile_plan borrow body
+  choose is_cat:
+    revise out <- call wf.catalog_summary
+  choose is_w1:
+    revise out <- call wf.project_w1_outcome borrow body
+  choose is_w2:
+    revise out <- call wf.project_w2_outcome borrow body
+  choose is_next:
+    revise out <- call sc.next_step_state borrow body "succeeded" dim
+  choose is_agg:
+    revise out <- call sc.aggregate_run_outcome borrow body dim dim
+  yield move out
+
+weave main [] -> Whole:
+  bind mutable code <- 1
+  bind o <- call dispatch_engine "OP=compile_plan\nschema=wpai.declarative_plan.v1\nplan_id=demo.plan\nstep=s2|repo_health_v1|1.0.0|s1\nstep=s1|repo_health_v1|1.0.0|\n"
+  choose same borrow o "OK\ns1\ns2":
+    revise code <- 0
+  yield code

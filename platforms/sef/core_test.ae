@@ -1,0 +1,74 @@
+world sef_core_test
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "platforms/sef/contracts.ae" as ct
+import unit "platforms/sef/policy.ae" as pl
+import unit "platforms/sef/phase3.ae" as p3
+
+weave test_states_and_contracts [] -> Whole:
+  bind mutable code <- 1
+  bind rs1 <- call ct.is_valid_run_state "RUNNING"
+  bind rs2 <- call ct.is_terminal_run_state "INCOMPLETE"
+  bind rs3 <- call ct.is_terminal_run_state "RUNNING"
+  bind ss1 <- call ct.is_valid_step_state "BLOCKED"
+  bind ss2 <- call ct.is_settled_step_state "SKIPPED"
+  bind ss3 <- call ct.is_settled_step_state "CANCELLED"
+  bind k_ok <- call ct.check_forbidden_keys_list "plan_id\nsteps\nversion"
+  bind k_bad <- call ct.check_forbidden_keys_list "plan_id\nshell\nversion"
+  bind k_bad2 <- call ct.check_forbidden_keys_list "retry"
+  bind sv_ok <- call ct.is_strict_semver "1.0.0"
+  bind sv_bad <- call ct.is_strict_semver "01.0.0"
+  bind d_bad <- call ct.validate_descriptor_fields "operation_id=op.good\nversion=1.0.0\naccess_class=read_only_local\ntrust_class=class_c_untrusted_third_party\nenforcement_mode=cooperative_in_process\n"
+  choose rs1:
+    choose rs2:
+      choose not rs3:
+        choose ss1:
+          choose ss2:
+            choose not ss3:
+              choose same borrow k_ok "OK":
+                choose same borrow k_bad "ERR:forbidden_executable_field:shell":
+                  choose same borrow k_bad2 "ERR:forbidden_executable_field:retry":
+                    choose sv_ok:
+                      choose not sv_bad:
+                        choose same borrow d_bad "ERR:untrusted_code_not_qualified":
+                          revise code <- 0
+  yield code
+
+weave test_policy_and_phase3 [] -> Whole:
+  bind mutable code <- 1
+  bind p_ok <- call pl.evaluate_request_policy "mode=stage2_readonly\ncapability=local.git.read\ntarget=sef_repo\n"
+  bind p_mut <- call pl.evaluate_request_policy "mode=stage2_readonly\ncapability=write.file\ntarget=sef_repo\n"
+  bind p_cap <- call pl.evaluate_request_policy "mode=stage2_readonly\ncapability=unknown.cap\ntarget=sef_repo\n"
+  bind path_bad <- call pl.is_safe_contained_relpath "../escape.txt"
+  bind path_ok <- call pl.is_safe_contained_relpath "work/proposal.json"
+  bind w_ok <- call p3.verify_write_envelope "schema=wpai.write_envelope.v1\ntarget_root=aether_repo\nrel_path=src/edit.ae\nexpected_base_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n---CONTENT---\nabc"
+  bind w_ok_pre <- call tx.starts_with_at borrow w_ok 0 "OK:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  bind w_esc <- call p3.verify_write_envelope "schema=wpai.write_envelope.v1\ntarget_root=aether_repo\nrel_path=../bad\nexpected_base_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n---CONTENT---\nabc"
+  bind c_term <- call p3.verify_checkpoint "schema=wpai.checkpoint.v1\nrun_id=run_01\nrun_state=SUCCEEDED\nstep_state=SUCCEEDED\nstate_payload=abc"
+  bind c_res <- call p3.verify_checkpoint "schema=wpai.checkpoint.v1\nrun_id=run_01\nrun_state=RUNNING\nstep_state=RUNNING\nstate_payload=abc\ncheckpoint_sha256=ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  bind c_res_ok <- call tx.starts_with_at borrow c_res 0 "OK:ba7816bf"
+  bind g_ok <- call p3.verify_class_c_guest "schema=wpai.class_c_guest.v1\ntrust_class=class_c_verified_aether_guest\nartifact_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nentry=run_guest\nallow_host_escapes=false\nfuel_capped=true\nwork_capped=true"
+  bind g_ok_pre <- call tx.starts_with_at borrow g_ok 0 "OK:"
+  bind g_bad <- call p3.verify_class_c_guest "schema=wpai.class_c_guest.v1\ntrust_class=class_c_verified_aether_guest\nartifact_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nentry=run_guest\nallow_host_escapes=true\nfuel_capped=true\nwork_capped=true"
+  choose same borrow p_ok "OK":
+    choose same borrow p_mut "REFUSED:write_authority_prohibited":
+      choose same borrow p_cap "REFUSED:missing_capability":
+        choose not path_bad:
+          choose path_ok:
+            choose w_ok_pre:
+              choose same borrow w_esc "REFUSED:path_escape_prohibited":
+                choose same borrow c_term "REFUSED:cannot_resume_terminal_run":
+                  choose c_res_ok:
+                    choose g_ok_pre:
+                      choose same borrow g_bad "REFUSED:host_escape_prohibited":
+                        revise code <- 0
+  yield code
+
+weave main [] -> Whole:
+  bind mutable code <- 1
+  bind r1 <- call test_states_and_contracts
+  bind r2 <- call test_policy_and_phase3
+  choose same r1 0:
+    choose same r2 0:
+      revise code <- 0
+  yield code

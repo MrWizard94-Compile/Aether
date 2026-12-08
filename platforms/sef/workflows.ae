@@ -1,0 +1,98 @@
+world sef_workflows
+
+import unit "stdlib/text_ext.ae" as tx
+
+export weave workflows_version [] -> Text:
+  yield "wpai.sef.workflows/v1"
+
+export weave catalog_summary [] -> Text:
+  yield "repo_health_v1|wpai.w1.repo_health|1.0.0|wpai.repo_health.v1\nrelease_integrity_v1|wpai.w2.release_integrity|1.0.0|wpai.release_integrity.v1\ndeclarative_plan_v1|wpai.declarative_plan.v1|1.0.0|wpai.declarative_plan.v1\nwrite_envelope_v1|wpai.write_envelope.v1|1.0.0|wpai.write_envelope.v1\ncheckpoint_v1|wpai.checkpoint.v1|1.0.0|wpai.checkpoint.v1\nclass_c_guest_v1|wpai.class_c_guest.v1|1.0.0|wpai.class_c_guest.v1"
+
+weave extract_kv [borrow spec: Text, borrow target_key: Text] -> Text:
+  bind length <- measure borrow spec
+  bind mutable cursor <- 0
+  bind mutable nl <- 0
+  bind mutable eq_pos <- 0
+  bind mutable v_start <- 0
+  bind mutable line_len <- 0
+  bind mutable line <- ""
+  bind mutable key <- ""
+  bind mutable out <- ""
+  while less cursor length:
+    revise nl <- call tx.find_char_from borrow spec cursor 10
+    choose less nl 0:
+      revise line <- cut borrow spec cursor length
+      revise cursor <- length
+    otherwise:
+      revise line <- cut borrow spec cursor nl
+      revise cursor <- sum nl 1
+    revise line_len <- measure borrow line
+    choose less 0 line_len:
+      revise eq_pos <- call tx.find_char_from borrow line 0 61
+      choose less 0 eq_pos:
+        revise key <- cut borrow line 0 eq_pos
+        choose same borrow key borrow target_key:
+          revise v_start <- sum eq_pos 1
+          revise out <- cut borrow line v_start line_len
+  yield move out
+
+export weave project_w1_outcome [borrow spec: Text] -> Text:
+  bind run_state <- call extract_kv borrow spec "run_state"
+  bind refusal <- call extract_kv borrow spec "refusal_code"
+  bind mutable out <- "UNAVAILABLE"
+  choose same borrow run_state "REFUSED":
+    revise out <- "UNAVAILABLE"
+    choose same borrow refusal "denied_target":
+      revise out <- "DENIED"
+    choose same borrow refusal "unauthorized_workflow":
+      revise out <- "DENIED"
+    choose same borrow refusal "unauthorized_operation":
+      revise out <- "DENIED"
+    choose same borrow refusal "missing_capability":
+      revise out <- "DENIED"
+    choose same borrow refusal "denied_data_class":
+      revise out <- "DENIED"
+    choose same borrow refusal "denied_trust_class":
+      revise out <- "DENIED"
+    choose same borrow refusal "invalid_arguments":
+      revise out <- "INVALID_ARGUMENTS"
+  otherwise:
+    choose same borrow run_state "INCOMPLETE":
+      revise out <- "UNAVAILABLE"
+    otherwise:
+      choose same borrow run_state "SUCCEEDED":
+        revise out <- "OK"
+      choose same borrow run_state "PARTIAL":
+        revise out <- "OK"
+  yield move out
+
+export weave project_w2_outcome [borrow spec: Text] -> Text:
+  bind run_state <- call extract_kv borrow spec "run_state"
+  bind refusal <- call extract_kv borrow spec "refusal_code"
+  bind mutable out <- "UNAVAILABLE"
+  choose same borrow run_state "REFUSED":
+    revise out <- "REFUSED"
+    choose same borrow refusal "denied_target":
+      revise out <- "DENIED"
+    choose same borrow refusal "unauthorized_workflow":
+      revise out <- "DENIED"
+    choose same borrow refusal "unauthorized_operation":
+      revise out <- "DENIED"
+    choose same borrow refusal "missing_capability":
+      revise out <- "DENIED"
+    choose same borrow refusal "denied_data_class":
+      revise out <- "DENIED"
+    choose same borrow refusal "denied_trust_class":
+      revise out <- "DENIED"
+    choose same borrow refusal "invalid_arguments":
+      revise out <- "INVALID_ARGUMENTS"
+  otherwise:
+    choose same borrow run_state "INCOMPLETE":
+      revise out <- "INCOMPLETE"
+    choose same borrow run_state "CANCELLED":
+      revise out <- "CANCELLED"
+    choose same borrow run_state "SUCCEEDED":
+      revise out <- "OK"
+    choose same borrow run_state "PARTIAL":
+      revise out <- "PARTIAL"
+  yield move out

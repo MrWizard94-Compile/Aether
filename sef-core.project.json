@@ -1,0 +1,14 @@
+{
+  "schema": "aether.project/v1",
+  "name": "aether_sef_core",
+  "version": "0.1.0",
+  "units": [
+    { "path": "platforms/sef/core_main.ae", "role": "main" },
+    { "path": "stdlib/text_ext.ae", "role": "lib" },
+    { "path": "stdlib/sha256.ae", "role": "lib" },
+    { "path": "platforms/sef/contracts.ae", "role": "lib" },
+    { "path": "platforms/sef/policy.ae", "role": "lib" },
+    { "path": "platforms/sef/phase3.ae", "role": "lib" },
+    { "path": "platforms/sef/core_test.ae", "role": "test" }
+  ]
+}

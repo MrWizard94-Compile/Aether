@@ -128,9 +128,13 @@ it is not a current status source or authorization.
     zero-Rust [`tools/stage0/aether_zero.py`](../../tools/stage0/aether_zero.py),
     and the closed-loop [`tools/stage0/self_improve.py`](../../tools/stage0/self_improve.py)
     self-improvement proof; [ADR-137](../historical%20docs/ADR-137-stdlib-layer2-json-sha256-semver-graph.md)
-    adds pure-Aether Layer 2 stdlib modules (`semver.ae`, `sha256.ae`,
-    `json_scan.ae`/`json_canon.ae`/`json.ae`, `graph.ae`) and `--text-input`
-    execution in `aether_zero.py`.
+    adds pure-Aether Layer 2 stdlib modules (`text_ext.ae`, `semver.ae`,
+    `sha256.ae`, `json_scan.ae`/`json_canon.ae`/`json.ae`, `graph.ae`) and
+    `--text-input` execution in `aether_zero.py`; and
+    [ADR-138](../historical%20docs/ADR-138-sef-in-aether-and-phase3.md) rebuilds
+    and advances SEF (`platforms/sef/`, `sef-core.project.json`,
+    `sef-engine.project.json`, `tools/stage0/sef_host.py`) with Phase 3
+    write-envelopes, checkpoints, and bounded Class C Aether guests.
     Any change to GSM bounds, module normal form, package authority, or
     diagnostics requires a separate design, threat-model delta, and evidence.
 18. **Mainstream language/library vertical.** Select one controlled generic,

@@ -155,6 +155,12 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B tools/stage0/aether_zero.py project test stdlib-layer2.project.json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/stage0/aether_zero.py project test sef-core.project.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/stage0/aether_zero.py project test sef-engine.project.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/stage0/test_sef_aether.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Validate signed input in an Aether application
         shell: pwsh

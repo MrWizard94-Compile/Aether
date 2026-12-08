@@ -1,0 +1,153 @@
+world sef_scheduler
+
+import unit "stdlib/text_ext.ae" as tx
+
+export weave scheduler_version [] -> Text:
+  yield "wpai.sef.scheduler/v1"
+
+export weave validate_run_transition [borrow from_st: Text, borrow to_st: Text] -> Truth:
+  bind mutable ok <- dim
+  choose same borrow from_st "VALIDATING":
+    choose same borrow to_st "REFUSED":
+      revise ok <- bright
+    choose same borrow to_st "PLANNED":
+      revise ok <- bright
+  choose same borrow from_st "PLANNED":
+    choose same borrow to_st "ADMITTED":
+      revise ok <- bright
+    choose same borrow to_st "REFUSED":
+      revise ok <- bright
+    choose same borrow to_st "CANCELLED":
+      revise ok <- bright
+  choose same borrow from_st "ADMITTED":
+    choose same borrow to_st "RUNNING":
+      revise ok <- bright
+    choose same borrow to_st "CANCELLING":
+      revise ok <- bright
+  choose same borrow from_st "RUNNING":
+    choose same borrow to_st "CANCELLING":
+      revise ok <- bright
+    choose same borrow to_st "FINALIZING":
+      revise ok <- bright
+    choose same borrow to_st "INCOMPLETE":
+      revise ok <- bright
+  choose same borrow from_st "CANCELLING":
+    choose same borrow to_st "FINALIZING":
+      revise ok <- bright
+    choose same borrow to_st "CANCELLED":
+      revise ok <- bright
+    choose same borrow to_st "INCOMPLETE":
+      revise ok <- bright
+  choose same borrow from_st "FINALIZING":
+    choose same borrow to_st "SUCCEEDED":
+      revise ok <- bright
+    choose same borrow to_st "PARTIAL":
+      revise ok <- bright
+    choose same borrow to_st "FAILED":
+      revise ok <- bright
+    choose same borrow to_st "CANCELLED":
+      revise ok <- bright
+    choose same borrow to_st "INCOMPLETE":
+      revise ok <- bright
+  yield ok
+
+export weave is_dep_satisfied [borrow dep_mode: Text, borrow upstream_st: Text] -> Truth:
+  bind mutable ok <- dim
+  choose same borrow dep_mode "succeeded":
+    choose same borrow upstream_st "SUCCEEDED":
+      revise ok <- bright
+  choose same borrow dep_mode "settled":
+    choose same borrow upstream_st "SUCCEEDED":
+      revise ok <- bright
+    choose same borrow upstream_st "FAILED":
+      revise ok <- bright
+    choose same borrow upstream_st "BLOCKED":
+      revise ok <- bright
+    choose same borrow upstream_st "SKIPPED":
+      revise ok <- bright
+  yield ok
+
+export weave next_step_state [borrow upstream_csv: Text, borrow dep_mode: Text, cancelled: Truth] -> Text:
+  bind length <- measure borrow upstream_csv
+  bind mutable cursor <- 0
+  bind mutable comma <- 0
+  bind mutable item <- ""
+  bind mutable all_sat <- bright
+  bind mutable any_unsettled <- dim
+  bind mutable item_len <- 0
+  bind mutable sat <- dim
+  bind mutable is_settled <- dim
+  while less cursor length:
+    revise comma <- call tx.find_char_from borrow upstream_csv cursor 44
+    choose less comma 0:
+      revise item <- cut borrow upstream_csv cursor length
+      revise cursor <- length
+    otherwise:
+      revise item <- cut borrow upstream_csv cursor comma
+      revise cursor <- sum comma 1
+    revise item_len <- measure borrow item
+    choose less 0 item_len:
+      revise sat <- call is_dep_satisfied borrow dep_mode borrow item
+      choose not sat:
+        revise all_sat <- dim
+      revise is_settled <- call is_dep_satisfied "settled" borrow item
+      choose not is_settled:
+        revise any_unsettled <- bright
+  bind mutable out <- "READY"
+  choose cancelled:
+    revise out <- "CANCELLED"
+  otherwise:
+    choose all_sat:
+      revise out <- "READY"
+    otherwise:
+      choose any_unsettled:
+        revise out <- "PENDING"
+      otherwise:
+        revise out <- "BLOCKED"
+  yield move out
+
+export weave aggregate_run_outcome [borrow steps_csv: Text, cancelled: Truth, incomplete_cleanup: Truth] -> Text:
+  bind length <- measure borrow steps_csv
+  bind mutable cursor <- 0
+  bind mutable comma <- 0
+  bind mutable item <- ""
+  bind mutable item_len <- 0
+  bind mutable any_inc <- dim
+  bind mutable any_ok <- dim
+  bind mutable any_bad <- dim
+  while less cursor length:
+    revise comma <- call tx.find_char_from borrow steps_csv cursor 44
+    choose less comma 0:
+      revise item <- cut borrow steps_csv cursor length
+      revise cursor <- length
+    otherwise:
+      revise item <- cut borrow steps_csv cursor comma
+      revise cursor <- sum comma 1
+    revise item_len <- measure borrow item
+    choose less 0 item_len:
+      choose same borrow item "SUCCEEDED":
+        revise any_ok <- bright
+      otherwise:
+        choose same borrow item "INCOMPLETE":
+          revise any_inc <- bright
+        otherwise:
+          choose same borrow item "SKIPPED":
+            revise any_ok <- borrow any_ok
+          otherwise:
+            revise any_bad <- bright
+  bind mutable out <- "SUCCEEDED"
+  choose incomplete_cleanup:
+    revise out <- "INCOMPLETE"
+  otherwise:
+    choose any_inc:
+      revise out <- "INCOMPLETE"
+    otherwise:
+      choose cancelled:
+        revise out <- "CANCELLED"
+      otherwise:
+        choose any_bad:
+          choose any_ok:
+            revise out <- "PARTIAL"
+          otherwise:
+            revise out <- "FAILED"
+  yield move out

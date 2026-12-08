@@ -1,0 +1,167 @@
+world sef_planner
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "stdlib/graph.ae" as gr
+
+export weave planner_version [] -> Text:
+  yield "wpai.sef.planner/v1"
+
+weave is_known_node [borrow nodes_nl: Text, borrow candidate: Text] -> Truth:
+  bind target_pat <- join "\n" borrow candidate
+  bind full_pat <- join move target_pat "\n"
+  yield call tx.contains_text borrow nodes_nl borrow full_pat
+
+weave append_unique_node [borrow nodes_nl: Text, borrow node_id: Text] -> Text:
+  bind already <- call is_known_node borrow nodes_nl borrow node_id
+  bind mutable out <- borrow nodes_nl
+  bind mutable tmp <- ""
+  choose not already:
+    revise tmp <- join borrow nodes_nl borrow node_id
+    revise out <- join borrow tmp "\n"
+  yield move out
+
+export weave compile_plan [borrow plan_spec: Text] -> Text:
+  bind length <- measure borrow plan_spec
+  bind mutable cursor <- 0
+  bind mutable nl <- 0
+  bind mutable eq_pos <- 0
+  bind mutable v_start <- 0
+  bind mutable line_len <- 0
+  bind mutable line <- ""
+  bind mutable key <- ""
+  bind mutable val <- ""
+  bind mutable schema <- ""
+  bind mutable plan_id <- ""
+  bind mutable graph_spec <- ""
+  bind mutable nodes_seen <- "\n"
+  bind mutable step_count <- 0
+  bind mutable dup_step <- dim
+  bind mutable missing_dep <- dim
+  bind mutable step_id <- ""
+  bind mutable dep_str <- ""
+  bind mutable p1 <- 0
+  bind mutable p2 <- 0
+  bind mutable p3 <- 0
+  bind mutable d_cur <- 0
+  bind mutable d_len <- 0
+  bind mutable d_comma <- 0
+  bind mutable dep_id <- ""
+  bind mutable dep_ok <- dim
+  bind mutable t_line <- ""
+  bind mutable edge_line <- ""
+  bind mutable tmp <- ""
+  bind mutable deps_all <- ""
+  bind mutable dep_len <- 0
+  while less cursor length:
+    revise nl <- call tx.find_char_from borrow plan_spec cursor 10
+    choose less nl 0:
+      revise line <- cut borrow plan_spec cursor length
+      revise cursor <- length
+    otherwise:
+      revise line <- cut borrow plan_spec cursor nl
+      revise cursor <- sum nl 1
+    revise line_len <- measure borrow line
+    choose less 0 line_len:
+      revise eq_pos <- call tx.find_char_from borrow line 0 61
+      choose less 0 eq_pos:
+        revise key <- cut borrow line 0 eq_pos
+        revise v_start <- sum eq_pos 1
+        revise val <- cut borrow line v_start line_len
+        choose same borrow key "schema":
+          revise schema <- borrow val
+        choose same borrow key "plan_id":
+          revise plan_id <- borrow val
+        choose same borrow key "step":
+          revise p1 <- call tx.find_char_from borrow val 0 124
+          choose less -1 p1:
+            revise step_id <- cut borrow val 0 p1
+          otherwise:
+            revise step_id <- borrow val
+          revise dep_ok <- call is_known_node borrow nodes_seen borrow step_id
+          choose dep_ok:
+            revise dup_step <- bright
+          otherwise:
+            revise nodes_seen <- call append_unique_node borrow nodes_seen borrow step_id
+            revise step_count <- sum step_count 1
+            revise tmp <- join "N:" borrow step_id
+            revise t_line <- join borrow tmp "\n"
+            revise graph_spec <- join borrow graph_spec borrow t_line
+  revise cursor <- 0
+  while less cursor length:
+    revise nl <- call tx.find_char_from borrow plan_spec cursor 10
+    choose less nl 0:
+      revise line <- cut borrow plan_spec cursor length
+      revise cursor <- length
+    otherwise:
+      revise line <- cut borrow plan_spec cursor nl
+      revise cursor <- sum nl 1
+    revise line_len <- measure borrow line
+    choose less 0 line_len:
+      revise eq_pos <- call tx.find_char_from borrow line 0 61
+      choose less 0 eq_pos:
+        revise key <- cut borrow line 0 eq_pos
+        revise v_start <- sum eq_pos 1
+        revise val <- cut borrow line v_start line_len
+        choose same borrow key "step":
+          revise p1 <- call tx.find_char_from borrow val 0 124
+          choose less -1 p1:
+            revise step_id <- cut borrow val 0 p1
+            revise v_start <- sum p1 1
+            revise p2 <- call tx.find_char_from borrow val v_start 124
+            choose less -1 p2:
+              revise v_start <- sum p2 1
+              revise p3 <- call tx.find_char_from borrow val v_start 124
+              choose less -1 p3:
+                revise v_start <- sum p3 1
+                revise d_len <- measure borrow val
+                revise deps_all <- cut borrow val v_start d_len
+                revise d_cur <- 0
+                revise d_len <- measure borrow deps_all
+                while less d_cur d_len:
+                  revise d_comma <- call tx.find_char_from borrow deps_all d_cur 44
+                  choose less d_comma 0:
+                    revise dep_id <- cut borrow deps_all d_cur d_len
+                    revise d_cur <- d_len
+                  otherwise:
+                    revise dep_id <- cut borrow deps_all d_cur d_comma
+                    revise d_cur <- sum d_comma 1
+                  revise dep_len <- measure borrow dep_id
+                  choose less 0 dep_len:
+                    revise dep_ok <- call is_known_node borrow nodes_seen borrow dep_id
+                    choose not dep_ok:
+                      revise missing_dep <- bright
+                    otherwise:
+                      revise tmp <- join "E:" borrow dep_id
+                      revise edge_line <- join borrow tmp "|"
+                      revise tmp <- join borrow edge_line borrow step_id
+                      revise edge_line <- join borrow tmp "\n"
+                      revise graph_spec <- join borrow graph_spec borrow edge_line
+  bind schema_ok <- same borrow schema "wpai.declarative_plan.v1"
+  bind plan_id_empty <- same borrow plan_id ""
+  bind topo <- call gr.topo_sort borrow graph_spec
+  bind depth <- call gr.graph_max_depth borrow graph_spec
+  bind topo_err <- call tx.starts_with_at borrow topo 0 "ERR:"
+  bind mutable out <- "ERR:invalid_plan"
+  choose not schema_ok:
+    revise out <- "ERR:invalid_plan_schema"
+  otherwise:
+    choose plan_id_empty:
+      revise out <- "ERR:missing_plan_id"
+    otherwise:
+      choose same step_count 0:
+        revise out <- "ERR:empty_steps"
+      otherwise:
+        choose less 32 step_count:
+          revise out <- "ERR:max_declarative_steps_exceeded"
+        otherwise:
+          choose dup_step:
+            revise out <- "ERR:duplicate_step_id"
+          otherwise:
+            choose missing_dep:
+              revise out <- "ERR:unknown_dependency"
+            otherwise:
+              choose topo_err:
+                revise out <- borrow topo
+              otherwise:
+                revise out <- borrow topo
+  yield move out

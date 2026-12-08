@@ -1,0 +1,348 @@
+world sef_contracts
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "stdlib/sha256.ae" as sh
+
+export weave contracts_version [] -> Text:
+  yield "wpai.sef.contracts/v1"
+
+export weave is_valid_run_state [borrow st: Text] -> Truth:
+  bind mutable ok <- dim
+  choose same borrow st "VALIDATING":
+    revise ok <- bright
+  choose same borrow st "REFUSED":
+    revise ok <- bright
+  choose same borrow st "PLANNED":
+    revise ok <- bright
+  choose same borrow st "ADMITTED":
+    revise ok <- bright
+  choose same borrow st "RUNNING":
+    revise ok <- bright
+  choose same borrow st "CANCELLING":
+    revise ok <- bright
+  choose same borrow st "FINALIZING":
+    revise ok <- bright
+  choose same borrow st "SUCCEEDED":
+    revise ok <- bright
+  choose same borrow st "PARTIAL":
+    revise ok <- bright
+  choose same borrow st "FAILED":
+    revise ok <- bright
+  choose same borrow st "CANCELLED":
+    revise ok <- bright
+  choose same borrow st "INCOMPLETE":
+    revise ok <- bright
+  yield ok
+
+export weave is_terminal_run_state [borrow st: Text] -> Truth:
+  bind mutable ok <- dim
+  choose same borrow st "REFUSED":
+    revise ok <- bright
+  choose same borrow st "SUCCEEDED":
+    revise ok <- bright
+  choose same borrow st "PARTIAL":
+    revise ok <- bright
+  choose same borrow st "FAILED":
+    revise ok <- bright
+  choose same borrow st "CANCELLED":
+    revise ok <- bright
+  choose same borrow st "INCOMPLETE":
+    revise ok <- bright
+  yield ok
+
+export weave is_valid_step_state [borrow st: Text] -> Truth:
+  bind mutable ok <- dim
+  choose same borrow st "PENDING":
+    revise ok <- bright
+  choose same borrow st "READY":
+    revise ok <- bright
+  choose same borrow st "RUNNING":
+    revise ok <- bright
+  choose same borrow st "SUCCEEDED":
+    revise ok <- bright
+  choose same borrow st "FAILED":
+    revise ok <- bright
+  choose same borrow st "BLOCKED":
+    revise ok <- bright
+  choose same borrow st "SKIPPED":
+    revise ok <- bright
+  choose same borrow st "CANCELLED":
+    revise ok <- bright
+  choose same borrow st "INCOMPLETE":
+    revise ok <- bright
+  yield ok
+
+export weave is_settled_step_state [borrow st: Text] -> Truth:
+  bind mutable ok <- dim
+  choose same borrow st "SUCCEEDED":
+    revise ok <- bright
+  choose same borrow st "FAILED":
+    revise ok <- bright
+  choose same borrow st "BLOCKED":
+    revise ok <- bright
+  choose same borrow st "SKIPPED":
+    revise ok <- bright
+  yield ok
+
+export weave is_forbidden_escape_key [borrow key: Text] -> Truth:
+  bind mutable bad <- dim
+  choose same borrow key "script":
+    revise bad <- bright
+  choose same borrow key "code":
+    revise bad <- bright
+  choose same borrow key "python":
+    revise bad <- bright
+  choose same borrow key "shell":
+    revise bad <- bright
+  choose same borrow key "command":
+    revise bad <- bright
+  choose same borrow key "bash":
+    revise bad <- bright
+  choose same borrow key "pwsh":
+    revise bad <- bright
+  choose same borrow key "powershell":
+    revise bad <- bright
+  choose same borrow key "eval":
+    revise bad <- bright
+  choose same borrow key "exec":
+    revise bad <- bright
+  choose same borrow key "import":
+    revise bad <- bright
+  choose same borrow key "import_path":
+    revise bad <- bright
+  choose same borrow key "module":
+    revise bad <- bright
+  choose same borrow key "callable":
+    revise bad <- bright
+  choose same borrow key "handler":
+    revise bad <- bright
+  choose same borrow key "executable":
+    revise bad <- bright
+  choose same borrow key "cwd":
+    revise bad <- bright
+  choose same borrow key "working_directory":
+    revise bad <- bright
+  choose same borrow key "env":
+    revise bad <- bright
+  choose same borrow key "environment":
+    revise bad <- bright
+  choose same borrow key "url":
+    revise bad <- bright
+  choose same borrow key "endpoint":
+    revise bad <- bright
+  choose same borrow key "path":
+    revise bad <- bright
+  choose same borrow key "retry":
+    revise bad <- bright
+  choose same borrow key "retries":
+    revise bad <- bright
+  yield bad
+
+export weave is_lower_hex_64 [borrow val: Text] -> Truth:
+  bind length <- measure borrow val
+  bind mutable ok <- dim
+  bind mutable idx <- 0
+  bind mutable ch <- 0
+  bind mutable char_ok <- dim
+  choose same length 64:
+    revise ok <- bright
+    while less idx length:
+      revise ch <- glyph borrow val idx
+      revise char_ok <- dim
+      choose less 47 ch:
+        choose less ch 58:
+          revise char_ok <- bright
+      choose less 96 ch:
+        choose less ch 103:
+          revise char_ok <- bright
+      choose not char_ok:
+        revise ok <- dim
+      revise idx <- sum idx 1
+  yield ok
+
+export weave is_strict_semver [borrow ver: Text] -> Truth:
+  bind length <- measure borrow ver
+  bind mutable ok <- dim
+  bind mutable dots <- 0
+  bind mutable idx <- 0
+  bind mutable ch <- 0
+  bind mutable seg_len <- 0
+  bind mutable first_ch <- 0
+  bind mutable char_bad <- dim
+  choose less 0 length:
+    revise ok <- bright
+    while less idx length:
+      revise ch <- glyph borrow ver idx
+      choose same ch 46:
+        choose same seg_len 0:
+          revise ok <- dim
+        revise dots <- sum dots 1
+        revise seg_len <- 0
+      otherwise:
+        revise char_bad <- bright
+        choose less 47 ch:
+          choose less ch 58:
+            revise char_bad <- dim
+        choose char_bad:
+          revise ok <- dim
+        choose same seg_len 0:
+          revise first_ch <- ch
+        choose same seg_len 1:
+          choose same first_ch 48:
+            revise ok <- dim
+        revise seg_len <- sum seg_len 1
+      revise idx <- sum idx 1
+    choose same seg_len 0:
+      revise ok <- dim
+    choose less dots 2:
+      revise ok <- dim
+    choose less 2 dots:
+      revise ok <- dim
+  yield ok
+
+export weave is_safe_identifier [borrow val: Text] -> Truth:
+  bind length <- measure borrow val
+  bind mutable ok <- dim
+  bind mutable idx <- 0
+  bind mutable ch <- 0
+  bind mutable char_ok <- dim
+  choose less 1 length:
+    choose less length 129:
+      revise ok <- bright
+      while less idx length:
+        revise ch <- glyph borrow val idx
+        revise char_ok <- dim
+        choose less 96 ch:
+          choose less ch 123:
+            revise char_ok <- bright
+        choose less 0 idx:
+          choose less 47 ch:
+            choose less ch 58:
+              revise char_ok <- bright
+          choose same ch 46:
+            revise char_ok <- bright
+          choose same ch 95:
+            revise char_ok <- bright
+          choose same ch 45:
+            revise char_ok <- bright
+        choose not char_ok:
+          revise ok <- dim
+        revise idx <- sum idx 1
+      choose less 0 idx:
+        choose same ch 46:
+          revise ok <- dim
+        choose same ch 45:
+          revise ok <- dim
+  yield ok
+
+export weave check_forbidden_keys_list [borrow key_lines: Text] -> Text:
+  bind length <- measure borrow key_lines
+  bind mutable cursor <- 0
+  bind mutable nl <- 0
+  bind mutable item <- ""
+  bind mutable is_bad <- dim
+  bind mutable out <- "OK"
+  bind mutable running <- bright
+  while same running bright:
+    choose less cursor length:
+      revise nl <- call tx.find_char_from borrow key_lines cursor 10
+      choose less nl 0:
+        revise item <- cut borrow key_lines cursor length
+        revise cursor <- length
+      otherwise:
+        revise item <- cut borrow key_lines cursor nl
+        revise cursor <- sum nl 1
+      revise is_bad <- call is_forbidden_escape_key borrow item
+      choose is_bad:
+        revise out <- join "ERR:forbidden_executable_field:" borrow item
+        revise running <- dim
+    otherwise:
+      revise running <- dim
+  yield move out
+
+export weave digest_canonical [borrow payload: Text] -> Text:
+  yield call sh.sha256_text_hex borrow payload
+
+export weave validate_descriptor_fields [borrow spec: Text] -> Text:
+  bind length <- measure borrow spec
+  bind mutable cursor <- 0
+  bind mutable nl <- 0
+  bind mutable eq_pos <- 0
+  bind mutable k_end <- 0
+  bind mutable line_len <- 0
+  bind mutable line <- ""
+  bind mutable key <- ""
+  bind mutable val <- ""
+  bind mutable op_id <- ""
+  bind mutable op_ver <- ""
+  bind mutable access <- ""
+  bind mutable trust <- ""
+  bind mutable enf <- ""
+  bind mutable out <- "OK"
+  bind mutable acc_ok <- dim
+  bind mutable enf_b_ok <- dim
+  bind mutable enf_c_ok <- dim
+  while less cursor length:
+    revise nl <- call tx.find_char_from borrow spec cursor 10
+    choose less nl 0:
+      revise line <- cut borrow spec cursor length
+      revise cursor <- length
+    otherwise:
+      revise line <- cut borrow spec cursor nl
+      revise cursor <- sum nl 1
+    revise line_len <- measure borrow line
+    choose less 0 line_len:
+      revise eq_pos <- call tx.find_char_from borrow line 0 61
+      choose less 0 eq_pos:
+        revise key <- cut borrow line 0 eq_pos
+        revise k_end <- sum eq_pos 1
+        revise val <- cut borrow line k_end line_len
+        choose same borrow key "operation_id":
+          revise op_id <- borrow val
+        choose same borrow key "version":
+          revise op_ver <- borrow val
+        choose same borrow key "access_class":
+          revise access <- borrow val
+        choose same borrow key "trust_class":
+          revise trust <- borrow val
+        choose same borrow key "enforcement_mode":
+          revise enf <- borrow val
+  bind id_ok <- call is_safe_identifier borrow op_id
+  bind ver_ok <- call is_strict_semver borrow op_ver
+  choose same borrow access "pure_transform":
+    revise acc_ok <- bright
+  choose same borrow access "read_only_local":
+    revise acc_ok <- bright
+  choose same borrow access "read_only_remote":
+    revise acc_ok <- bright
+  choose same borrow access "read_only_hybrid":
+    revise acc_ok <- bright
+  choose same borrow access "phase3_write_envelope":
+    revise acc_ok <- bright
+  choose same borrow enf "hard_enforced_os_subprocess":
+    revise enf_b_ok <- bright
+  choose same borrow enf "verified_aether_vm_bounded":
+    revise enf_c_ok <- bright
+  choose not id_ok:
+    revise out <- "ERR:invalid_operation_id"
+  otherwise:
+    choose not ver_ok:
+      revise out <- "ERR:invalid_semver"
+    otherwise:
+      choose not acc_ok:
+        revise out <- "ERR:invalid_access_class"
+      otherwise:
+        choose same borrow trust "class_c_untrusted_third_party":
+          revise out <- "ERR:untrusted_code_not_qualified"
+        otherwise:
+          choose same borrow trust "untrusted_third_party":
+            revise out <- "ERR:untrusted_code_not_qualified"
+          otherwise:
+            choose same borrow trust "class_b_constrained_subprocess":
+              choose not enf_b_ok:
+                revise out <- "ERR:invalid_enforcement_mode"
+            otherwise:
+              choose same borrow trust "class_c_verified_aether_guest":
+                choose not enf_c_ok:
+                  revise out <- "ERR:invalid_enforcement_mode"
+  yield move out

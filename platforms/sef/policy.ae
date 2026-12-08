@@ -1,0 +1,191 @@
+world sef_policy
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "platforms/sef/contracts.ae" as ct
+
+export weave policy_version [] -> Text:
+  yield "wpai.sef.policy/v1"
+
+export weave is_prohibited_mutation_cap [borrow cap: Text] -> Truth:
+  bind mutable bad <- dim
+  bind p_wr <- call tx.starts_with_at borrow cap 0 "write."
+  bind p_fs <- call tx.starts_with_at borrow cap 0 "local.fs.write"
+  bind p_git <- call tx.starts_with_at borrow cap 0 "local.git.write"
+  bind p_gh <- call tx.starts_with_at borrow cap 0 "remote.github.write"
+  bind p_del <- call tx.starts_with_at borrow cap 0 "delete."
+  bind p_mut <- call tx.starts_with_at borrow cap 0 "mutate."
+  bind p_adm <- call tx.starts_with_at borrow cap 0 "admin."
+  bind p_sh <- call tx.starts_with_at borrow cap 0 "process.shell"
+  bind p_net <- call tx.starts_with_at borrow cap 0 "network.arbitrary"
+  bind p_code <- call tx.starts_with_at borrow cap 0 "code.dynamic"
+  choose p_wr:
+    revise bad <- bright
+  choose p_fs:
+    revise bad <- bright
+  choose p_git:
+    revise bad <- bright
+  choose p_gh:
+    revise bad <- bright
+  choose p_del:
+    revise bad <- bright
+  choose p_mut:
+    revise bad <- bright
+  choose p_adm:
+    revise bad <- bright
+  choose p_sh:
+    revise bad <- bright
+  choose p_net:
+    revise bad <- bright
+  choose p_code:
+    revise bad <- bright
+  yield bad
+
+export weave is_approved_readonly_cap [borrow cap: Text] -> Truth:
+  bind mutable ok <- dim
+  bind p_git <- call tx.starts_with_at borrow cap 0 "git.read."
+  bind p_gh <- call tx.starts_with_at borrow cap 0 "github.read."
+  choose p_git:
+    revise ok <- bright
+  choose p_gh:
+    revise ok <- bright
+  choose same borrow cap "transform.pure":
+    revise ok <- bright
+  choose same borrow cap "evidence.project":
+    revise ok <- bright
+  choose same borrow cap "local.fs.read":
+    revise ok <- bright
+  choose same borrow cap "local.git.read":
+    revise ok <- bright
+  choose same borrow cap "remote.github.read":
+    revise ok <- bright
+  choose same borrow cap "process.git.exec":
+    revise ok <- bright
+  choose same borrow cap "process.gh.exec":
+    revise ok <- bright
+  choose same borrow cap "process.python_helper.exec":
+    revise ok <- bright
+  yield ok
+
+export weave is_phase3_bounded_cap [borrow cap: Text] -> Truth:
+  bind mutable ok <- dim
+  choose same borrow cap "phase3.write_envelope":
+    revise ok <- bright
+  choose same borrow cap "phase3.checkpoint":
+    revise ok <- bright
+  choose same borrow cap "phase3.class_c_guest":
+    revise ok <- bright
+  yield ok
+
+export weave is_safe_contained_relpath [borrow rel: Text] -> Truth:
+  bind length <- measure borrow rel
+  bind mutable ok <- dim
+  bind mutable idx <- 0
+  bind mutable ch <- 0
+  bind mutable seg_len <- 0
+  bind mutable seg_dots <- 0
+  choose less 0 length:
+    choose less length 241:
+      revise ok <- bright
+      while less idx length:
+        revise ch <- glyph borrow rel idx
+        choose same ch 0:
+          revise ok <- dim
+        choose same ch 92:
+          revise ok <- dim
+        choose same ch 58:
+          revise ok <- dim
+        choose less ch 32:
+          revise ok <- dim
+        choose same idx 0:
+          choose same ch 47:
+            revise ok <- dim
+        choose same ch 47:
+          choose same seg_len 0:
+            revise ok <- dim
+          choose same seg_dots seg_len:
+            revise ok <- dim
+          revise seg_len <- 0
+          revise seg_dots <- 0
+        otherwise:
+          revise seg_len <- sum seg_len 1
+          choose same ch 46:
+            revise seg_dots <- sum seg_dots 1
+        revise idx <- sum idx 1
+      choose same seg_len 0:
+        revise ok <- dim
+      choose same seg_dots seg_len:
+        revise ok <- dim
+  yield ok
+
+export weave evaluate_request_policy [borrow req: Text] -> Text:
+  bind length <- measure borrow req
+  bind mutable cursor <- 0
+  bind mutable nl <- 0
+  bind mutable eq_pos <- 0
+  bind mutable v_start <- 0
+  bind mutable line_len <- 0
+  bind mutable line <- ""
+  bind mutable key <- ""
+  bind mutable val <- ""
+  bind mutable mode <- "stage2_readonly"
+  bind mutable cap <- ""
+  bind mutable trust <- ""
+  bind mutable target <- ""
+  bind mutable out <- "OK"
+  bind mutable is_mut <- dim
+  bind mutable ro_ok <- dim
+  bind mutable p3_ok <- dim
+  bind mutable t_ok <- dim
+  while less cursor length:
+    revise nl <- call tx.find_char_from borrow req cursor 10
+    choose less nl 0:
+      revise line <- cut borrow req cursor length
+      revise cursor <- length
+    otherwise:
+      revise line <- cut borrow req cursor nl
+      revise cursor <- sum nl 1
+    revise line_len <- measure borrow line
+    choose less 0 line_len:
+      revise eq_pos <- call tx.find_char_from borrow line 0 61
+      choose less 0 eq_pos:
+        revise key <- cut borrow line 0 eq_pos
+        revise v_start <- sum eq_pos 1
+        revise val <- cut borrow line v_start line_len
+        choose same borrow key "mode":
+          revise mode <- borrow val
+        choose same borrow key "capability":
+          revise cap <- borrow val
+        choose same borrow key "trust_class":
+          revise trust <- borrow val
+        choose same borrow key "target":
+          revise target <- borrow val
+  revise is_mut <- call is_prohibited_mutation_cap borrow cap
+  revise ro_ok <- call is_approved_readonly_cap borrow cap
+  revise p3_ok <- call is_phase3_bounded_cap borrow cap
+  revise t_ok <- call ct.is_safe_identifier borrow target
+  choose not t_ok:
+    revise out <- "REFUSED:invalid_target_scope"
+  otherwise:
+    choose same borrow trust "class_c_untrusted_third_party":
+      revise out <- "REFUSED:untrusted_code_not_qualified"
+    otherwise:
+      choose same borrow trust "untrusted_third_party":
+        revise out <- "REFUSED:untrusted_code_not_qualified"
+      otherwise:
+        choose same borrow mode "stage2_readonly":
+          choose is_mut:
+            revise out <- "REFUSED:write_authority_prohibited"
+          otherwise:
+            choose not ro_ok:
+              revise out <- "REFUSED:missing_capability"
+        otherwise:
+          choose same borrow mode "phase3_governed":
+            choose is_mut:
+              revise out <- "REFUSED:write_authority_prohibited"
+            otherwise:
+              choose not ro_ok:
+                choose not p3_ok:
+                  revise out <- "REFUSED:missing_capability"
+          otherwise:
+            revise out <- "REFUSED:invalid_policy_mode"
+  yield move out

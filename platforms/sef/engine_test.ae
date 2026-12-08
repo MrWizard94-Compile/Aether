@@ -1,0 +1,62 @@
+world sef_engine_test
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "platforms/sef/planner.ae" as pl
+import unit "platforms/sef/scheduler.ae" as sc
+import unit "platforms/sef/workflows.ae" as wf
+
+weave test_planner [] -> Whole:
+  bind mutable code <- 1
+  bind ok1 <- call pl.compile_plan "schema=wpai.declarative_plan.v1\nplan_id=plan.a\nstep=b|op.b|1.0.0|a\nstep=a|op.a|1.0.0|\n"
+  bind cyc <- call pl.compile_plan "schema=wpai.declarative_plan.v1\nplan_id=plan.c\nstep=a|op.a|1.0.0|b\nstep=b|op.b|1.0.0|a\n"
+  bind cyc_err <- call tx.starts_with_at borrow cyc 0 "ERR:CYCLE:"
+  bind miss <- call pl.compile_plan "schema=wpai.declarative_plan.v1\nplan_id=plan.m\nstep=a|op.a|1.0.0|missing_s\n"
+  bind dup <- call pl.compile_plan "schema=wpai.declarative_plan.v1\nplan_id=plan.d\nstep=a|op.a|1.0.0|\nstep=a|op.a|1.0.0|\n"
+  choose same borrow ok1 "OK\na\nb":
+    choose cyc_err:
+      choose same borrow miss "ERR:unknown_dependency":
+        choose same borrow dup "ERR:duplicate_step_id":
+          revise code <- 0
+  yield code
+
+weave test_scheduler_and_workflows [] -> Whole:
+  bind mutable code <- 1
+  bind tr1 <- call sc.validate_run_transition "VALIDATING" "PLANNED"
+  bind tr2 <- call sc.validate_run_transition "SUCCEEDED" "RUNNING"
+  bind n_blk <- call sc.next_step_state "SUCCEEDED,FAILED" "succeeded" dim
+  bind n_set <- call sc.next_step_state "SUCCEEDED,FAILED" "settled" dim
+  bind n_pnd <- call sc.next_step_state "SUCCEEDED,RUNNING" "settled" dim
+  bind n_can <- call sc.next_step_state "SUCCEEDED,SUCCEEDED" "succeeded" bright
+  bind a_ok <- call sc.aggregate_run_outcome "SUCCEEDED,SKIPPED" dim dim
+  bind a_part <- call sc.aggregate_run_outcome "SUCCEEDED,FAILED" dim dim
+  bind a_fail <- call sc.aggregate_run_outcome "FAILED,BLOCKED" dim dim
+  bind a_inc <- call sc.aggregate_run_outcome "SUCCEEDED,SUCCEEDED" bright bright
+  bind w1_den <- call wf.project_w1_outcome "run_state=REFUSED\nrefusal_code=denied_target\n"
+  bind w1_inc <- call wf.project_w1_outcome "run_state=INCOMPLETE\n"
+  bind w2_part <- call wf.project_w2_outcome "run_state=PARTIAL\n"
+  bind w2_inc <- call wf.project_w2_outcome "run_state=INCOMPLETE\n"
+  choose tr1:
+    choose not tr2:
+      choose same borrow n_blk "BLOCKED":
+        choose same borrow n_set "READY":
+          choose same borrow n_pnd "PENDING":
+            choose same borrow n_can "CANCELLED":
+              choose same borrow a_ok "SUCCEEDED":
+                choose same borrow a_part "PARTIAL":
+                  choose same borrow a_fail "FAILED":
+                    choose same borrow a_inc "INCOMPLETE":
+                      choose same borrow w1_den "DENIED":
+                        choose same borrow w1_inc "UNAVAILABLE":
+                          choose same borrow w2_part "PARTIAL":
+                            choose same borrow w2_inc "INCOMPLETE":
+                              revise code <- 0
+  yield code
+
+weave main [] -> Whole:
+  bind mutable code <- 1
+  bind r1 <- call test_planner
+  bind r2 <- call test_scheduler_and_workflows
+  choose same r1 0:
+    choose same r2 0:
+      revise code <- 0
+  yield code

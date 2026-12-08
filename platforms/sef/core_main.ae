@@ -1,0 +1,42 @@
+world sef_core_main
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "platforms/sef/contracts.ae" as ct
+import unit "platforms/sef/policy.ae" as pl
+import unit "platforms/sef/phase3.ae" as p3
+
+export weave dispatch_core [borrow req: Text] -> Text:
+  bind mutable out <- "ERR:unknown_op"
+  bind is_keys <- call tx.starts_with_at borrow req 0 "OP=check_keys\n"
+  bind is_desc <- call tx.starts_with_at borrow req 0 "OP=validate_descriptor\n"
+  bind is_pol <- call tx.starts_with_at borrow req 0 "OP=evaluate_policy\n"
+  bind is_wenv <- call tx.starts_with_at borrow req 0 "OP=verify_write_envelope\n"
+  bind is_ckpt <- call tx.starts_with_at borrow req 0 "OP=verify_checkpoint\n"
+  bind is_cguest <- call tx.starts_with_at borrow req 0 "OP=verify_class_c_guest\n"
+  bind length <- measure borrow req
+  bind nl <- call tx.find_char_from borrow req 0 10
+  bind mutable body_start <- length
+  choose less -1 nl:
+    revise body_start <- sum nl 1
+  bind body <- cut borrow req body_start length
+  choose is_keys:
+    revise out <- call ct.check_forbidden_keys_list borrow body
+  choose is_desc:
+    revise out <- call ct.validate_descriptor_fields borrow body
+  choose is_pol:
+    revise out <- call pl.evaluate_request_policy borrow body
+  choose is_wenv:
+    revise out <- call p3.verify_write_envelope borrow body
+  choose is_ckpt:
+    revise out <- call p3.verify_checkpoint borrow body
+  choose is_cguest:
+    revise out <- call p3.verify_class_c_guest borrow body
+  yield move out
+
+weave main [] -> Whole:
+  bind mutable code <- 1
+  bind d1 <- call dispatch_core "OP=evaluate_policy\nmode=stage2_readonly\ncapability=evidence.project\ntarget=sef_repository\n"
+  bind ok1 <- same borrow d1 "OK"
+  choose ok1:
+    revise code <- 0
+  yield code
