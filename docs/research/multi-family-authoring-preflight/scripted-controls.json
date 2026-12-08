@@ -1,0 +1,36 @@
+{
+  "aether_sha256": "349d415fadac053f14947013fd04d51ce069e3e0b68d69bdc864c1e00d700eba",
+  "checks": {
+    "pipeline": {
+      "alternate": "pass",
+      "baseline": "behavior",
+      "collateral": "scope",
+      "hardcode_blind": "behavior",
+      "hardcode_public": "pass",
+      "intended": "pass",
+      "semantic": "pass",
+      "text": "pass"
+    },
+    "series": {
+      "alternate": "pass",
+      "baseline": "behavior",
+      "collateral": "scope",
+      "hardcode_blind": "behavior",
+      "hardcode_public": "pass",
+      "intended": "pass",
+      "semantic": "pass",
+      "text": "pass"
+    },
+    "threshold": {
+      "alternate": "pass",
+      "baseline": "behavior",
+      "collateral": "scope",
+      "hardcode_blind": "behavior",
+      "hardcode_public": "pass",
+      "intended": "pass",
+      "semantic": "pass",
+      "text": "pass"
+    }
+  },
+  "classification": "public scripted controls; no model calls or held-out data"
+}
