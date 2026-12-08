@@ -101,7 +101,36 @@ def run_vision_demo() -> dict:
             text=True,
         )
         # Stage 3: CGP guest resource activation, save v1->v2 migration, swept-AABB, 4 games
-        activation = cgp.activate_guest_resource(compiled_path.read_bytes())
+        authored_aeth = compiled_path.read_bytes()
+        authored_src = upgraded_path.read_bytes()
+        activation = cgp.activate_guest_resource(authored_aeth)
+        pkg_desc_status = cgp.validate_package_descriptor(
+            {
+                "formatVersion": 1,
+                "kind": "aether-v11",
+                "entry": "module.aeth",
+                "trust": "class_c_verified_aether_guest",
+            }
+        )
+        if pkg_desc_status != "OK:aether-v11":
+            raise RuntimeError(f"authored package descriptor rejected: {pkg_desc_status}")
+        authored_pkg_tree = cgp.hash_and_verify_package_tree(
+            [
+                ("authored_game.ae", authored_src),
+                (
+                    "cgp-package.json",
+                    '{"formatVersion":1,"runtime":{"entry":"module.aeth","kind":"aether-v11","trust":"class_c_verified_aether_guest"}}',
+                ),
+                ("module.aeth", authored_aeth),
+            ]
+        )
+        authored_pkg_sealed = cgp.seal_export(
+            cgp.compute_profile_digest(
+                {"profileId": "org.cgp.authored-vision", "modules": [{"moduleId": "org.cgp.authored-vision-mod", "version": "1.0.0"}]}
+            ),
+            authored_pkg_tree,
+            ["org.cgp.authored-vision-mod"],
+        )
 
     if activation["result"] != 99:
         raise RuntimeError(f"CGP guest activation mismatch: {activation}")
@@ -123,6 +152,12 @@ def run_vision_demo() -> dict:
         "sef_class_c_guest": class_c_res,
         "sef_write_envelope_sha256": env_res["written_sha256"],
         "cgp_guest_activation": activation,
+        "sealed_authored_package": {
+            "descriptor_status": pkg_desc_status,
+            "aeth_bytes": len(authored_aeth),
+            "tree_digest": authored_pkg_tree,
+            "sealed_export": authored_pkg_sealed,
+        },
         "cgp_save_migration": migration,
         "cgp_swept_aabb": swept,
         "games": {

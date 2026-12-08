@@ -20,6 +20,16 @@ import sys
 import tempfile
 from typing import Any
 
+try:
+    import fcntl  # type: ignore
+except ImportError:
+    fcntl = None  # type: ignore
+
+try:
+    import msvcrt  # type: ignore
+except ImportError:
+    msvcrt = None  # type: ignore
+
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
@@ -78,7 +88,8 @@ def _bounded_read_bytes(path: Path, max_bytes: int) -> tuple[bytes, tuple[int, i
         raise SefHostError("REFUSED:non_regular_file")
     if st.st_size > max_bytes:
         raise SefHostError("REFUSED:file_size_exceeded")
-    fd = os.open(path, os.O_RDONLY)
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    fd = os.open(path, flags)
     try:
         chunks: list[bytes] = []
         total = 0
@@ -91,6 +102,70 @@ def _bounded_read_bytes(path: Path, max_bytes: int) -> tuple[bytes, tuple[int, i
                 raise SefHostError("REFUSED:file_size_exceeded")
             chunks.append(chunk)
         return b"".join(chunks), (st.st_size, st.st_mtime_ns, st.st_ino)
+    finally:
+        os.close(fd)
+
+
+def _open_and_lock_existing(path: Path, max_bytes: int) -> tuple[int, bytes, tuple[int, int, int], int]:
+    """Open regular target without following symlinks and acquire an OS non-blocking lock."""
+    if path.is_symlink():
+        raise SefHostError("REFUSED:symlink_prohibited")
+    st_l = os.lstat(path)
+    if stat.S_ISLNK(st_l.st_mode):
+        raise SefHostError("REFUSED:symlink_prohibited")
+    if not stat.S_ISREG(st_l.st_mode):
+        raise SefHostError("REFUSED:non_regular_file")
+    if st_l.st_size > max_bytes:
+        raise SefHostError("REFUSED:file_size_exceeded")
+    base_flags = os.O_RDWR if msvcrt is not None else os.O_RDONLY
+    flags = base_flags | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    fd = os.open(path, flags)
+    lock_len = max(1, min(max_bytes, max(1, st_l.st_size)))
+    try:
+        if fcntl is not None:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise SefHostError("REFUSED:concurrent_write_conflict") from exc
+        elif msvcrt is not None:
+            try:
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, lock_len)
+            except OSError as exc:
+                raise SefHostError("REFUSED:concurrent_write_conflict") from exc
+        st_fd = os.fstat(fd)
+        if not stat.S_ISREG(st_fd.st_mode) or (st_fd.st_size, st_fd.st_ino) != (st_l.st_size, st_l.st_ino):
+            raise SefHostError("REFUSED:concurrent_modification_conflict")
+        if st_fd.st_size > max_bytes:
+            raise SefHostError("REFUSED:file_size_exceeded")
+        os.lseek(fd, 0, os.SEEK_SET)
+        chunks: list[bytes] = []
+        total = 0
+        while True:
+            chunk = os.read(fd, max_bytes - total + 1)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > max_bytes:
+                raise SefHostError("REFUSED:file_size_exceeded")
+            chunks.append(chunk)
+        return fd, b"".join(chunks), (st_l.st_size, st_l.st_mtime_ns, st_l.st_ino), lock_len
+    except Exception:
+        os.close(fd)
+        raise
+
+
+def _unlock_and_close_target(fd: int | None, lock_len: int) -> None:
+    if fd is None:
+        return
+    try:
+        if fcntl is not None:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        elif msvcrt is not None:
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, lock_len)
+    except OSError:
+        pass
     finally:
         os.close(fd)
 
@@ -343,8 +418,10 @@ class SefAetherRuntime:
             return {"status": "REFUSED", "reason": "REFUSED:concurrent_write_conflict"}
         os.close(lock_fd)
         tmp_path: Path | None = None
+        target_fd: int | None = None
+        lock_len = 1
         try:
-            current_bytes, snap_before = _bounded_read_bytes(dest, MAX_WRITE_ENVELOPE_BYTES)
+            target_fd, current_bytes, snap_before, lock_len = _open_and_lock_existing(dest, MAX_WRITE_ENVELOPE_BYTES)
             current_sha = sha256(current_bytes).hexdigest()
             if current_sha != expected_base:
                 return {
@@ -361,14 +438,23 @@ class SefAetherRuntime:
             st_now = os.lstat(dest)
             if (st_now.st_size, st_now.st_mtime_ns, st_now.st_ino) != snap_before:
                 return {"status": "REFUSED", "reason": "REFUSED:concurrent_modification_conflict"}
+            if os.name == "nt":
+                _unlock_and_close_target(target_fd, lock_len)
+                target_fd = None
+                st_pre = os.lstat(dest)
+                if (st_pre.st_size, st_pre.st_mtime_ns, st_pre.st_ino) != snap_before:
+                    return {"status": "REFUSED", "reason": "REFUSED:concurrent_modification_conflict"}
             os.replace(tmp_path, dest)
             tmp_path = None
+            _unlock_and_close_target(target_fd, lock_len)
+            target_fd = None
             written_bytes, _ = _bounded_read_bytes(dest, MAX_WRITE_ENVELOPE_BYTES)
             written_sha = sha256(written_bytes).hexdigest()
             return {"status": "OK", "proposed_sha256": proposed_sha, "written_sha256": written_sha, "applied": True}
         except SefHostError as exc:
             return {"status": "REFUSED", "reason": str(exc)}
         finally:
+            _unlock_and_close_target(target_fd, lock_len)
             if tmp_path is not None and tmp_path.exists():
                 tmp_path.unlink(missing_ok=True)
             lock_path.unlink(missing_ok=True)

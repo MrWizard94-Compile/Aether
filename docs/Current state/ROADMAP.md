@@ -149,7 +149,11 @@ it is not a current status source or authorization.
     [ADR-141](../historical%20docs/ADR-141-constitution-pin-v780-and-cgp-package-tree-integrity.md)
     reconciles [`constitution-pin.txt`](../../tools/constitution-pin.txt) to
     `v7.8.0` and fixes lossless canonical `CGP-PACKAGE-TREE\0v1` hashing and
-    `cgp.package-path/1` collision checks.
+    `cgp.package-path/1` collision checks; and
+    [ADR-142](../historical%20docs/ADR-142-p1-p2-hardening-parity-benchmarks-and-visual-renderer.md)
+    reconciles `v7.9.0`, adds OS-level non-cooperating write locking, real
+    compiled `.aeth` package exports, expanded live parity, mandatory
+    equivalent benchmarks, and 4-game SVG/tkinter scene rendering.
     Any change to GSM bounds, module normal form, package authority, or
     diagnostics requires a separate design, threat-model delta, and evidence.
 18. **Mainstream language/library vertical.** Select one controlled generic,

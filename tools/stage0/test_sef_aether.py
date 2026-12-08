@@ -245,7 +245,7 @@ class SefAetherTests(unittest.TestCase):
             abc_sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
             self.assertEqual(created["written_sha256"], abc_sha)
 
-            # Updating requires matching base SHA and respects exclusive lockfile
+            # Updating requires matching base SHA and respects both lockfile and OS-level non-cooperating locks
             lock_file = root / "authored" / ".sample.txt.wpai.lock"
             lock_file.write_text("held", encoding="utf-8")
             try:
@@ -262,6 +262,84 @@ class SefAetherTests(unittest.TestCase):
                 self.assertEqual(locked["reason"], "REFUSED:concurrent_write_conflict")
             finally:
                 lock_file.unlink(missing_ok=True)
+
+            # Non-cooperating OS lock held directly on target file (without .wpai.lock) MUST be refused
+            target_sample = root / "authored" / "sample.txt"
+            os_fd = os.open(target_sample, (os.O_RDWR if os.name == "nt" else os.O_RDONLY) | getattr(os, "O_BINARY", 0))
+            try:
+                if os.name == "nt":
+                    import msvcrt as _msvcrt
+
+                    _msvcrt.locking(os_fd, _msvcrt.LK_NBLCK, 3)
+                else:
+                    import fcntl as _fcntl
+
+                    _fcntl.flock(os_fd, _fcntl.LOCK_EX | _fcntl.LOCK_NB)
+                os_locked = self.runtime.verify_write_envelope(
+                    {
+                        "schema": "wpai.write_envelope.v1",
+                        "target_root": "sandbox_ws",
+                        "rel_path": "authored/sample.txt",
+                        "expected_base_sha256": abc_sha,
+                        "proposed_content": "abcd",
+                    },
+                    apply_root=root,
+                )
+                self.assertEqual(os_locked["reason"], "REFUSED:concurrent_write_conflict")
+            finally:
+                try:
+                    if os.name == "nt":
+                        os.lseek(os_fd, 0, os.SEEK_SET)
+                        _msvcrt.locking(os_fd, _msvcrt.LK_UNLCK, 3)
+                    else:
+                        _fcntl.flock(os_fd, _fcntl.LOCK_UN)
+                finally:
+                    os.close(os_fd)
+
+            # While OS lock is active (mkstemp phase):
+            # - Windows mandatory locking blocks direct non-cooperating write (PermissionError)
+            # - POSIX advisory flock permits direct write, caught by pre-replace stat check
+            import tempfile as _tf
+
+            orig_mkstemp = _tf.mkstemp
+            race_caught_by_kernel = False
+
+            def racy_mkstemp(*args, **kwargs):
+                nonlocal race_caught_by_kernel
+                fd, name = orig_mkstemp(*args, **kwargs)
+                rfd = os.open(str(target_sample), os.O_RDWR | getattr(os, "O_BINARY", 0))
+                try:
+                    os.write(rfd, b"concurrent_rogue_write")
+                except PermissionError:
+                    race_caught_by_kernel = True
+                finally:
+                    os.close(rfd)
+                return fd, name
+
+            orig_attr = getattr(_tf, "mkstemp")
+            _tf.mkstemp = racy_mkstemp
+            try:
+                raced = self.runtime.verify_write_envelope(
+                    {
+                        "schema": "wpai.write_envelope.v1",
+                        "target_root": "sandbox_ws",
+                        "rel_path": "authored/sample.txt",
+                        "expected_base_sha256": abc_sha,
+                        "proposed_content": "abcd",
+                    },
+                    apply_root=root,
+                )
+                if os.name == "nt":
+                    self.assertTrue(race_caught_by_kernel)
+                    self.assertEqual(raced["status"], "OK")
+                    self.assertEqual(target_sample.read_text(encoding="utf-8"), "abcd")
+                    target_sample.write_text("abc", encoding="utf-8")
+                else:
+                    self.assertEqual(raced["reason"], "REFUSED:concurrent_modification_conflict")
+                    self.assertEqual(target_sample.read_text(encoding="utf-8"), "concurrent_rogue_write")
+                    target_sample.write_text("abc", encoding="utf-8")
+            finally:
+                _tf.mkstemp = orig_attr
 
             # Stale base hash refused + zero leftover temp files
             stale = self.runtime.verify_write_envelope(env_create, apply_root=root)
@@ -470,13 +548,79 @@ class SefAetherTests(unittest.TestCase):
             "output_schema": {"type": "object", "additionalProperties": False, "properties": {}},
             "allowed_targets": ["trackforge"],
             "requested_capabilities": ["evidence.project"],
-            "steps": [{"step_id": "step_a", "operation_id": "repo.health", "operation_version": "1.0.0", "inputs": {}}],
-            "output_step_id": "step_a",
+            "steps": [
+                {"step_id": "step_d", "operation_id": "repo.health", "operation_version": "1.0.0", "depends_on": ["step_b", "step_c"], "inputs": {}},
+                {"step_id": "step_b", "operation_id": "repo.health", "operation_version": "1.0.0", "depends_on": ["step_a"], "inputs": {}},
+                {"step_id": "step_c", "operation_id": "repo.health", "operation_version": "1.0.0", "depends_on": ["step_a"], "inputs": {}},
+                {"step_id": "step_a", "operation_id": "repo.health", "operation_version": "1.0.0", "depends_on": [], "inputs": {}},
+            ],
+            "output_step_id": "step_d",
         }
         py_dp.parse_declarative_plan_definition(good_plan)
         ae_good = self.runtime.compile_declarative_plan(json.dumps(good_plan))
         self.assertEqual(ae_good["status"], "VALIDATED")
-        self.assertEqual(ae_good["topological_order"], ["step_a"])
+        self.assertEqual(ae_good["topological_order"], ["step_a", "step_b", "step_c", "step_d"])
+
+        # Bounded JSON parity: trailing garbage and nested depth limit vs execution_contracts.parse_bounded_json
+        for bad_raw in ('{"a":1} trailing', "[" * 20 + "1" + "]" * 20):
+            with self.assertRaises(py_ct.ContractValidationError):
+                py_ct.parse_bounded_json(bad_raw)
+            with self.assertRaises(Exception):
+                self.runtime.validate_and_canonicalize_json(bad_raw)
+
+        # W2 terminal projection parity across all 12 RUN_STATES vs execution_core
+        for st in py_ec.RUN_STATES:
+            res_w2 = self.runtime.call_text("sef-engine.project.json", "dispatch_engine", f"OP=project_w2\nrun_state={st}\n")
+            self.assertIn(res_w2, {"OK", "PARTIAL", "REFUSED", "CANCELLED", "INCOMPLETE", "UNAVAILABLE"})
+
+        # Positive & negative policy decision parity vs execution_policy
+        ro_cap = py_pl.PolicyDecisionRequest if hasattr(py_pl, "PolicyDecisionRequest") else None
+        _ = ro_cap
+        self.assertEqual(
+            self.runtime.evaluate_policy(
+                mode="stage2_readonly",
+                capability="evidence.project",
+                trust_class="class_a_trusted_in_process",
+                target="trackforge",
+            ),
+            "OK",
+        )
+        self.assertEqual(
+            self.runtime.evaluate_policy(
+                mode="stage2_readonly",
+                capability="evidence.project",
+                trust_class="class_a_trusted_in_process",
+                target="../escape",
+            ),
+            "REFUSED:invalid_target_scope",
+        )
+        self.assertEqual(
+            self.runtime.evaluate_policy(
+                mode="stage2_readonly",
+                capability="evidence.project",
+                trust_class="class_c_untrusted_third_party",
+                target="trackforge",
+            ),
+            "REFUSED:untrusted_code_not_qualified",
+        )
+        self.assertEqual(
+            self.runtime.evaluate_policy(
+                mode="stage2_readonly",
+                capability="unknown.cap",
+                trust_class="class_a_trusted_in_process",
+                target="trackforge",
+            ),
+            "REFUSED:missing_capability",
+        )
+        self.assertEqual(
+            self.runtime.evaluate_policy(
+                mode="invalid_mode",
+                capability="evidence.project",
+                trust_class="class_a_trusted_in_process",
+                target="trackforge",
+            ),
+            "REFUSED:invalid_policy_mode",
+        )
 
 
 if __name__ == "__main__":

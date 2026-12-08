@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
@@ -238,10 +239,36 @@ class CgpAetherTests(unittest.TestCase):
         )
         receipt = json.loads(proc.stdout)
         self.assertEqual(receipt["outcome"]["PHASE"], "win")
+        self.assertEqual(receipt["descriptor_status"], "OK:aether-v11")
+        self.assertEqual(receipt["package_file_count"], 3)
+        self.assertGreater(receipt["module_aeth_bytes"], 30)
+
+        # Headless SVG scene projection rendering across all 4 CGP games
+        with tempfile.TemporaryDirectory() as td:
+            for gname, gmoves, marker in (
+                ("drill", "eess", "GATE"),
+                ("lantern", "ssssnneeneeeenn", "EXIT"),
+                ("moor", "eeeeeeee", "MOOR | phase=berthed"),
+                ("relay", "4", "RELAY | phase=relay"),
+            ):
+                svg_out = Path(td) / f"{gname}.svg"
+                subprocess.run(
+                    [sys.executable, "-B", str(HERE / "cgp_player.py"), "--headless", "--game", gname, "--moves", gmoves, "--render-svg", str(svg_out)],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+                svg_text = svg_out.read_text(encoding="utf-8")
+                self.assertIn("<svg ", svg_text)
+                self.assertIn(marker, svg_text)
 
         vision = run_vision_demo()
         self.assertEqual(vision["cgp_guest_activation"]["result"], 99)
         self.assertEqual(vision["games"]["lantern"]["PHASE"], "win")
+        self.assertEqual(vision["sealed_authored_package"]["descriptor_status"], "OK:aether-v11")
+        self.assertGreater(vision["sealed_authored_package"]["aeth_bytes"], 30)
+        self.assertTrue(vision["sealed_authored_package"]["sealed_export"].startswith("SEALED:sha256:"))
 
     def test_live_differential_parity_against_cgp_checkout(self) -> None:
         cgp_dir = _resolve_cgp_dir()
@@ -259,7 +286,7 @@ import { join } from "node:path";
 import { SLOT_KINDS } from "./src/foundations/slots.ts";
 import { isModuleId } from "./src/foundations/manifest.ts";
 import { computeProjectProfileDigest } from "./src/packages/project-lock.ts";
-import { computePackageTreeDigest, validatePackageTreeFiles } from "./src/packages/package-format.ts";
+import { computePackageTreeDigest, validatePackageDescriptor, validatePackageTreeFiles } from "./src/packages/package-format.ts";
 import { judgeDrill } from "./src/modules/drill-rules.ts";
 import { isBlocked } from "./src/modules/play-rules.ts";
 import { stepAabb } from "./src/modules/physics-aabb.ts";
@@ -290,6 +317,15 @@ const badTreeCollision = validatePackageTreeFiles([
   { path: "Assets/a.txt", bytes: Buffer.from("1", "utf8") },
   { path: "assets/b.txt", bytes: Buffer.from("2", "utf8") },
 ]);
+const badTreeDevice = validatePackageTreeFiles([
+  { path: "assets/CON.txt", bytes: Buffer.from("1", "utf8") },
+]);
+const badTreeNodeModules = validatePackageTreeFiles([
+  { path: "node_modules/a.js", bytes: Buffer.from("1", "utf8") },
+]);
+const goodDescWasm = validatePackageDescriptor({ formatVersion: 1, runtime: { kind: "wasm-core", entry: "module.wasm", abi: "cgp.abi/1" } });
+const goodDescJs = validatePackageDescriptor({ formatVersion: 1, runtime: { kind: "javascript-esm", entry: "module.mjs", export: "implementation", executionTrust: "trusted-in-process" } });
+const badDescVer = validatePackageDescriptor({ formatVersion: 2, runtime: { kind: "wasm-core", entry: "module.wasm", abi: "cgp.abi/1" } });
 console.log(JSON.stringify({
   slotKinds: [...SLOT_KINDS],
   digests,
@@ -302,6 +338,11 @@ console.log(JSON.stringify({
   treeTextB,
   treeBinary,
   badTreeCollisionOk: badTreeCollision.ok,
+  badTreeDeviceOk: badTreeDevice.ok,
+  badTreeNodeModulesOk: badTreeNodeModules.ok,
+  goodDescWasmOk: goodDescWasm.ok,
+  goodDescJsOk: goodDescJs.ok,
+  badDescVerOk: badDescVer.ok,
 }));
 """
         proc = subprocess.run(
@@ -346,8 +387,29 @@ console.log(JSON.stringify({
             ts_out["treeBinary"],
         )
         self.assertFalse(ts_out["badTreeCollisionOk"])
+        self.assertFalse(ts_out["badTreeDeviceOk"])
+        self.assertFalse(ts_out["badTreeNodeModulesOk"])
+        self.assertTrue(ts_out["goodDescWasmOk"])
+        self.assertTrue(ts_out["goodDescJsOk"])
+        self.assertFalse(ts_out["badDescVerOk"])
         with self.assertRaises(CgpHostError):
             self.runtime.hash_and_verify_package_tree([("Assets/a.txt", "1"), ("assets/b.txt", "2")])
+        with self.assertRaises(CgpHostError):
+            self.runtime.hash_and_verify_package_tree([("assets/CON.txt", "1")])
+        with self.assertRaises(CgpHostError):
+            self.runtime.hash_and_verify_package_tree([("node_modules/a.js", "1")])
+        self.assertEqual(
+            self.runtime.validate_package_descriptor({"formatVersion": 1, "kind": "wasm-core", "entry": "module.wasm", "abi": "cgp.abi/1"}),
+            "OK:wasm-core",
+        )
+        self.assertEqual(
+            self.runtime.validate_package_descriptor({"formatVersion": 1, "kind": "javascript-esm", "entry": "module.mjs", "export": "implementation", "trust": "trusted-in-process"}),
+            "OK:javascript-esm",
+        )
+        self.assertEqual(
+            self.runtime.validate_package_descriptor({"formatVersion": 2, "kind": "wasm-core", "entry": "module.wasm", "abi": "cgp.abi/1"}),
+            "ERR:package.format_version",
+        )
 
 
 if __name__ == "__main__":
