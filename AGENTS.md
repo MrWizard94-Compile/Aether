@@ -124,7 +124,7 @@ D2a body subset (`seed_interprets_m23_comptime_calls_natively`; ADR-043 Phase 1)
 | Foreign ABI (M21) | Whole-only pilot; `--grant-lib KEY=PATH`; host load after verify; residual native risk accepted by human; seed dual-compare proven |
 | Bootstrap | recovery `--bootstrap` / dual-compare oracle / full `aether.ast/v8` (product owns seed rebuild ADR-067 and structural product ops ADR-065–071) |
 | Seed compiler | `seed/aether_seed.ae` + checked-in `seed/aether_seed.aeth` |
-| Authoring | `aether.ast/v8`, `aether.edit/v8`, `aether.diagnostic/v8`, plus zero-Rust [`selfhost/authoring/`](selfhost-authoring.project.json) and [`tools/stage0/aether_zero.py`](tools/stage0/aether_zero.py) ([ADR-136](docs/historical%20docs/ADR-136-self-hosted-authoring-and-zero-rust-self-improvement.md)) |
+| Authoring | `aether.ast/v8`, `aether.edit/v8`, `aether.diagnostic/v8`, plus zero-Rust [`selfhost/authoring/`](selfhost-authoring.project.json), [`tools/stage0/aether_zero.py`](tools/stage0/aether_zero.py) ([ADR-136](docs/historical%20docs/ADR-136-self-hosted-authoring-and-zero-rust-self-improvement.md)), and zero-Rust SEF/CGP platform suites ([PLATFORMS-CGP-SEF.md](docs/Current%20state/PLATFORMS-CGP-SEF.md)) |
 
 ### Project invariants (may tighten canonical standards)
 

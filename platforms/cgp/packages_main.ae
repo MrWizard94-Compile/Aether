@@ -1,0 +1,33 @@
+world cgp_packages_main
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "platforms/cgp/packages.ae" as pk
+
+export weave dispatch_packages [borrow req: Text] -> Text:
+  bind mutable out <- "ERR:unknown_op"
+  bind is_desc <- call tx.starts_with_at borrow req 0 "OP=validate_descriptor\n"
+  bind is_tree <- call tx.starts_with_at borrow req 0 "OP=hash_tree\n"
+  bind is_dag <- call tx.starts_with_at borrow req 0 "OP=resolve_dag\n"
+  bind is_seal <- call tx.starts_with_at borrow req 0 "OP=seal_export\n"
+  bind length <- measure borrow req
+  bind nl <- call tx.find_char_from borrow req 0 10
+  bind mutable body_start <- length
+  choose less -1 nl:
+    revise body_start <- sum nl 1
+  bind body <- cut borrow req body_start length
+  choose is_desc:
+    revise out <- call pk.validate_descriptor borrow body
+  choose is_tree:
+    revise out <- call pk.verify_and_hash_tree borrow body
+  choose is_dag:
+    revise out <- call pk.resolve_package_dag borrow body
+  choose is_seal:
+    revise out <- call pk.seal_export borrow body
+  yield move out
+
+weave main [] -> Whole:
+  bind mutable code <- 1
+  bind d1 <- call dispatch_packages "OP=validate_descriptor\nformatVersion=1\nkind=aether-v11\nentry=module.aeth\ntrust=class_c_verified_aether_guest\n"
+  choose same borrow d1 "OK:aether-v11":
+    revise code <- 0
+  yield code

@@ -1,0 +1,195 @@
+world cgp_packages
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "stdlib/graph.ae" as gr
+import unit "stdlib/sha256.ae" as sh
+
+export weave packages_version [] -> Text:
+  yield "cgp.package-tree/1"
+
+export weave is_package_path [borrow rel: Text] -> Truth:
+  bind length <- measure borrow rel
+  bind mutable ok <- dim
+  bind mutable idx <- 0
+  bind mutable ch <- 0
+  bind mutable depth <- 1
+  bind mutable seg_len <- 0
+  bind mutable seg_dots <- 0
+  choose less 0 length:
+    choose less length 241:
+      revise ok <- bright
+      while less idx length:
+        revise ch <- glyph borrow rel idx
+        choose same ch 0:
+          revise ok <- dim
+        choose same ch 92:
+          revise ok <- dim
+        choose same ch 58:
+          revise ok <- dim
+        choose less ch 32:
+          revise ok <- dim
+        choose same idx 0:
+          choose same ch 47:
+            revise ok <- dim
+        choose same ch 47:
+          choose same seg_len 0:
+            revise ok <- dim
+          choose same seg_dots seg_len:
+            revise ok <- dim
+          revise depth <- sum depth 1
+          revise seg_len <- 0
+          revise seg_dots <- 0
+        otherwise:
+          revise seg_len <- sum seg_len 1
+          choose same ch 46:
+            revise seg_dots <- sum seg_dots 1
+        revise idx <- sum idx 1
+      choose same seg_len 0:
+        revise ok <- dim
+      choose same seg_dots seg_len:
+        revise ok <- dim
+      choose less 16 depth:
+        revise ok <- dim
+  yield ok
+
+export weave validate_descriptor [borrow spec: Text] -> Text:
+  bind length <- measure borrow spec
+  bind mutable cursor <- 0
+  bind mutable nl <- 0
+  bind mutable eq_pos <- 0
+  bind mutable v_start <- 0
+  bind mutable line_len <- 0
+  bind mutable line <- ""
+  bind mutable key <- ""
+  bind mutable val <- ""
+  bind mutable fmt_ver <- ""
+  bind mutable kind <- ""
+  bind mutable entry <- ""
+  bind mutable abi <- ""
+  bind mutable trust <- ""
+  while less cursor length:
+    revise nl <- call tx.find_char_from borrow spec cursor 10
+    choose less nl 0:
+      revise line <- cut borrow spec cursor length
+      revise cursor <- length
+    otherwise:
+      revise line <- cut borrow spec cursor nl
+      revise cursor <- sum nl 1
+    revise line_len <- measure borrow line
+    choose less 0 line_len:
+      revise eq_pos <- call tx.find_char_from borrow line 0 61
+      choose less 0 eq_pos:
+        revise key <- cut borrow line 0 eq_pos
+        revise v_start <- sum eq_pos 1
+        revise val <- cut borrow line v_start line_len
+        choose same borrow key "formatVersion":
+          revise fmt_ver <- borrow val
+        choose same borrow key "kind":
+          revise kind <- borrow val
+        choose same borrow key "entry":
+          revise entry <- borrow val
+        choose same borrow key "abi":
+          revise abi <- borrow val
+        choose same borrow key "trust":
+          revise trust <- borrow val
+  bind fmt_ok <- same borrow fmt_ver "1"
+  bind is_wasm <- same borrow kind "wasm-core"
+  bind is_js <- same borrow kind "javascript-esm"
+  bind is_ae <- same borrow kind "aether-v11"
+  bind wasm_e <- same borrow entry "module.wasm"
+  bind wasm_a <- same borrow abi "cgp.abi/1"
+  bind js_e <- same borrow entry "module.mjs"
+  bind js_t <- same borrow trust "trusted-in-process"
+  bind ae_e <- same borrow entry "module.aeth"
+  bind ae_t <- same borrow trust "class_c_verified_aether_guest"
+  bind mutable out <- "ERR:package.unknown_runtime"
+  choose not fmt_ok:
+    revise out <- "ERR:package.format_version"
+  otherwise:
+    choose is_wasm:
+      revise out <- "ERR:package.wasm_descriptor"
+      choose wasm_e:
+        choose wasm_a:
+          revise out <- "OK:wasm-core"
+    choose is_js:
+      revise out <- "ERR:package.js_descriptor"
+      choose js_e:
+        choose js_t:
+          revise out <- "OK:javascript-esm"
+    choose is_ae:
+      revise out <- "ERR:package.aether_descriptor"
+      choose ae_e:
+        choose ae_t:
+          revise out <- "OK:aether-v11"
+  yield move out
+
+export weave verify_and_hash_tree [borrow tree_spec: Text] -> Text:
+  bind length <- measure borrow tree_spec
+  bind mutable cursor <- 0
+  bind mutable nl <- 0
+  bind mutable bar1 <- 0
+  bind mutable bar2 <- 0
+  bind mutable v_start <- 0
+  bind mutable line_len <- 0
+  bind mutable line <- ""
+  bind mutable rel_path <- ""
+  bind mutable prev_path <- ""
+  bind mutable has_prev <- dim
+  bind mutable file_count <- 0
+  bind mutable bad_path <- dim
+  bind mutable unsorted <- dim
+  bind mutable canonical_buf <- "cgp.package-tree/1\n"
+  bind mutable p_ok <- dim
+  bind mutable cmp <- 0
+  bind mutable cmp_ok <- dim
+  bind mutable tmp <- ""
+  while less cursor length:
+    revise nl <- call tx.find_char_from borrow tree_spec cursor 10
+    choose less nl 0:
+      revise line <- cut borrow tree_spec cursor length
+      revise cursor <- length
+    otherwise:
+      revise line <- cut borrow tree_spec cursor nl
+      revise cursor <- sum nl 1
+    revise line_len <- measure borrow line
+    choose less 0 line_len:
+      revise bar1 <- call tx.find_char_from borrow line 0 124
+      choose less bar1 0:
+        revise bad_path <- bright
+      otherwise:
+        revise rel_path <- cut borrow line 0 bar1
+        revise p_ok <- call is_package_path borrow rel_path
+        choose not p_ok:
+          revise bad_path <- bright
+        choose has_prev:
+          revise cmp <- call tx.compare_text borrow prev_path borrow rel_path
+          revise cmp_ok <- dim
+          choose less cmp 0:
+            revise cmp_ok <- bright
+          choose not cmp_ok:
+            revise unsorted <- bright
+        revise prev_path <- borrow rel_path
+        revise has_prev <- bright
+        revise file_count <- sum file_count 1
+        revise tmp <- join borrow canonical_buf borrow line
+        revise canonical_buf <- join borrow tmp "\n"
+  bind tree_sha <- call sh.sha256_text_hex borrow canonical_buf
+  bind mutable out <- "ERR:package.empty_tree"
+  choose bad_path:
+    revise out <- "ERR:package.invalid_path"
+  otherwise:
+    choose unsorted:
+      revise out <- "ERR:package.unsorted_or_duplicate_path"
+    otherwise:
+      choose same file_count 0:
+        revise out <- "ERR:package.empty_tree"
+      otherwise:
+        revise out <- join "sha256:" borrow tree_sha
+  yield move out
+
+export weave resolve_package_dag [borrow dag_spec: Text] -> Text:
+  yield call gr.topo_sort borrow dag_spec
+
+export weave seal_export [borrow export_spec: Text] -> Text:
+  bind digest <- call sh.sha256_text_hex borrow export_spec
+  yield join "SEALED:sha256:" borrow digest

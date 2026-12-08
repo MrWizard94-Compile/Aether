@@ -1,0 +1,302 @@
+world cgp_games
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "platforms/cgp/sim_scene.ae" as ss
+
+weave drill_blocked [x: Whole, y: Whole] -> Truth:
+  bind mutable bad <- dim
+  choose less x 1:
+    revise bad <- bright
+  choose less y 1:
+    revise bad <- bright
+  choose less 3 x:
+    revise bad <- bright
+  choose less 3 y:
+    revise bad <- bright
+  yield bad
+
+export weave step_drill [borrow moves: Text] -> Text:
+  bind length <- measure borrow moves
+  bind mutable px <- 1
+  bind mutable py <- 1
+  bind mutable idx <- 0
+  bind mutable ticks <- 0
+  bind mutable phase <- "play"
+  bind mutable cue <- "step"
+  bind mutable ch <- 0
+  bind mutable nx <- 1
+  bind mutable ny <- 1
+  bind mutable blk <- dim
+  bind mutable playing <- bright
+  while less idx length:
+    revise ch <- glyph borrow moves idx
+    revise idx <- sum idx 1
+    choose playing:
+      revise nx <- px
+      revise ny <- py
+      choose same ch 101:
+        revise nx <- sum px 1
+        revise ticks <- sum ticks 1
+      choose same ch 119:
+        revise nx <- difference px 1
+        revise ticks <- sum ticks 1
+      choose same ch 115:
+        revise ny <- sum py 1
+        revise ticks <- sum ticks 1
+      choose same ch 110:
+        revise ny <- difference py 1
+        revise ticks <- sum ticks 1
+      revise blk <- call drill_blocked nx ny
+      choose blk:
+        revise cue <- "bump"
+      otherwise:
+        revise px <- nx
+        revise py <- ny
+        revise cue <- "step"
+        choose same px 2:
+          choose same py 2:
+            revise phase <- "lose"
+            revise cue <- "lose"
+            revise playing <- dim
+        choose same px 3:
+          choose same py 3:
+            revise phase <- "win"
+            revise cue <- "win"
+            revise playing <- dim
+  bind xt <- call ss.whole_to_text px
+  bind yt <- call ss.whole_to_text py
+  bind tt <- call ss.whole_to_text ticks
+  bind mutable out <- join "PHASE:" borrow phase
+  revise out <- join borrow out "\nX:"
+  revise out <- join borrow out borrow xt
+  revise out <- join borrow out "\nY:"
+  revise out <- join borrow out borrow yt
+  revise out <- join borrow out "\nLAST_CUE:"
+  revise out <- join borrow out borrow cue
+  revise out <- join borrow out "\nTICKS:"
+  revise out <- join borrow out borrow tt
+  yield move out
+
+weave lantern_blocked [x: Whole, y: Whole] -> Truth:
+  bind mutable bad <- dim
+  choose less x 1:
+    revise bad <- bright
+  choose less y 1:
+    revise bad <- bright
+  choose less 5 x:
+    revise bad <- bright
+  choose less 5 y:
+    revise bad <- bright
+  choose same y 2:
+    choose same x 2:
+      revise bad <- bright
+    choose same x 3:
+      revise bad <- bright
+    choose same x 4:
+      revise bad <- bright
+  choose same y 4:
+    choose same x 2:
+      revise bad <- bright
+    choose same x 4:
+      revise bad <- bright
+  yield bad
+
+weave patrol_x [tick: Whole] -> Whole:
+  bind m <- remainder tick 8
+  bind mutable wx <- 5
+  choose same m 3:
+    revise wx <- 4
+  choose same m 4:
+    revise wx <- 3
+  choose same m 5:
+    revise wx <- 3
+  choose same m 6:
+    revise wx <- 3
+  choose same m 7:
+    revise wx <- 4
+  yield wx
+
+weave patrol_y [tick: Whole] -> Whole:
+  bind m <- remainder tick 8
+  bind mutable wy <- 5
+  choose same m 1:
+    revise wy <- 4
+  choose same m 2:
+    revise wy <- 3
+  choose same m 3:
+    revise wy <- 3
+  choose same m 4:
+    revise wy <- 3
+  choose same m 5:
+    revise wy <- 4
+  yield wy
+
+export weave step_lantern [borrow moves: Text] -> Text:
+  bind length <- measure borrow moves
+  bind mutable px <- 1
+  bind mutable py <- 1
+  bind mutable wx <- 5
+  bind mutable wy <- 5
+  bind mutable l0 <- dim
+  bind mutable l1 <- dim
+  bind mutable l2 <- dim
+  bind mutable collected <- 0
+  bind mutable idx <- 0
+  bind mutable ticks <- 0
+  bind mutable phase <- "play"
+  bind mutable cue <- "step"
+  bind mutable ch <- 0
+  bind mutable nx <- 1
+  bind mutable ny <- 1
+  bind mutable blk <- dim
+  bind mutable playing <- bright
+  bind mutable got_lamp <- dim
+  while less idx length:
+    revise ch <- glyph borrow moves idx
+    revise idx <- sum idx 1
+    choose playing:
+      revise nx <- px
+      revise ny <- py
+      choose same ch 101:
+        revise nx <- sum px 1
+      choose same ch 119:
+        revise nx <- difference px 1
+      choose same ch 115:
+        revise ny <- sum py 1
+      choose same ch 110:
+        revise ny <- difference py 1
+      revise ticks <- sum ticks 1
+      revise blk <- call lantern_blocked nx ny
+      revise got_lamp <- dim
+      choose blk:
+        revise cue <- "bump"
+      otherwise:
+        revise px <- nx
+        revise py <- ny
+        revise cue <- "step"
+        choose same px 1:
+          choose same py 5:
+            choose not l0:
+              revise l0 <- bright
+              revise collected <- sum collected 1
+              revise got_lamp <- bright
+        choose same px 3:
+          choose same py 3:
+            choose not l1:
+              revise l1 <- bright
+              revise collected <- sum collected 1
+              revise got_lamp <- bright
+        choose same px 5:
+          choose same py 3:
+            choose not l2:
+              revise l2 <- bright
+              revise collected <- sum collected 1
+              revise got_lamp <- bright
+        choose got_lamp:
+          revise cue <- "collect"
+      revise wx <- call patrol_x ticks
+      revise wy <- call patrol_y ticks
+      choose same px wx:
+        choose same py wy:
+          revise phase <- "lose"
+          revise cue <- "lose"
+          revise playing <- dim
+      choose playing:
+        choose same collected 3:
+          choose same px 5:
+            choose same py 1:
+              revise phase <- "win"
+              revise cue <- "win"
+              revise playing <- dim
+  bind xt <- call ss.whole_to_text px
+  bind yt <- call ss.whole_to_text py
+  bind ct <- call ss.whole_to_text collected
+  bind wxt <- call ss.whole_to_text wx
+  bind wyt <- call ss.whole_to_text wy
+  bind tt <- call ss.whole_to_text ticks
+  bind mutable out <- join "PHASE:" borrow phase
+  revise out <- join borrow out "\nX:"
+  revise out <- join borrow out borrow xt
+  revise out <- join borrow out "\nY:"
+  revise out <- join borrow out borrow yt
+  revise out <- join borrow out "\nCOLLECTED:"
+  revise out <- join borrow out borrow ct
+  revise out <- join borrow out "\nWARDEN_X:"
+  revise out <- join borrow out borrow wxt
+  revise out <- join borrow out "\nWARDEN_Y:"
+  revise out <- join borrow out borrow wyt
+  revise out <- join borrow out "\nLAST_CUE:"
+  revise out <- join borrow out borrow cue
+  revise out <- join borrow out "\nTICKS:"
+  revise out <- join borrow out borrow tt
+  yield move out
+
+export weave step_moor [borrow moves: Text] -> Text:
+  bind length <- measure borrow moves
+  bind mutable bx <- 20
+  bind mutable by <- 40
+  bind mutable vx <- 0
+  bind mutable vy <- 0
+  bind mutable idx <- 0
+  bind mutable ticks <- 0
+  bind mutable phase <- "underway"
+  bind mutable cue <- "step"
+  bind mutable ch <- 0
+  bind mutable playing <- bright
+  bind mutable hit_dock <- dim
+  bind mutable hit_rock <- dim
+  while less idx length:
+    revise ch <- glyph borrow moves idx
+    revise idx <- sum idx 1
+    choose playing:
+      revise ticks <- sum ticks 1
+      choose same ch 101:
+        revise vx <- sum vx 10
+        choose less 24 vx:
+          revise vx <- 24
+      choose same ch 115:
+        revise vy <- sum vy 10
+        choose less 24 vy:
+          revise vy <- 24
+      revise bx <- sum bx vx
+      revise by <- sum by vy
+      revise vx <- quotient vx 2
+      revise vy <- quotient vy 2
+      revise hit_rock <- call ss.aabb_overlap bx by 28 12 16 140 24 24
+      revise hit_dock <- call ss.aabb_overlap bx by 28 12 150 36 36 20
+      choose hit_rock:
+        revise phase <- "hulled"
+        revise cue <- "lose"
+        revise playing <- dim
+      otherwise:
+        choose hit_dock:
+          revise phase <- "berthed"
+          revise cue <- "win"
+          revise playing <- dim
+        otherwise:
+          revise cue <- "step"
+  bind xt <- call ss.whole_to_text bx
+  bind yt <- call ss.whole_to_text by
+  bind tt <- call ss.whole_to_text ticks
+  bind mutable out <- join "PHASE:" borrow phase
+  revise out <- join borrow out "\nX:"
+  revise out <- join borrow out borrow xt
+  revise out <- join borrow out "\nY:"
+  revise out <- join borrow out borrow yt
+  revise out <- join borrow out "\nLAST_CUE:"
+  revise out <- join borrow out borrow cue
+  revise out <- join borrow out "\nTICKS:"
+  revise out <- join borrow out borrow tt
+  yield move out
+
+export weave step_relay [steps: Whole, entities: Whole] -> Text:
+  bind s_ok <- call ss.validate_scene "format=cgp.scene/1\nname=Relay\nzoom_pct=100\ngrid=8\nentities=2\nassets=0\n"
+  bind tt <- call ss.whole_to_text steps
+  bind et <- call ss.whole_to_text entities
+  bind mutable out <- "ERR:relay"
+  choose same borrow s_ok "OK":
+    revise out <- join "PHASE:relay\nTICK:" borrow tt
+    revise out <- join borrow out "\nENTITIES:"
+    revise out <- join borrow out borrow et
+    revise out <- join borrow out "\nLAST_CUE:step"
+  yield move out

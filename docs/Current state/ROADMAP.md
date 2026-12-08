@@ -134,7 +134,13 @@ it is not a current status source or authorization.
     [ADR-138](../historical%20docs/ADR-138-sef-in-aether-and-phase3.md) rebuilds
     and advances SEF (`platforms/sef/`, `sef-core.project.json`,
     `sef-engine.project.json`, `tools/stage0/sef_host.py`) with Phase 3
-    write-envelopes, checkpoints, and bounded Class C Aether guests.
+    write-envelopes, checkpoints, and bounded Class C Aether guests; and
+    [ADR-139](../historical%20docs/ADR-139-cgp-in-aether-and-unified-vision.md)
+    rebuilds and advances CGP (`platforms/cgp/`, `cgp-foundations.project.json`,
+    `cgp-packages.project.json`, `cgp-runtime.project.json`,
+    `tools/stage0/cgp_host.py`, `tools/stage0/cgp_player.py`) plus the unified
+    zero-Rust [`vision_demo.py`](../../tools/stage0/vision_demo.py) pipeline
+    ([overview](PLATFORMS-CGP-SEF.md)).
     Any change to GSM bounds, module normal form, package authority, or
     diagnostics requires a separate design, threat-model delta, and evidence.
 18. **Mainstream language/library vertical.** Select one controlled generic,

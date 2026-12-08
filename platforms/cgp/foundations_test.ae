@@ -1,0 +1,67 @@
+world cgp_foundations_test
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "platforms/cgp/foundations.ae" as fn
+import unit "platforms/cgp/manifest.ae" as mf
+import unit "platforms/cgp/save.ae" as sv
+
+weave test_slots_and_manifest [] -> Whole:
+  bind mutable code <- 1
+  bind s_ok <- call fn.is_slot_kind "pipeline"
+  bind s_bad <- call fn.is_slot_kind "unknown"
+  bind ex_s <- call fn.is_exclusive_slot "singleton"
+  bind ex_r <- call fn.is_exclusive_slot "registry"
+  bind cal_p <- call fn.slot_requires_callable "pipeline"
+  bind conf <- call fn.check_slot_providers "service" 2 dim
+  bind miss <- call fn.check_slot_providers "singleton" 0 bright
+  bind ok_p <- call fn.check_slot_providers "registry" 3 dim
+  bind cref <- call fn.verify_contract_ref "cgp.sim" "1.2.0" "cgp.sim/1"
+  bind fp <- call fn.format_fingerprint "js-1" "a@1.0.0" "s@a:c/1[ok]=" "" ""
+  bind mid_ok <- call mf.is_module_id "org.cgp.play-court"
+  bind mid_bad <- call mf.is_module_id "play"
+  bind man_ok <- call mf.validate_module_manifest "moduleId=org.cgp.play-court\nversion=1.0.0\nmoduleApi=1.0.0\nslotKind=pipeline\n"
+  bind dig <- call mf.compute_project_profile_digest "{\"modules\":[{\"moduleId\":\"org.cgp.play-core\",\"version\":\"1.0.0\"}],\"profileId\":\"org.cgp.drill\"}"
+  bind dig_pre <- call tx.starts_with_at borrow dig 0 "sha256:"
+  choose s_ok:
+    choose not s_bad:
+      choose ex_s:
+        choose not ex_r:
+          choose cal_p:
+            choose same borrow conf "ERR:slot_conflict":
+              choose same borrow miss "ERR:missing_required_provider":
+                choose same borrow ok_p "OK":
+                  choose cref:
+                    choose same borrow fp "b:js-1|m:a@1.0.0|s:s@a:c/1[ok]=|d:|c:":
+                      choose mid_ok:
+                        choose not mid_bad:
+                          choose same borrow man_ok "OK":
+                            choose dig_pre:
+                              revise code <- 0
+  yield code
+
+weave test_save_and_migration [] -> Whole:
+  bind mutable code <- 1
+  bind compat_ok <- call sv.check_save_compat "1.0.0" "1.2.0" "2.0.0" "2.1.0"
+  bind compat_bad <- call sv.check_save_compat "1.0.0" "2.0.0" "2.0.0" "2.0.0"
+  bind slice_bad <- call sv.check_save_compat "1.0.0" "1.0.0" "2.0.0" "1.0.0"
+  bind mig_ok <- call sv.migrate_save_v1_to_v2 "schema=save.v1\nmoduleId=org.cgp.play-court\npayload=abc"
+  bind mig_has_v2 <- call tx.contains_text borrow mig_ok "schema=save.v2\nmigrated_from=1\n"
+  bind mig_has_sha <- call tx.contains_text borrow mig_ok "checksum=sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  bind mig_bad <- call sv.migrate_save_v1_to_v2 "schema=save.v0\nmoduleId=org.cgp.x\npayload=abc"
+  choose same borrow compat_ok "OK":
+    choose same borrow compat_bad "ERR:save.api_major":
+      choose same borrow slice_bad "ERR:save.slice_major":
+        choose mig_has_v2:
+          choose mig_has_sha:
+            choose same borrow mig_bad "ERR:save.expected_v1_schema":
+              revise code <- 0
+  yield code
+
+weave main [] -> Whole:
+  bind mutable code <- 1
+  bind r1 <- call test_slots_and_manifest
+  bind r2 <- call test_save_and_migration
+  choose same r1 0:
+    choose same r2 0:
+      revise code <- 0
+  yield code

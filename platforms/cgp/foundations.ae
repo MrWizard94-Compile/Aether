@@ -1,0 +1,77 @@
+world cgp_foundations
+
+import unit "stdlib/semver.ae" as sv
+import unit "stdlib/text_ext.ae" as tx
+
+export weave foundations_version [] -> Text:
+  yield "cgp.foundations/1.0.0"
+
+export weave is_slot_kind [borrow kind: Text] -> Truth:
+  bind mutable ok <- dim
+  choose same borrow kind "singleton":
+    revise ok <- bright
+  choose same borrow kind "registry":
+    revise ok <- bright
+  choose same borrow kind "pipeline":
+    revise ok <- bright
+  choose same borrow kind "subscriber":
+    revise ok <- bright
+  choose same borrow kind "service":
+    revise ok <- bright
+  choose same borrow kind "policy":
+    revise ok <- bright
+  yield ok
+
+export weave is_exclusive_slot [borrow kind: Text] -> Truth:
+  bind mutable ok <- dim
+  choose same borrow kind "singleton":
+    revise ok <- bright
+  choose same borrow kind "policy":
+    revise ok <- bright
+  choose same borrow kind "service":
+    revise ok <- bright
+  yield ok
+
+export weave slot_requires_callable [borrow kind: Text] -> Truth:
+  bind mutable ok <- dim
+  choose same borrow kind "subscriber":
+    revise ok <- bright
+  choose same borrow kind "pipeline":
+    revise ok <- bright
+  choose same borrow kind "service":
+    revise ok <- bright
+  yield ok
+
+export weave check_slot_providers [borrow kind: Text, provider_count: Whole, required: Truth] -> Text:
+  bind kind_ok <- call is_slot_kind borrow kind
+  bind excl <- call is_exclusive_slot borrow kind
+  bind mutable out <- "OK"
+  choose not kind_ok:
+    revise out <- "ERR:invalid_slot_kind"
+  otherwise:
+    choose excl:
+      choose less 1 provider_count:
+        revise out <- "ERR:slot_conflict"
+      otherwise:
+        choose required:
+          choose same provider_count 0:
+            revise out <- "ERR:missing_required_provider"
+    otherwise:
+      choose required:
+        choose same provider_count 0:
+          revise out <- "ERR:missing_required_provider"
+  yield move out
+
+export weave verify_contract_ref [borrow actual_id: Text, borrow actual_ver: Text, borrow expected_ref: Text] -> Truth:
+  yield call sv.matches_contract_ref borrow actual_id borrow actual_ver borrow expected_ref
+
+export weave format_fingerprint [borrow backend_id: Text, borrow mods: Text, borrow slots: Text, borrow deps: Text, borrow contribs: Text] -> Text:
+  bind p0 <- join "b:" borrow backend_id
+  bind p1 <- join borrow p0 "|m:"
+  bind p2 <- join borrow p1 borrow mods
+  bind p3 <- join borrow p2 "|s:"
+  bind p4 <- join borrow p3 borrow slots
+  bind p5 <- join borrow p4 "|d:"
+  bind p6 <- join borrow p5 borrow deps
+  bind p7 <- join borrow p6 "|c:"
+  yield join borrow p7 borrow contribs

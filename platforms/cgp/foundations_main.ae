@@ -1,0 +1,36 @@
+world cgp_foundations_main
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "platforms/cgp/foundations.ae" as fn
+import unit "platforms/cgp/manifest.ae" as mf
+import unit "platforms/cgp/save.ae" as sv
+
+export weave dispatch_foundations [borrow req: Text] -> Text:
+  bind mutable out <- "ERR:unknown_op"
+  bind is_man <- call tx.starts_with_at borrow req 0 "OP=validate_manifest\n"
+  bind is_prof <- call tx.starts_with_at borrow req 0 "OP=profile_digest\n"
+  bind is_mig <- call tx.starts_with_at borrow req 0 "OP=migrate_save\n"
+  bind is_sdig <- call tx.starts_with_at borrow req 0 "OP=save_digest\n"
+  bind length <- measure borrow req
+  bind nl <- call tx.find_char_from borrow req 0 10
+  bind mutable body_start <- length
+  choose less -1 nl:
+    revise body_start <- sum nl 1
+  bind body <- cut borrow req body_start length
+  choose is_man:
+    revise out <- call mf.validate_module_manifest borrow body
+  choose is_prof:
+    revise out <- call mf.compute_project_profile_digest borrow body
+  choose is_mig:
+    revise out <- call sv.migrate_save_v1_to_v2 borrow body
+  choose is_sdig:
+    revise out <- call sv.compute_save_digest borrow body
+  yield move out
+
+weave main [] -> Whole:
+  bind mutable code <- 1
+  bind dig <- call dispatch_foundations "OP=profile_digest\n{\"modules\":[],\"profileId\":\"org.cgp.empty\"}"
+  bind ok <- call tx.starts_with_at borrow dig 0 "sha256:"
+  choose ok:
+    revise code <- 0
+  yield code

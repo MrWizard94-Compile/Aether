@@ -1,0 +1,43 @@
+world cgp_runtime_main
+
+import unit "stdlib/text.ae" as t1
+import unit "stdlib/text_ext.ae" as tx
+import unit "platforms/cgp/sim_scene.ae" as ss
+import unit "platforms/cgp/games.ae" as gm
+
+export weave dispatch_runtime [borrow req: Text] -> Text:
+  bind mutable out <- "ERR:unknown_op"
+  bind is_scene <- call tx.starts_with_at borrow req 0 "OP=validate_scene\n"
+  bind is_aabb <- call tx.starts_with_at borrow req 0 "OP=swept_aabb\n"
+  bind is_drill <- call tx.starts_with_at borrow req 0 "OP=play_drill\n"
+  bind is_lant <- call tx.starts_with_at borrow req 0 "OP=play_lantern\n"
+  bind is_moor <- call tx.starts_with_at borrow req 0 "OP=play_moor\n"
+  bind is_relay <- call tx.starts_with_at borrow req 0 "OP=play_relay\n"
+  bind length <- measure borrow req
+  bind nl <- call tx.find_char_from borrow req 0 10
+  bind mutable body_start <- length
+  choose less -1 nl:
+    revise body_start <- sum nl 1
+  bind body <- cut borrow req body_start length
+  bind relay_steps <- call t1.parse_ascii_integer_or borrow body 1
+  choose is_scene:
+    revise out <- call ss.validate_scene borrow body
+  choose is_aabb:
+    revise out <- call ss.step_swept_aabb borrow body
+  choose is_drill:
+    revise out <- call gm.step_drill borrow body
+  choose is_lant:
+    revise out <- call gm.step_lantern borrow body
+  choose is_moor:
+    revise out <- call gm.step_moor borrow body
+  choose is_relay:
+    revise out <- call gm.step_relay relay_steps 2
+  yield move out
+
+weave main [] -> Whole:
+  bind mutable code <- 1
+  bind d1 <- call dispatch_runtime "OP=play_drill\neess"
+  bind ok <- call tx.starts_with_at borrow d1 0 "PHASE:win"
+  choose ok:
+    revise code <- 0
+  yield code

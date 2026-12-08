@@ -1,0 +1,51 @@
+world cgp_runtime_test
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "platforms/cgp/sim_scene.ae" as ss
+import unit "platforms/cgp/games.ae" as gm
+
+weave test_scene_and_swept_aabb [] -> Whole:
+  bind mutable code <- 1
+  bind sc_ok <- call ss.validate_scene "format=cgp.scene/1\nname=Demo\nzoom_pct=100\ngrid=8\nentities=4\nassets=1\n"
+  bind sc_bad <- call ss.validate_scene "format=cgp.scene/1\nname=Demo\nzoom_pct=900\ngrid=8\n"
+  bind anti_tunnel <- call ss.step_swept_aabb "mx=0\nmy=0\nmw=10\nmh=10\nvx=40\nvy=0\nsx=20\nsy=0\nsw=10\nsh=10\n"
+  bind hit_s <- call tx.contains_text borrow anti_tunnel "hit_solid=1"
+  bind stopped_x <- call tx.contains_text borrow anti_tunnel "x=10\n"
+  choose same borrow sc_ok "OK":
+    choose same borrow sc_bad "ERR:scene.zoom":
+      choose hit_s:
+        choose stopped_x:
+          revise code <- 0
+  yield code
+
+weave test_four_cgp_games [] -> Whole:
+  bind mutable code <- 1
+  bind d_win <- call gm.step_drill "eess"
+  bind d_win_ok <- call tx.starts_with_at borrow d_win 0 "PHASE:win"
+  bind d_lose <- call gm.step_drill "es"
+  bind d_lose_ok <- call tx.starts_with_at borrow d_lose 0 "PHASE:lose"
+  bind l_win <- call gm.step_lantern "ssssnneeneeeenn"
+  bind l_win_ok <- call tx.contains_text borrow l_win "PHASE:win"
+  bind m_win <- call gm.step_moor "eeeeeeee"
+  bind m_win_ok <- call tx.starts_with_at borrow m_win 0 "PHASE:berthed"
+  bind m_lose <- call gm.step_moor "ssssss"
+  bind m_lose_ok <- call tx.starts_with_at borrow m_lose 0 "PHASE:hulled"
+  bind r_ok <- call gm.step_relay 3 2
+  bind r_has <- call tx.contains_text borrow r_ok "TICK:3"
+  choose d_win_ok:
+    choose d_lose_ok:
+      choose l_win_ok:
+        choose m_win_ok:
+          choose m_lose_ok:
+            choose r_has:
+              revise code <- 0
+  yield code
+
+weave main [] -> Whole:
+  bind mutable code <- 1
+  bind r1 <- call test_scene_and_swept_aabb
+  bind r2 <- call test_four_cgp_games
+  choose same r1 0:
+    choose same r2 0:
+      revise code <- 0
+  yield code

@@ -1,0 +1,132 @@
+world cgp_manifest
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "stdlib/semver.ae" as sv
+import unit "stdlib/sha256.ae" as sh
+import unit "platforms/cgp/foundations.ae" as fn
+
+weave is_lower_alnum [ch: Whole] -> Truth:
+  bind mutable ok <- dim
+  choose less 96 ch:
+    choose less ch 123:
+      revise ok <- bright
+  choose less 47 ch:
+    choose less ch 58:
+      revise ok <- bright
+  yield ok
+
+export weave is_module_id [borrow mid: Text] -> Truth:
+  bind length <- measure borrow mid
+  bind mutable ok <- dim
+  bind mutable dots <- 0
+  bind mutable idx <- 0
+  bind mutable ch <- 0
+  bind mutable seg_len <- 0
+  bind mutable is_la <- dim
+  bind mutable first_lower <- dim
+  choose less 2 length:
+    choose less length 129:
+      revise ok <- bright
+      while less idx length:
+        revise ch <- glyph borrow mid idx
+        choose same idx 0:
+          choose less ch 97:
+            revise ok <- dim
+          choose less 122 ch:
+            revise ok <- dim
+        choose same ch 46:
+          choose same seg_len 0:
+            revise ok <- dim
+          revise dots <- sum dots 1
+          revise seg_len <- 0
+        otherwise:
+          choose same ch 45:
+            choose same seg_len 0:
+              revise ok <- dim
+          otherwise:
+            revise is_la <- call is_lower_alnum ch
+            choose not is_la:
+              revise ok <- dim
+          revise seg_len <- sum seg_len 1
+        revise idx <- sum idx 1
+      choose same seg_len 0:
+        revise ok <- dim
+      choose less dots 1:
+        revise ok <- dim
+  yield ok
+
+export weave is_exact_semver [borrow ver: Text] -> Truth:
+  bind parsed <- call sv.parse_semver borrow ver
+  yield field borrow parsed valid
+
+export weave compute_project_profile_digest [borrow canon_identity_json: Text] -> Text:
+  bind hdr <- "CGP-PROJECT-PROFILE"
+  bind mutable prefix <- encode borrow hdr
+  revise prefix <- append borrow prefix 0
+  revise prefix <- append borrow prefix 118
+  revise prefix <- append borrow prefix 49
+  bind raw <- encode borrow canon_identity_json
+  bind full <- fuse move prefix move raw
+  bind digest <- call sh.sha256_hex borrow full
+  yield join "sha256:" borrow digest
+
+export weave validate_module_manifest [borrow spec: Text] -> Text:
+  bind length <- measure borrow spec
+  bind mutable cursor <- 0
+  bind mutable nl <- 0
+  bind mutable eq_pos <- 0
+  bind mutable v_start <- 0
+  bind mutable line_len <- 0
+  bind mutable line <- ""
+  bind mutable key <- ""
+  bind mutable val <- ""
+  bind mutable mid <- ""
+  bind mutable ver <- ""
+  bind mutable api_ver <- ""
+  bind mutable slot_kind <- "singleton"
+  while less cursor length:
+    revise nl <- call tx.find_char_from borrow spec cursor 10
+    choose less nl 0:
+      revise line <- cut borrow spec cursor length
+      revise cursor <- length
+    otherwise:
+      revise line <- cut borrow spec cursor nl
+      revise cursor <- sum nl 1
+    revise line_len <- measure borrow line
+    choose less 0 line_len:
+      revise eq_pos <- call tx.find_char_from borrow line 0 61
+      choose less 0 eq_pos:
+        revise key <- cut borrow line 0 eq_pos
+        revise v_start <- sum eq_pos 1
+        revise val <- cut borrow line v_start line_len
+        choose same borrow key "moduleId":
+          revise mid <- borrow val
+        choose same borrow key "version":
+          revise ver <- borrow val
+        choose same borrow key "moduleApi":
+          revise api_ver <- borrow val
+        choose same borrow key "slotKind":
+          revise slot_kind <- borrow val
+  bind id_ok <- call is_module_id borrow mid
+  bind ver_ok <- call is_exact_semver borrow ver
+  bind api_p <- call sv.parse_semver borrow api_ver
+  bind api_valid <- field borrow api_p valid
+  bind api_major <- field borrow api_p major
+  bind slot_ok <- call fn.is_slot_kind borrow slot_kind
+  bind mutable out <- "OK"
+  choose not id_ok:
+    revise out <- "ERR:manifest.module_id"
+  otherwise:
+    choose not ver_ok:
+      revise out <- "ERR:manifest.version"
+    otherwise:
+      choose not api_valid:
+        revise out <- "ERR:manifest.api"
+      otherwise:
+        choose less api_major 1:
+          revise out <- "ERR:manifest.api_major"
+        choose less 1 api_major:
+          revise out <- "ERR:manifest.api_major"
+        choose not slot_ok:
+          revise out <- "ERR:manifest.slot_kind"
+  yield move out

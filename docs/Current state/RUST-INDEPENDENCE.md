@@ -285,6 +285,11 @@ drives `check`, `compile`, `run`, `project build`, `project test`,
 `self-host-verify` purely through `seed/aether_seed.aeth` and the Stage-0 VM,
 and [`tools/stage0/self_improve.py`](../../tools/stage0/self_improve.py)
 executes closed-loop self-authoring and two-generation compiler self-edition
-with Rust/Cargo absent from `PATH`. Native executable lowering (`--native-exe`),
+with Rust/Cargo absent from `PATH`. Layer 2 stdlib primitives ([ADR-137](../historical%20docs/ADR-137-stdlib-layer2-json-sha256-semver-graph.md)),
+SEF (`wpai-exec` + Phase 3, [ADR-138](../historical%20docs/ADR-138-sef-in-aether-and-phase3.md)),
+and CGP (`foundations`, `packages`, swept-AABB `runtime`, zero-Electron player,
+[ADR-139](../historical%20docs/ADR-139-cgp-in-aether-and-unified-vision.md)) now
+also run end-to-end without Rust or Node.js via
+[`PLATFORMS-CGP-SEF.md`](PLATFORMS-CGP-SEF.md). Native executable lowering (`--native-exe`),
 LSP stdio service (`aether lsp`), AETH v12 task-frame runs, and full
 `aether.ast/v8` recovery remain in the Rust toolchain.

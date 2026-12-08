@@ -161,6 +161,16 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B tools/stage0/test_sef_aether.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/stage0/aether_zero.py project test cgp-foundations.project.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/stage0/aether_zero.py project test cgp-packages.project.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/stage0/aether_zero.py project test cgp-runtime.project.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/stage0/test_cgp_aether.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/stage0/vision_demo.py --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Validate signed input in an Aether application
         shell: pwsh

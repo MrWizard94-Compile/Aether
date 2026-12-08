@@ -1,0 +1,13 @@
+{
+  "schema": "aether.project/v1",
+  "name": "aether_cgp_runtime",
+  "version": "0.1.0",
+  "units": [
+    { "path": "platforms/cgp/runtime_main.ae", "role": "main" },
+    { "path": "stdlib/text.ae", "role": "lib" },
+    { "path": "stdlib/text_ext.ae", "role": "lib" },
+    { "path": "platforms/cgp/sim_scene.ae", "role": "lib" },
+    { "path": "platforms/cgp/games.ae", "role": "lib" },
+    { "path": "platforms/cgp/runtime_test.ae", "role": "test" }
+  ]
+}

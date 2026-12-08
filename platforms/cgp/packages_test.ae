@@ -1,0 +1,34 @@
+world cgp_packages_test
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "platforms/cgp/packages.ae" as pk
+
+weave main [] -> Whole:
+  bind mutable code <- 1
+  bind p_ok <- call pk.is_package_path "assets/chart.json"
+  bind p_esc <- call pk.is_package_path "../secret.json"
+  bind p_col <- call pk.is_package_path "C:/bad.json"
+  bind d_wasm <- call pk.validate_descriptor "formatVersion=1\nkind=wasm-core\nentry=module.wasm\nabi=cgp.abi/1\n"
+  bind d_aeth <- call pk.validate_descriptor "formatVersion=1\nkind=aether-v11\nentry=module.aeth\ntrust=class_c_verified_aether_guest\n"
+  bind d_bad <- call pk.validate_descriptor "formatVersion=2\nkind=wasm-core\n"
+  bind tree1 <- call pk.verify_and_hash_tree "cgp-package.json|22|{}\nmodule.aeth|4|AETH"
+  bind tree1_ok <- call tx.starts_with_at borrow tree1 0 "sha256:"
+  bind tree_dup <- call pk.verify_and_hash_tree "a.txt|1|x\na.txt|1|x"
+  bind dag_ok <- call pk.resolve_package_dag "N:world\nN:game\nE:world|game\n"
+  bind dag_cyc <- call pk.resolve_package_dag "N:a\nN:b\nE:a|b\nE:b|a\n"
+  bind cyc_pre <- call tx.starts_with_at borrow dag_cyc 0 "ERR:CYCLE:"
+  bind seal <- call pk.seal_export "profile=sha256:abc"
+  bind seal_pre <- call tx.starts_with_at borrow seal 0 "SEALED:sha256:"
+  choose p_ok:
+    choose not p_esc:
+      choose not p_col:
+        choose same borrow d_wasm "OK:wasm-core":
+          choose same borrow d_aeth "OK:aether-v11":
+            choose same borrow d_bad "ERR:package.format_version":
+              choose tree1_ok:
+                choose same borrow tree_dup "ERR:package.unsorted_or_duplicate_path":
+                  choose same borrow dag_ok "OK\nworld\ngame":
+                    choose cyc_pre:
+                      choose seal_pre:
+                        revise code <- 0
+  yield code

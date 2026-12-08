@@ -1,0 +1,270 @@
+world cgp_sim_scene
+
+import unit "stdlib/text.ae" as t1
+import unit "stdlib/text_ext.ae" as tx
+
+export weave sim_version [] -> Text:
+  yield "cgp.scene/1"
+
+weave parse_int [borrow s: Text, fallback: Whole] -> Whole:
+  yield call t1.parse_ascii_integer_or borrow s fallback
+
+export weave whole_to_text [val: Whole] -> Text:
+  bind mutable n <- val
+  bind mutable neg <- dim
+  bind mutable out <- ""
+  bind mutable dig <- 0
+  bind mutable ch <- ""
+  bind digits <- "0123456789"
+  bind mutable d_end <- 0
+  choose same n 0:
+    revise out <- "0"
+  otherwise:
+    choose less n 0:
+      revise neg <- bright
+      revise n <- difference 0 n
+    while less 0 n:
+      revise dig <- remainder n 10
+      revise n <- quotient n 10
+      revise d_end <- sum dig 1
+      revise ch <- cut borrow digits dig d_end
+      revise out <- join borrow ch borrow out
+    choose neg:
+      revise out <- join "-" borrow out
+  yield move out
+
+export weave validate_scene [borrow spec: Text] -> Text:
+  bind length <- measure borrow spec
+  bind mutable cursor <- 0
+  bind mutable nl <- 0
+  bind mutable eq_pos <- 0
+  bind mutable v_start <- 0
+  bind mutable line_len <- 0
+  bind mutable line <- ""
+  bind mutable key <- ""
+  bind mutable val <- ""
+  bind mutable fmt <- ""
+  bind mutable name <- ""
+  bind mutable zoom_pct <- 100
+  bind mutable grid <- 8
+  bind mutable entities <- 0
+  bind mutable assets <- 0
+  while less cursor length:
+    revise nl <- call tx.find_char_from borrow spec cursor 10
+    choose less nl 0:
+      revise line <- cut borrow spec cursor length
+      revise cursor <- length
+    otherwise:
+      revise line <- cut borrow spec cursor nl
+      revise cursor <- sum nl 1
+    revise line_len <- measure borrow line
+    choose less 0 line_len:
+      revise eq_pos <- call tx.find_char_from borrow line 0 61
+      choose less 0 eq_pos:
+        revise key <- cut borrow line 0 eq_pos
+        revise v_start <- sum eq_pos 1
+        revise val <- cut borrow line v_start line_len
+        choose same borrow key "format":
+          revise fmt <- borrow val
+        choose same borrow key "name":
+          revise name <- borrow val
+        choose same borrow key "zoom_pct":
+          revise zoom_pct <- call parse_int borrow val -1
+        choose same borrow key "grid":
+          revise grid <- call parse_int borrow val -1
+        choose same borrow key "entities":
+          revise entities <- call parse_int borrow val -1
+        choose same borrow key "assets":
+          revise assets <- call parse_int borrow val -1
+  bind fmt_ok <- same borrow fmt "cgp.scene/1"
+  bind name_len <- measure borrow name
+  bind mutable grid_ok <- dim
+  choose same grid 0:
+    revise grid_ok <- bright
+  choose same grid 8:
+    revise grid_ok <- bright
+  choose same grid 16:
+    revise grid_ok <- bright
+  bind mutable out <- "OK"
+  choose not fmt_ok:
+    revise out <- "ERR:scene.format"
+  otherwise:
+    choose same name_len 0:
+      revise out <- "ERR:scene.name"
+    otherwise:
+      choose less 80 name_len:
+        revise out <- "ERR:scene.name"
+      otherwise:
+        choose less zoom_pct 25:
+          revise out <- "ERR:scene.zoom"
+        otherwise:
+          choose less 400 zoom_pct:
+            revise out <- "ERR:scene.zoom"
+          otherwise:
+            choose not grid_ok:
+              revise out <- "ERR:scene.grid"
+            otherwise:
+              choose less entities 0:
+                revise out <- "ERR:scene.entities"
+              choose less 128 entities:
+                revise out <- "ERR:scene.entities"
+              choose less assets 0:
+                revise out <- "ERR:scene.assets"
+              choose less 32 assets:
+                revise out <- "ERR:scene.assets"
+  yield move out
+
+export weave aabb_overlap [ax: Whole, ay: Whole, aw: Whole, ah: Whole, bx: Whole, by: Whole, bw: Whole, bh: Whole] -> Truth:
+  bind ax2 <- sum ax aw
+  bind bx2 <- sum bx bw
+  bind ay2 <- sum ay ah
+  bind by2 <- sum by bh
+  bind mutable ok <- dim
+  choose less ax bx2:
+    choose less bx ax2:
+      choose less ay by2:
+        choose less by ay2:
+          revise ok <- bright
+  yield ok
+
+weave abs_w [v: Whole] -> Whole:
+  bind mutable r <- v
+  choose less v 0:
+    revise r <- difference 0 v
+  yield r
+
+export weave step_swept_aabb [borrow spec: Text] -> Text:
+  bind length <- measure borrow spec
+  bind mutable cursor <- 0
+  bind mutable nl <- 0
+  bind mutable eq_pos <- 0
+  bind mutable v_start <- 0
+  bind mutable line_len <- 0
+  bind mutable line <- ""
+  bind mutable key <- ""
+  bind mutable val <- ""
+  bind mutable mx <- 0
+  bind mutable my <- 0
+  bind mutable mw <- 10
+  bind mutable mh <- 10
+  bind mutable mvx <- 0
+  bind mutable mvy <- 0
+  bind mutable sx <- 999999
+  bind mutable sy <- 999999
+  bind mutable sw <- 1
+  bind mutable sh <- 1
+  bind mutable has_solid <- dim
+  bind mutable tx_x <- 999999
+  bind mutable tx_y <- 999999
+  bind mutable tx_w <- 1
+  bind mutable tx_h <- 1
+  bind mutable has_trig <- dim
+  while less cursor length:
+    revise nl <- call tx.find_char_from borrow spec cursor 10
+    choose less nl 0:
+      revise line <- cut borrow spec cursor length
+      revise cursor <- length
+    otherwise:
+      revise line <- cut borrow spec cursor nl
+      revise cursor <- sum nl 1
+    revise line_len <- measure borrow line
+    choose less 0 line_len:
+      revise eq_pos <- call tx.find_char_from borrow line 0 61
+      choose less 0 eq_pos:
+        revise key <- cut borrow line 0 eq_pos
+        revise v_start <- sum eq_pos 1
+        revise val <- cut borrow line v_start line_len
+        choose same borrow key "mx":
+          revise mx <- call parse_int borrow val 0
+        choose same borrow key "my":
+          revise my <- call parse_int borrow val 0
+        choose same borrow key "mw":
+          revise mw <- call parse_int borrow val 10
+        choose same borrow key "mh":
+          revise mh <- call parse_int borrow val 10
+        choose same borrow key "vx":
+          revise mvx <- call parse_int borrow val 0
+        choose same borrow key "vy":
+          revise mvy <- call parse_int borrow val 0
+        choose same borrow key "sx":
+          revise sx <- call parse_int borrow val 999999
+          revise has_solid <- bright
+        choose same borrow key "sy":
+          revise sy <- call parse_int borrow val 999999
+        choose same borrow key "sw":
+          revise sw <- call parse_int borrow val 1
+        choose same borrow key "sh":
+          revise sh <- call parse_int borrow val 1
+        choose same borrow key "tx":
+          revise tx_x <- call parse_int borrow val 999999
+          revise has_trig <- bright
+        choose same borrow key "ty":
+          revise tx_y <- call parse_int borrow val 999999
+        choose same borrow key "tw":
+          revise tx_w <- call parse_int borrow val 1
+        choose same borrow key "th":
+          revise tx_h <- call parse_int borrow val 1
+  bind avx <- call abs_w mvx
+  bind avy <- call abs_w mvy
+  bind mutable max_v <- avx
+  choose less max_v avy:
+    revise max_v <- avy
+  bind mutable substeps <- 1
+  choose less 0 max_v:
+    revise substeps <- max_v
+  choose less 64 substeps:
+    revise substeps <- 64
+  bind mutable hit_solid <- dim
+  bind mutable hit_trig <- dim
+  bind mutable step <- 0
+  bind mutable target_x <- mx
+  bind mutable target_y <- my
+  bind mutable next_x <- mx
+  bind mutable next_y <- my
+  bind mutable ov_s <- dim
+  bind mutable ov_t <- dim
+  bind mutable stopped <- dim
+  bind mutable num_x <- 0
+  bind mutable num_y <- 0
+  while less step substeps:
+    choose not stopped:
+      revise step <- sum step 1
+      revise num_x <- product mvx step
+      revise target_x <- quotient num_x substeps
+      revise target_x <- sum mx target_x
+      revise num_y <- product mvy step
+      revise target_y <- quotient num_y substeps
+      revise target_y <- sum my target_y
+      revise ov_s <- dim
+      choose has_solid:
+        revise ov_s <- call aabb_overlap target_x target_y mw mh sx sy sw sh
+      choose ov_s:
+        revise hit_solid <- bright
+        revise stopped <- bright
+      otherwise:
+        revise next_x <- target_x
+        revise next_y <- target_y
+        choose has_trig:
+          revise ov_t <- call aabb_overlap next_x next_y mw mh tx_x tx_y tx_w tx_h
+          choose ov_t:
+            revise hit_trig <- bright
+    otherwise:
+      revise step <- substeps
+  bind mutable out <- "OK\nx="
+  bind mutable ntxt <- call whole_to_text next_x
+  bind mutable ytxt <- call whole_to_text next_y
+  bind mutable stxt <- call whole_to_text substeps
+  revise out <- join borrow out borrow ntxt
+  revise out <- join borrow out "\ny="
+  revise out <- join borrow out borrow ytxt
+  choose hit_solid:
+    revise out <- join borrow out "\nhit_solid=1"
+  otherwise:
+    revise out <- join borrow out "\nhit_solid=0"
+  choose hit_trig:
+    revise out <- join borrow out "\nhit_trigger=1"
+  otherwise:
+    revise out <- join borrow out "\nhit_trigger=0"
+  revise out <- join borrow out "\nsubsteps="
+  revise out <- join borrow out borrow stxt
+  yield move out

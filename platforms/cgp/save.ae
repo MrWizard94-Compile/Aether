@@ -1,0 +1,96 @@
+world cgp_save
+
+import unit "stdlib/text_ext.ae" as tx
+import unit "stdlib/semver.ae" as sv
+import unit "stdlib/sha256.ae" as sh
+
+export weave compute_save_digest [borrow canon_save: Text] -> Text:
+  bind digest <- call sh.sha256_text_hex borrow canon_save
+  yield join "sha256:" borrow digest
+
+export weave check_save_compat [borrow expected_api: Text, borrow save_api: Text, borrow mod_ver: Text, borrow slice_ver: Text] -> Text:
+  bind p_e <- call sv.parse_semver borrow expected_api
+  bind p_s <- call sv.parse_semver borrow save_api
+  bind p_m <- call sv.parse_semver borrow mod_ver
+  bind p_l <- call sv.parse_semver borrow slice_ver
+  bind e_ok <- field borrow p_e valid
+  bind s_ok <- field borrow p_s valid
+  bind m_ok <- field borrow p_m valid
+  bind l_ok <- field borrow p_l valid
+  bind e_maj <- field borrow p_e major
+  bind s_maj <- field borrow p_s major
+  bind m_maj <- field borrow p_m major
+  bind l_maj <- field borrow p_l major
+  bind api_match <- same e_maj s_maj
+  bind slice_match <- same m_maj l_maj
+  bind mutable out <- "OK"
+  choose not e_ok:
+    revise out <- "ERR:save.api_invalid"
+  choose not s_ok:
+    revise out <- "ERR:save.api_invalid"
+  choose not api_match:
+    revise out <- "ERR:save.api_major"
+  otherwise:
+    choose not m_ok:
+      revise out <- "ERR:save.slice_version"
+    choose not l_ok:
+      revise out <- "ERR:save.slice_version"
+    choose not slice_match:
+      revise out <- "ERR:save.slice_major"
+  yield move out
+
+export weave migrate_save_v1_to_v2 [borrow spec: Text] -> Text:
+  bind length <- measure borrow spec
+  bind mutable cursor <- 0
+  bind mutable nl <- 0
+  bind mutable eq_pos <- 0
+  bind mutable v_start <- 0
+  bind mutable line_len <- 0
+  bind mutable line <- ""
+  bind mutable key <- ""
+  bind mutable val <- ""
+  bind mutable schema <- ""
+  bind mutable module_id <- ""
+  bind mutable payload <- ""
+  while less cursor length:
+    revise nl <- call tx.find_char_from borrow spec cursor 10
+    choose less nl 0:
+      revise line <- cut borrow spec cursor length
+      revise cursor <- length
+    otherwise:
+      revise line <- cut borrow spec cursor nl
+      revise cursor <- sum nl 1
+    revise line_len <- measure borrow line
+    choose less 0 line_len:
+      revise eq_pos <- call tx.find_char_from borrow line 0 61
+      choose less 0 eq_pos:
+        revise key <- cut borrow line 0 eq_pos
+        revise v_start <- sum eq_pos 1
+        revise val <- cut borrow line v_start line_len
+        choose same borrow key "schema":
+          revise schema <- borrow val
+        choose same borrow key "moduleId":
+          revise module_id <- borrow val
+        choose same borrow key "payload":
+          revise payload <- borrow val
+  bind payload_len <- measure borrow payload
+  bind is_v1 <- same borrow schema "save.v1"
+  bind has_mod <- measure borrow module_id
+  bind csum <- call sh.sha256_text_hex borrow payload
+  bind mutable out <- "ERR:save.invalid_migration"
+  bind mutable tmp <- ""
+  choose not is_v1:
+    revise out <- "ERR:save.expected_v1_schema"
+  otherwise:
+    choose same has_mod 0:
+      revise out <- "ERR:save.missing_module_id"
+    otherwise:
+      choose same payload_len 0:
+        revise out <- "ERR:save.missing_payload"
+      otherwise:
+        revise out <- join "OK\nschema=save.v2\nmigrated_from=1\nmoduleId=" borrow module_id
+        revise tmp <- join borrow out "\npayload="
+        revise out <- join borrow tmp borrow payload
+        revise tmp <- join borrow out "\nchecksum=sha256:"
+        revise out <- join borrow tmp borrow csum
+  yield move out
