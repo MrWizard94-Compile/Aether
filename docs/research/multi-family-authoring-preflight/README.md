@@ -238,3 +238,18 @@ inspection. Add terminal detection for repeated identical refusals only as
 a predeclared common rule; do not silently remove those failures or change
 existing budgets and outcomes. Scope-aware feedback alone did not clear the
 behavior floor for this model.
+
+
+### Compiler-integrity finding from the public trace
+
+A minimal [product probe](probe_trailing_expression.py) isolates the
+trailing expression from the failed inventory candidate. In the pinned
+multi-unit product build, `used - 2` and `used nonsense 2` compile to exactly
+the same bytes as `used` and return 6. The valid prefix form
+`difference used 2` returns 4. Both single-unit checks reject the malformed
+forms with an unexpected-trailing-terms diagnostic. The [receipt](trailing-expression-probe.json)
+records exact artifact hashes and check outcomes. This is a catalog compiler
+correctness defect, not a model success or a new model observation. The
+original behavior scores remain unchanged. The probe currently describes the
+known defect; the fix must add a release regression requiring rejection,
+not preserve bad acceptance as intended behavior.

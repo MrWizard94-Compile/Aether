@@ -1,0 +1,74 @@
+{
+  "aether_sha256": "349d415fadac053f14947013fd04d51ce069e3e0b68d69bdc864c1e00d700eba",
+  "classification": "confirmed catalog correctness defect; not a new model run",
+  "observations": {
+    "infix": {
+      "catalog": {
+        "accepted": true,
+        "artifact_sha256": "8226fdb13ec082799e09e3f94b58a77e10a187a9111652a8261126c2c9f076d0",
+        "diagnostic": "",
+        "execution": "Aether 0.37.0 exited with 6"
+      },
+      "single": {
+        "accepted": false,
+        "diagnostic": "Aether error at line 5, column 3: an Aether expression has unexpected trailing terms"
+      },
+      "single_bootstrap": {
+        "accepted": false,
+        "diagnostic": "Aether error at line 5, column 3: an Aether expression has unexpected trailing terms"
+      },
+      "source_expression": "used - 2"
+    },
+    "plain": {
+      "catalog": {
+        "accepted": true,
+        "artifact_sha256": "8226fdb13ec082799e09e3f94b58a77e10a187a9111652a8261126c2c9f076d0",
+        "diagnostic": "",
+        "execution": "Aether 0.37.0 exited with 6"
+      },
+      "single": {
+        "accepted": true,
+        "diagnostic": ""
+      },
+      "single_bootstrap": {
+        "accepted": true,
+        "diagnostic": ""
+      },
+      "source_expression": "used"
+    },
+    "prefix": {
+      "catalog": {
+        "accepted": true,
+        "artifact_sha256": "a5e68826138892a141d4e4f000831947dacd4a5f1aa14d49c58adc19ffd0668c",
+        "diagnostic": "",
+        "execution": "Aether 0.37.0 exited with 4"
+      },
+      "single": {
+        "accepted": true,
+        "diagnostic": ""
+      },
+      "single_bootstrap": {
+        "accepted": true,
+        "diagnostic": ""
+      },
+      "source_expression": "difference used 2"
+    },
+    "trailing_words": {
+      "catalog": {
+        "accepted": true,
+        "artifact_sha256": "8226fdb13ec082799e09e3f94b58a77e10a187a9111652a8261126c2c9f076d0",
+        "diagnostic": "",
+        "execution": "Aether 0.37.0 exited with 6"
+      },
+      "single": {
+        "accepted": false,
+        "diagnostic": "Aether error at line 5, column 3: an Aether expression has unexpected trailing terms"
+      },
+      "single_bootstrap": {
+        "accepted": false,
+        "diagnostic": "Aether error at line 5, column 3: an Aether expression has unexpected trailing terms"
+      },
+      "source_expression": "used nonsense 2"
+    }
+  }
+}
