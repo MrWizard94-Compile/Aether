@@ -1,0 +1,17 @@
+{
+  "classification": "scripted calibration; no model observations",
+  "aether_cli_sha256": "349d415fadac053f14947013fd04d51ce069e3e0b68d69bdc864c1e00d700eba",
+  "baseline_commit": "03838058594fd0847b7a2131878922c404bac2fa",
+  "controls": {
+    "intended": "pass",
+    "alternative": "pass",
+    "no-op": "behavior",
+    "partial": "build",
+    "wrong": "behavior",
+    "visible-example-only": "behavior",
+    "collateral": "scope",
+    "added-unit": "scope",
+    "text": "pass",
+    "semantic": "pass"
+  }
+}
