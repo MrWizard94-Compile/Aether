@@ -115,3 +115,35 @@ caps for actions and model tokens, and the same public diagnostics and
 compiler. Measure effective prompt budget and model completion, not just
 writer success. Freeze a feasible development pilot before inference and
 use new, independent task clusters for the registered held-out experiment.
+
+## Model-operated public development pilot
+
+[Bounded tools](bounded_agent_tools.py) define an arithmetic-only two-unit
+crate-counting task on fresh public code. The conventional arm gets text
+search and Git patch application; the semantic arm gets locked workspace
+structure, source-line lookup, and the validated transaction writer. Both
+can list files and read identical line windows. An exact unique replacement
+is submitted relative to the original files; one complete candidate per
+successful proposal. This deliberately tests the two tool bundles, not the
+isolated causal effect of either discovery or writing.
+
+The [local runner](run_bounded_agent.py) fixes one semantic-first pair before
+the first observation. Each episode starts a cold local model process and
+has the same action cap, token cap, timeout, common syntax example, and
+public example. Both writers run on the actual product fixture. The product
+transaction can refuse a compile-invalid proposal earlier than Git, which is
+part of the interface difference. The common public build/behavior check
+returns only its status. Scoring over the additional cases happens after
+the episode terminates and the model process stops. The cases are public
+to reviewers, not provided to the model, and are not a held-out evaluation.
+
+The authored preflight reproduces the same candidate bytes in both arms,
+denies duplicate keys and immutable helper edits, withholds final scores
+until termination, and distinguishes checked behavior from a constant
+fitted to the one visible example. The first authored control, which
+introduced a binding inside a conditional branch, was rejected by the
+product compiler as "control-flow paths disagree about stack or move state"
+(AE-SEED-002). Hoisting the binding made the authored control pass. This
+was fixture preparation, not a model outcome. The single public pair
+can establish feasibility or diagnose a tool-flow bottleneck; it cannot
+justify a performance claim.

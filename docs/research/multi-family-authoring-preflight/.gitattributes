@@ -1,0 +1,3 @@
+# The first live freeze pins these two source blobs, including final LF padding.
+bounded_agent_tools.py whitespace=-blank-at-eof
+run_bounded_agent.py whitespace=-blank-at-eof
