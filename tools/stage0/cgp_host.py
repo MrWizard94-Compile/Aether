@@ -97,12 +97,22 @@ class CgpAetherRuntime:
         out["payload"] = res[idx:]
         return out
 
-    def hash_and_verify_package_tree(self, files: list[tuple[str, str]]) -> str:
+    def hash_and_verify_package_tree(self, files: list[tuple[str, str | bytes]]) -> str:
+        if not files:
+            raise CgpHostError("ERR:package.empty_tree")
         lines: list[str] = []
-        for path, content in sorted(files):
-            safe_path = _validate_header_val("package_path", path)
-            safe_content = content.replace("\r", "").replace("\n", "")
-            lines.append(f"{safe_path}|{len(content.encode('utf-8'))}|{safe_content}")
+        for path, content in sorted(files, key=lambda item: item[0]):
+            try:
+                safe_path = _validate_header_val("package_path", path)
+            except Exception as exc:
+                raise CgpHostError(str(exc)) from exc
+            if isinstance(content, str):
+                raw = content.encode("utf-8")
+            elif isinstance(content, (bytes, bytearray)):
+                raw = bytes(content)
+            else:
+                raise CgpHostError(f"unsupported package file payload type: {type(content).__name__}")
+            lines.append(f"path={safe_path}\nbytes_len={len(raw)}\nhex={raw.hex()}")
         res = self._call_packages("hash_tree", "\n".join(lines))
         if not res.startswith("sha256:"):
             raise CgpHostError(res)

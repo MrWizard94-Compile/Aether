@@ -1,56 +1,16 @@
 world cgp_packages
 
+import unit "stdlib/text.ae" as t1
 import unit "stdlib/text_ext.ae" as tx
 import unit "stdlib/graph.ae" as gr
 import unit "stdlib/sha256.ae" as sh
+import unit "platforms/cgp/package_paths.ae" as pp
 
 export weave packages_version [] -> Text:
   yield "cgp.package-tree/1"
 
 export weave is_package_path [borrow rel: Text] -> Truth:
-  bind length <- measure borrow rel
-  bind mutable ok <- dim
-  bind mutable idx <- 0
-  bind mutable ch <- 0
-  bind mutable depth <- 1
-  bind mutable seg_len <- 0
-  bind mutable seg_dots <- 0
-  choose less 0 length:
-    choose less length 241:
-      revise ok <- bright
-      while less idx length:
-        revise ch <- glyph borrow rel idx
-        choose same ch 0:
-          revise ok <- dim
-        choose same ch 92:
-          revise ok <- dim
-        choose same ch 58:
-          revise ok <- dim
-        choose less ch 32:
-          revise ok <- dim
-        choose same idx 0:
-          choose same ch 47:
-            revise ok <- dim
-        choose same ch 47:
-          choose same seg_len 0:
-            revise ok <- dim
-          choose same seg_dots seg_len:
-            revise ok <- dim
-          revise depth <- sum depth 1
-          revise seg_len <- 0
-          revise seg_dots <- 0
-        otherwise:
-          revise seg_len <- sum seg_len 1
-          choose same ch 46:
-            revise seg_dots <- sum seg_dots 1
-        revise idx <- sum idx 1
-      choose same seg_len 0:
-        revise ok <- dim
-      choose same seg_dots seg_len:
-        revise ok <- dim
-      choose less 16 depth:
-        revise ok <- dim
-  yield ok
+  yield call pp.is_package_path borrow rel
 
 export weave validate_descriptor [borrow spec: Text] -> Text:
   bind length <- measure borrow spec
@@ -67,6 +27,16 @@ export weave validate_descriptor [borrow spec: Text] -> Text:
   bind mutable entry <- ""
   bind mutable abi <- ""
   bind mutable trust <- ""
+  bind mutable exp <- ""
+  bind mutable seen_fv <- dim
+  bind mutable seen_k <- dim
+  bind mutable seen_e <- dim
+  bind mutable seen_a <- dim
+  bind mutable seen_t <- dim
+  bind mutable seen_x <- dim
+  bind mutable bad_dup <- dim
+  bind mutable bad_unk <- dim
+  bind mutable bad_mal <- dim
   while less cursor length:
     revise nl <- call tx.find_char_from borrow spec cursor 10
     choose less nl 0:
@@ -78,87 +48,216 @@ export weave validate_descriptor [borrow spec: Text] -> Text:
     revise line_len <- measure borrow line
     choose less 0 line_len:
       revise eq_pos <- call tx.find_char_from borrow line 0 61
-      choose less 0 eq_pos:
+      choose less eq_pos 0:
+        revise bad_mal <- bright
+      otherwise:
         revise key <- cut borrow line 0 eq_pos
         revise v_start <- sum eq_pos 1
         revise val <- cut borrow line v_start line_len
         choose same borrow key "formatVersion":
+          choose seen_fv:
+            revise bad_dup <- bright
+          revise seen_fv <- bright
           revise fmt_ver <- borrow val
-        choose same borrow key "kind":
-          revise kind <- borrow val
-        choose same borrow key "entry":
-          revise entry <- borrow val
-        choose same borrow key "abi":
-          revise abi <- borrow val
-        choose same borrow key "trust":
-          revise trust <- borrow val
+        otherwise:
+          choose same borrow key "kind":
+            choose seen_k:
+              revise bad_dup <- bright
+            revise seen_k <- bright
+            revise kind <- borrow val
+          otherwise:
+            choose same borrow key "entry":
+              choose seen_e:
+                revise bad_dup <- bright
+              revise seen_e <- bright
+              revise entry <- borrow val
+            otherwise:
+              choose same borrow key "abi":
+                choose seen_a:
+                  revise bad_dup <- bright
+                revise seen_a <- bright
+                revise abi <- borrow val
+              otherwise:
+                choose same borrow key "trust":
+                  choose seen_t:
+                    revise bad_dup <- bright
+                  revise seen_t <- bright
+                  revise trust <- borrow val
+                otherwise:
+                  choose same borrow key "export":
+                    choose seen_x:
+                      revise bad_dup <- bright
+                    revise seen_x <- bright
+                    revise exp <- borrow val
+                  otherwise:
+                    revise bad_unk <- bright
   bind fmt_ok <- same borrow fmt_ver "1"
   bind is_wasm <- same borrow kind "wasm-core"
   bind is_js <- same borrow kind "javascript-esm"
   bind is_ae <- same borrow kind "aether-v11"
-  bind wasm_e <- same borrow entry "module.wasm"
-  bind wasm_a <- same borrow abi "cgp.abi/1"
+  bind wasm_ok <- same borrow entry "module.wasm"
+  bind abi_ok <- same borrow abi "cgp.abi/1"
   bind js_e <- same borrow entry "module.mjs"
+  bind js_x <- same borrow exp "implementation"
   bind js_t <- same borrow trust "trusted-in-process"
   bind ae_e <- same borrow entry "module.aeth"
   bind ae_t <- same borrow trust "class_c_verified_aether_guest"
+  bind no_t <- not seen_t
+  bind no_x <- not seen_x
+  bind no_a <- not seen_a
   bind mutable out <- "ERR:package.unknown_runtime"
-  choose not fmt_ok:
-    revise out <- "ERR:package.format_version"
+  choose bad_mal:
+    revise out <- "ERR:package.malformed_descriptor"
   otherwise:
-    choose is_wasm:
-      revise out <- "ERR:package.wasm_descriptor"
-      choose wasm_e:
-        choose wasm_a:
-          revise out <- "OK:wasm-core"
-    choose is_js:
-      revise out <- "ERR:package.js_descriptor"
-      choose js_e:
-        choose js_t:
-          revise out <- "OK:javascript-esm"
-    choose is_ae:
-      revise out <- "ERR:package.aether_descriptor"
-      choose ae_e:
-        choose ae_t:
-          revise out <- "OK:aether-v11"
+    choose bad_dup:
+      revise out <- "ERR:package.duplicate_header_field"
+    otherwise:
+      choose bad_unk:
+        revise out <- "ERR:package.unknown_header_field"
+      otherwise:
+        choose not fmt_ok:
+          revise out <- "ERR:package.format_version"
+        otherwise:
+          choose is_wasm:
+            revise out <- "ERR:package.wasm_descriptor"
+            choose wasm_ok:
+              choose abi_ok:
+                choose no_t:
+                  choose no_x:
+                    revise out <- "OK:wasm-core"
+          choose is_js:
+            revise out <- "ERR:package.js_descriptor"
+            choose js_e:
+              choose js_x:
+                choose js_t:
+                  choose no_a:
+                    revise out <- "OK:javascript-esm"
+          choose is_ae:
+            revise out <- "ERR:package.aether_descriptor"
+            choose ae_e:
+              choose ae_t:
+                choose no_a:
+                  choose no_x:
+                    revise out <- "OK:aether-v11"
   yield move out
 
 export weave verify_and_hash_tree [borrow tree_spec: Text] -> Text:
   bind length <- measure borrow tree_spec
   bind mutable cursor <- 0
   bind mutable nl <- 0
-  bind mutable bar1 <- 0
-  bind mutable bar2 <- 0
-  bind mutable v_start <- 0
-  bind mutable line_len <- 0
   bind mutable line <- ""
+  bind mutable bytes_line <- ""
+  bind mutable hex_line <- ""
   bind mutable rel_path <- ""
+  bind mutable lower_rel <- ""
+  bind mutable blen_str <- ""
+  bind mutable hex_str <- ""
+  bind mutable blen <- -1
   bind mutable prev_path <- ""
   bind mutable has_prev <- dim
   bind mutable file_count <- 0
+  bind mutable bad_mal <- dim
+  bind mutable bad_blen <- dim
+  bind mutable bad_hex <- dim
+  bind mutable bad_hlen <- dim
   bind mutable bad_path <- dim
   bind mutable unsorted <- dim
-  bind mutable canonical_buf <- "cgp.package-tree/1\n"
+  bind mutable bad_coll <- dim
+  bind mutable seen_folded <- "\n"
+  bind mutable seen_dirs <- "\n"
+  bind mutable seen_comp <- "\n"
   bind mutable p_ok <- dim
+  bind mutable h_ok <- dim
+  bind mutable l1_ok <- dim
+  bind mutable l1_len <- 0
+  bind mutable l2_ok <- dim
+  bind mutable l2_len <- 0
+  bind mutable l3_ok <- dim
+  bind mutable l3_len <- 0
+  bind mutable need_hl <- 0
+  bind mutable dup_f <- dim
+  bind mutable in_d <- dim
+  bind mutable pre_is_f <- dim
+  bind mutable already_d <- dim
+  bind mutable eok1 <- dim
+  bind mutable eok2 <- dim
+  bind mutable eok3 <- dim
+  bind mutable eok4 <- dim
   bind mutable cmp <- 0
   bind mutable cmp_ok <- dim
-  bind mutable tmp <- ""
+  bind mutable rlen <- 0
+  bind mutable slash_i <- 0
+  bind mutable ch <- 0
+  bind mutable pre <- ""
+  bind mutable lpre <- ""
+  bind mutable needle <- ""
+  bind mutable hit <- 0
+  bind mutable v_start <- 0
+  bind mutable nl_hit <- 0
+  bind mutable prev_exact <- ""
+  bind mutable dir_tok <- ""
+  bind mutable tmp_s <- ""
+  bind mutable path_b <- bytes ""
+  bind mutable raw_b <- bytes ""
+  bind mutable dig_b <- bytes ""
+  bind mutable entries_b <- bytes ""
+  bind empty_b <- bytes ""
+  bind mutable h_meas <- 0
+  bind mutable p_bytes_len <- 0
   while less cursor length:
     revise nl <- call tx.find_char_from borrow tree_spec cursor 10
     choose less nl 0:
       revise line <- cut borrow tree_spec cursor length
       revise cursor <- length
+      revise bad_mal <- bright
     otherwise:
       revise line <- cut borrow tree_spec cursor nl
       revise cursor <- sum nl 1
-    revise line_len <- measure borrow line
-    choose less 0 line_len:
-      revise bar1 <- call tx.find_char_from borrow line 0 124
-      choose less bar1 0:
-        revise bad_path <- bright
+    revise l1_ok <- call tx.starts_with_at borrow line 0 "path="
+    choose not l1_ok:
+      revise bad_mal <- bright
+    revise l1_len <- measure borrow line
+    revise rel_path <- cut borrow line 5 l1_len
+    choose less cursor length:
+      revise nl <- call tx.find_char_from borrow tree_spec cursor 10
+      choose less nl 0:
+        revise bytes_line <- cut borrow tree_spec cursor length
+        revise cursor <- length
+        revise bad_mal <- bright
       otherwise:
-        revise rel_path <- cut borrow line 0 bar1
-        revise p_ok <- call is_package_path borrow rel_path
+        revise bytes_line <- cut borrow tree_spec cursor nl
+        revise cursor <- sum nl 1
+      revise l2_ok <- call tx.starts_with_at borrow bytes_line 0 "bytes_len="
+      choose not l2_ok:
+        revise bad_mal <- bright
+      revise l2_len <- measure borrow bytes_line
+      revise blen_str <- cut borrow bytes_line 10 l2_len
+      revise blen <- call t1.parse_ascii_integer_or borrow blen_str -1
+      choose less blen 0:
+        revise bad_blen <- bright
+      choose less cursor length:
+        revise nl <- call tx.find_char_from borrow tree_spec cursor 10
+        choose less nl 0:
+          revise hex_line <- cut borrow tree_spec cursor length
+          revise cursor <- length
+        otherwise:
+          revise hex_line <- cut borrow tree_spec cursor nl
+          revise cursor <- sum nl 1
+        revise l3_ok <- call tx.starts_with_at borrow hex_line 0 "hex="
+        choose not l3_ok:
+          revise bad_mal <- bright
+        revise l3_len <- measure borrow hex_line
+        revise hex_str <- cut borrow hex_line 4 l3_len
+        revise h_meas <- measure borrow hex_str
+        revise need_hl <- product blen 2
+        choose not bad_blen:
+          choose same h_meas need_hl:
+            revise h_ok <- call pp.is_lower_hex_of_len borrow hex_str blen
+            choose not h_ok:
+              revise bad_hex <- bright
+          otherwise:
+            revise bad_hlen <- bright
+        revise p_ok <- call pp.is_package_path borrow rel_path
         choose not p_ok:
           revise bad_path <- bright
         choose has_prev:
@@ -170,21 +269,108 @@ export weave verify_and_hash_tree [borrow tree_spec: Text] -> Text:
             revise unsorted <- bright
         revise prev_path <- borrow rel_path
         revise has_prev <- bright
-        revise file_count <- sum file_count 1
-        revise tmp <- join borrow canonical_buf borrow line
-        revise canonical_buf <- join borrow tmp "\n"
-  bind tree_sha <- call sh.sha256_text_hex borrow canonical_buf
-  bind mutable out <- "ERR:package.empty_tree"
-  choose bad_path:
-    revise out <- "ERR:package.invalid_path"
-  otherwise:
-    choose unsorted:
-      revise out <- "ERR:package.unsorted_or_duplicate_path"
-    otherwise:
-      choose same file_count 0:
-        revise out <- "ERR:package.empty_tree"
+        choose p_ok:
+          revise lower_rel <- call pp.to_lower_ascii borrow rel_path
+          revise tmp_s <- join "\n" borrow lower_rel
+          revise tmp_s <- join borrow tmp_s "\n"
+          revise dup_f <- call tx.contains_text borrow seen_folded borrow tmp_s
+          revise in_d <- call tx.contains_text borrow seen_dirs borrow tmp_s
+          choose dup_f:
+            revise bad_coll <- bright
+          choose in_d:
+            revise bad_coll <- bright
+          revise tmp_s <- join borrow lower_rel "\n"
+          revise seen_folded <- join borrow seen_folded borrow tmp_s
+          revise rlen <- measure borrow rel_path
+          revise slash_i <- 0
+          while less slash_i rlen:
+            revise ch <- glyph borrow rel_path slash_i
+            choose same ch 47:
+              revise pre <- cut borrow rel_path 0 slash_i
+              revise lpre <- cut borrow lower_rel 0 slash_i
+              revise dir_tok <- join "\n" borrow lpre
+              revise dir_tok <- join borrow dir_tok "\n"
+              revise pre_is_f <- call tx.contains_text borrow seen_folded borrow dir_tok
+              choose pre_is_f:
+                revise bad_coll <- bright
+              revise already_d <- call tx.contains_text borrow seen_dirs borrow dir_tok
+              choose not already_d:
+                revise tmp_s <- join borrow lpre "\n"
+                revise seen_dirs <- join borrow seen_dirs borrow tmp_s
+              revise needle <- join "\n" borrow lpre
+              revise needle <- join borrow needle "="
+              revise hit <- seek borrow seen_comp borrow needle 0
+              choose less hit 0:
+                revise tmp_s <- join borrow lpre "="
+                revise tmp_s <- join borrow tmp_s borrow pre
+                revise tmp_s <- join borrow tmp_s "\n"
+                revise seen_comp <- join borrow seen_comp borrow tmp_s
+              otherwise:
+                revise v_start <- measure borrow needle
+                revise v_start <- sum hit v_start
+                revise nl_hit <- call tx.find_char_from borrow seen_comp v_start 10
+                revise prev_exact <- cut borrow seen_comp v_start nl_hit
+                choose same borrow prev_exact borrow pre:
+                  revise bad_coll <- bad_coll
+                otherwise:
+                  revise bad_coll <- bright
+            revise slash_i <- sum slash_i 1
+        revise eok1 <- not bad_mal
+        revise eok2 <- not bad_blen
+        revise eok3 <- not bad_hlen
+        revise eok4 <- not bad_hex
+        choose eok1:
+          choose eok2:
+            choose eok3:
+              choose eok4:
+                choose p_ok:
+                  revise file_count <- sum file_count 1
+                  revise path_b <- encode borrow rel_path
+                  revise p_bytes_len <- extent borrow path_b
+                  revise entries_b <- call pp.append_u64_be borrow entries_b p_bytes_len
+                  revise entries_b <- call pp.append_bytes borrow entries_b borrow path_b
+                  revise entries_b <- call pp.append_u64_be borrow entries_b blen
+                  revise raw_b <- call pp.append_decoded_hex borrow empty_b borrow hex_str
+                  revise dig_b <- call sh.sha256_bytes borrow raw_b
+                  revise entries_b <- call pp.append_bytes borrow entries_b borrow dig_b
       otherwise:
-        revise out <- join "sha256:" borrow tree_sha
+        revise bad_mal <- bright
+    otherwise:
+      revise bad_mal <- bright
+  bind hdr_a <- encode borrow "CGP-PACKAGE-TREE"
+  bind hdr_b <- encode borrow "v1"
+  bind mutable hdr_m <- slice borrow hdr_a 0 16
+  revise hdr_m <- append borrow hdr_m 0
+  revise hdr_m <- call pp.append_bytes borrow hdr_m borrow hdr_b
+  revise hdr_m <- call pp.append_u64_be borrow hdr_m file_count
+  revise hdr_m <- call pp.append_bytes borrow hdr_m borrow entries_b
+  bind tree_sha <- call sh.sha256_hex borrow hdr_m
+  bind mutable out <- "ERR:package.empty_tree"
+  choose bad_mal:
+    revise out <- "ERR:package.malformed_entry"
+  otherwise:
+    choose bad_blen:
+      revise out <- "ERR:package.invalid_byte_length"
+    otherwise:
+      choose bad_hlen:
+        revise out <- "ERR:package.framing_length_mismatch"
+      otherwise:
+        choose bad_hex:
+          revise out <- "ERR:package.invalid_hex"
+        otherwise:
+          choose bad_path:
+            revise out <- "ERR:package.invalid_path"
+          otherwise:
+            choose unsorted:
+              revise out <- "ERR:package.unsorted_or_duplicate_path"
+            otherwise:
+              choose bad_coll:
+                revise out <- "ERR:package.path_collision"
+              otherwise:
+                choose same file_count 0:
+                  revise out <- "ERR:package.empty_tree"
+                otherwise:
+                  revise out <- join "sha256:" borrow tree_sha
   yield move out
 
 export weave resolve_package_dag [borrow dag_spec: Text] -> Text:

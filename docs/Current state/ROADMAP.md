@@ -145,7 +145,11 @@ it is not a current status source or authorization.
     hardens framing, governed writes, and checkpoint digests, syncs
     [`constitution-pin.txt`](../../tools/constitution-pin.txt) to `v7.7.0`, and
     adds non-skipping pinned sibling parity and
-    [`bench_platforms.py`](../../tools/stage0/bench_platforms.py).
+    [`bench_platforms.py`](../../tools/stage0/bench_platforms.py); and
+    [ADR-141](../historical%20docs/ADR-141-constitution-pin-v780-and-cgp-package-tree-integrity.md)
+    reconciles [`constitution-pin.txt`](../../tools/constitution-pin.txt) to
+    `v7.8.0` and fixes lossless canonical `CGP-PACKAGE-TREE\0v1` hashing and
+    `cgp.package-path/1` collision checks.
     Any change to GSM bounds, module normal form, package authority, or
     diagnostics requires a separate design, threat-model delta, and evidence.
 18. **Mainstream language/library vertical.** Select one controlled generic,

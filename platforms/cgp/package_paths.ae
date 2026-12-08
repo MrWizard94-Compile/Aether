@@ -1,0 +1,229 @@
+world cgp_package_paths
+
+import unit "stdlib/text_ext.ae" as tx
+
+export weave to_lower_ascii [borrow src: Text] -> Text:
+  bind length <- measure borrow src
+  bind digits <- "abcdefghijklmnopqrstuvwxyz"
+  bind mutable idx <- 0
+  bind mutable ch <- 0
+  bind mutable next_i <- 0
+  bind mutable low_i <- 0
+  bind mutable low_end <- 0
+  bind mutable piece <- ""
+  bind mutable out <- ""
+  while less idx length:
+    revise ch <- glyph borrow src idx
+    revise next_i <- sum idx 1
+    choose less 64 ch:
+      choose less ch 91:
+        revise low_i <- difference ch 65
+        revise low_end <- sum low_i 1
+        revise piece <- cut borrow digits low_i low_end
+      otherwise:
+        revise piece <- cut borrow src idx next_i
+    otherwise:
+      revise piece <- cut borrow src idx next_i
+    revise out <- join borrow out borrow piece
+    revise idx <- next_i
+  yield move out
+
+weave is_path_char [ch: Whole] -> Truth:
+  bind mutable ok <- dim
+  choose less 64 ch:
+    choose less ch 91:
+      revise ok <- bright
+  choose less 96 ch:
+    choose less ch 123:
+      revise ok <- bright
+  choose less 47 ch:
+    choose less ch 58:
+      revise ok <- bright
+  choose same ch 46:
+    revise ok <- bright
+  choose same ch 95:
+    revise ok <- bright
+  choose same ch 45:
+    revise ok <- bright
+  yield ok
+
+export weave is_reserved_device_seg [borrow seg_lower: Text] -> Truth:
+  bind dot <- call tx.find_char_from borrow seg_lower 0 46
+  bind length <- measure borrow seg_lower
+  bind mutable base_end <- length
+  choose less -1 dot:
+    revise base_end <- dot
+  bind base <- cut borrow seg_lower 0 base_end
+  bind base_len <- measure borrow base
+  bind mutable reserved <- dim
+  choose same borrow base "con":
+    revise reserved <- bright
+  choose same borrow base "prn":
+    revise reserved <- bright
+  choose same borrow base "aux":
+    revise reserved <- bright
+  choose same borrow base "nul":
+    revise reserved <- bright
+  bind is_com <- call tx.starts_with_at borrow base 0 "com"
+  bind is_lpt <- call tx.starts_with_at borrow base 0 "lpt"
+  bind last_ch <- glyph borrow base 3
+  choose same base_len 4:
+    choose less 48 last_ch:
+      choose less last_ch 58:
+        choose is_com:
+          revise reserved <- bright
+        choose is_lpt:
+          revise reserved <- bright
+  yield reserved
+
+export weave is_package_path [borrow rel: Text] -> Truth:
+  bind length <- measure borrow rel
+  bind mutable ok <- dim
+  bind mutable idx <- 0
+  bind mutable ch <- 0
+  bind mutable depth <- 1
+  bind mutable seg_start <- 0
+  bind mutable seg_len <- 0
+  bind mutable last_ch <- 0
+  bind mutable ch_ok <- dim
+  bind mutable seg <- ""
+  bind mutable seg_low <- ""
+  bind mutable dev <- dim
+  choose less 0 length:
+    choose less length 241:
+      revise ok <- bright
+      while less idx length:
+        revise ch <- glyph borrow rel idx
+        choose same idx 0:
+          choose same ch 47:
+            revise ok <- dim
+        choose same ch 47:
+          choose same seg_len 0:
+            revise ok <- dim
+          choose same last_ch 46:
+            revise ok <- dim
+          revise seg <- cut borrow rel seg_start idx
+          revise seg_low <- call to_lower_ascii borrow seg
+          choose same borrow seg_low "node_modules":
+            revise ok <- dim
+          revise dev <- call is_reserved_device_seg borrow seg_low
+          choose dev:
+            revise ok <- dim
+          revise depth <- sum depth 1
+          revise seg_start <- sum idx 1
+          revise seg_len <- 0
+          revise last_ch <- 0
+        otherwise:
+          revise ch_ok <- call is_path_char ch
+          choose not ch_ok:
+            revise ok <- dim
+          revise seg_len <- sum seg_len 1
+          revise last_ch <- ch
+        revise idx <- sum idx 1
+      choose same seg_len 0:
+        revise ok <- dim
+      choose same last_ch 46:
+        revise ok <- dim
+      choose less 16 depth:
+        revise ok <- dim
+      revise seg <- cut borrow rel seg_start length
+      revise seg_low <- call to_lower_ascii borrow seg
+      choose same borrow seg_low "node_modules":
+        revise ok <- dim
+      choose same borrow seg_low "package.json":
+        revise ok <- dim
+      choose same borrow seg_low "module.ts":
+        revise ok <- dim
+      revise dev <- call is_reserved_device_seg borrow seg_low
+      choose dev:
+        revise ok <- dim
+  yield ok
+
+weave hex_nib_val [ch: Whole] -> Whole:
+  bind mutable v <- -1
+  choose less 47 ch:
+    choose less ch 58:
+      revise v <- difference ch 48
+  choose less 96 ch:
+    choose less ch 103:
+      revise v <- difference ch 87
+  yield v
+
+export weave is_lower_hex_of_len [borrow hex_str: Text, exp_bytes: Whole] -> Truth:
+  bind hlen <- measure borrow hex_str
+  bind need_len <- product exp_bytes 2
+  bind mutable ok <- dim
+  bind mutable idx <- 0
+  bind mutable ch <- 0
+  bind mutable nv <- 0
+  choose same hlen need_len:
+    revise ok <- bright
+    while less idx hlen:
+      revise ch <- glyph borrow hex_str idx
+      revise nv <- call hex_nib_val ch
+      choose less nv 0:
+        revise ok <- dim
+      revise idx <- sum idx 1
+  yield ok
+
+export weave append_bytes [borrow dst: Bytes, borrow src: Bytes] -> Bytes:
+  bind dlen <- extent borrow dst
+  bind slen <- extent borrow src
+  bind mutable out <- slice borrow dst 0 dlen
+  bind mutable idx <- 0
+  bind mutable b <- 0
+  while less idx slen:
+    revise b <- octet borrow src idx
+    revise out <- append borrow out b
+    revise idx <- sum idx 1
+  yield move out
+
+export weave append_decoded_hex [borrow dst: Bytes, borrow hex_str: Text] -> Bytes:
+  bind dlen <- extent borrow dst
+  bind hlen <- measure borrow hex_str
+  bind mutable out <- slice borrow dst 0 dlen
+  bind mutable idx <- 0
+  bind mutable p1 <- 0
+  bind mutable hi <- 0
+  bind mutable lo <- 0
+  bind mutable bval <- 0
+  while less idx hlen:
+    revise p1 <- sum idx 1
+    revise hi <- glyph borrow hex_str idx
+    revise lo <- glyph borrow hex_str p1
+    revise hi <- call hex_nib_val hi
+    revise lo <- call hex_nib_val lo
+    revise bval <- product hi 16
+    revise bval <- sum bval lo
+    revise out <- append borrow out bval
+    revise idx <- sum idx 2
+  yield move out
+
+export weave append_u64_be [borrow dst: Bytes, val: Whole] -> Bytes:
+  bind dlen <- extent borrow dst
+  bind mutable out <- slice borrow dst 0 dlen
+  bind mutable q <- val
+  bind b7 <- remainder q 256
+  revise q <- quotient q 256
+  bind b6 <- remainder q 256
+  revise q <- quotient q 256
+  bind b5 <- remainder q 256
+  revise q <- quotient q 256
+  bind b4 <- remainder q 256
+  revise q <- quotient q 256
+  bind b3 <- remainder q 256
+  revise q <- quotient q 256
+  bind b2 <- remainder q 256
+  revise q <- quotient q 256
+  bind b1 <- remainder q 256
+  revise q <- quotient q 256
+  bind b0 <- remainder q 256
+  revise out <- append borrow out b0
+  revise out <- append borrow out b1
+  revise out <- append borrow out b2
+  revise out <- append borrow out b3
+  revise out <- append borrow out b4
+  revise out <- append borrow out b5
+  revise out <- append borrow out b6
+  revise out <- append borrow out b7
+  yield move out

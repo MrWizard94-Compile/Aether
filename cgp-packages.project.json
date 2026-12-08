@@ -4,9 +4,11 @@
   "version": "0.1.0",
   "units": [
     { "path": "platforms/cgp/packages_main.ae", "role": "main" },
+    { "path": "stdlib/text.ae", "role": "lib" },
     { "path": "stdlib/text_ext.ae", "role": "lib" },
     { "path": "stdlib/graph.ae", "role": "lib" },
     { "path": "stdlib/sha256.ae", "role": "lib" },
+    { "path": "platforms/cgp/package_paths.ae", "role": "lib" },
     { "path": "platforms/cgp/packages.ae", "role": "lib" },
     { "path": "platforms/cgp/packages_test.ae", "role": "test" }
   ]

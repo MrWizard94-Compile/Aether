@@ -1,6 +1,6 @@
 # Aether Platform Rebuilds: SEF and CGP
 
-**Status:** Active hardened Stage-0 zero-Rust platform capabilities (`ADR-137`, `ADR-138`, `ADR-139`, `ADR-140`).
+**Status:** Active hardened Stage-0 zero-Rust platform capabilities (`ADR-137`, `ADR-138`, `ADR-139`, `ADR-140`, `ADR-141`).
 
 ## Overview
 
@@ -12,7 +12,7 @@ Aether rebuilds and advances core control planes of `WPAI-Shared-Execution-Frame
 |---|---|---|---|
 | Stdlib Layer 2 | `stdlib-crypto-graph.project.json`, `stdlib-layer2.project.json` | `text_ext.ae`, `semver.ae`, `sha256.ae`, `graph.ae`, `json_scan.ae`, `json_canon.ae`, `json.ae` | `tools/stage0/aether_zero.py` |
 | SEF (`wpai-exec`) | `sef-core.project.json`, `sef-engine.project.json` | `platforms/sef/{contracts,policy,phase3,planner,scheduler,workflows}.ae` | `tools/stage0/sef_host.py` |
-| CGP (`cgp`) | `cgp-foundations.project.json`, `cgp-packages.project.json`, `cgp-runtime.project.json` | `platforms/cgp/{foundations,manifest,save,packages,sim_scene,games}.ae` | `tools/stage0/cgp_host.py`, `tools/stage0/cgp_player.py` |
+| CGP (`cgp`) | `cgp-foundations.project.json`, `cgp-packages.project.json`, `cgp-runtime.project.json` | `platforms/cgp/{foundations,manifest,save,package_paths,packages,sim_scene,games}.ae` | `tools/stage0/cgp_host.py`, `tools/stage0/cgp_player.py` |
 | Unified Vision | Combined SEF + `selfhost/authoring/` + CGP | Phase 3 write envelope -> verified Aether edit -> zero-Rust forge -> sealed CGP export + play | `tools/stage0/vision_demo.py` |
 
 ## Hardened Security & Verification Boundaries (`ADR-140`)
@@ -21,6 +21,7 @@ Aether rebuilds and advances core control planes of `WPAI-Shared-Execution-Frame
 2. **Full-State Checkpoint Binding:** `wpai.checkpoint.v1` separates `create_checkpoint` from `verify_checkpoint`, hashes NUL-separated `"wpai.checkpoint.v1\0<run_id>\0<run_state>\0<step_state>\0<state_payload>"` via SHA-256 inside `.aeth`, and requires an explicit 64-hex `checkpoint_sha256` to resume.
 3. **Governed Write Hardening (`sef_host.py`):** Rejects symlinks across parent/target components, bounds file reads (`65,536` / `98,304` bytes), uses `O_CREAT | O_EXCL` for new files, and uses exclusive `.wpai.lock` + `tempfile.mkstemp` (`0o600` + `os.fsync`) + pre-`os.replace` `(size, mtime_ns, ino)` re-checks for existing files.
 4. **Non-Skipping CI Sibling Parity:** CI checks out pinned `SEF` (`4c2bfaca`) and `CGP` (`0deefa50`) with `AETHER_REQUIRE_SIBLING_PARITY=1` so live differential tests run in every CI build.
+5. **Lossless Binary `CGP-PACKAGE-TREE\0v1` Integrity (`ADR-141`):** `cgp_host.py` and `platforms/cgp/{package_paths,packages}.ae` enforce `cgp.package-path/1` portability/collision rules, strict `validate_descriptor` key framing, and canonical binary `CGP-PACKAGE-TREE\0v1` SHA-256 digests over lossless raw bytes matching `Composable-Game-Platform/src/packages/package-format.ts` bit-for-bit.
 
 ## Honest Qualification & Remaining Boundaries
 

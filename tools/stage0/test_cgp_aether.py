@@ -109,10 +109,100 @@ class CgpAetherTests(unittest.TestCase):
             ),
             "OK:aether-v11",
         )
-        tree_dig = self.runtime.hash_and_verify_package_tree([("module.aeth", "AETH"), ("cgp-package.json", "{}")])
-        self.assertTrue(tree_dig.startswith("sha256:"))
+        self.assertEqual(
+            self.runtime.validate_package_descriptor(
+                {
+                    "formatVersion": 1,
+                    "kind": "javascript-esm",
+                    "entry": "module.mjs",
+                    "export": "implementation",
+                    "trust": "trusted-in-process",
+                }
+            ),
+            "OK:javascript-esm",
+        )
+        self.assertEqual(
+            self.runtime.base.call_text(
+                "cgp-packages.project.json",
+                "dispatch_packages",
+                "OP=validate_descriptor\nformatVersion=1\nkind=wasm-core\nkind=wasm-core\nentry=module.wasm\nabi=cgp.abi/1",
+            ),
+            "ERR:package.duplicate_header_field",
+        )
+        self.assertEqual(
+            self.runtime.base.call_text(
+                "cgp-packages.project.json",
+                "dispatch_packages",
+                "OP=validate_descriptor\nformatVersion=1\nextra=1\nkind=wasm-core\nentry=module.wasm\nabi=cgp.abi/1",
+            ),
+            "ERR:package.unknown_header_field",
+        )
+
+        # Canonical CGP-PACKAGE-TREE\0v1 binary digest oracle (lossless bytes, never stripping \r/\n)
+        def expected_tree_digest(entries: list[tuple[str, bytes]]) -> str:
+            h = sha256()
+            h.update(b"CGP-PACKAGE-TREE\0v1")
+            ordered = sorted(entries, key=lambda kv: kv[0])
+            h.update(len(ordered).to_bytes(8, "big"))
+            for rel_p, payload_b in ordered:
+                pb = rel_p.encode("utf-8")
+                h.update(len(pb).to_bytes(8, "big"))
+                h.update(pb)
+                h.update(len(payload_b).to_bytes(8, "big"))
+                h.update(sha256(payload_b).digest())
+            return "sha256:" + h.hexdigest()
+
+        sample_files = [("module.aeth", b"AETH"), ("cgp-package.json", "{}")]
+        tree_dig = self.runtime.hash_and_verify_package_tree(sample_files)
+        self.assertEqual(tree_dig, expected_tree_digest([("module.aeth", b"AETH"), ("cgp-package.json", b"{}")]))
+
+        # Previously-colliding payloads ("a\nb" vs "ab\n" vs "a\rb" vs "ab") MUST yield 4 distinct digests
+        variants = ["a\nb", "ab\n", "a\rb", "ab"]
+        digests = [self.runtime.hash_and_verify_package_tree([("a.txt", v)]) for v in variants]
+        self.assertEqual(len(set(digests)), 4)
+        for v, got_d in zip(variants, digests):
+            self.assertEqual(got_d, expected_tree_digest([("a.txt", v.encode("utf-8"))]))
+
+        # Arbitrary binary bytes including NUL, CRLF, pipes, equals, high bytes
+        bin_blob = b"\x00\x01\r\n|key=val|\xfe\xff"
+        self.assertEqual(
+            self.runtime.hash_and_verify_package_tree([("module.wasm", bin_blob)]),
+            expected_tree_digest([("module.wasm", bin_blob)]),
+        )
+
+        # Negative path, device, forbidden segment, collision, and direct framing checks
+        for bad_path in (
+            "../escape.txt",
+            "assets/CON.txt",
+            "LPT1.bin",
+            "node_modules/a.js",
+            "sub/package.json",
+            "sub/module.ts",
+            "foo./bar.txt",
+            "space bad.txt",
+        ):
+            with self.assertRaises(CgpHostError, msg=bad_path):
+                self.runtime.hash_and_verify_package_tree([(bad_path, "x")])
         with self.assertRaises(CgpHostError):
-            self.runtime.hash_and_verify_package_tree([("../escape.txt", "x")])
+            self.runtime.hash_and_verify_package_tree([("Assets/a.txt", "1"), ("assets/b.txt", "2")])
+        with self.assertRaises(CgpHostError):
+            self.runtime.hash_and_verify_package_tree([("dir", "1"), ("dir/child.txt", "2")])
+        self.assertEqual(
+            self.runtime.base.call_text(
+                "cgp-packages.project.json",
+                "dispatch_packages",
+                "OP=hash_tree\npath=a.txt\nbytes_len=3\nhex=61",
+            ),
+            "ERR:package.framing_length_mismatch",
+        )
+        self.assertEqual(
+            self.runtime.base.call_text(
+                "cgp-packages.project.json",
+                "dispatch_packages",
+                "OP=hash_tree\npath=a.txt\nbytes_len=1\nhex=AA",
+            ),
+            "ERR:package.invalid_hex",
+        )
 
         order = self.runtime.resolve_package_dag(["a", "b", "c"], [("a", "b"), ("b", "c")])
         self.assertEqual(order, ["a", "b", "c"])
@@ -169,6 +259,7 @@ import { join } from "node:path";
 import { SLOT_KINDS } from "./src/foundations/slots.ts";
 import { isModuleId } from "./src/foundations/manifest.ts";
 import { computeProjectProfileDigest } from "./src/packages/project-lock.ts";
+import { computePackageTreeDigest, validatePackageTreeFiles } from "./src/packages/package-format.ts";
 import { judgeDrill } from "./src/modules/drill-rules.ts";
 import { isBlocked } from "./src/modules/play-rules.ts";
 import { stepAabb } from "./src/modules/physics-aabb.ts";
@@ -185,10 +276,20 @@ const modChecks = {
 };
 const drillWin = judgeDrill([{id:"runner",x:3,y:3},{id:"gate",x:3,y:3},{id:"pit",x:2,y:2}]);
 const drillLose = judgeDrill([{id:"runner",x:2,y:2},{id:"gate",x:3,y:3},{id:"pit",x:2,y:2}]);
-const tunnelDemo = stepAabb([
+const singleStepTunneledX_temp = stepAabb([
   {id:"mover",x:0,y:0,w:10,h:10,vx:40,vy:0,solid:true,fixed:false},
   {id:"wall",x:20,y:0,w:10,h:10,vx:0,vy:0,solid:true,fixed:true},
 ], 1);
+const treeTextA = computePackageTreeDigest([{ path: "a.txt", bytes: Buffer.from("a\\nb", "utf8") }]);
+const treeTextB = computePackageTreeDigest([{ path: "a.txt", bytes: Buffer.from("ab\\n", "utf8") }]);
+const treeBinary = computePackageTreeDigest([
+  { path: "assets/chart.json", bytes: Buffer.from("line1\\r\\nline2\\n", "utf8") },
+  { path: "module.wasm", bytes: Uint8Array.from([0x00, 0x61, 0x73, 0x6d, 0x0d, 0x0a, 0xff]) },
+]);
+const badTreeCollision = validatePackageTreeFiles([
+  { path: "Assets/a.txt", bytes: Buffer.from("1", "utf8") },
+  { path: "assets/b.txt", bytes: Buffer.from("2", "utf8") },
+]);
 console.log(JSON.stringify({
   slotKinds: [...SLOT_KINDS],
   digests,
@@ -196,7 +297,11 @@ console.log(JSON.stringify({
   drillWin,
   drillLose,
   lanternWall22: isBlocked(2, 2),
-  singleStepTunneledX: tunnelDemo.bodies[0].x,
+  singleStepTunneledX: singleStepTunneledX_temp.bodies[0].x,
+  treeTextA,
+  treeTextB,
+  treeBinary,
+  badTreeCollisionOk: badTreeCollision.ok,
 }));
 """
         proc = subprocess.run(
@@ -226,6 +331,23 @@ console.log(JSON.stringify({
             {"mx": 0, "my": 0, "mw": 10, "mh": 10, "vx": 40, "vy": 0, "sx": 20, "sy": 0, "sw": 10, "sh": 10}
         )
         self.assertEqual(swept["x"], "10")
+
+        # Live CGP TypeScript vs Aether CGP-PACKAGE-TREE\0v1 bit-for-bit parity (text + binary + collision)
+        self.assertNotEqual(ts_out["treeTextA"], ts_out["treeTextB"])
+        self.assertEqual(self.runtime.hash_and_verify_package_tree([("a.txt", "a\nb")]), ts_out["treeTextA"])
+        self.assertEqual(self.runtime.hash_and_verify_package_tree([("a.txt", "ab\n")]), ts_out["treeTextB"])
+        self.assertEqual(
+            self.runtime.hash_and_verify_package_tree(
+                [
+                    ("assets/chart.json", "line1\r\nline2\n"),
+                    ("module.wasm", bytes([0x00, 0x61, 0x73, 0x6D, 0x0D, 0x0A, 0xFF])),
+                ]
+            ),
+            ts_out["treeBinary"],
+        )
+        self.assertFalse(ts_out["badTreeCollisionOk"])
+        with self.assertRaises(CgpHostError):
+            self.runtime.hash_and_verify_package_tree([("Assets/a.txt", "1"), ("assets/b.txt", "2")])
 
 
 if __name__ == "__main__":
