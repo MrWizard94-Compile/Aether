@@ -7,6 +7,10 @@
  *   call   <artifact.aeth> <weave_name> <input_file>
  *   forge  <compiler.aeth> <source_file> <output.aeth> [--modules|--bundle]
  */
+#if defined(_WIN32) && !defined(_CRT_SECURE_NO_WARNINGS)
+#define _CRT_SECURE_NO_WARNINGS 1
+#endif
+
 #include <errno.h>
 #include <limits.h>
 #include <stdint.h>
