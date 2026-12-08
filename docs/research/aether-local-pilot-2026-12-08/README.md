@@ -50,3 +50,14 @@ Pre-observation allocation SHA-256: fe217be41cd99394719dd6dc6034227a4bdd8ce5c2b6
 The archive keeps prompts, output, usage, timing, and dispositions for every run, plus source, expected outcomes, controls and reproduction scripts. Runtime logs and model response metadata replace only the workstation-specific path prefix; the artifact manifest includes original and published file digests. The logs retain tokenizer and loopback server warnings. The runner binds to 127.0.0.1, bypasses proxies, and closes each process. Do not expose it to a network.
 
 This study tests one small model and two narrow families. It does not measure whole-repository work, prove a productivity boost, estimate a population effect, or compare against modern agents or Rust. A confirmatory run needs withheld tasks, a stronger baseline, and a separate inspection-only arm to localize the effect. Count failures and unequal prompt costs instead of looking only at successful edits.
+
+## Verify the published evidence without running a model
+
+From this directory:
+
+    python -B verify_archive.py .
+    python -B test_verify_archive.py
+
+The verifier re-hashes archived bytes and recomputes the paired counts and
+usage from recorded dispositions. It does not attest that model execution
+occurred or broaden the scope of the result.

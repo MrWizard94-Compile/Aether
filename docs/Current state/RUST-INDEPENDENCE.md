@@ -78,7 +78,7 @@ reference host is not required to run these tools.
 
 The scanner rejects unsupported format features, invalid operand encodings,
 invalid local/call indices, and branch targets outside instruction boundaries.
-The separate primitive verifier walks typed control flow for all 72 weaves.
+The separate primitive verifier walks typed control flow for all 90 weaves.
 It checks local initialization, move/read state, limited mutability, stack
 types, equal states at joins, call signatures and terminating yields.
 It rejects invalid or unreachable instructions. It caps artifact size at
@@ -267,10 +267,10 @@ replay. It uses the existing pure AETH verifier and runner rather than a
 new application profile.
 
 This is a small portable event collection, not generic collections,
-nested records, a durable save format, or a playable CGP implementation.
-A future CGP slice must still demonstrate the real game state and event
-transitions against the pinned reference behavior, including restore and
-terminal refusal.
+nested records, or a durable save format. The separate [CGP platform slice](PLATFORMS-CGP-SEF.md)
+implements and checks its own bounded game-state transitions against pinned
+reference behavior. That does not establish portability or gameplay parity
+outside the tested platform and host paths.
 
 ### Self-hosted authoring and zero-Rust developer workflow
 

@@ -5,6 +5,11 @@ pilot, not empirical evidence and not authorization to contact a model provider.
 The scripted adapters and matched Rust controls do not measure model skill,
 speed, token savings, or advantage.
 
+A separate [two-arm local exploration](../research/aether-local-pilot-2026-12-08/README.md)
+recorded 16 actual model attempts on two small task families. It is neither
+a run of this four-condition protocol nor a general productivity estimate.
+Its mixed results and all failures remain part of the evidence.
+
 ## Conditions and contrasts
 
 | ID | Language | Read | Write |
