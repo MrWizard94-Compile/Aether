@@ -1,0 +1,1041 @@
+{
+  "classification": "synthetic prospective sensitivity only",
+  "numpy": "2.2.6",
+  "python": "3.10.11",
+  "replicates_per_scenario_size": 40000,
+  "scenarios": [
+    {
+      "all_allocated_effect": 0.0,
+      "by_size": [
+        {
+          "attempts_per_model": 64,
+          "clusters": 32,
+          "nominal_interval_covered": 39928,
+          "qualification_probability": 0.001025,
+          "qualification_simulation_lower_95": 0.000735654987434711,
+          "qualified": 41,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 96,
+          "clusters": 48,
+          "nominal_interval_covered": 39931,
+          "qualification_probability": 0.0009,
+          "qualification_simulation_lower_95": 0.0006304260675178009,
+          "qualified": 36,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 128,
+          "clusters": 64,
+          "nominal_interval_covered": 39892,
+          "qualification_probability": 0.001425,
+          "qualification_simulation_lower_95": 0.0010794542392888714,
+          "qualified": 57,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 192,
+          "clusters": 96,
+          "nominal_interval_covered": 39883,
+          "qualification_probability": 0.00145,
+          "qualification_simulation_lower_95": 0.0011012242223413032,
+          "qualified": 58,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 256,
+          "clusters": 128,
+          "nominal_interval_covered": 39882,
+          "qualification_probability": 0.0018,
+          "qualification_simulation_lower_95": 0.0014086474590874357,
+          "qualified": 72,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 320,
+          "clusters": 160,
+          "nominal_interval_covered": 39869,
+          "qualification_probability": 0.00185,
+          "qualification_simulation_lower_95": 0.0014529185169643482,
+          "qualified": 74,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 384,
+          "clusters": 192,
+          "nominal_interval_covered": 39883,
+          "qualification_probability": 0.00135,
+          "qualification_simulation_lower_95": 0.001014319240908105,
+          "qualified": 54,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 512,
+          "clusters": 256,
+          "nominal_interval_covered": 39852,
+          "qualification_probability": 0.002025,
+          "qualification_simulation_lower_95": 0.0016084575869345502,
+          "qualified": 81,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 640,
+          "clusters": 320,
+          "nominal_interval_covered": 39861,
+          "qualification_probability": 0.001675,
+          "qualification_simulation_lower_95": 0.001298330518457875,
+          "qualified": 67,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 768,
+          "clusters": 384,
+          "nominal_interval_covered": 39852,
+          "qualification_probability": 0.00125,
+          "qualification_simulation_lower_95": 0.0009279120309756836,
+          "qualified": 50,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1024,
+          "clusters": 512,
+          "nominal_interval_covered": 39851,
+          "qualification_probability": 0.00015,
+          "qualification_simulation_lower_95": 5.504928181072886e-05,
+          "qualified": 6,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1280,
+          "clusters": 640,
+          "nominal_interval_covered": 39833,
+          "qualification_probability": 5e-05,
+          "qualification_simulation_lower_95": 6.055289322117692e-06,
+          "qualified": 2,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1536,
+          "clusters": 768,
+          "nominal_interval_covered": 39828,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        }
+      ],
+      "discordance_if_available": 0.4,
+      "effect_if_available": 0.0,
+      "first_tested_size_meeting_rule": null,
+      "name": "no-effect",
+      "paired_outage_probability": 0.0
+    },
+    {
+      "all_allocated_effect": 0.05,
+      "by_size": [
+        {
+          "attempts_per_model": 64,
+          "clusters": 32,
+          "nominal_interval_covered": 39920,
+          "qualification_probability": 0.003575,
+          "qualification_simulation_lower_95": 0.0030138916537336743,
+          "qualified": 143,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 96,
+          "clusters": 48,
+          "nominal_interval_covered": 39921,
+          "qualification_probability": 0.004675,
+          "qualification_simulation_lower_95": 0.004030184010594412,
+          "qualified": 187,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 128,
+          "clusters": 64,
+          "nominal_interval_covered": 39900,
+          "qualification_probability": 0.007875,
+          "qualification_simulation_lower_95": 0.007032158899050165,
+          "qualified": 315,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 192,
+          "clusters": 96,
+          "nominal_interval_covered": 39887,
+          "qualification_probability": 0.012325,
+          "qualification_simulation_lower_95": 0.011266783307425404,
+          "qualified": 493,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 256,
+          "clusters": 128,
+          "nominal_interval_covered": 39872,
+          "qualification_probability": 0.018475,
+          "qualification_simulation_lower_95": 0.017177886720265493,
+          "qualified": 739,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 320,
+          "clusters": 160,
+          "nominal_interval_covered": 39882,
+          "qualification_probability": 0.0237,
+          "qualification_simulation_lower_95": 0.0222314751068688,
+          "qualified": 948,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 384,
+          "clusters": 192,
+          "nominal_interval_covered": 39871,
+          "qualification_probability": 0.031675,
+          "qualification_simulation_lower_95": 0.029980290218807132,
+          "qualified": 1267,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 512,
+          "clusters": 256,
+          "nominal_interval_covered": 39846,
+          "qualification_probability": 0.048975,
+          "qualification_simulation_lower_95": 0.046880348376236156,
+          "qualified": 1959,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 640,
+          "clusters": 320,
+          "nominal_interval_covered": 39857,
+          "qualification_probability": 0.064225,
+          "qualification_simulation_lower_95": 0.06184173969960181,
+          "qualified": 2569,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 768,
+          "clusters": 384,
+          "nominal_interval_covered": 39853,
+          "qualification_probability": 0.0583,
+          "qualification_simulation_lower_95": 0.056023433011987096,
+          "qualified": 2332,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1024,
+          "clusters": 512,
+          "nominal_interval_covered": 39863,
+          "qualification_probability": 0.03455,
+          "qualification_simulation_lower_95": 0.0327815447292076,
+          "qualified": 1382,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1280,
+          "clusters": 640,
+          "nominal_interval_covered": 39849,
+          "qualification_probability": 0.0241,
+          "qualification_simulation_lower_95": 0.02261922649282909,
+          "qualified": 964,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1536,
+          "clusters": 768,
+          "nominal_interval_covered": 39847,
+          "qualification_probability": 0.015125,
+          "qualification_simulation_lower_95": 0.013951728461701536,
+          "qualified": 605,
+          "worst_case_binomial_mc_se": 0.0025
+        }
+      ],
+      "discordance_if_available": 0.4,
+      "effect_if_available": 0.05,
+      "first_tested_size_meeting_rule": null,
+      "name": "small-positive",
+      "paired_outage_probability": 0.0
+    },
+    {
+      "all_allocated_effect": -0.15,
+      "by_size": [
+        {
+          "attempts_per_model": 64,
+          "clusters": 32,
+          "nominal_interval_covered": 39935,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 96,
+          "clusters": 48,
+          "nominal_interval_covered": 39911,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 128,
+          "clusters": 64,
+          "nominal_interval_covered": 39921,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 192,
+          "clusters": 96,
+          "nominal_interval_covered": 39908,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 256,
+          "clusters": 128,
+          "nominal_interval_covered": 39893,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 320,
+          "clusters": 160,
+          "nominal_interval_covered": 39894,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 384,
+          "clusters": 192,
+          "nominal_interval_covered": 39867,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 512,
+          "clusters": 256,
+          "nominal_interval_covered": 39868,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 640,
+          "clusters": 320,
+          "nominal_interval_covered": 39873,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 768,
+          "clusters": 384,
+          "nominal_interval_covered": 39855,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1024,
+          "clusters": 512,
+          "nominal_interval_covered": 39834,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1280,
+          "clusters": 640,
+          "nominal_interval_covered": 39834,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1536,
+          "clusters": 768,
+          "nominal_interval_covered": 39842,
+          "qualification_probability": 0.0,
+          "qualification_simulation_lower_95": 0.0,
+          "qualified": 0,
+          "worst_case_binomial_mc_se": 0.0025
+        }
+      ],
+      "discordance_if_available": 0.4,
+      "effect_if_available": -0.15,
+      "first_tested_size_meeting_rule": null,
+      "name": "opposite-direction",
+      "paired_outage_probability": 0.0
+    },
+    {
+      "all_allocated_effect": 0.15,
+      "by_size": [
+        {
+          "attempts_per_model": 64,
+          "clusters": 32,
+          "nominal_interval_covered": 39938,
+          "qualification_probability": 0.03015,
+          "qualification_simulation_lower_95": 0.02849590897625274,
+          "qualified": 1206,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 96,
+          "clusters": 48,
+          "nominal_interval_covered": 39934,
+          "qualification_probability": 0.100175,
+          "qualification_simulation_lower_95": 0.09724936616169785,
+          "qualified": 4007,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 128,
+          "clusters": 64,
+          "nominal_interval_covered": 39919,
+          "qualification_probability": 0.211025,
+          "qualification_simulation_lower_95": 0.20703490457510026,
+          "qualified": 8441,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 192,
+          "clusters": 96,
+          "nominal_interval_covered": 39909,
+          "qualification_probability": 0.453825,
+          "qualification_simulation_lower_95": 0.4489370294693187,
+          "qualified": 18153,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 256,
+          "clusters": 128,
+          "nominal_interval_covered": 39899,
+          "qualification_probability": 0.653675,
+          "qualification_simulation_lower_95": 0.6489887380588721,
+          "qualified": 26147,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 320,
+          "clusters": 160,
+          "nominal_interval_covered": 39910,
+          "qualification_probability": 0.80205,
+          "qualification_simulation_lower_95": 0.7981108551140794,
+          "qualified": 32082,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 384,
+          "clusters": 192,
+          "nominal_interval_covered": 39895,
+          "qualification_probability": 0.891,
+          "qualification_simulation_lower_95": 0.8879050629638664,
+          "qualified": 35640,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 512,
+          "clusters": 256,
+          "nominal_interval_covered": 39919,
+          "qualification_probability": 0.953925,
+          "qualification_simulation_lower_95": 0.9518247905025068,
+          "qualified": 38157,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 640,
+          "clusters": 320,
+          "nominal_interval_covered": 39877,
+          "qualification_probability": 0.974475,
+          "qualification_simulation_lower_95": 0.9728820616213004,
+          "qualified": 38979,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 768,
+          "clusters": 384,
+          "nominal_interval_covered": 39891,
+          "qualification_probability": 0.979525,
+          "qualification_simulation_lower_95": 0.9780893411321867,
+          "qualified": 39181,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1024,
+          "clusters": 512,
+          "nominal_interval_covered": 39897,
+          "qualification_probability": 0.99065,
+          "qualification_simulation_lower_95": 0.9896578540836465,
+          "qualified": 39626,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1280,
+          "clusters": 640,
+          "nominal_interval_covered": 39881,
+          "qualification_probability": 0.99645,
+          "qualification_simulation_lower_95": 0.9958170759044063,
+          "qualified": 39858,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1536,
+          "clusters": 768,
+          "nominal_interval_covered": 39896,
+          "qualification_probability": 0.9986,
+          "qualification_simulation_lower_95": 0.9981823636050066,
+          "qualified": 39944,
+          "worst_case_binomial_mc_se": 0.0025
+        }
+      ],
+      "discordance_if_available": 0.25,
+      "effect_if_available": 0.15,
+      "first_tested_size_meeting_rule": 192,
+      "name": "design-low-disagreement",
+      "paired_outage_probability": 0.0
+    },
+    {
+      "all_allocated_effect": 0.15,
+      "by_size": [
+        {
+          "attempts_per_model": 64,
+          "clusters": 32,
+          "nominal_interval_covered": 39927,
+          "qualification_probability": 0.0345,
+          "qualification_simulation_lower_95": 0.03273279763023237,
+          "qualified": 1380,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 96,
+          "clusters": 48,
+          "nominal_interval_covered": 39914,
+          "qualification_probability": 0.0682,
+          "qualification_simulation_lower_95": 0.06574848541247895,
+          "qualified": 2728,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 128,
+          "clusters": 64,
+          "nominal_interval_covered": 39903,
+          "qualification_probability": 0.132675,
+          "qualification_simulation_lower_95": 0.1293649226694909,
+          "qualified": 5307,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 192,
+          "clusters": 96,
+          "nominal_interval_covered": 39891,
+          "qualification_probability": 0.257125,
+          "qualification_simulation_lower_95": 0.2528472497951346,
+          "qualified": 10285,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 256,
+          "clusters": 128,
+          "nominal_interval_covered": 39876,
+          "qualification_probability": 0.393975,
+          "qualification_simulation_lower_95": 0.38918185990760173,
+          "qualified": 15759,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 320,
+          "clusters": 160,
+          "nominal_interval_covered": 39884,
+          "qualification_probability": 0.5255,
+          "qualification_simulation_lower_95": 0.520592263988505,
+          "qualified": 21020,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 384,
+          "clusters": 192,
+          "nominal_interval_covered": 39849,
+          "qualification_probability": 0.651375,
+          "qualification_simulation_lower_95": 0.6466816857444784,
+          "qualified": 26055,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 512,
+          "clusters": 256,
+          "nominal_interval_covered": 39865,
+          "qualification_probability": 0.820275,
+          "qualification_simulation_lower_95": 0.8164765752372714,
+          "qualified": 32811,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 640,
+          "clusters": 320,
+          "nominal_interval_covered": 39878,
+          "qualification_probability": 0.91965,
+          "qualification_simulation_lower_95": 0.9169429990718228,
+          "qualified": 36786,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 768,
+          "clusters": 384,
+          "nominal_interval_covered": 39875,
+          "qualification_probability": 0.944925,
+          "qualification_simulation_lower_95": 0.9426444002756992,
+          "qualified": 37797,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1024,
+          "clusters": 512,
+          "nominal_interval_covered": 39882,
+          "qualification_probability": 0.96705,
+          "qualification_simulation_lower_95": 0.9652539228517033,
+          "qualified": 38682,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1280,
+          "clusters": 640,
+          "nominal_interval_covered": 39854,
+          "qualification_probability": 0.981275,
+          "qualification_simulation_lower_95": 0.9798986279196658,
+          "qualified": 39251,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1536,
+          "clusters": 768,
+          "nominal_interval_covered": 39823,
+          "qualification_probability": 0.98765,
+          "qualification_simulation_lower_95": 0.986519056576653,
+          "qualified": 39506,
+          "worst_case_binomial_mc_se": 0.0025
+        }
+      ],
+      "discordance_if_available": 0.4,
+      "effect_if_available": 0.15,
+      "first_tested_size_meeting_rule": 256,
+      "name": "design-moderate-disagreement",
+      "paired_outage_probability": 0.0
+    },
+    {
+      "all_allocated_effect": 0.15,
+      "by_size": [
+        {
+          "attempts_per_model": 64,
+          "clusters": 32,
+          "nominal_interval_covered": 39832,
+          "qualification_probability": 0.03505,
+          "qualification_simulation_lower_95": 0.033269070678510385,
+          "qualified": 1402,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 96,
+          "clusters": 48,
+          "nominal_interval_covered": 39819,
+          "qualification_probability": 0.062575,
+          "qualification_simulation_lower_95": 0.06022083097162163,
+          "qualified": 2503,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 128,
+          "clusters": 64,
+          "nominal_interval_covered": 39792,
+          "qualification_probability": 0.1012,
+          "qualification_simulation_lower_95": 0.09826096257758907,
+          "qualified": 4048,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 192,
+          "clusters": 96,
+          "nominal_interval_covered": 39784,
+          "qualification_probability": 0.188625,
+          "qualification_simulation_lower_95": 0.18480141250386276,
+          "qualified": 7545,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 256,
+          "clusters": 128,
+          "nominal_interval_covered": 39740,
+          "qualification_probability": 0.281225,
+          "qualification_simulation_lower_95": 0.2768225362457219,
+          "qualified": 11249,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 320,
+          "clusters": 160,
+          "nominal_interval_covered": 39766,
+          "qualification_probability": 0.385725,
+          "qualification_simulation_lower_95": 0.38095071806231534,
+          "qualified": 15429,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 384,
+          "clusters": 192,
+          "nominal_interval_covered": 39768,
+          "qualification_probability": 0.4782,
+          "qualification_simulation_lower_95": 0.4732939810753521,
+          "qualified": 19128,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 512,
+          "clusters": 256,
+          "nominal_interval_covered": 39699,
+          "qualification_probability": 0.650325,
+          "qualification_simulation_lower_95": 0.6456285060572444,
+          "qualified": 26013,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 640,
+          "clusters": 320,
+          "nominal_interval_covered": 39747,
+          "qualification_probability": 0.77565,
+          "qualification_simulation_lower_95": 0.7715295405717996,
+          "qualified": 31026,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 768,
+          "clusters": 384,
+          "nominal_interval_covered": 39762,
+          "qualification_probability": 0.86825,
+          "qualification_simulation_lower_95": 0.8648962765455778,
+          "qualified": 34730,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1024,
+          "clusters": 512,
+          "nominal_interval_covered": 39743,
+          "qualification_probability": 0.92755,
+          "qualification_simulation_lower_95": 0.9249659062481637,
+          "qualified": 37102,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1280,
+          "clusters": 640,
+          "nominal_interval_covered": 39739,
+          "qualification_probability": 0.9516,
+          "qualification_simulation_lower_95": 0.949451341925552,
+          "qualified": 38064,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1536,
+          "clusters": 768,
+          "nominal_interval_covered": 39736,
+          "qualification_probability": 0.96755,
+          "qualification_simulation_lower_95": 0.9657667562961603,
+          "qualified": 38702,
+          "worst_case_binomial_mc_se": 0.0025
+        }
+      ],
+      "discordance_if_available": 0.6,
+      "effect_if_available": 0.15,
+      "first_tested_size_meeting_rule": 384,
+      "name": "design-high-disagreement",
+      "paired_outage_probability": 0.0
+    },
+    {
+      "all_allocated_effect": 0.135,
+      "by_size": [
+        {
+          "attempts_per_model": 64,
+          "clusters": 32,
+          "nominal_interval_covered": 39936,
+          "qualification_probability": 0.0247,
+          "qualification_simulation_lower_95": 0.023201056593358565,
+          "qualified": 988,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 96,
+          "clusters": 48,
+          "nominal_interval_covered": 39921,
+          "qualification_probability": 0.050275,
+          "qualification_simulation_lower_95": 0.048153833010595504,
+          "qualified": 2011,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 128,
+          "clusters": 64,
+          "nominal_interval_covered": 39916,
+          "qualification_probability": 0.1001,
+          "qualification_simulation_lower_95": 0.09717535063045009,
+          "qualified": 4004,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 192,
+          "clusters": 96,
+          "nominal_interval_covered": 39908,
+          "qualification_probability": 0.209025,
+          "qualification_simulation_lower_95": 0.2050490022271674,
+          "qualified": 8361,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 256,
+          "clusters": 128,
+          "nominal_interval_covered": 39890,
+          "qualification_probability": 0.3311,
+          "qualification_simulation_lower_95": 0.32648801245303033,
+          "qualified": 13244,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 320,
+          "clusters": 160,
+          "nominal_interval_covered": 39885,
+          "qualification_probability": 0.4451,
+          "qualification_simulation_lower_95": 0.4402213494717575,
+          "qualified": 17804,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 384,
+          "clusters": 192,
+          "nominal_interval_covered": 39882,
+          "qualification_probability": 0.5724,
+          "qualification_simulation_lower_95": 0.5675341199777063,
+          "qualified": 22896,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 512,
+          "clusters": 256,
+          "nominal_interval_covered": 39865,
+          "qualification_probability": 0.75625,
+          "qualification_simulation_lower_95": 0.7520114998387972,
+          "qualified": 30250,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 640,
+          "clusters": 320,
+          "nominal_interval_covered": 39868,
+          "qualification_probability": 0.8637,
+          "qualification_simulation_lower_95": 0.8602987108950744,
+          "qualified": 34548,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 768,
+          "clusters": 384,
+          "nominal_interval_covered": 39869,
+          "qualification_probability": 0.878925,
+          "qualification_simulation_lower_95": 0.8756881260118659,
+          "qualified": 35157,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1024,
+          "clusters": 512,
+          "nominal_interval_covered": 39849,
+          "qualification_probability": 0.90555,
+          "qualification_simulation_lower_95": 0.902641991047326,
+          "qualified": 36222,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1280,
+          "clusters": 640,
+          "nominal_interval_covered": 39864,
+          "qualification_probability": 0.9375,
+          "qualification_simulation_lower_95": 0.9350834121671305,
+          "qualified": 37500,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1536,
+          "clusters": 768,
+          "nominal_interval_covered": 39865,
+          "qualification_probability": 0.9534,
+          "qualification_simulation_lower_95": 0.9512887285341471,
+          "qualified": 38136,
+          "worst_case_binomial_mc_se": 0.0025
+        }
+      ],
+      "discordance_if_available": 0.4,
+      "effect_if_available": 0.15,
+      "first_tested_size_meeting_rule": 320,
+      "name": "design-moderate-with-outage",
+      "paired_outage_probability": 0.1
+    },
+    {
+      "all_allocated_effect": 0.2,
+      "by_size": [
+        {
+          "attempts_per_model": 64,
+          "clusters": 32,
+          "nominal_interval_covered": 39938,
+          "qualification_probability": 0.084425,
+          "qualification_simulation_lower_95": 0.08171814970969214,
+          "qualified": 3377,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 96,
+          "clusters": 48,
+          "nominal_interval_covered": 39907,
+          "qualification_probability": 0.183875,
+          "qualification_simulation_lower_95": 0.18008927178085432,
+          "qualified": 7355,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 128,
+          "clusters": 64,
+          "nominal_interval_covered": 39902,
+          "qualification_probability": 0.325525,
+          "qualification_simulation_lower_95": 0.32093339100710444,
+          "qualified": 13021,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 192,
+          "clusters": 96,
+          "nominal_interval_covered": 39903,
+          "qualification_probability": 0.57345,
+          "qualification_simulation_lower_95": 0.5685855606353523,
+          "qualified": 22938,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 256,
+          "clusters": 128,
+          "nominal_interval_covered": 39878,
+          "qualification_probability": 0.7589,
+          "qualification_simulation_lower_95": 0.7546769147795273,
+          "qualified": 30356,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 320,
+          "clusters": 160,
+          "nominal_interval_covered": 39887,
+          "qualification_probability": 0.877225,
+          "qualification_simulation_lower_95": 0.873969001877942,
+          "qualified": 35089,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 384,
+          "clusters": 192,
+          "nominal_interval_covered": 39849,
+          "qualification_probability": 0.94395,
+          "qualification_simulation_lower_95": 0.9416509376839116,
+          "qualified": 37758,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 512,
+          "clusters": 256,
+          "nominal_interval_covered": 39873,
+          "qualification_probability": 0.989775,
+          "qualification_simulation_lower_95": 0.988740255777944,
+          "qualified": 39591,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 640,
+          "clusters": 320,
+          "nominal_interval_covered": 39860,
+          "qualification_probability": 0.998525,
+          "qualification_simulation_lower_95": 0.9980977643776235,
+          "qualified": 39941,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 768,
+          "clusters": 384,
+          "nominal_interval_covered": 39862,
+          "qualification_probability": 0.9994,
+          "qualification_simulation_lower_95": 0.9991073782436202,
+          "qualified": 39976,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1024,
+          "clusters": 512,
+          "nominal_interval_covered": 39850,
+          "qualification_probability": 0.99995,
+          "qualification_simulation_lower_95": 0.9998193946037771,
+          "qualified": 39998,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1280,
+          "clusters": 640,
+          "nominal_interval_covered": 39842,
+          "qualification_probability": 1.0,
+          "qualification_simulation_lower_95": 0.9999077822659638,
+          "qualified": 40000,
+          "worst_case_binomial_mc_se": 0.0025
+        },
+        {
+          "attempts_per_model": 1536,
+          "clusters": 768,
+          "nominal_interval_covered": 39845,
+          "qualification_probability": 1.0,
+          "qualification_simulation_lower_95": 0.9999077822659638,
+          "qualified": 40000,
+          "worst_case_binomial_mc_se": 0.0025
+        }
+      ],
+      "discordance_if_available": 0.4,
+      "effect_if_available": 0.2,
+      "first_tested_size_meeting_rule": 160,
+      "name": "large-positive",
+      "paired_outage_probability": 0.0
+    }
+  ],
+  "scipy": "1.15.3",
+  "seed": 3257368,
+  "sizes": [
+    32,
+    48,
+    64,
+    96,
+    128,
+    160,
+    192,
+    256,
+    320,
+    384,
+    512,
+    640,
+    768
+  ]
+}
