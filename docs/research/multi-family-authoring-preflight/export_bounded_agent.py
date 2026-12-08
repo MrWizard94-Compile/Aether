@@ -5,6 +5,22 @@ import sys
 import export_whole_units as archive
 import run_bounded_agent as runner
 
+def verified_request(path, expected):
+    # The evidence writer sorts object keys; live tool replies did not.
+    # The original request remains archived byte-for-byte after path redaction.
+    seen=archive.read(path)
+    for left,right in zip(seen["messages"],expected["messages"],strict=True):
+        if (left["role"]==right["role"]=="user" and
+                left["content"].startswith("Tool response: ") and right["content"].startswith("Tool response: ")):
+            prefix,suffix="Tool response: ","\nGive the next tool action."
+            assert left["content"].endswith(suffix) and right["content"].endswith(suffix)
+            assert runner.json.loads(left["content"][len(prefix):-len(suffix)])==runner.json.loads(
+                right["content"][len(prefix):-len(suffix)])
+            left["content"]=right["content"]
+    assert seen==expected
+
+
+
 def main(live,dest):
     freeze=archive.read(live/"freeze.json")
     rows=archive.read(live/"results.json")
@@ -26,7 +42,7 @@ def main(live,dest):
             stem=f"{step:02d}"
             names=[f"{stem}-{k}.json" for k in ("request","response","tool")]
             request,response,tool=(folder/name for name in names)
-            assert archive.read(request)==runner.request(arm,msg,step)
+            verified_request(request,runner.request(arm,msg,step))
             reply=archive.read(response)
             assert turn["usage"]==reply.get("usage")
             originals.update(prefix+x for x in names[:2])
@@ -45,7 +61,7 @@ def main(live,dest):
             # A transport outage can leave an attempted request without a response.
             last=f"{len(row['turns'])+1:02d}-request.json"
             if (folder/last).exists():
-                assert archive.read(folder/last)==runner.request(arm,msg,len(row["turns"])+1)
+                verified_request(folder/last,runner.request(arm,msg,len(row["turns"])+1))
                 originals.add(prefix+last)
         if (folder/"candidate.json").exists():
             originals.add(prefix+"candidate.json")

@@ -1,0 +1,320 @@
+{
+  "action_limit": 10,
+  "aether_sha256": "349d415fadac053f14947013fd04d51ce069e3e0b68d69bdc864c1e00d700eba",
+  "allocation": [
+    {
+      "arm": "semantic",
+      "first_request": {
+        "cache_prompt": false,
+        "max_tokens": 192,
+        "messages": [
+          {
+            "content": "You are editing two Aether source files. Each reply is exactly one JSON object for one tool action.\nCommon actions:\n{\"action\":\"list\"}\n{\"action\":\"read\",\"unit\":\"lib/math.ae\",\"start\":1,\"count\":12}\n{\"action\":\"propose\",\"unit\":\"lib/math.ae\",\"before\":\"exact existing text\",\"after\":\"replacement\"}\n{\"action\":\"public_check\"}\n{\"action\":\"finish\"}\nLine numbers are 1-based, count <=12. Propose one anchor in the original files. Each successful proposal replaces the prior candidate. No writes outside exercise or load bodies. Inspect before editing and run public_check before finishing.\nAether uses two-space indentation. Sample syntax on unrelated code:\n  bind part <- product x 2\n  bind mutable answer <- 0\n  choose less 0 x:\n    revise answer <- sum part 1\n  yield answer\nBind locals outside conditional branches. Module calls use call alias.function arg with space-separated arguments. Within a file use call function arg. No shell, external libraries, or other tools.\n\nExtra semantic actions: {\"action\":\"structure\"} or {\"action\":\"source_line\",\"unit\":\"lib/math.ae\",\"weave\":\"weave_name\",\"statement\":\"exact statement pattern\"}",
+            "role": "system"
+          },
+          {
+            "content": "Calculate the number of sealed crates in n items, plus a handling fee of 2. A crate holds two items and a leftover item counts as a crate. Nonpositive n incurs no charge. Keep the exercise signature. Reuse the existing crate helper; do not change that helper.\nPublic check: exercise(6) = 5. Start with a tool call.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "one_action",
+            "schema": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "read",
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "start": {
+                      "type": "integer"
+                    },
+                    "unit": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "start",
+                    "count"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "propose",
+                      "type": "string"
+                    },
+                    "after": {
+                      "type": "string"
+                    },
+                    "before": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "before",
+                    "after"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "public_check",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "finish",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "structure",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "source_line",
+                      "type": "string"
+                    },
+                    "statement": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "type": "string"
+                    },
+                    "weave": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "weave",
+                    "statement"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 1637,
+        "temperature": 0
+      }
+    },
+    {
+      "arm": "ordinary",
+      "first_request": {
+        "cache_prompt": false,
+        "max_tokens": 192,
+        "messages": [
+          {
+            "content": "You are editing two Aether source files. Each reply is exactly one JSON object for one tool action.\nCommon actions:\n{\"action\":\"list\"}\n{\"action\":\"read\",\"unit\":\"lib/math.ae\",\"start\":1,\"count\":12}\n{\"action\":\"propose\",\"unit\":\"lib/math.ae\",\"before\":\"exact existing text\",\"after\":\"replacement\"}\n{\"action\":\"public_check\"}\n{\"action\":\"finish\"}\nLine numbers are 1-based, count <=12. Propose one anchor in the original files. Each successful proposal replaces the prior candidate. No writes outside exercise or load bodies. Inspect before editing and run public_check before finishing.\nAether uses two-space indentation. Sample syntax on unrelated code:\n  bind part <- product x 2\n  bind mutable answer <- 0\n  choose less 0 x:\n    revise answer <- sum part 1\n  yield answer\nBind locals outside conditional branches. Module calls use call alias.function arg with space-separated arguments. Within a file use call function arg. No shell, external libraries, or other tools.\n\nExtra ordinary action: {\"action\":\"grep\",\"symbol\":\"symbol_name\"}",
+            "role": "system"
+          },
+          {
+            "content": "Calculate the number of sealed crates in n items, plus a handling fee of 2. A crate holds two items and a leftover item counts as a crate. Nonpositive n incurs no charge. Keep the exercise signature. Reuse the existing crate helper; do not change that helper.\nPublic check: exercise(6) = 5. Start with a tool call.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "one_action",
+            "schema": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "read",
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "start": {
+                      "type": "integer"
+                    },
+                    "unit": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "start",
+                    "count"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "propose",
+                      "type": "string"
+                    },
+                    "after": {
+                      "type": "string"
+                    },
+                    "before": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "before",
+                    "after"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "public_check",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "finish",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "grep",
+                      "type": "string"
+                    },
+                    "symbol": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "symbol"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 1637,
+        "temperature": 0
+      }
+    }
+  ],
+  "classification": "public development, single paired task, not independent or held-out",
+  "cold_start": true,
+  "context": 8192,
+  "generated_tokens_per_action": 192,
+  "intervention": "alternative additional discovery tool and writer, with shared line-read fallback",
+  "model_sha256": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c",
+  "online_tool_response_bytes": 1400,
+  "request_timeout": 100,
+  "server_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+  "sources": {
+    "bounded_agent_tools.py": "a3488ca81355c9ba2b341e7dda78ab8e9d8f0fc387f93448497471144ab380bb",
+    "calibrate.py": "c3fd14f42071bcf23090183be65e8d71a197dd31532cf18d823f9fbad232fb3a",
+    "preflight.py": "57905f1ad8931a03f8ffa33f9cbb8cc2ff4e842c990c171f9504a5de4a822ab1",
+    "rehearse_slots_7b.py": "4bf107864fbbff695bb24c3cfcdfb4bff0843dc9b7a67812f67406d27da347ba",
+    "run_bounded_agent.py": "cd18f8aef419879b457c230edfb3bcff9bb9bcc8abaf95ff3801db8673816175",
+    "run_full_units.py": "3ed95306af6bab5de639c8e74e7ba85cf930332245af543b7e20699901901be9",
+    "tool_routes.py": "d946af0ab35acb8c8a0c619d658846225a6c4ad9c38593885d7ee57b4781f872",
+    "whole_units.py": "ae2683e46f70b74fd3d77495fc55dc8ab8ce6d83384314ca031757e39b0ff04d"
+  }
+}

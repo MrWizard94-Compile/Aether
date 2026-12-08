@@ -147,3 +147,33 @@ product compiler as "control-flow paths disagree about stack or move state"
 was fixture preparation, not a model outcome. The single public pair
 can establish feasibility or diagnose a tool-flow bottleneck; it cannot
 justify a performance claim.
+
+### First tool-operated pair
+
+Neither arm submitted a valid candidate. The same local model read the same
+library window in both arms, then made nine identical proposals per arm to
+change the protected crate helper instead of the editable caller or load
+function. All 18 proposals were rejected by common scope checks before
+reaching either writer. The model selected neither arm's exclusive lookup
+tool and neither public-check action. Both episodes used all ten actions.
+The semantic episode used 7,037 total tokens and took 293.687 seconds; the
+ordinary episode used 6,817 total tokens and took 285.297 seconds. Each emitted
+341 completion tokens. The sums count all model requests, including context
+resent on successive turns. These figures describe two failed calibration
+episodes, not a comparative efficiency result.
+
+The [run dispositions](bounded-agent-evidence/results.json) and
+[66-file hash manifest](bounded-agent-evidence/artifact-manifest.json) keep
+all requests, responses, tool receipts, and runtime logs. An independent
+transport control verified that an attempted request without a response
+can be archived and that unindexed files are rejected. The first exporter
+rejected the real trace because it compared JSON object key order within a
+feedback string against the sorted archived receipt; the corrected exporter
+compares those parsed payloads without changing the original transcript.
+
+Next calibration should expose the editable regions in both tool menus,
+return a precise scope diagnostic rather than an undifferentiated error,
+and test whether the model can actually recover or reach both writers. Keep
+those changes in a new frozen run. Include fresh tasks that give each
+exclusive lookup tool a meaningful opportunity to help. The present pair
+tests neither a treatment gain nor equivalence.

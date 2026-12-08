@@ -1,0 +1,17 @@
+{
+  "lines": [
+    "world field_math",
+    "",
+    "export weave load [n: Whole] -> Whole:",
+    "  bind result <- call crates n",
+    "  yield result",
+    "",
+    "export weave crates [n: Whole] -> Whole:",
+    "  bind mutable left <- n",
+    "  bind mutable count <- 0",
+    "  while less 0 left:",
+    "    revise left <- difference left 2",
+    "    revise count <- sum count 1"
+  ],
+  "start": 1
+}
