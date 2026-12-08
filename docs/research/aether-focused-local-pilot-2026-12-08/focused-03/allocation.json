@@ -1,0 +1,86 @@
+[
+  {
+    "arms": [
+      "focused",
+      "semantic",
+      "plain"
+    ],
+    "expected_source": "world focused_route_2\n\nweave pack_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave unpack_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave finish_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 8\n  yield value\n\nweave main [] -> Whole:\n  bind written <- call pack_input\n  bind read <- call unpack_input\n  bind done <- call finish_input\n  bind a <- product written 16\n  bind b <- product read 4\n  bind partial <- sum a b\n  yield sum partial done\n",
+    "expected_value": 28,
+    "family": "multi-weave",
+    "instruction": "Change the assignment to value in finish_input from 1 to 8. Do not touch the other weaves.",
+    "seed": 54321,
+    "source": "world focused_route_2\n\nweave pack_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave unpack_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave finish_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind written <- call pack_input\n  bind read <- call unpack_input\n  bind done <- call finish_input\n  bind a <- product written 16\n  bind b <- product read 4\n  bind partial <- sum a b\n  yield sum partial done\n",
+    "task": "route-3"
+  },
+  {
+    "arms": [
+      "semantic",
+      "focused",
+      "plain"
+    ],
+    "expected_source": "world focused_nested_0\n\nweave adjust [mode: Whole, level: Whole] -> Whole:\n  bind mutable value <- 1\n  choose same mode 2:\n    choose same level 12:\n      revise value <- 6\n    otherwise:\n      revise value <- 1\n  otherwise:\n    revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call adjust 2 12\n  bind b <- call adjust 2 0\n  bind c <- call adjust 0 0\n  bind p <- product a 16\n  bind q <- product b 4\n  bind score <- sum p q\n  yield sum score c\n",
+    "expected_value": 101,
+    "family": "nested-branch",
+    "instruction": "In adjust change the assignment to value only when mode equals 2 and level equals 12 from 1 to 6. Leave all else unchanged.",
+    "seed": 54322,
+    "source": "world focused_nested_0\n\nweave adjust [mode: Whole, level: Whole] -> Whole:\n  bind mutable value <- 1\n  choose same mode 2:\n    choose same level 12:\n      revise value <- 1\n    otherwise:\n      revise value <- 1\n  otherwise:\n    revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call adjust 2 12\n  bind b <- call adjust 2 0\n  bind c <- call adjust 0 0\n  bind p <- product a 16\n  bind q <- product b 4\n  bind score <- sum p q\n  yield sum score c\n",
+    "task": "nested-1"
+  },
+  {
+    "arms": [
+      "semantic",
+      "plain",
+      "focused"
+    ],
+    "expected_source": "world focused_nested_1\n\nweave adjust [mode: Whole, level: Whole] -> Whole:\n  bind mutable value <- 1\n  choose same mode 3:\n    choose same level 13:\n      revise value <- 1\n    otherwise:\n      revise value <- 8\n  otherwise:\n    revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call adjust 3 13\n  bind b <- call adjust 3 0\n  bind c <- call adjust 0 0\n  bind p <- product a 16\n  bind q <- product b 4\n  bind score <- sum p q\n  yield sum score c\n",
+    "expected_value": 49,
+    "family": "nested-branch",
+    "instruction": "In adjust change the assignment to value only when mode equals 3 and level does not equal 13 from 1 to 8. Leave all else unchanged.",
+    "seed": 54323,
+    "source": "world focused_nested_1\n\nweave adjust [mode: Whole, level: Whole] -> Whole:\n  bind mutable value <- 1\n  choose same mode 3:\n    choose same level 13:\n      revise value <- 1\n    otherwise:\n      revise value <- 1\n  otherwise:\n    revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call adjust 3 13\n  bind b <- call adjust 3 0\n  bind c <- call adjust 0 0\n  bind p <- product a 16\n  bind q <- product b 4\n  bind score <- sum p q\n  yield sum score c\n",
+    "task": "nested-2"
+  },
+  {
+    "arms": [
+      "plain",
+      "focused",
+      "semantic"
+    ],
+    "expected_source": "world focused_nested_2\n\nweave adjust [mode: Whole, level: Whole] -> Whole:\n  bind mutable value <- 1\n  choose same mode 4:\n    choose same level 14:\n      revise value <- 1\n    otherwise:\n      revise value <- 1\n  otherwise:\n    revise value <- 7\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call adjust 4 14\n  bind b <- call adjust 4 0\n  bind c <- call adjust 0 0\n  bind p <- product a 16\n  bind q <- product b 4\n  bind score <- sum p q\n  yield sum score c\n",
+    "expected_value": 27,
+    "family": "nested-branch",
+    "instruction": "In adjust change the assignment to value only when mode does not equal 4 from 1 to 7. Leave all else unchanged.",
+    "seed": 54324,
+    "source": "world focused_nested_2\n\nweave adjust [mode: Whole, level: Whole] -> Whole:\n  bind mutable value <- 1\n  choose same mode 4:\n    choose same level 14:\n      revise value <- 1\n    otherwise:\n      revise value <- 1\n  otherwise:\n    revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call adjust 4 14\n  bind b <- call adjust 4 0\n  bind c <- call adjust 0 0\n  bind p <- product a 16\n  bind q <- product b 4\n  bind score <- sum p q\n  yield sum score c\n",
+    "task": "nested-3"
+  },
+  {
+    "arms": [
+      "focused",
+      "plain",
+      "semantic"
+    ],
+    "expected_source": "world focused_route_0\n\nweave pack_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 9\n  yield value\n\nweave unpack_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave finish_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind written <- call pack_input\n  bind read <- call unpack_input\n  bind done <- call finish_input\n  bind a <- product written 16\n  bind b <- product read 4\n  bind partial <- sum a b\n  yield sum partial done\n",
+    "expected_value": 149,
+    "family": "multi-weave",
+    "instruction": "Change the assignment to value in pack_input from 1 to 9. Do not touch the other weaves.",
+    "seed": 54325,
+    "source": "world focused_route_0\n\nweave pack_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave unpack_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave finish_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind written <- call pack_input\n  bind read <- call unpack_input\n  bind done <- call finish_input\n  bind a <- product written 16\n  bind b <- product read 4\n  bind partial <- sum a b\n  yield sum partial done\n",
+    "task": "route-1"
+  },
+  {
+    "arms": [
+      "plain",
+      "semantic",
+      "focused"
+    ],
+    "expected_source": "world focused_route_1\n\nweave pack_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave unpack_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 5\n  yield value\n\nweave finish_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind written <- call pack_input\n  bind read <- call unpack_input\n  bind done <- call finish_input\n  bind a <- product written 16\n  bind b <- product read 4\n  bind partial <- sum a b\n  yield sum partial done\n",
+    "expected_value": 37,
+    "family": "multi-weave",
+    "instruction": "Change the assignment to value in unpack_input from 1 to 5. Do not touch the other weaves.",
+    "seed": 54326,
+    "source": "world focused_route_1\n\nweave pack_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave unpack_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave finish_input [] -> Whole:\n  bind mutable value <- 0\n  revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind written <- call pack_input\n  bind read <- call unpack_input\n  bind done <- call finish_input\n  bind a <- product written 16\n  bind b <- product read 4\n  bind partial <- sum a b\n  yield sum partial done\n",
+    "task": "route-2"
+  }
+]

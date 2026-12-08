@@ -1,0 +1,146 @@
+[
+  {
+    "aeth_sha256": "719bb91c4e9dd4ddfdba93c6195b49298a7c26f8c984ef678d7bc57ee254a027",
+    "candidate_sha256": "b2ed91caab172508256e9305c4ce2e1eead6957200c9dfc2e64f94d76b86decb",
+    "case": "intended",
+    "outcome": "pass",
+    "program_result": 28,
+    "task": "route-3"
+  },
+  {
+    "aeth_sha256": "c3f48c917086f059ffae8c6cef0819b2dd5d4b48b5fce53475b605d1bafb276b",
+    "candidate_sha256": "683847a8b8597fedf7f883b81b52212a50b27d709166576047df223beee137f2",
+    "case": "no-op",
+    "outcome": "wrong_behavior",
+    "program_result": 21,
+    "task": "route-3"
+  },
+  {
+    "aeth_sha256": "719bb91c4e9dd4ddfdba93c6195b49298a7c26f8c984ef678d7bc57ee254a027",
+    "candidate_sha256": "55045170f1dc6bfeb66cf2be407ff97728c7552f21a3299d203d3a740351767e",
+    "case": "collateral",
+    "outcome": "unintended_edit",
+    "program_result": 28,
+    "task": "route-3"
+  },
+  {
+    "aeth_sha256": "b6eef6736aeee891ffd65dfca8ddbac51102d2883721c32b8754b26bba731f11",
+    "candidate_sha256": "4ceac128d0967f9d5ec1dfba13dc28c8b3425392d4e9f733f61419f85f917b65",
+    "case": "intended",
+    "outcome": "pass",
+    "program_result": 101,
+    "task": "nested-1"
+  },
+  {
+    "aeth_sha256": "23784393dee1569352407c0b590fd7fcd522b6740d5faeadcb8e21d3e69ddaf5",
+    "candidate_sha256": "29fade4b6b3d4231ee883dacdf5b948de17951ff268fa7282100e071dc517499",
+    "case": "no-op",
+    "outcome": "wrong_behavior",
+    "program_result": 21,
+    "task": "nested-1"
+  },
+  {
+    "aeth_sha256": "b6eef6736aeee891ffd65dfca8ddbac51102d2883721c32b8754b26bba731f11",
+    "candidate_sha256": "2df2445932a64c376ff45982fd104129bffa6a40c4f537ffedc184d4348c4689",
+    "case": "collateral",
+    "outcome": "unintended_edit",
+    "program_result": 101,
+    "task": "nested-1"
+  },
+  {
+    "aeth_sha256": "58dbac1589ca0572cac1e6dcaf0d7f3d487184239962c32cb7852d21d4d80927",
+    "candidate_sha256": "815deff33fcd10d89433d0bd6c2ab0bcfddb7c085faf69a46d3ac01fc67fe319",
+    "case": "intended",
+    "outcome": "pass",
+    "program_result": 49,
+    "task": "nested-2"
+  },
+  {
+    "aeth_sha256": "98e3e7476a9ac674fc1522a3c06d76da50d20cea11c2ac8927b43d62e285d8b2",
+    "candidate_sha256": "915b35e07ce1caced84c7f9dd096429a1cd5484d06a8297f8c62d851a8054a4c",
+    "case": "no-op",
+    "outcome": "wrong_behavior",
+    "program_result": 21,
+    "task": "nested-2"
+  },
+  {
+    "aeth_sha256": "58dbac1589ca0572cac1e6dcaf0d7f3d487184239962c32cb7852d21d4d80927",
+    "candidate_sha256": "8c52ff3409847c9f367ce0ccdde6b490e9662207076c960f91382fa7088b4033",
+    "case": "collateral",
+    "outcome": "unintended_edit",
+    "program_result": 49,
+    "task": "nested-2"
+  },
+  {
+    "aeth_sha256": "e8fca968a8fb448563ee774b4c376daabb124a0889ace6df3961fd78a1b976b5",
+    "candidate_sha256": "84d6cbd6981d26216767788dc86e6408683b382c828a5aa110420ea7fbbfbdda",
+    "case": "intended",
+    "outcome": "pass",
+    "program_result": 27,
+    "task": "nested-3"
+  },
+  {
+    "aeth_sha256": "5a97272070768c30fafddfeae41f4eb3d51dfe8cd5c1c8d416c846196241964d",
+    "candidate_sha256": "ae39cbbfe8eccff75c47166e31e8776f9b3013ce3f5639f4d071befae028c944",
+    "case": "no-op",
+    "outcome": "wrong_behavior",
+    "program_result": 21,
+    "task": "nested-3"
+  },
+  {
+    "aeth_sha256": "e8fca968a8fb448563ee774b4c376daabb124a0889ace6df3961fd78a1b976b5",
+    "candidate_sha256": "9c84929686188eca148f59840bdcd0910c2b658355f5fccf811e2509bbd23860",
+    "case": "collateral",
+    "outcome": "unintended_edit",
+    "program_result": 27,
+    "task": "nested-3"
+  },
+  {
+    "aeth_sha256": "62a89059c5ef4f83d12fb8b42b3c6c4ce1befb214c62b0bd4ceeb2600eb29ed3",
+    "candidate_sha256": "89a05a48568f8923bb4e6e38b86f06733ca5e486fe898952608517f178e988fc",
+    "case": "intended",
+    "outcome": "pass",
+    "program_result": 149,
+    "task": "route-1"
+  },
+  {
+    "aeth_sha256": "c3f48c917086f059ffae8c6cef0819b2dd5d4b48b5fce53475b605d1bafb276b",
+    "candidate_sha256": "21863031ac6be0b4542720316b6905409826102dfd763a7561d82004f81ed618",
+    "case": "no-op",
+    "outcome": "wrong_behavior",
+    "program_result": 21,
+    "task": "route-1"
+  },
+  {
+    "aeth_sha256": "62a89059c5ef4f83d12fb8b42b3c6c4ce1befb214c62b0bd4ceeb2600eb29ed3",
+    "candidate_sha256": "5d9c5efb0e83164083b2a7d75632e0beab86be1647677e4a47e5a5328e3fdd75",
+    "case": "collateral",
+    "outcome": "unintended_edit",
+    "program_result": 149,
+    "task": "route-1"
+  },
+  {
+    "aeth_sha256": "b5b42804a8ac67bc0674bbcb8c1b2443da4e56a5ed3cc3759f7e616a0068755e",
+    "candidate_sha256": "e905e5b26826405035402904286ca9f4909249e2569ee7cbbbb16d6df69b780d",
+    "case": "intended",
+    "outcome": "pass",
+    "program_result": 37,
+    "task": "route-2"
+  },
+  {
+    "aeth_sha256": "c3f48c917086f059ffae8c6cef0819b2dd5d4b48b5fce53475b605d1bafb276b",
+    "candidate_sha256": "56efa2039d79fb3900d39ed40e76009cf18e833db561f5f8cc72d80109a9372f",
+    "case": "no-op",
+    "outcome": "wrong_behavior",
+    "program_result": 21,
+    "task": "route-2"
+  },
+  {
+    "aeth_sha256": "b5b42804a8ac67bc0674bbcb8c1b2443da4e56a5ed3cc3759f7e616a0068755e",
+    "candidate_sha256": "ee22a9ecaaab1d9360da3e84809beec2380ad33767fa47d595928f42ec1691f6",
+    "case": "collateral",
+    "outcome": "unintended_edit",
+    "program_result": 37,
+    "task": "route-2"
+  }
+]

@@ -1,0 +1,40 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 128,
+  "messages": [
+    {
+      "content": "Return exactly one JSON object with keys \"target\" (string) and \"value\" (integer). Select one integer assignment to value. Return no Markdown.",
+      "role": "system"
+    },
+    {
+      "content": "In adjust change the assignment to value only when mode equals 2 and level equals 12 from 1 to 6. Leave all else unchanged.\n\nNumbered source:\n1: world focused_nested_0\n2: \n3: weave adjust [mode: Whole, level: Whole] -> Whole:\n4:   bind mutable value <- 1\n5:   choose same mode 2:\n6:     choose same level 12:\n7:       revise value <- 1\n8:     otherwise:\n9:       revise value <- 1\n10:   otherwise:\n11:     revise value <- 1\n12:   yield value\n13: \n14: weave main [] -> Whole:\n15:   bind a <- call adjust 2 12\n16:   bind b <- call adjust 2 0\n17:   bind c <- call adjust 0 0\n18:   bind p <- product a 16\n19:   bind q <- product b 4\n20:   bind score <- sum p q\n21:   yield sum score c\n\nUse the AST id as target. AST view:\n[{\"id\":\"weave:adjust/body/1/bright/0/bright/0\",\"line\":7,\"binding\":\"value\",\"inside\":[{\"edge\":\"weaves\"},{\"edge\":\"body\"},{\"kind\":\"Choose\",\"test\":{\"id\":\"weave:adjust/body/1/condition\",\"kind\":\"Binary\",\"left\":{\"id\":\"weave:adjust/body/1/condition/left\",\"kind\":\"Name\",\"name\":\"mode\",\"span\":{\"column\":10,\"line\":5}},\"operation\":\"same\",\"right\":{\"id\":\"weave:adjust/body/1/condition/right\",\"kind\":\"Whole\",\"span\":{\"column\":10,\"line\":5},\"value\":2},\"span\":{\"column\":10,\"line\":5}}},{\"edge\":\"whenBright\"},{\"kind\":\"Choose\",\"test\":{\"id\":\"weave:adjust/body/1/bright/0/condition\",\"kind\":\"Binary\",\"left\":{\"id\":\"weave:adjust/body/1/bright/0/condition/left\",\"kind\":\"Name\",\"name\":\"level\",\"span\":{\"column\":10,\"line\":6}},\"operation\":\"same\",\"right\":{\"id\":\"weave:adjust/body/1/bright/0/condition/right\",\"kind\":\"Whole\",\"span\":{\"column\":10,\"line\":6},\"value\":12},\"span\":{\"column\":10,\"line\":6}}},{\"edge\":\"whenBright\"}]},{\"id\":\"weave:adjust/body/1/bright/0/dim/0\",\"line\":9,\"binding\":\"value\",\"inside\":[{\"edge\":\"weaves\"},{\"edge\":\"body\"},{\"kind\":\"Choose\",\"test\":{\"id\":\"weave:adjust/body/1/condition\",\"kind\":\"Binary\",\"left\":{\"id\":\"weave:adjust/body/1/condition/left\",\"kind\":\"Name\",\"name\":\"mode\",\"span\":{\"column\":10,\"line\":5}},\"operation\":\"same\",\"right\":{\"id\":\"weave:adjust/body/1/condition/right\",\"kind\":\"Whole\",\"span\":{\"column\":10,\"line\":5},\"value\":2},\"span\":{\"column\":10,\"line\":5}}},{\"edge\":\"whenBright\"},{\"kind\":\"Choose\",\"test\":{\"id\":\"weave:adjust/body/1/bright/0/condition\",\"kind\":\"Binary\",\"left\":{\"id\":\"weave:adjust/body/1/bright/0/condition/left\",\"kind\":\"Name\",\"name\":\"level\",\"span\":{\"column\":10,\"line\":6}},\"operation\":\"same\",\"right\":{\"id\":\"weave:adjust/body/1/bright/0/condition/right\",\"kind\":\"Whole\",\"span\":{\"column\":10,\"line\":6},\"value\":12},\"span\":{\"column\":10,\"line\":6}}},{\"edge\":\"whenDim\"}]},{\"id\":\"weave:adjust/body/1/dim/0\",\"line\":11,\"binding\":\"value\",\"inside\":[{\"edge\":\"weaves\"},{\"edge\":\"body\"},{\"kind\":\"Choose\",\"test\":{\"id\":\"weave:adjust/body/1/condition\",\"kind\":\"Binary\",\"left\":{\"id\":\"weave:adjust/body/1/condition/left\",\"kind\":\"Name\",\"name\":\"mode\",\"span\":{\"column\":10,\"line\":5}},\"operation\":\"same\",\"right\":{\"id\":\"weave:adjust/body/1/condition/right\",\"kind\":\"Whole\",\"span\":{\"column\":10,\"line\":5},\"value\":2},\"span\":{\"column\":10,\"line\":5}}},{\"edge\":\"whenDim\"}]}]",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "edit",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "value": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target",
+          "value"
+        ],
+        "type": "object"
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 54322,
+  "temperature": 0
+}

@@ -1,0 +1,53 @@
+{
+  "arms": {
+    "focused": {
+      "episodes_with_usage": 6,
+      "median_elapsed_seconds": 12.5545,
+      "outcomes": {
+        "pass": 4,
+        "wrong_behavior": 2
+      },
+      "pass": 4,
+      "prompt_tokens": 2194,
+      "total_tokens": 2383
+    },
+    "plain": {
+      "episodes_with_usage": 6,
+      "median_elapsed_seconds": 9.156500000000001,
+      "outcomes": {
+        "invalid_action": 6
+      },
+      "pass": 0,
+      "prompt_tokens": 1762,
+      "total_tokens": 1894
+    },
+    "semantic": {
+      "episodes_with_usage": 6,
+      "median_elapsed_seconds": 17.367,
+      "outcomes": {
+        "pass": 4,
+        "wrong_behavior": 2
+      },
+      "pass": 4,
+      "prompt_tokens": 4174,
+      "total_tokens": 4363
+    }
+  },
+  "attempts": 18,
+  "n_tasks": 6,
+  "paired": {
+    "focused vs plain": {
+      "left only": 4,
+      "neither": 2
+    },
+    "focused vs semantic": {
+      "both": 4,
+      "neither": 2
+    },
+    "semantic vs plain": {
+      "left only": 4,
+      "neither": 2
+    }
+  },
+  "scripted_controls": 18
+}

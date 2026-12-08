@@ -1,0 +1,18 @@
+{
+  "arm": "plain",
+  "error": "ValueError",
+  "family": "nested-branch",
+  "inference_s": 6.25,
+  "outcome": "invalid_action",
+  "startup_s": 2.453,
+  "task": "nested-1",
+  "total_elapsed_s": 9.078,
+  "usage": {
+    "completion_tokens": 22,
+    "prompt_tokens": 291,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 313
+  }
+}

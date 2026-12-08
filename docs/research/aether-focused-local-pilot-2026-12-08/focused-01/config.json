@@ -1,0 +1,15 @@
+{
+  "aether_sha256": "349d415fadac053f14947013fd04d51ce069e3e0b68d69bdc864c1e00d700eba",
+  "allocation_seed": 291101,
+  "classification": "exploratory three-arm focused-view pilot, not the four-arm preregistration",
+  "context": 4096,
+  "cpu_threads": 4,
+  "judge_sha256": "d838b10db20f99094400e1bd6a983264ba3bd20e5859ad5c8ffaa36f2b80f0f0",
+  "max_edits": 1,
+  "max_generated_tokens": 128,
+  "model_sha256": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7",
+  "response_timeout_seconds": 120,
+  "runner_sha256": "87e5c4ad3b3ce767fbb9039b5e21dfe93a27dfa810e12aeb980eac8623e549c3",
+  "server_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+  "temperature": 0
+}

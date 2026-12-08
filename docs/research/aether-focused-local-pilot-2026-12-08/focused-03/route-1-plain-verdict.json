@@ -1,0 +1,18 @@
+{
+  "arm": "plain",
+  "error": "ValueError",
+  "family": "multi-weave",
+  "inference_s": 6.578,
+  "outcome": "invalid_action",
+  "startup_s": 2.438,
+  "task": "route-1",
+  "total_elapsed_s": 9.406,
+  "usage": {
+    "completion_tokens": 22,
+    "prompt_tokens": 297,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 319
+  }
+}

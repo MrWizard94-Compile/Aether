@@ -1,0 +1,40 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 128,
+  "messages": [
+    {
+      "content": "Return exactly one JSON object with keys \"target\" (string) and \"value\" (integer). Select one integer assignment to value. Return no Markdown.",
+      "role": "system"
+    },
+    {
+      "content": "Change the assignment to value in finish_input from 1 to 8. Do not touch the other weaves.\n\nNumbered source:\n1: world focused_route_2\n2: \n3: weave pack_input [] -> Whole:\n4:   bind mutable value <- 0\n5:   revise value <- 1\n6:   yield value\n7: \n8: weave unpack_input [] -> Whole:\n9:   bind mutable value <- 0\n10:   revise value <- 1\n11:   yield value\n12: \n13: weave finish_input [] -> Whole:\n14:   bind mutable value <- 0\n15:   revise value <- 1\n16:   yield value\n17: \n18: weave main [] -> Whole:\n19:   bind written <- call pack_input\n20:   bind read <- call unpack_input\n21:   bind done <- call finish_input\n22:   bind a <- product written 16\n23:   bind b <- product read 4\n24:   bind partial <- sum a b\n25:   yield sum partial done\n\nUse the line number as the target string.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "edit",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "value": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target",
+          "value"
+        ],
+        "type": "object"
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 54321,
+  "temperature": 0
+}

@@ -1,0 +1,20 @@
+{
+  "aeth_sha256": "62a89059c5ef4f83d12fb8b42b3c6c4ce1befb214c62b0bd4ceeb2600eb29ed3",
+  "arm": "focused",
+  "candidate_sha256": "89a05a48568f8923bb4e6e38b86f06733ca5e486fe898952608517f178e988fc",
+  "family": "multi-weave",
+  "inference_s": 7.766,
+  "outcome": "pass",
+  "program_result": 149,
+  "startup_s": 2.734,
+  "task": "route-1",
+  "total_elapsed_s": 11.906,
+  "usage": {
+    "completion_tokens": 28,
+    "prompt_tokens": 342,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 370
+  }
+}
