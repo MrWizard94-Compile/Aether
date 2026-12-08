@@ -140,7 +140,12 @@ it is not a current status source or authorization.
     `cgp-packages.project.json`, `cgp-runtime.project.json`,
     `tools/stage0/cgp_host.py`, `tools/stage0/cgp_player.py`) plus the unified
     zero-Rust [`vision_demo.py`](../../tools/stage0/vision_demo.py) pipeline
-    ([overview](PLATFORMS-CGP-SEF.md)).
+    ([overview](PLATFORMS-CGP-SEF.md)); and
+    [ADR-140](../historical%20docs/ADR-140-platform-hardening-pin-sync-and-parity-qualification.md)
+    hardens framing, governed writes, and checkpoint digests, syncs
+    [`constitution-pin.txt`](../../tools/constitution-pin.txt) to `v7.7.0`, and
+    adds non-skipping pinned sibling parity and
+    [`bench_platforms.py`](../../tools/stage0/bench_platforms.py).
     Any change to GSM bounds, module normal form, package authority, or
     diagnostics requires a separate design, threat-model delta, and evidence.
 18. **Mainstream language/library vertical.** Select one controlled generic,

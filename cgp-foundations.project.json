@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "units": [
     { "path": "platforms/cgp/foundations_main.ae", "role": "main" },
+    { "path": "stdlib/text.ae", "role": "lib" },
     { "path": "stdlib/text_ext.ae", "role": "lib" },
     { "path": "stdlib/semver.ae", "role": "lib" },
     { "path": "stdlib/sha256.ae", "role": "lib" },

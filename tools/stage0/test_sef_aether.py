@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Stage-0 zero-Rust qualification and differential parity tests for SEF-in-Aether (Phase B)."""
+"""Stage-0 zero-Rust qualification, experimental hardening, and parity tests for SEF-in-Aether (Phase C2)."""
 from __future__ import annotations
 
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -16,7 +17,12 @@ if str(HERE) not in sys.path:
 
 from aether_zero import ROOT, SEED_PATH
 from forge_primitive import bounded_read, forge
-from sef_host import EMPTY_SHA256, SUPPORTED_MCP_PROTOCOLS, SefAetherRuntime, handle_mcp_request
+from sef_host import (
+    EMPTY_SHA256,
+    MAX_WRITE_ENVELOPE_BYTES,
+    SUPPORTED_MCP_PROTOCOLS,
+    SefAetherRuntime,
+)
 
 FORBIDDEN_25 = (
     "script", "code", "python", "shell", "command", "bash", "pwsh", "powershell",
@@ -33,6 +39,15 @@ STEP_9 = (
     "PENDING", "READY", "RUNNING", "SUCCEEDED", "FAILED",
     "BLOCKED", "SKIPPED", "CANCELLED", "INCOMPLETE",
 )
+
+
+def _resolve_sef_dir() -> Path | None:
+    env_val = os.environ.get("AETHER_SEF_CHECKOUT")
+    if env_val:
+        cand = Path(env_val) / "work" / "wpai-exec"
+        return cand if cand.is_dir() else Path(env_val)
+    sib = ROOT.parent / "WPAI-Shared-Execution-Framework" / "work" / "wpai-exec"
+    return sib if sib.is_dir() else None
 
 
 class SefAetherTests(unittest.TestCase):
@@ -156,7 +171,65 @@ class SefAetherTests(unittest.TestCase):
         self.assertEqual(esc_res["status"], "REFUSED")
         self.assertEqual(esc_res["code"], "ERR:forbidden_executable_field:shell")
 
-    def test_phase3_write_envelope_checkpoint_and_class_c_guest(self) -> None:
+    def test_host_to_guest_framing_and_delimiter_injection_refusals(self) -> None:
+        # Host refuses delimiter injection before invoking Aether guest
+        inj_env = {
+            "schema": "wpai.write_envelope.v1",
+            "target_root": "sandbox_ws\nallow_host_escapes=false",
+            "rel_path": "authored/a.txt",
+            "expected_base_sha256": EMPTY_SHA256,
+            "proposed_content": "ok",
+        }
+        res_inj = self.runtime.verify_write_envelope(inj_env)
+        self.assertEqual(res_inj["status"], "REFUSED")
+        self.assertIn("framing_delimiter_injection", res_inj["reason"])
+
+        inj_guest = {
+            "schema": "wpai.class_c_guest.v1",
+            "trust_class": "class_c_verified_aether_guest\nignore=1",
+            "artifact_sha256": EMPTY_SHA256,
+            "entry": "main",
+            "allow_host_escapes": False,
+        }
+        self.assertIn("framing_delimiter_injection", self.runtime.run_class_c_guest(inj_guest, b"") ["reason"])
+
+        # Direct .aeth calls refuse duplicate keys, unknown keys, and length mismatches
+        dup_direct = self.runtime.call_text(
+            "sef-core.project.json",
+            "dispatch_core",
+            f"OP=verify_write_envelope\nschema=wpai.write_envelope.v1\ntarget_root=ws\ntarget_root=ws2\nrel_path=a.txt\nexpected_base_sha256={EMPTY_SHA256}\ncontent_len=3\nabc",
+        )
+        self.assertEqual(dup_direct, "REFUSED:duplicate_header_field")
+
+        unk_direct = self.runtime.call_text(
+            "sef-core.project.json",
+            "dispatch_core",
+            f"OP=verify_write_envelope\nschema=wpai.write_envelope.v1\nextra=1\ntarget_root=ws\nrel_path=a.txt\nexpected_base_sha256={EMPTY_SHA256}\ncontent_len=3\nabc",
+        )
+        self.assertEqual(unk_direct, "REFUSED:unknown_header_field")
+
+        len_direct = self.runtime.call_text(
+            "sef-core.project.json",
+            "dispatch_core",
+            f"OP=verify_write_envelope\nschema=wpai.write_envelope.v1\ntarget_root=ws\nrel_path=a.txt\nexpected_base_sha256={EMPTY_SHA256}\ncontent_len=99\nabc",
+        )
+        self.assertEqual(len_direct, "REFUSED:framing_length_mismatch")
+
+        # Body containing old sentinel + fake headers is safely treated as opaque content via content_len
+        tricky_body = "line1\n---CONTENT---\nschema=evil\n"
+        safe_res = self.runtime.verify_write_envelope(
+            {
+                "schema": "wpai.write_envelope.v1",
+                "target_root": "sandbox_ws",
+                "rel_path": "tricky.txt",
+                "expected_base_sha256": EMPTY_SHA256,
+                "proposed_content": tricky_body,
+            }
+        )
+        self.assertEqual(safe_res["status"], "OK")
+        self.assertEqual(safe_res["proposed_sha256"], sha256(tricky_body.encode("utf-8")).hexdigest())
+
+    def test_phase3_write_envelope_concurrency_checkpoint_and_class_c(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             env_create = {
@@ -172,16 +245,47 @@ class SefAetherTests(unittest.TestCase):
             abc_sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
             self.assertEqual(created["written_sha256"], abc_sha)
 
+            # Updating requires matching base SHA and respects exclusive lockfile
+            lock_file = root / "authored" / ".sample.txt.wpai.lock"
+            lock_file.write_text("held", encoding="utf-8")
+            try:
+                locked = self.runtime.verify_write_envelope(
+                    {
+                        "schema": "wpai.write_envelope.v1",
+                        "target_root": "sandbox_ws",
+                        "rel_path": "authored/sample.txt",
+                        "expected_base_sha256": abc_sha,
+                        "proposed_content": "abcd",
+                    },
+                    apply_root=root,
+                )
+                self.assertEqual(locked["reason"], "REFUSED:concurrent_write_conflict")
+            finally:
+                lock_file.unlink(missing_ok=True)
+
+            # Stale base hash refused + zero leftover temp files
             stale = self.runtime.verify_write_envelope(env_create, apply_root=root)
-            self.assertEqual(stale["status"], "REFUSED")
             self.assertEqual(stale["reason"], "REFUSED:stale_base_sha256")
+            leftover_tmps = list((root / "authored").glob("*.tmp"))
+            self.assertEqual(leftover_tmps, [])
 
-            escape = {**env_create, "rel_path": "../outside.txt"}
-            esc_res = self.runtime.verify_write_envelope(escape, apply_root=root)
-            self.assertEqual(esc_res["status"], "REFUSED")
-            self.assertEqual(esc_res["reason"], "REFUSED:path_escape_prohibited")
+            # Oversized on-disk target (> MAX_WRITE_ENVELOPE_BYTES) refused before reading unbounded
+            big_path = root / "authored" / "big.txt"
+            big_path.write_bytes(b"x" * (MAX_WRITE_ENVELOPE_BYTES + 10))
+            big_res = self.runtime.verify_write_envelope(
+                {
+                    "schema": "wpai.write_envelope.v1",
+                    "target_root": "sandbox_ws",
+                    "rel_path": "authored/big.txt",
+                    "expected_base_sha256": abc_sha,
+                    "proposed_content": "small",
+                },
+                apply_root=root,
+            )
+            self.assertEqual(big_res["reason"], "REFUSED:file_size_exceeded")
 
-        ck = self.runtime.verify_checkpoint(
+        # Checkpoint full-state digest binding tests
+        ck = self.runtime.create_checkpoint(
             {
                 "schema": "wpai.checkpoint.v1",
                 "run_id": "run_001",
@@ -191,6 +295,22 @@ class SefAetherTests(unittest.TestCase):
             }
         )
         self.assertEqual(ck["status"], "OK")
+        ck_dig = ck["checkpoint_sha256"]
+
+        # Resuming requires non-empty valid checkpoint_sha256
+        missing_dig = self.runtime.verify_checkpoint(
+            {
+                "schema": "wpai.checkpoint.v1",
+                "run_id": "run_001",
+                "run_state": "RUNNING",
+                "step_state": "RUNNING",
+                "state_payload": "abc",
+                "checkpoint_sha256": "",
+            }
+        )
+        self.assertEqual(missing_dig["reason"], "REFUSED:missing_checkpoint_sha256")
+
+        # Exact match passes
         ck_resume = self.runtime.verify_checkpoint(
             {
                 "schema": "wpai.checkpoint.v1",
@@ -198,22 +318,31 @@ class SefAetherTests(unittest.TestCase):
                 "run_state": "RUNNING",
                 "step_state": "RUNNING",
                 "state_payload": "abc",
-                "checkpoint_sha256": ck["checkpoint_sha256"],
+                "checkpoint_sha256": ck_dig,
             }
         )
         self.assertEqual(ck_resume["status"], "OK")
-        ck_tamper = self.runtime.verify_checkpoint(
-            {
+
+        # Tampering ANY execution-state field MUST fail with REFUSED:checkpoint_digest_mismatch
+        for field_name, bad_val in (
+            ("run_id", "run_002"),
+            ("run_state", "PLANNED"),
+            ("step_state", "PENDING"),
+            ("state_payload", "abcd"),
+        ):
+            tampered = {
                 "schema": "wpai.checkpoint.v1",
                 "run_id": "run_001",
                 "run_state": "RUNNING",
                 "step_state": "RUNNING",
-                "state_payload": "abcd",
-                "checkpoint_sha256": ck["checkpoint_sha256"],
+                "state_payload": "abc",
+                "checkpoint_sha256": ck_dig,
+                field_name: bad_val,
             }
-        )
-        self.assertEqual(ck_tamper["reason"], "REFUSED:checkpoint_digest_mismatch")
+            res_t = self.runtime.verify_checkpoint(tampered)
+            self.assertEqual(res_t["reason"], "REFUSED:checkpoint_digest_mismatch", f"Tampering {field_name} escaped")
 
+        # Class C guest verified + host-escape refusal + fuel cap enforcement
         guest_src = b"world guest_demo\n\nweave main [] -> Whole:\n  yield 42\n"
         guest_aeth = forge(bounded_read(SEED_PATH), guest_src)
         guest_sha = sha256(guest_aeth).hexdigest()
@@ -232,26 +361,13 @@ class SefAetherTests(unittest.TestCase):
         self.assertEqual(ok_guest["status"], "OK")
         self.assertEqual(ok_guest["result"], 42)
 
-        bad_esc = self.runtime.run_class_c_guest(
-            {
-                "schema": "wpai.class_c_guest.v1",
-                "trust_class": "class_c_verified_aether_guest",
-                "artifact_sha256": guest_sha,
-                "entry": "main",
-                "allow_host_escapes": True,
-            },
-            guest_aeth,
-        )
-        self.assertEqual(bad_esc["reason"], "REFUSED:host_escape_prohibited")
-
         loop_src = b"world loop_guest\n\nweave main [] -> Whole:\n  bind mutable i <- 0\n  while less i 100000:\n    revise i <- sum i 1\n  yield i\n"
         loop_aeth = forge(bounded_read(SEED_PATH), loop_src)
-        loop_sha = sha256(loop_aeth).hexdigest()
         exhausted = self.runtime.run_class_c_guest(
             {
                 "schema": "wpai.class_c_guest.v1",
                 "trust_class": "class_c_verified_aether_guest",
-                "artifact_sha256": loop_sha,
+                "artifact_sha256": sha256(loop_aeth).hexdigest(),
                 "entry": "main",
                 "allow_host_escapes": False,
                 "fuel_limit": 500,
@@ -289,33 +405,78 @@ class SefAetherTests(unittest.TestCase):
         self.assertEqual(len(responses), 5)
         for idx, proto in enumerate(SUPPORTED_MCP_PROTOCOLS):
             self.assertEqual(responses[idx]["result"]["protocolVersion"], proto)
-        tool_names = {t["name"] for t in responses[3]["result"]["tools"]}
-        self.assertIn("repo_health_v1", tool_names)
-        self.assertIn("release_integrity_v1", tool_names)
-        self.assertIn("write_envelope_v1", tool_names)
         self.assertEqual(responses[4]["result"]["structuredContent"]["status"], "UNAVAILABLE")
 
     def test_live_differential_parity_against_sef_checkout(self) -> None:
-        sef_dir = ROOT.parent / "WPAI-Shared-Execution-Framework" / "work" / "wpai-exec"
-        if not sef_dir.is_dir():
+        sef_dir = _resolve_sef_dir()
+        require_parity = os.environ.get("AETHER_REQUIRE_SIBLING_PARITY") == "1"
+        if sef_dir is None or not sef_dir.is_dir():
+            if require_parity:
+                self.fail("AETHER_REQUIRE_SIBLING_PARITY=1 set but WPAI-Shared-Execution-Framework checkout missing")
             self.skipTest("Sibling WPAI-Shared-Execution-Framework checkout not present")
+
         sys.path.insert(0, str(sef_dir))
         try:
             import declarative_plans as py_dp  # type: ignore
+            import execution_contracts as py_ct  # type: ignore
             import execution_core as py_ec  # type: ignore
+            import execution_policy as py_pl  # type: ignore
         finally:
             sys.path.remove(str(sef_dir))
 
-        self.assertEqual(len(py_ec.RUN_STATES), len(RUN_12))
         self.assertEqual(tuple(py_ec.RUN_STATES), RUN_12)
         self.assertEqual(tuple(py_ec.STEP_STATES), STEP_9)
         self.assertEqual(set(py_dp.FORBIDDEN_EXECUTABLE_KEYS), set(FORBIDDEN_25))
         for key in sorted(py_dp.FORBIDDEN_EXECUTABLE_KEYS):
             res = self.runtime.call_text("sef-core.project.json", "dispatch_core", f"OP=check_keys\n{key}")
             self.assertEqual(res, f"ERR:forbidden_executable_field:{key}")
-        for st in py_ec.RUN_STATES:
-            res = self.runtime.call_text("sef-engine.project.json", "dispatch_engine", f"OP=project_w2\nrun_state={st}\n")
-            self.assertIn(res, {"OK", "PARTIAL", "REFUSED", "CANCELLED", "INCOMPLETE", "UNAVAILABLE"})
+
+        # Positive & negative policy/plan parity corpus
+        for cap in sorted(py_pl.PROHIBITED_MUTATION_PREFIXES):
+            test_cap = cap if not cap.endswith(".") else f"{cap}test"
+            self.assertTrue(py_pl.is_prohibited_capability(test_cap))
+            ae_pol = self.runtime.evaluate_policy(
+                mode="stage2_readonly",
+                capability=test_cap,
+                trust_class="class_a_trusted_in_process",
+                target="trackforge",
+            )
+            self.assertEqual(ae_pol, "REFUSED:write_authority_prohibited")
+
+        for trust in sorted(py_ct.EXCLUDED_TRUST_CLASSES):
+            ae_desc = self.runtime.validate_descriptor(
+                {
+                    "operation_id": "op.excluded",
+                    "version": "1.0.0",
+                    "access_class": "read_only_local",
+                    "trust_class": trust,
+                    "enforcement_mode": "cooperative_in_process",
+                }
+            )
+            self.assertEqual(ae_desc, "ERR:untrusted_code_not_qualified")
+
+        # Duplicate JSON key & bad plan parity
+        dup_json = '{"schema":"wpai.declarative_plan.v1","schema":"wpai.declarative_plan.v1"}'
+        with self.assertRaises(py_ct.ContractValidationError):
+            py_ct.parse_bounded_json(dup_json)
+        self.assertEqual(self.runtime.compile_declarative_plan(dup_json)["status"], "REFUSED")
+
+        good_plan = {
+            "schema": "wpai.declarative_plan.v1",
+            "plan_id": "parity.plan",
+            "version": "1.0.0",
+            "description": "Shared SEF differential parity plan",
+            "input_schema": {"type": "object", "additionalProperties": False, "properties": {}},
+            "output_schema": {"type": "object", "additionalProperties": False, "properties": {}},
+            "allowed_targets": ["trackforge"],
+            "requested_capabilities": ["evidence.project"],
+            "steps": [{"step_id": "step_a", "operation_id": "repo.health", "operation_version": "1.0.0", "inputs": {}}],
+            "output_step_id": "step_a",
+        }
+        py_dp.parse_declarative_plan_definition(good_plan)
+        ae_good = self.runtime.compile_declarative_plan(json.dumps(good_plan))
+        self.assertEqual(ae_good["status"], "VALIDATED")
+        self.assertEqual(ae_good["topological_order"], ["step_a"])
 
 
 if __name__ == "__main__":

@@ -1,12 +1,13 @@
 world sef_phase3
 
+import unit "stdlib/text.ae" as t1
 import unit "stdlib/text_ext.ae" as tx
 import unit "stdlib/sha256.ae" as sh
 import unit "platforms/sef/contracts.ae" as ct
 import unit "platforms/sef/policy.ae" as pl
 
 export weave phase3_version [] -> Text:
-  yield "wpai.sef.phase3/v1"
+  yield "wpai.sef.phase3/v2"
 
 export weave verify_write_envelope [borrow env_spec: Text] -> Text:
   bind length <- measure borrow env_spec
@@ -22,14 +23,17 @@ export weave verify_write_envelope [borrow env_spec: Text] -> Text:
   bind mutable target_root <- ""
   bind mutable rel_path <- ""
   bind mutable base_sha <- ""
-  bind mutable content <- ""
-  bind mutable collecting_content <- dim
-  while less cursor length:
-    choose collecting_content:
-      revise line <- cut borrow env_spec cursor length
-      revise content <- borrow line
-      revise cursor <- length
-    otherwise:
+  bind mutable clen <- -1
+  bind mutable seen_sch <- dim
+  bind mutable seen_rt <- dim
+  bind mutable seen_rp <- dim
+  bind mutable seen_sha <- dim
+  bind mutable seen_cl <- dim
+  bind mutable bad_dup <- dim
+  bind mutable bad_unk <- dim
+  bind mutable scanning <- bright
+  while same scanning bright:
+    choose less cursor length:
       revise nl <- call tx.find_char_from borrow env_spec cursor 10
       choose less nl 0:
         revise line <- cut borrow env_spec cursor length
@@ -37,50 +41,94 @@ export weave verify_write_envelope [borrow env_spec: Text] -> Text:
       otherwise:
         revise line <- cut borrow env_spec cursor nl
         revise cursor <- sum nl 1
-      choose same borrow line "---CONTENT---":
-        revise collecting_content <- bright
-      otherwise:
-        revise line_len <- measure borrow line
-        choose less 0 line_len:
-          revise eq_pos <- call tx.find_char_from borrow line 0 61
-          choose less 0 eq_pos:
-            revise key <- cut borrow line 0 eq_pos
-            revise v_start <- sum eq_pos 1
-            revise val <- cut borrow line v_start line_len
-            choose same borrow key "schema":
-              revise schema <- borrow val
+      revise line_len <- measure borrow line
+      choose less 0 line_len:
+        revise eq_pos <- call tx.find_char_from borrow line 0 61
+        choose less eq_pos 0:
+          revise bad_unk <- bright
+        otherwise:
+          revise key <- cut borrow line 0 eq_pos
+          revise v_start <- sum eq_pos 1
+          revise val <- cut borrow line v_start line_len
+          choose same borrow key "schema":
+            choose seen_sch:
+              revise bad_dup <- bright
+            revise seen_sch <- bright
+            revise schema <- borrow val
+          otherwise:
             choose same borrow key "target_root":
+              choose seen_rt:
+                revise bad_dup <- bright
+              revise seen_rt <- bright
               revise target_root <- borrow val
-            choose same borrow key "rel_path":
-              revise rel_path <- borrow val
-            choose same borrow key "expected_base_sha256":
-              revise base_sha <- borrow val
+            otherwise:
+              choose same borrow key "rel_path":
+                choose seen_rp:
+                  revise bad_dup <- bright
+                revise seen_rp <- bright
+                revise rel_path <- borrow val
+              otherwise:
+                choose same borrow key "expected_base_sha256":
+                  choose seen_sha:
+                    revise bad_dup <- bright
+                  revise seen_sha <- bright
+                  revise base_sha <- borrow val
+                otherwise:
+                  choose same borrow key "content_len":
+                    choose seen_cl:
+                      revise bad_dup <- bright
+                    revise seen_cl <- bright
+                    revise clen <- call t1.parse_ascii_integer_or borrow val -1
+                    revise scanning <- dim
+                  otherwise:
+                    revise bad_unk <- bright
+    otherwise:
+      revise scanning <- dim
+  bind rem_len <- difference length cursor
+  bind content <- cut borrow env_spec cursor length
+  bind raw_bytes <- encode borrow content
+  bind byte_len <- extent borrow raw_bytes
   bind root_ok <- call ct.is_safe_identifier borrow target_root
   bind path_ok <- call pl.is_safe_contained_relpath borrow rel_path
   bind sha_ok <- call ct.is_lower_hex_64 borrow base_sha
-  bind content_bytes <- measure borrow content
-  bind proposed_sha <- call sh.sha256_text_hex borrow content
+  bind proposed_sha <- call sh.sha256_hex borrow raw_bytes
   bind schema_ok <- same borrow schema "wpai.write_envelope.v1"
+  bind clen_match <- same rem_len clen
   bind mutable out <- "REFUSED:invalid_write_envelope"
-  choose not schema_ok:
-    revise out <- "REFUSED:invalid_write_envelope_schema"
+  choose bad_dup:
+    revise out <- "REFUSED:duplicate_header_field"
   otherwise:
-    choose not root_ok:
-      revise out <- "REFUSED:invalid_target_root"
+    choose bad_unk:
+      revise out <- "REFUSED:unknown_header_field"
     otherwise:
-      choose not path_ok:
-        revise out <- "REFUSED:path_escape_prohibited"
+      choose not seen_cl:
+        revise out <- "REFUSED:missing_or_invalid_content_len"
       otherwise:
-        choose not sha_ok:
-          revise out <- "REFUSED:missing_base_sha256"
+        choose less clen 0:
+          revise out <- "REFUSED:missing_or_invalid_content_len"
         otherwise:
-          choose less 65536 content_bytes:
+          choose less 65536 byte_len:
             revise out <- "REFUSED:write_envelope_size_exceeded"
           otherwise:
-            revise out <- join "OK:" borrow proposed_sha
+            choose not clen_match:
+              revise out <- "REFUSED:framing_length_mismatch"
+            otherwise:
+              choose not schema_ok:
+                revise out <- "REFUSED:invalid_write_envelope_schema"
+              otherwise:
+                choose not root_ok:
+                  revise out <- "REFUSED:invalid_target_root"
+                otherwise:
+                  choose not path_ok:
+                    revise out <- "REFUSED:path_escape_prohibited"
+                  otherwise:
+                    choose not sha_ok:
+                      revise out <- "REFUSED:missing_base_sha256"
+                    otherwise:
+                      revise out <- join "OK:" borrow proposed_sha
   yield move out
 
-export weave verify_checkpoint [borrow ck_spec: Text] -> Text:
+weave checkpoint_eval [borrow ck_spec: Text, require_digest: Truth] -> Text:
   bind length <- measure borrow ck_spec
   bind mutable cursor <- 0
   bind mutable nl <- 0
@@ -94,67 +142,150 @@ export weave verify_checkpoint [borrow ck_spec: Text] -> Text:
   bind mutable run_id <- ""
   bind mutable run_state <- ""
   bind mutable step_state <- ""
-  bind mutable state_body <- ""
   bind mutable expected_digest <- ""
-  while less cursor length:
-    revise nl <- call tx.find_char_from borrow ck_spec cursor 10
-    choose less nl 0:
-      revise line <- cut borrow ck_spec cursor length
-      revise cursor <- length
+  bind mutable clen <- -1
+  bind mutable seen_sch <- dim
+  bind mutable seen_rid <- dim
+  bind mutable seen_rst <- dim
+  bind mutable seen_sst <- dim
+  bind mutable seen_dig <- dim
+  bind mutable seen_cl <- dim
+  bind mutable bad_dup <- dim
+  bind mutable bad_unk <- dim
+  bind mutable scanning <- bright
+  while same scanning bright:
+    choose less cursor length:
+      revise nl <- call tx.find_char_from borrow ck_spec cursor 10
+      choose less nl 0:
+        revise line <- cut borrow ck_spec cursor length
+        revise cursor <- length
+      otherwise:
+        revise line <- cut borrow ck_spec cursor nl
+        revise cursor <- sum nl 1
+      revise line_len <- measure borrow line
+      choose less 0 line_len:
+        revise eq_pos <- call tx.find_char_from borrow line 0 61
+        choose less eq_pos 0:
+          revise bad_unk <- bright
+        otherwise:
+          revise key <- cut borrow line 0 eq_pos
+          revise v_start <- sum eq_pos 1
+          revise val <- cut borrow line v_start line_len
+          choose same borrow key "schema":
+            choose seen_sch:
+              revise bad_dup <- bright
+            revise seen_sch <- bright
+            revise schema <- borrow val
+          otherwise:
+            choose same borrow key "run_id":
+              choose seen_rid:
+                revise bad_dup <- bright
+              revise seen_rid <- bright
+              revise run_id <- borrow val
+            otherwise:
+              choose same borrow key "run_state":
+                choose seen_rst:
+                  revise bad_dup <- bright
+                revise seen_rst <- bright
+                revise run_state <- borrow val
+              otherwise:
+                choose same borrow key "step_state":
+                  choose seen_sst:
+                    revise bad_dup <- bright
+                  revise seen_sst <- bright
+                  revise step_state <- borrow val
+                otherwise:
+                  choose same borrow key "checkpoint_sha256":
+                    choose not require_digest:
+                      revise bad_unk <- bright
+                    choose seen_dig:
+                      revise bad_dup <- bright
+                    revise seen_dig <- bright
+                    revise expected_digest <- borrow val
+                  otherwise:
+                    choose same borrow key "content_len":
+                      choose seen_cl:
+                        revise bad_dup <- bright
+                      revise seen_cl <- bright
+                      revise clen <- call t1.parse_ascii_integer_or borrow val -1
+                      revise scanning <- dim
+                    otherwise:
+                      revise bad_unk <- bright
     otherwise:
-      revise line <- cut borrow ck_spec cursor nl
-      revise cursor <- sum nl 1
-    revise line_len <- measure borrow line
-    choose less 0 line_len:
-      revise eq_pos <- call tx.find_char_from borrow line 0 61
-      choose less 0 eq_pos:
-        revise key <- cut borrow line 0 eq_pos
-        revise v_start <- sum eq_pos 1
-        revise val <- cut borrow line v_start line_len
-        choose same borrow key "schema":
-          revise schema <- borrow val
-        choose same borrow key "run_id":
-          revise run_id <- borrow val
-        choose same borrow key "run_state":
-          revise run_state <- borrow val
-        choose same borrow key "step_state":
-          revise step_state <- borrow val
-        choose same borrow key "state_payload":
-          revise state_body <- borrow val
-        choose same borrow key "checkpoint_sha256":
-          revise expected_digest <- borrow val
+      revise scanning <- dim
+  bind rem_len <- difference length cursor
+  bind state_body <- cut borrow ck_spec cursor length
   bind id_ok <- call ct.is_safe_identifier borrow run_id
   bind r_ok <- call ct.is_valid_run_state borrow run_state
   bind r_term <- call ct.is_terminal_run_state borrow run_state
   bind s_ok <- call ct.is_valid_step_state borrow step_state
-  bind actual_digest <- call sh.sha256_text_hex borrow state_body
+  bind exp_ok <- call ct.is_lower_hex_64 borrow expected_digest
+  bind hdr_tag <- "wpai.checkpoint.v1"
+  bind mutable pre <- encode borrow hdr_tag
+  revise pre <- append borrow pre 0
+  bind b_rid <- encode borrow run_id
+  revise pre <- fuse borrow pre borrow b_rid
+  revise pre <- append borrow pre 0
+  bind b_rst <- encode borrow run_state
+  revise pre <- fuse borrow pre borrow b_rst
+  revise pre <- append borrow pre 0
+  bind b_sst <- encode borrow step_state
+  revise pre <- fuse borrow pre borrow b_sst
+  revise pre <- append borrow pre 0
+  bind b_pay <- encode borrow state_body
+  revise pre <- fuse borrow pre borrow b_pay
+  bind actual_digest <- call sh.sha256_hex borrow pre
   bind schema_ok <- same borrow schema "wpai.checkpoint.v1"
-  bind dig_empty <- same borrow expected_digest ""
+  bind clen_match <- same rem_len clen
   bind dig_match <- same borrow expected_digest borrow actual_digest
   bind mutable out <- "REFUSED:invalid_checkpoint"
-  choose not schema_ok:
-    revise out <- "REFUSED:invalid_checkpoint_schema"
+  choose bad_dup:
+    revise out <- "REFUSED:duplicate_header_field"
   otherwise:
-    choose not id_ok:
-      revise out <- "REFUSED:invalid_run_id"
+    choose bad_unk:
+      revise out <- "REFUSED:unknown_header_field"
     otherwise:
-      choose not r_ok:
-        revise out <- "REFUSED:invalid_run_state"
+      choose not seen_cl:
+        revise out <- "REFUSED:missing_or_invalid_content_len"
       otherwise:
-        choose r_term:
-          revise out <- "REFUSED:cannot_resume_terminal_run"
+        choose less clen 0:
+          revise out <- "REFUSED:missing_or_invalid_content_len"
         otherwise:
-          choose not s_ok:
-            revise out <- "REFUSED:invalid_step_state"
+          choose not clen_match:
+            revise out <- "REFUSED:framing_length_mismatch"
           otherwise:
-            choose dig_empty:
-              revise out <- join "OK:" borrow actual_digest
+            choose not schema_ok:
+              revise out <- "REFUSED:invalid_checkpoint_schema"
             otherwise:
-              choose dig_match:
-                revise out <- join "OK:" borrow actual_digest
+              choose not id_ok:
+                revise out <- "REFUSED:invalid_run_id"
               otherwise:
-                revise out <- "REFUSED:checkpoint_digest_mismatch"
+                choose not r_ok:
+                  revise out <- "REFUSED:invalid_run_state"
+                otherwise:
+                  choose r_term:
+                    revise out <- "REFUSED:cannot_resume_terminal_run"
+                  otherwise:
+                    choose not s_ok:
+                      revise out <- "REFUSED:invalid_step_state"
+                    otherwise:
+                      choose require_digest:
+                        choose not exp_ok:
+                          revise out <- "REFUSED:missing_checkpoint_sha256"
+                        otherwise:
+                          choose dig_match:
+                            revise out <- join "OK:" borrow actual_digest
+                          otherwise:
+                            revise out <- "REFUSED:checkpoint_digest_mismatch"
+                      otherwise:
+                        revise out <- join "OK:" borrow actual_digest
   yield move out
+
+export weave create_checkpoint [borrow ck_spec: Text] -> Text:
+  yield call checkpoint_eval borrow ck_spec dim
+
+export weave verify_checkpoint [borrow ck_spec: Text] -> Text:
+  yield call checkpoint_eval borrow ck_spec bright
 
 export weave verify_class_c_guest [borrow guest_spec: Text] -> Text:
   bind length <- measure borrow guest_spec
@@ -173,6 +304,15 @@ export weave verify_class_c_guest [borrow guest_spec: Text] -> Text:
   bind mutable host_esc <- "true"
   bind mutable fuel_ok <- dim
   bind mutable work_ok <- dim
+  bind mutable seen_sch <- dim
+  bind mutable seen_tr <- dim
+  bind mutable seen_sha <- dim
+  bind mutable seen_ent <- dim
+  bind mutable seen_esc <- dim
+  bind mutable seen_fl <- dim
+  bind mutable seen_wk <- dim
+  bind mutable bad_dup <- dim
+  bind mutable bad_unk <- dim
   while less cursor length:
     revise nl <- call tx.find_char_from borrow guest_spec cursor 10
     choose less nl 0:
@@ -184,26 +324,57 @@ export weave verify_class_c_guest [borrow guest_spec: Text] -> Text:
     revise line_len <- measure borrow line
     choose less 0 line_len:
       revise eq_pos <- call tx.find_char_from borrow line 0 61
-      choose less 0 eq_pos:
+      choose less eq_pos 0:
+        revise bad_unk <- bright
+      otherwise:
         revise key <- cut borrow line 0 eq_pos
         revise v_start <- sum eq_pos 1
         revise val <- cut borrow line v_start line_len
         choose same borrow key "schema":
+          choose seen_sch:
+            revise bad_dup <- bright
+          revise seen_sch <- bright
           revise schema <- borrow val
-        choose same borrow key "trust_class":
-          revise trust <- borrow val
-        choose same borrow key "artifact_sha256":
-          revise art_sha <- borrow val
-        choose same borrow key "entry":
-          revise entry <- borrow val
-        choose same borrow key "allow_host_escapes":
-          revise host_esc <- borrow val
-        choose same borrow key "fuel_capped":
-          choose same borrow val "true":
-            revise fuel_ok <- bright
-        choose same borrow key "work_capped":
-          choose same borrow val "true":
-            revise work_ok <- bright
+        otherwise:
+          choose same borrow key "trust_class":
+            choose seen_tr:
+              revise bad_dup <- bright
+            revise seen_tr <- bright
+            revise trust <- borrow val
+          otherwise:
+            choose same borrow key "artifact_sha256":
+              choose seen_sha:
+                revise bad_dup <- bright
+              revise seen_sha <- bright
+              revise art_sha <- borrow val
+            otherwise:
+              choose same borrow key "entry":
+                choose seen_ent:
+                  revise bad_dup <- bright
+                revise seen_ent <- bright
+                revise entry <- borrow val
+              otherwise:
+                choose same borrow key "allow_host_escapes":
+                  choose seen_esc:
+                    revise bad_dup <- bright
+                  revise seen_esc <- bright
+                  revise host_esc <- borrow val
+                otherwise:
+                  choose same borrow key "fuel_capped":
+                    choose seen_fl:
+                      revise bad_dup <- bright
+                    revise seen_fl <- bright
+                    choose same borrow val "true":
+                      revise fuel_ok <- bright
+                  otherwise:
+                    choose same borrow key "work_capped":
+                      choose seen_wk:
+                        revise bad_dup <- bright
+                      revise seen_wk <- bright
+                      choose same borrow val "true":
+                        revise work_ok <- bright
+                    otherwise:
+                      revise bad_unk <- bright
   bind sha_ok <- call ct.is_lower_hex_64 borrow art_sha
   bind ent_ok <- call ct.is_safe_identifier borrow entry
   bind env_digest <- call sh.sha256_text_hex borrow guest_spec
@@ -211,26 +382,32 @@ export weave verify_class_c_guest [borrow guest_spec: Text] -> Text:
   bind trust_ok <- same borrow trust "class_c_verified_aether_guest"
   bind esc_ok <- same borrow host_esc "false"
   bind mutable out <- "REFUSED:invalid_class_c_guest"
-  choose not schema_ok:
-    revise out <- "REFUSED:invalid_class_c_schema"
+  choose bad_dup:
+    revise out <- "REFUSED:duplicate_header_field"
   otherwise:
-    choose not trust_ok:
-      revise out <- "REFUSED:untrusted_code_not_qualified"
+    choose bad_unk:
+      revise out <- "REFUSED:unknown_header_field"
     otherwise:
-      choose not esc_ok:
-        revise out <- "REFUSED:host_escape_prohibited"
+      choose not schema_ok:
+        revise out <- "REFUSED:invalid_class_c_schema"
       otherwise:
-        choose not sha_ok:
-          revise out <- "REFUSED:missing_artifact_sha256"
+        choose not trust_ok:
+          revise out <- "REFUSED:untrusted_code_not_qualified"
         otherwise:
-          choose not ent_ok:
-            revise out <- "REFUSED:invalid_entry_name"
+          choose not esc_ok:
+            revise out <- "REFUSED:host_escape_prohibited"
           otherwise:
-            choose not fuel_ok:
-              revise out <- "REFUSED:missing_fuel_cap"
+            choose not sha_ok:
+              revise out <- "REFUSED:missing_artifact_sha256"
             otherwise:
-              choose not work_ok:
-                revise out <- "REFUSED:missing_work_cap"
+              choose not ent_ok:
+                revise out <- "REFUSED:invalid_entry_name"
               otherwise:
-                revise out <- join "OK:" borrow env_digest
+                choose not fuel_ok:
+                  revise out <- "REFUSED:missing_fuel_cap"
+                otherwise:
+                  choose not work_ok:
+                    revise out <- "REFUSED:missing_work_cap"
+                  otherwise:
+                    revise out <- join "OK:" borrow env_digest
   yield move out

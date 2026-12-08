@@ -11,7 +11,8 @@ export weave dispatch_core [borrow req: Text] -> Text:
   bind is_desc <- call tx.starts_with_at borrow req 0 "OP=validate_descriptor\n"
   bind is_pol <- call tx.starts_with_at borrow req 0 "OP=evaluate_policy\n"
   bind is_wenv <- call tx.starts_with_at borrow req 0 "OP=verify_write_envelope\n"
-  bind is_ckpt <- call tx.starts_with_at borrow req 0 "OP=verify_checkpoint\n"
+  bind is_cck <- call tx.starts_with_at borrow req 0 "OP=create_checkpoint\n"
+  bind is_vck <- call tx.starts_with_at borrow req 0 "OP=verify_checkpoint\n"
   bind is_cguest <- call tx.starts_with_at borrow req 0 "OP=verify_class_c_guest\n"
   bind length <- measure borrow req
   bind nl <- call tx.find_char_from borrow req 0 10
@@ -27,7 +28,9 @@ export weave dispatch_core [borrow req: Text] -> Text:
     revise out <- call pl.evaluate_request_policy borrow body
   choose is_wenv:
     revise out <- call p3.verify_write_envelope borrow body
-  choose is_ckpt:
+  choose is_cck:
+    revise out <- call p3.create_checkpoint borrow body
+  choose is_vck:
     revise out <- call p3.verify_checkpoint borrow body
   choose is_cguest:
     revise out <- call p3.verify_class_c_guest borrow body

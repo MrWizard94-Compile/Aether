@@ -47,7 +47,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: MrWizard94-Compile/Agents-Constitution
-          ref: ad7ad05a549962450c44c85beec2d7153a35e57b
+          ref: f4f322d490de861a8d2f60667a583430c38f129b
           path: .wpai-ci
           persist-credentials: false
 
@@ -159,18 +159,53 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B tools/stage0/aether_zero.py project test sef-engine.project.json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -B tools/stage0/test_sef_aether.py
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B tools/stage0/aether_zero.py project test cgp-foundations.project.json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B tools/stage0/aether_zero.py project test cgp-packages.project.json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B tools/stage0/aether_zero.py project test cgp-runtime.project.json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -B tools/stage0/test_cgp_aether.py
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -B tools/stage0/vision_demo.py --check
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Setup Node.js for live CGP differential parity
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Checkout pinned sibling baselines for differential parity
+        uses: actions/checkout@v4
+        with:
+          repository: MrWizard94-Compile/WPAI-Shared-Execution-Framework
+          ref: 4c2bfaca944302b49b5fd943033984a129858b30
+          path: .ci-siblings/WPAI-Shared-Execution-Framework
+          persist-credentials: false
+
+      - name: Checkout pinned CGP baseline for differential parity
+        uses: actions/checkout@v4
+        with:
+          repository: MrWizard94-Compile/Composable-Game-Platform
+          ref: 0deefa50d6580719f0e30a61112915335aeca8cb
+          path: .ci-siblings/Composable-Game-Platform
+          persist-credentials: false
+
+      - name: Validate SEF and CGP Aether platforms against pinned baselines
+        shell: pwsh
+        env:
+          AETHER_REQUIRE_SIBLING_PARITY: "1"
+          AETHER_SEF_CHECKOUT: ${{ github.workspace }}/.ci-siblings/WPAI-Shared-Execution-Framework
+          AETHER_CGP_CHECKOUT: ${{ github.workspace }}/.ci-siblings/Composable-Game-Platform
+        run: |
+          try {
+            python -B tools/stage0/test_sef_aether.py -v
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            python -B tools/stage0/test_cgp_aether.py -v
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            python -B tools/stage0/vision_demo.py --check
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            python -B tools/stage0/bench_platforms.py --smoke
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } finally {
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue .ci-siblings
+          }
 
       - name: Validate signed input in an Aether application
         shell: pwsh

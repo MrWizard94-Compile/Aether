@@ -1,5 +1,6 @@
 world cgp_save
 
+import unit "stdlib/text.ae" as t1
 import unit "stdlib/text_ext.ae" as tx
 import unit "stdlib/semver.ae" as sv
 import unit "stdlib/sha256.ae" as sh
@@ -51,46 +52,92 @@ export weave migrate_save_v1_to_v2 [borrow spec: Text] -> Text:
   bind mutable val <- ""
   bind mutable schema <- ""
   bind mutable module_id <- ""
-  bind mutable payload <- ""
-  while less cursor length:
-    revise nl <- call tx.find_char_from borrow spec cursor 10
-    choose less nl 0:
-      revise line <- cut borrow spec cursor length
-      revise cursor <- length
+  bind mutable clen_txt <- ""
+  bind mutable clen <- -1
+  bind mutable seen_sch <- dim
+  bind mutable seen_mod <- dim
+  bind mutable seen_cl <- dim
+  bind mutable bad_dup <- dim
+  bind mutable bad_unk <- dim
+  bind mutable scanning <- bright
+  while same scanning bright:
+    choose less cursor length:
+      revise nl <- call tx.find_char_from borrow spec cursor 10
+      choose less nl 0:
+        revise line <- cut borrow spec cursor length
+        revise cursor <- length
+      otherwise:
+        revise line <- cut borrow spec cursor nl
+        revise cursor <- sum nl 1
+      revise line_len <- measure borrow line
+      choose less 0 line_len:
+        revise eq_pos <- call tx.find_char_from borrow line 0 61
+        choose less eq_pos 0:
+          revise bad_unk <- bright
+        otherwise:
+          revise key <- cut borrow line 0 eq_pos
+          revise v_start <- sum eq_pos 1
+          revise val <- cut borrow line v_start line_len
+          choose same borrow key "schema":
+            choose seen_sch:
+              revise bad_dup <- bright
+            revise seen_sch <- bright
+            revise schema <- borrow val
+          otherwise:
+            choose same borrow key "moduleId":
+              choose seen_mod:
+                revise bad_dup <- bright
+              revise seen_mod <- bright
+              revise module_id <- borrow val
+            otherwise:
+              choose same borrow key "content_len":
+                choose seen_cl:
+                  revise bad_dup <- bright
+                revise seen_cl <- bright
+                revise clen_txt <- borrow val
+                revise clen <- call t1.parse_ascii_integer_or borrow val -1
+                revise scanning <- dim
+              otherwise:
+                revise bad_unk <- bright
     otherwise:
-      revise line <- cut borrow spec cursor nl
-      revise cursor <- sum nl 1
-    revise line_len <- measure borrow line
-    choose less 0 line_len:
-      revise eq_pos <- call tx.find_char_from borrow line 0 61
-      choose less 0 eq_pos:
-        revise key <- cut borrow line 0 eq_pos
-        revise v_start <- sum eq_pos 1
-        revise val <- cut borrow line v_start line_len
-        choose same borrow key "schema":
-          revise schema <- borrow val
-        choose same borrow key "moduleId":
-          revise module_id <- borrow val
-        choose same borrow key "payload":
-          revise payload <- borrow val
-  bind payload_len <- measure borrow payload
+      revise scanning <- dim
+  bind payload_len <- difference length cursor
+  bind payload <- cut borrow spec cursor length
   bind is_v1 <- same borrow schema "save.v1"
   bind has_mod <- measure borrow module_id
+  bind clen_match <- same payload_len clen
   bind csum <- call sh.sha256_text_hex borrow payload
   bind mutable out <- "ERR:save.invalid_migration"
   bind mutable tmp <- ""
-  choose not is_v1:
-    revise out <- "ERR:save.expected_v1_schema"
+  choose bad_dup:
+    revise out <- "ERR:save.duplicate_header_field"
   otherwise:
-    choose same has_mod 0:
-      revise out <- "ERR:save.missing_module_id"
+    choose bad_unk:
+      revise out <- "ERR:save.unknown_header_field"
     otherwise:
-      choose same payload_len 0:
-        revise out <- "ERR:save.missing_payload"
+      choose not seen_cl:
+        revise out <- "ERR:save.framing_length_mismatch"
       otherwise:
-        revise out <- join "OK\nschema=save.v2\nmigrated_from=1\nmoduleId=" borrow module_id
-        revise tmp <- join borrow out "\npayload="
-        revise out <- join borrow tmp borrow payload
-        revise tmp <- join borrow out "\nchecksum=sha256:"
-        revise out <- join borrow tmp borrow csum
+        choose less clen 1:
+          revise out <- "ERR:save.missing_payload"
+        otherwise:
+          choose less 65536 clen:
+            revise out <- "ERR:save.payload_size_exceeded"
+          otherwise:
+            choose not clen_match:
+              revise out <- "ERR:save.framing_length_mismatch"
+            otherwise:
+              choose not is_v1:
+                revise out <- "ERR:save.expected_v1_schema"
+              otherwise:
+                choose same has_mod 0:
+                  revise out <- "ERR:save.missing_module_id"
+                otherwise:
+                  revise out <- join "OK\nschema=save.v2\nmigrated_from=1\nmoduleId=" borrow module_id
+                  revise tmp <- join borrow out "\nchecksum=sha256:"
+                  revise out <- join borrow tmp borrow csum
+                  revise tmp <- join borrow out "\ncontent_len="
+                  revise out <- join borrow tmp borrow clen_txt
+                  revise tmp <- join borrow out "\n"
+                  revise out <- join borrow tmp borrow payload
   yield move out

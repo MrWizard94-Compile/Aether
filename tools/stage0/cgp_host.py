@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-Rust, zero-Node host runtime for CGP-in-Aether (Phase C).
+"""Zero-Rust, zero-Node host runtime for CGP-in-Aether (Phase C2).
 
 All CGP domain logic (slots, contract-refs, module manifests, CGP-PROJECT-PROFILE\0v1
 fingerprints, v1->v2 save migrations, cgp.package-tree/1 hashing/DAG resolution,
@@ -19,7 +19,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from forge_primitive import execute
-from sef_host import SefAetherRuntime, _resolve_export
+from sef_host import SefAetherRuntime, _validate_header_val, _resolve_export
 from verify_primitive import verified_program
 
 CGP_MANIFESTS = (
@@ -52,7 +52,10 @@ class CgpAetherRuntime:
         return self.base.call_text("cgp-runtime.project.json", "dispatch_runtime", f"OP={op}\n{body}")
 
     def validate_manifest(self, spec: dict[str, Any]) -> str:
-        lines = "\n".join(f"{k}={v}" for k, v in spec.items())
+        lines = "\n".join(
+            f"{_validate_header_val('key', k)}={_validate_header_val(str(k), v)}"
+            for k, v in spec.items()
+        )
         return self._call_foundations("validate_manifest", lines)
 
     def compute_profile_digest(self, profile: dict[str, Any]) -> str:
@@ -67,46 +70,85 @@ class CgpAetherRuntime:
         return res
 
     def migrate_save_v1_to_v2(self, module_id: str, payload_text: str, schema: str = "save.v1") -> dict[str, str]:
-        body = f"schema={schema}\nmoduleId={module_id}\npayload={payload_text}"
+        try:
+            s_val = _validate_header_val("schema", schema)
+            m_val = _validate_header_val("moduleId", module_id)
+        except Exception as exc:
+            raise CgpHostError(str(exc)) from exc
+        body = f"schema={s_val}\nmoduleId={m_val}\ncontent_len={len(payload_text)}\n{payload_text}"
         res = self._call_foundations("migrate_save", body)
         if not res.startswith("OK\n"):
             raise CgpHostError(res)
+        header_end = 0
+        lines_seen = 0
         out: dict[str, str] = {}
-        for line in res.splitlines()[1:]:
-            if "=" in line:
-                k, v = line.split("=", 1)
-                out[k] = v
+        idx = 3  # skip "OK\n"
+        while lines_seen < 5:
+            nl = res.find("\n", idx)
+            if nl < 0:
+                raise CgpHostError("ERR:save.malformed_response")
+            line = res[idx:nl]
+            if "=" not in line:
+                raise CgpHostError("ERR:save.malformed_response")
+            k, v = line.split("=", 1)
+            out[k] = v
+            idx = nl + 1
+            lines_seen += 1
+        out["payload"] = res[idx:]
         return out
 
     def hash_and_verify_package_tree(self, files: list[tuple[str, str]]) -> str:
-        lines = [f"{path}|{len(content.encode('utf-8'))}|{content}" for path, content in sorted(files)]
+        lines: list[str] = []
+        for path, content in sorted(files):
+            safe_path = _validate_header_val("package_path", path)
+            safe_content = content.replace("\r", "").replace("\n", "")
+            lines.append(f"{safe_path}|{len(content.encode('utf-8'))}|{safe_content}")
         res = self._call_packages("hash_tree", "\n".join(lines))
         if not res.startswith("sha256:"):
             raise CgpHostError(res)
         return res
 
     def validate_package_descriptor(self, spec: dict[str, Any]) -> str:
-        return self._call_packages("validate_descriptor", "\n".join(f"{k}={v}" for k, v in spec.items()))
+        lines = "\n".join(
+            f"{_validate_header_val('key', k)}={_validate_header_val(str(k), v)}"
+            for k, v in spec.items()
+        )
+        return self._call_packages("validate_descriptor", lines)
 
     def resolve_package_dag(self, nodes: list[str], edges: list[tuple[str, str]]) -> list[str]:
-        spec = "\n".join([*(f"N:{n}" for n in nodes), *(f"E:{a}|{b}" for a, b in edges)])
-        res = self._call_packages("resolve_dag", spec)
+        node_lines = [f"N:{_validate_header_val('node', n)}" for n in nodes]
+        edge_lines = [
+            f"E:{_validate_header_val('edge_from', a)}|{_validate_header_val('edge_to', b)}"
+            for a, b in edges
+        ]
+        res = self._call_packages("resolve_dag", "\n".join([*node_lines, *edge_lines]))
         if not res.startswith("OK\n"):
             raise CgpHostError(res)
         return res.splitlines()[1:]
 
     def seal_export(self, profile_digest: str, tree_digest: str, order: list[str]) -> str:
-        spec = f"profile={profile_digest}\ntree={tree_digest}\norder={','.join(order)}"
+        p = _validate_header_val("profile", profile_digest)
+        t = _validate_header_val("tree", tree_digest)
+        o = ",".join(_validate_header_val("order", item) for item in order)
+        spec = f"profile={p}\ntree={t}\norder={o}"
         res = self._call_packages("seal_export", spec)
         if not res.startswith("SEALED:sha256:"):
             raise CgpHostError(res)
         return res
 
     def validate_scene(self, spec: dict[str, Any]) -> str:
-        return self._call_runtime("validate_scene", "\n".join(f"{k}={v}" for k, v in spec.items()))
+        lines = "\n".join(
+            f"{_validate_header_val('key', k)}={_validate_header_val(str(k), v)}"
+            for k, v in spec.items()
+        )
+        return self._call_runtime("validate_scene", lines)
 
     def step_swept_aabb(self, spec: dict[str, Any]) -> dict[str, str]:
-        res = self._call_runtime("swept_aabb", "\n".join(f"{k}={v}" for k, v in spec.items()))
+        lines = "\n".join(
+            f"{_validate_header_val('key', k)}={_validate_header_val(str(k), v)}"
+            for k, v in spec.items()
+        )
+        res = self._call_runtime("swept_aabb", lines)
         if not res.startswith("OK\n"):
             raise CgpHostError(res)
         out: dict[str, str] = {}
@@ -125,7 +167,7 @@ class CgpAetherRuntime:
         }
         if game_id not in op_map:
             raise CgpHostError(f"unknown CGP reference game: {game_id!r}")
-        res = self._call_runtime(op_map[game_id], moves_or_steps)
+        res = self._call_runtime(op_map[game_id], _validate_header_val("moves", moves_or_steps))
         if res.startswith("ERR:"):
             raise CgpHostError(res)
         parsed: dict[str, str] = {}

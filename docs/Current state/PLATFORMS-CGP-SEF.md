@@ -1,10 +1,10 @@
 # Aether Platform Rebuilds: SEF and CGP
 
-**Status:** Active Stage-0 zero-Rust platform capabilities (`ADR-137`, `ADR-138`, `ADR-139`).
+**Status:** Active hardened Stage-0 zero-Rust platform capabilities (`ADR-137`, `ADR-138`, `ADR-139`, `ADR-140`).
 
 ## Overview
 
-Aether rebuilds and advances both sibling platforms (`WPAI-Shared-Execution-Framework` and `Composable-Game-Platform`) as modular GSM-001 `.ae` programs executed in verified `.aeth` bytecode without requiring Rust, Node.js, or Electron.
+Aether rebuilds and advances core control planes of `WPAI-Shared-Execution-Framework` (`SEF`) and `Composable-Game-Platform` (`CGP`) as modular GSM-001 `.ae` programs executed in verified `.aeth` bytecode without requiring Rust, Node.js, or Electron.
 
 ## Manifests and Responsibilities
 
@@ -13,15 +13,24 @@ Aether rebuilds and advances both sibling platforms (`WPAI-Shared-Execution-Fram
 | Stdlib Layer 2 | `stdlib-crypto-graph.project.json`, `stdlib-layer2.project.json` | `text_ext.ae`, `semver.ae`, `sha256.ae`, `graph.ae`, `json_scan.ae`, `json_canon.ae`, `json.ae` | `tools/stage0/aether_zero.py` |
 | SEF (`wpai-exec`) | `sef-core.project.json`, `sef-engine.project.json` | `platforms/sef/{contracts,policy,phase3,planner,scheduler,workflows}.ae` | `tools/stage0/sef_host.py` |
 | CGP (`cgp`) | `cgp-foundations.project.json`, `cgp-packages.project.json`, `cgp-runtime.project.json` | `platforms/cgp/{foundations,manifest,save,packages,sim_scene,games}.ae` | `tools/stage0/cgp_host.py`, `tools/stage0/cgp_player.py` |
-| Unified Vision | Combined SEF + `selfhost/authoring/` + CGP | End-to-end Phase 3 write envelope -> verified Aether edit -> zero-Rust forge -> sealed CGP export + play | `tools/stage0/vision_demo.py` |
+| Unified Vision | Combined SEF + `selfhost/authoring/` + CGP | Phase 3 write envelope -> verified Aether edit -> zero-Rust forge -> sealed CGP export + play | `tools/stage0/vision_demo.py` |
 
-## Advancements Beyond Baseline
+## Hardened Security & Verification Boundaries (`ADR-140`)
 
-1. **SEF Phase 3:** `wpai.write_envelope.v1` (base SHA-256 precondition, containment, atomic rename), `wpai.checkpoint.v1` (resumable integrity verification), and `Class C Verified Aether Guest` (fuel/work-capped pure AETH VM with zero host ports).
-2. **CGP Advancements:** swept-AABB continuous collision (`step_swept_aabb`) eliminating high-velocity tunneling, `save.v1 -> save.v2` schema migration with SHA-256 checksums, zero-Node/zero-Electron `cgp_player.py` (`tkinter` + `--headless`), and cross-platform verified AETH guest resource activation.
+1. **Scalar `content_len` Host-to-Guest Framing:** Phase 3 write envelopes, checkpoints, and `save.v1 -> save.v2` migrations use `content_len=<N>\n<body>`, reject `\n`, `\r`, `\0`, `=`, `|` in metadata on the host, and reject duplicate/unknown header keys and length mismatches inside `.aeth`.
+2. **Full-State Checkpoint Binding:** `wpai.checkpoint.v1` separates `create_checkpoint` from `verify_checkpoint`, hashes NUL-separated `"wpai.checkpoint.v1\0<run_id>\0<run_state>\0<step_state>\0<state_payload>"` via SHA-256 inside `.aeth`, and requires an explicit 64-hex `checkpoint_sha256` to resume.
+3. **Governed Write Hardening (`sef_host.py`):** Rejects symlinks across parent/target components, bounds file reads (`65,536` / `98,304` bytes), uses `O_CREAT | O_EXCL` for new files, and uses exclusive `.wpai.lock` + `tempfile.mkstemp` (`0o600` + `os.fsync`) + pre-`os.replace` `(size, mtime_ns, ino)` re-checks for existing files.
+4. **Non-Skipping CI Sibling Parity:** CI checks out pinned `SEF` (`4c2bfaca`) and `CGP` (`0deefa50`) with `AETHER_REQUIRE_SIBLING_PARITY=1` so live differential tests run in every CI build.
+
+## Honest Qualification & Remaining Boundaries
+
+- **Verified Stage-0 Scope vs Independent Production Runtime:** `aether_zero.py`, `sef_host.py`, and `cgp_host.py` run cleanly with zero Rust/Node/Electron on bounded Stage-0 profiles; full production runtime performance and native lowering remain Rust/F-NATIVE tracks (`RUST-INDEPENDENCE.md`).
+- **Behavioral Scope Parity:** Differential CI qualifies core policy/plan/contract rules, `CGP-PROJECT-PROFILE\0v1` hashing, `slot_kinds`, manifest IDs, and deterministic headless game simulations (`drill`, `lantern`, `moor`, `relay`); OS-specific host transports (SEF Win32 Job Objects / CGP Electron PE packaging / browser WASM workers) remain host-platform modules.
+- **Preliminary UI & Comparative Benchmarks:** `cgp_player.py` provides a verified `--headless` loop plus a preliminary `tkinter` canvas surface; `tools/stage0/bench_platforms.py` captures cold/warm runtime latency (`aether.platform-benchmark/v1`), while controlled multi-agent authoring efficacy experiments remain an open empirical track.
 
 ## Verification Entry Points
 
-- `python -B tools/stage0/test_sef_aether.py`
-- `python -B tools/stage0/test_cgp_aether.py`
+- `python -B tools/stage0/test_sef_aether.py -v`
+- `python -B tools/stage0/test_cgp_aether.py -v`
 - `python -B tools/stage0/vision_demo.py --check`
+- `python -B tools/stage0/bench_platforms.py --smoke`

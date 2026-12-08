@@ -44,17 +44,21 @@ weave test_save_and_migration [] -> Whole:
   bind compat_ok <- call sv.check_save_compat "1.0.0" "1.2.0" "2.0.0" "2.1.0"
   bind compat_bad <- call sv.check_save_compat "1.0.0" "2.0.0" "2.0.0" "2.0.0"
   bind slice_bad <- call sv.check_save_compat "1.0.0" "1.0.0" "2.0.0" "1.0.0"
-  bind mig_ok <- call sv.migrate_save_v1_to_v2 "schema=save.v1\nmoduleId=org.cgp.play-court\npayload=abc"
+  bind mig_ok <- call sv.migrate_save_v1_to_v2 "schema=save.v1\nmoduleId=org.cgp.play-court\ncontent_len=3\nabc"
   bind mig_has_v2 <- call tx.contains_text borrow mig_ok "schema=save.v2\nmigrated_from=1\n"
   bind mig_has_sha <- call tx.contains_text borrow mig_ok "checksum=sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-  bind mig_bad <- call sv.migrate_save_v1_to_v2 "schema=save.v0\nmoduleId=org.cgp.x\npayload=abc"
+  bind mig_bad <- call sv.migrate_save_v1_to_v2 "schema=save.v0\nmoduleId=org.cgp.x\ncontent_len=3\nabc"
+  bind mig_len_bad <- call sv.migrate_save_v1_to_v2 "schema=save.v1\nmoduleId=org.cgp.x\ncontent_len=9\nabc"
+  bind mig_dup <- call sv.migrate_save_v1_to_v2 "schema=save.v1\nschema=save.v1\nmoduleId=org.cgp.x\ncontent_len=3\nabc"
   choose same borrow compat_ok "OK":
     choose same borrow compat_bad "ERR:save.api_major":
       choose same borrow slice_bad "ERR:save.slice_major":
         choose mig_has_v2:
           choose mig_has_sha:
             choose same borrow mig_bad "ERR:save.expected_v1_schema":
-              revise code <- 0
+              choose same borrow mig_len_bad "ERR:save.framing_length_mismatch":
+                choose same borrow mig_dup "ERR:save.duplicate_header_field":
+                  revise code <- 0
   yield code
 
 weave main [] -> Whole:

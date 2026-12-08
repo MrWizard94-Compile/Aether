@@ -41,27 +41,46 @@ weave test_policy_and_phase3 [] -> Whole:
   bind p_cap <- call pl.evaluate_request_policy "mode=stage2_readonly\ncapability=unknown.cap\ntarget=sef_repo\n"
   bind path_bad <- call pl.is_safe_contained_relpath "../escape.txt"
   bind path_ok <- call pl.is_safe_contained_relpath "work/proposal.json"
-  bind w_ok <- call p3.verify_write_envelope "schema=wpai.write_envelope.v1\ntarget_root=aether_repo\nrel_path=src/edit.ae\nexpected_base_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n---CONTENT---\nabc"
+  bind w_ok <- call p3.verify_write_envelope "schema=wpai.write_envelope.v1\ntarget_root=aether_repo\nrel_path=src/edit.ae\nexpected_base_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\ncontent_len=3\nabc"
   bind w_ok_pre <- call tx.starts_with_at borrow w_ok 0 "OK:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-  bind w_esc <- call p3.verify_write_envelope "schema=wpai.write_envelope.v1\ntarget_root=aether_repo\nrel_path=../bad\nexpected_base_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n---CONTENT---\nabc"
-  bind c_term <- call p3.verify_checkpoint "schema=wpai.checkpoint.v1\nrun_id=run_01\nrun_state=SUCCEEDED\nstep_state=SUCCEEDED\nstate_payload=abc"
-  bind c_res <- call p3.verify_checkpoint "schema=wpai.checkpoint.v1\nrun_id=run_01\nrun_state=RUNNING\nstep_state=RUNNING\nstate_payload=abc\ncheckpoint_sha256=ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-  bind c_res_ok <- call tx.starts_with_at borrow c_res 0 "OK:ba7816bf"
+  bind w_len_bad <- call p3.verify_write_envelope "schema=wpai.write_envelope.v1\ntarget_root=aether_repo\nrel_path=src/edit.ae\nexpected_base_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\ncontent_len=5\nabc"
+  bind w_dup <- call p3.verify_write_envelope "schema=wpai.write_envelope.v1\ntarget_root=aether_repo\ntarget_root=other\nrel_path=src/edit.ae\nexpected_base_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\ncontent_len=3\nabc"
+  bind w_esc <- call p3.verify_write_envelope "schema=wpai.write_envelope.v1\ntarget_root=aether_repo\nrel_path=../bad\nexpected_base_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\ncontent_len=3\nabc"
+  bind c_term <- call p3.create_checkpoint "schema=wpai.checkpoint.v1\nrun_id=run_01\nrun_state=SUCCEEDED\nstep_state=SUCCEEDED\ncontent_len=3\nabc"
+  bind c_make <- call p3.create_checkpoint "schema=wpai.checkpoint.v1\nrun_id=run_01\nrun_state=RUNNING\nstep_state=RUNNING\ncontent_len=3\nabc"
+  bind c_make_ok <- call tx.starts_with_at borrow c_make 0 "OK:"
+  bind dig_len <- measure borrow c_make
+  bind dig_hex <- cut borrow c_make 3 dig_len
+  bind v_ok_req <- join "schema=wpai.checkpoint.v1\nrun_id=run_01\nrun_state=RUNNING\nstep_state=RUNNING\ncheckpoint_sha256=" borrow dig_hex
+  bind v_ok_full <- join borrow v_ok_req "\ncontent_len=3\nabc"
+  bind c_res <- call p3.verify_checkpoint borrow v_ok_full
+  bind c_res_ok <- call tx.starts_with_at borrow c_res 0 "OK:"
+  bind c_no_dig <- call p3.verify_checkpoint "schema=wpai.checkpoint.v1\nrun_id=run_01\nrun_state=RUNNING\nstep_state=RUNNING\ncontent_len=3\nabc"
+  bind v_bad_run <- join "schema=wpai.checkpoint.v1\nrun_id=run_02\nrun_state=RUNNING\nstep_state=RUNNING\ncheckpoint_sha256=" borrow dig_hex
+  bind v_bad_full <- join borrow v_bad_run "\ncontent_len=3\nabc"
+  bind c_tamper <- call p3.verify_checkpoint borrow v_bad_full
   bind g_ok <- call p3.verify_class_c_guest "schema=wpai.class_c_guest.v1\ntrust_class=class_c_verified_aether_guest\nartifact_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nentry=run_guest\nallow_host_escapes=false\nfuel_capped=true\nwork_capped=true"
   bind g_ok_pre <- call tx.starts_with_at borrow g_ok 0 "OK:"
   bind g_bad <- call p3.verify_class_c_guest "schema=wpai.class_c_guest.v1\ntrust_class=class_c_verified_aether_guest\nartifact_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nentry=run_guest\nallow_host_escapes=true\nfuel_capped=true\nwork_capped=true"
+  bind g_dup <- call p3.verify_class_c_guest "schema=wpai.class_c_guest.v1\ntrust_class=class_c_verified_aether_guest\nartifact_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nentry=run_guest\nallow_host_escapes=false\nallow_host_escapes=true\nfuel_capped=true\nwork_capped=true"
   choose same borrow p_ok "OK":
     choose same borrow p_mut "REFUSED:write_authority_prohibited":
       choose same borrow p_cap "REFUSED:missing_capability":
         choose not path_bad:
           choose path_ok:
             choose w_ok_pre:
-              choose same borrow w_esc "REFUSED:path_escape_prohibited":
-                choose same borrow c_term "REFUSED:cannot_resume_terminal_run":
-                  choose c_res_ok:
-                    choose g_ok_pre:
-                      choose same borrow g_bad "REFUSED:host_escape_prohibited":
-                        revise code <- 0
+              choose same borrow w_len_bad "REFUSED:framing_length_mismatch":
+                choose same borrow w_dup "REFUSED:duplicate_header_field":
+                  choose same borrow w_esc "REFUSED:path_escape_prohibited":
+                    choose same borrow c_term "REFUSED:cannot_resume_terminal_run":
+                      choose c_make_ok:
+                        choose c_res_ok:
+                          choose same borrow c_no_dig "REFUSED:missing_checkpoint_sha256":
+                            choose same borrow c_tamper "REFUSED:checkpoint_digest_mismatch":
+                              choose g_ok_pre:
+                                choose same borrow g_bad "REFUSED:host_escape_prohibited":
+                                  choose same borrow g_dup "REFUSED:duplicate_header_field":
+                                    revise code <- 0
   yield code
 
 weave main [] -> Whole:
