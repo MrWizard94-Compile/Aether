@@ -49,7 +49,7 @@ def _time_native_vm_call(native_vm: Path, artifact_bytes: bytes, export_name: st
         aeth_path = tmp / "target.aeth"
         in_path = tmp / "input.txt"
         aeth_path.write_bytes(artifact_bytes)
-        in_path.write_text(payload, encoding="utf-8")
+        in_path.write_bytes(payload.encode("utf-8"))
         samples: list[float] = []
         last_out = ""
         for _ in range(iterations + 1):

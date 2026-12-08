@@ -63,20 +63,21 @@ class C99VmTests(unittest.TestCase):
             # Compile and run a guest program using gen2.aeth in C99 VM
             guest_src = tmp / "guest.ae"
             guest_aeth = tmp / "guest.aeth"
-            guest_src.write_text(
-                "world c99_guest\n\n"
-                "weave main [] -> Whole:\n"
-                "  bind mutable a <- 0\n"
-                "  bind mutable b <- 1\n"
-                "  bind mutable i <- 0\n"
-                "  bind mutable t <- 0\n"
-                "  while less i 10:\n"
-                "    revise t <- sum a b\n"
-                "    revise a <- b\n"
-                "    revise b <- t\n"
-                "    revise i <- sum i 1\n"
-                "  yield a\n",
-                encoding="utf-8",
+            guest_src.write_bytes(
+                (
+                    "world c99_guest\n\n"
+                    "weave main [] -> Whole:\n"
+                    "  bind mutable a <- 0\n"
+                    "  bind mutable b <- 1\n"
+                    "  bind mutable i <- 0\n"
+                    "  bind mutable t <- 0\n"
+                    "  while less i 10:\n"
+                    "    revise t <- sum a b\n"
+                    "    revise a <- b\n"
+                    "    revise b <- t\n"
+                    "    revise i <- sum i 1\n"
+                    "  yield a\n"
+                ).encode("utf-8")
             )
             subprocess.run([str(vm), "forge", str(gen2), str(guest_src), str(guest_aeth)], check=True, capture_output=True, timeout=30)
             g_run = subprocess.run([str(vm), "run", str(guest_aeth)], check=True, capture_output=True, text=True, timeout=30)
@@ -90,24 +91,25 @@ class C99VmTests(unittest.TestCase):
             # Record schemas + UTF-8 multi-byte codepoint ops in C99 VM
             rec_src = tmp / "rec_utf8.ae"
             rec_aeth = tmp / "rec_utf8.aeth"
-            rec_src.write_text(
-                'world c99_rec_utf8\n\n'
-                'record pair [x: Whole, y: Whole]\n\n'
-                'weave main [] -> Whole:\n'
-                '  bind p <- make pair 19 23\n'
-                '  bind u <- "a\u00e9z"\n'
-                '  bind m <- measure borrow u\n'
-                '  bind g <- glyph borrow u 1\n'
-                '  bind px <- field borrow p x\n'
-                '  bind py <- field borrow p y\n'
-                '  bind tot <- sum px py\n'
-                '  bind mutable ok <- 0\n'
-                '  choose same tot 42:\n'
-                '    choose same m 3:\n'
-                '      choose same g 233:\n'
-                '        revise ok <- 42\n'
-                '  yield ok\n',
-                encoding="utf-8",
+            rec_src.write_bytes(
+                (
+                    'world c99_rec_utf8\n\n'
+                    'record pair [x: Whole, y: Whole]\n\n'
+                    'weave main [] -> Whole:\n'
+                    '  bind p <- make pair 19 23\n'
+                    '  bind u <- "a\u00e9z"\n'
+                    '  bind m <- measure borrow u\n'
+                    '  bind g <- glyph borrow u 1\n'
+                    '  bind px <- field borrow p x\n'
+                    '  bind py <- field borrow p y\n'
+                    '  bind tot <- sum px py\n'
+                    '  bind mutable ok <- 0\n'
+                    '  choose same tot 42:\n'
+                    '    choose same m 3:\n'
+                    '      choose same g 233:\n'
+                    '        revise ok <- 42\n'
+                    '  yield ok\n'
+                ).encode("utf-8")
             )
             subprocess.run([str(vm), "forge", str(SEED_PATH), str(rec_src), str(rec_aeth)], check=True, capture_output=True, timeout=30)
             rec_run = subprocess.run([str(vm), "run", str(rec_aeth)], check=True, capture_output=True, text=True, timeout=30)
@@ -125,7 +127,7 @@ class C99VmTests(unittest.TestCase):
                 out_aeth = tmp / f"{manifest}.aeth"
                 in_txt = tmp / f"{manifest}.in.txt"
                 cat_path.write_bytes(catalog)
-                in_txt.write_text(payload, encoding="utf-8")
+                in_txt.write_bytes(payload.encode("utf-8"))
                 subprocess.run([str(vm), "forge", str(SEED_PATH), str(cat_path), str(out_aeth), "--modules"], check=True, capture_output=True, timeout=60)
                 c_proc = subprocess.run([str(vm), "call", str(out_aeth), export_name, str(in_txt)], check=True, capture_output=True, text=True, timeout=30)
                 self.assertIn(expect_sub, c_proc.stdout, manifest)
@@ -137,7 +139,7 @@ class C99VmTests(unittest.TestCase):
 
             ovf_src = tmp / "ovf.ae"
             ovf_aeth = tmp / "ovf.aeth"
-            ovf_src.write_text("world c99_ovf\n\nweave main [] -> Whole:\n  yield sum 9223372036854775807 1\n", encoding="utf-8")
+            ovf_src.write_bytes(b"world c99_ovf\n\nweave main [] -> Whole:\n  yield sum 9223372036854775807 1\n")
             subprocess.run([str(vm), "forge", str(SEED_PATH), str(ovf_src), str(ovf_aeth)], check=True, capture_output=True, timeout=30)
             self.assertNotEqual(subprocess.run([str(vm), "run", str(ovf_aeth)], capture_output=True).returncode, 0)
 
