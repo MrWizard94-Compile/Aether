@@ -1,0 +1,33 @@
+world aether_native_main
+
+import unit "selfhost/native/x86_64.ae" as x64
+import unit "selfhost/native/emit_bin.ae" as eb
+
+export weave compile_elf64 [borrow aeth: Bytes] -> Bytes:
+  bind mc_pack <- call x64.compile_to_x86_64 borrow aeth
+  bind plen <- extent borrow mc_pack
+  bind empty <- bytes ""
+  bind mutable out <- slice borrow empty 0 0
+  bind mutable main_off <- 0
+  bind mutable code <- slice borrow empty 0 0
+  choose less 4 plen:
+    revise main_off <- unpack32 borrow mc_pack 0
+    revise code <- slice borrow mc_pack 4 plen
+    revise out <- call eb.wrap_elf64 main_off borrow code
+  yield move out
+
+export weave compile_pe64 [borrow aeth: Bytes] -> Bytes:
+  bind mc_pack <- call x64.compile_to_x86_64 borrow aeth
+  bind plen <- extent borrow mc_pack
+  bind empty <- bytes ""
+  bind mutable out <- slice borrow empty 0 0
+  bind mutable main_off <- 0
+  bind mutable code <- slice borrow empty 0 0
+  choose less 4 plen:
+    revise main_off <- unpack32 borrow mc_pack 0
+    revise code <- slice borrow mc_pack 4 plen
+    revise out <- call eb.wrap_pe64 main_off borrow code
+  yield move out
+
+export weave main [] -> Whole:
+  yield 0

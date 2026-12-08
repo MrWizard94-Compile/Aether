@@ -187,6 +187,31 @@ jobs:
           path: .ci-siblings/Composable-Game-Platform
           persist-credentials: false
 
+      - name: Build and verify zero-dependency C99 native AETH-v11 VM and pure-Aether x86-64 compiler
+        id: c99-native
+        shell: pwsh
+        run: |
+          if ($IsWindows) {
+            $vmPath = "./target/aether_vm.exe"
+            if (Get-Command clang -ErrorAction SilentlyContinue) {
+              clang -O2 -std=c99 -Wall -Wextra -Werror -o $vmPath runtime/aether_vm.c
+            } elseif (Get-Command gcc -ErrorAction SilentlyContinue) {
+              gcc -O2 -std=c99 -Wall -Wextra -Werror -o $vmPath runtime/aether_vm.c
+            } else {
+              throw "No ISO C99 compiler (clang/gcc) found on Windows runner"
+            }
+          } else {
+            $vmPath = "./target/aether_vm"
+            gcc -O2 -std=c99 -Wall -Wextra -Werror -o $vmPath runtime/aether_vm.c
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tools/stage0/test_c99_vm.py --vm $vmPath --require-vm -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tools/stage0/aether_zero.py project test native-compiler.project.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tools/stage0/test_native_aether.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Validate SEF and CGP Aether platforms against pinned baselines
         shell: pwsh
         env:
@@ -195,13 +220,14 @@ jobs:
           AETHER_CGP_CHECKOUT: ${{ github.workspace }}/.ci-siblings/Composable-Game-Platform
         run: |
           try {
+            $vmPath = if ($IsWindows) { "./target/aether_vm.exe" } else { "./target/aether_vm" }
             python -B tools/stage0/test_sef_aether.py -v
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             python -B tools/stage0/test_cgp_aether.py -v
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             python -B tools/stage0/vision_demo.py --check
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            python -B tools/stage0/bench_platforms.py --smoke --require-baselines
+            python -B tools/stage0/bench_platforms.py --smoke --require-baselines --native-vm $vmPath
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           } finally {
             Remove-Item -Recurse -Force -ErrorAction SilentlyContinue .ci-siblings

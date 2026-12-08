@@ -1,0 +1,199 @@
+world aether_native_reader
+
+export weave u32_be_to_le [x: Whole] -> Whole:
+  yield x
+
+export weave make_zero_bytes [size_bytes: Whole] -> Bytes:
+  bind z4 <- pack32 0
+  bind empty <- bytes ""
+  bind mutable out <- slice borrow empty 0 0
+  bind words <- quotient size_bytes 4
+  bind rem <- remainder size_bytes 4
+  bind mutable i <- 0
+  while less i words:
+    revise out <- fuse borrow out borrow z4
+    revise i <- sum i 1
+  bind mutable r <- 0
+  while less r rem:
+    revise out <- append borrow out 0
+    revise r <- sum r 1
+  yield move out
+
+weave is_main_name [borrow aeth: Bytes, name_off: Whole, nlen: Whole] -> Truth:
+  bind mutable ok <- dim
+  bind mutable c0 <- 0
+  bind mutable c1 <- 0
+  bind mutable c2 <- 0
+  bind mutable c3 <- 0
+  bind mutable p1 <- 0
+  bind mutable p2 <- 0
+  bind mutable p3 <- 0
+  choose same nlen 4:
+    revise p1 <- sum name_off 1
+    revise p2 <- sum name_off 2
+    revise p3 <- sum name_off 3
+    revise c0 <- octet borrow aeth name_off
+    revise c1 <- octet borrow aeth p1
+    revise c2 <- octet borrow aeth p2
+    revise c3 <- octet borrow aeth p3
+    choose same c0 109:
+      choose same c1 97:
+        choose same c2 105:
+          choose same c3 110:
+            revise ok <- bright
+  yield ok
+
+export weave parse_weave_table [borrow aeth: Bytes] -> Bytes:
+  bind total <- extent borrow aeth
+  bind empty <- bytes ""
+  bind mutable failed <- dim
+  bind mutable b0 <- 0
+  bind mutable b1 <- 0
+  bind mutable b2 <- 0
+  bind mutable b3 <- 0
+  bind mutable b4 <- 0
+  bind mutable arena_b <- 0
+  bind mutable rec_c <- 0
+  bind mutable shp_c <- 0
+  bind mutable wcount <- 0
+  bind mutable eq_ok <- dim
+  choose less total 15:
+    revise failed <- bright
+  otherwise:
+    revise b0 <- octet borrow aeth 0
+    revise b1 <- octet borrow aeth 1
+    revise b2 <- octet borrow aeth 2
+    revise b3 <- octet borrow aeth 3
+    revise b4 <- octet borrow aeth 4
+    revise eq_ok <- same b0 65
+    choose not eq_ok:
+      revise failed <- bright
+    revise eq_ok <- same b1 69
+    choose not eq_ok:
+      revise failed <- bright
+    revise eq_ok <- same b2 84
+    choose not eq_ok:
+      revise failed <- bright
+    revise eq_ok <- same b3 72
+    choose not eq_ok:
+      revise failed <- bright
+    revise eq_ok <- same b4 11
+    choose not eq_ok:
+      revise failed <- bright
+    revise arena_b <- unpack32 borrow aeth 5
+    revise rec_c <- unpack16 borrow aeth 9
+    revise shp_c <- unpack16 borrow aeth 11
+    revise eq_ok <- same arena_b 0
+    choose not eq_ok:
+      revise failed <- bright
+    revise eq_ok <- same rec_c 0
+    choose not eq_ok:
+      revise failed <- bright
+    revise eq_ok <- same shp_c 0
+    choose not eq_ok:
+      revise failed <- bright
+  choose not failed:
+    revise wcount <- unpack16 borrow aeth 13
+    choose less wcount 1:
+      revise failed <- bright
+    choose less 256 wcount:
+      revise failed <- bright
+  bind mutable pos <- 15
+  bind mutable main_idx <- 4294967295
+  bind mutable rows <- slice borrow empty 0 0
+  bind mutable wi <- 0
+  bind mutable nlen <- 0
+  bind mutable pcount <- 0
+  bind mutable eff <- 0
+  bind mutable kind <- 0
+  bind mutable slots <- 0
+  bind mutable clen <- 0
+  bind mutable cstart <- 0
+  bind mutable cend <- 0
+  bind mutable is_m <- dim
+  bind mutable need <- 0
+  bind mutable skip_p <- 0
+  bind mutable skip_l <- 0
+  bind mutable p_eff <- 0
+  bind mutable p_knd <- 0
+  bind mutable p_slt <- 0
+  bind mutable p_w <- slice borrow empty 0 0
+  while less wi wcount:
+    choose failed:
+      revise wi <- wcount
+    otherwise:
+      revise need <- sum pos 1
+      choose less total need:
+        revise failed <- bright
+      otherwise:
+        revise nlen <- octet borrow aeth pos
+        revise pos <- sum pos 1
+        revise need <- sum pos nlen
+        choose less total need:
+          revise failed <- bright
+        otherwise:
+          revise is_m <- call is_main_name borrow aeth pos nlen
+          choose is_m:
+            revise main_idx <- wi
+          revise pos <- sum pos nlen
+          revise need <- sum pos 1
+          choose less total need:
+            revise failed <- bright
+          otherwise:
+            revise pcount <- octet borrow aeth pos
+            revise pos <- sum pos 1
+            revise skip_p <- product pcount 2
+            revise pos <- sum pos skip_p
+            revise need <- sum pos 5
+            choose less total need:
+              revise failed <- bright
+            otherwise:
+              revise p_eff <- sum pos 1
+              revise p_knd <- sum pos 2
+              revise p_slt <- sum pos 3
+              revise eff <- octet borrow aeth p_eff
+              revise kind <- octet borrow aeth p_knd
+              revise slots <- unpack16 borrow aeth p_slt
+              revise eq_ok <- same eff 0
+              choose not eq_ok:
+                revise failed <- bright
+              revise eq_ok <- same kind 0
+              choose not eq_ok:
+                revise failed <- bright
+              revise pos <- sum pos 5
+              revise skip_l <- product slots 2
+              revise pos <- sum pos skip_l
+              revise need <- sum pos 4
+              choose less total need:
+                revise failed <- bright
+              otherwise:
+                revise clen <- unpack32 borrow aeth pos
+                revise pos <- sum pos 4
+                revise cstart <- pos
+                revise cend <- sum pos clen
+                choose less total cend:
+                  revise failed <- bright
+                otherwise:
+                  revise p_w <- pack32 pcount
+                  revise rows <- fuse borrow rows borrow p_w
+                  revise p_w <- pack32 slots
+                  revise rows <- fuse borrow rows borrow p_w
+                  revise p_w <- pack32 cstart
+                  revise rows <- fuse borrow rows borrow p_w
+                  revise p_w <- pack32 cend
+                  revise rows <- fuse borrow rows borrow p_w
+                  revise pos <- cend
+                  revise wi <- sum wi 1
+  revise eq_ok <- same pos total
+  choose not eq_ok:
+    revise failed <- bright
+  bind mutable out <- slice borrow empty 0 0
+  bind mutable has_main <- dim
+  choose not failed:
+    revise has_main <- same main_idx 4294967295
+    choose not has_main:
+      revise out <- pack32 main_idx
+      revise p_w <- pack32 wcount
+      revise out <- fuse borrow out borrow p_w
+      revise out <- fuse borrow out borrow rows
+  yield move out

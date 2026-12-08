@@ -290,6 +290,11 @@ SEF (`wpai-exec` + Phase 3, [ADR-138](../historical%20docs/ADR-138-sef-in-aether
 and CGP (`foundations`, `packages`, swept-AABB `runtime`, zero-Electron player,
 [ADR-139](../historical%20docs/ADR-139-cgp-in-aether-and-unified-vision.md)) now
 also run end-to-end without Rust or Node.js via
-[`PLATFORMS-CGP-SEF.md`](PLATFORMS-CGP-SEF.md). Native executable lowering (`--native-exe`),
-LSP stdio service (`aether lsp`), AETH v12 task-frame runs, and full
-`aether.ast/v8` recovery remain in the Rust toolchain.
+[`PLATFORMS-CGP-SEF.md`](PLATFORMS-CGP-SEF.md). Native executable lowering for heap-allocated workloads (`--native-exe`), LSP stdio service (`aether lsp`), AETH v12 task-frame runs, and full `aether.ast/v8` recovery remain in the Rust toolchain.
+
+### Pure-Aether x86-64 Codegen and ISO C99 Native VM (ADR-143)
+
+[ADR-143](../historical%20docs/ADR-143-pure-aether-x86-64-compiler-and-c99-native-vm.md) advances independence from both Rust and Python:
+
+- [`selfhost/native/`](../../native-compiler.project.json) (`aeth_reader.ae`, `emit_bin.ae`, `x86_64.ae`, `main.ae`, `test.ae`) compiles AETH v11 `Whole`/`Truth` + multi-weave call/control-flow bytecode directly in pure Aether into native Linux `ELF64` and Windows `PE32+` `.exe` executables without Rust, C, Python runtime, or an external linker, verified end-to-end by [`tools/stage0/test_native_aether.py`](../../tools/stage0/test_native_aether.py).
+- [`runtime/aether_vm.c`](../../runtime/aether_vm.c) provides a zero-dependency ISO C99 (`-std=c99 -O2 -Wall -Wextra -Werror`) full typed dataflow verifier and VM for opcodes `1..44` (`verify`, `run`, `call`, `forge`), proving a two-generation zero-Rust, zero-Python `seed/aether_seed.ae` fixpoint and native SEF/CGP execution in [`tools/stage0/test_c99_vm.py`](../../tools/stage0/test_c99_vm.py).

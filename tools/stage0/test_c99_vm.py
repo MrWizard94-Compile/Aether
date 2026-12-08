@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Zero-Rust, zero-Python execution, two-generation seed fixpoint, and parity suite for runtime/aether_vm.c."""
+from __future__ import annotations
+
+import argparse
+from hashlib import sha256
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from aether_zero import ROOT, SEED_PATH, SEED_SOURCE_PATH, build_project_catalog
+
+
+def _resolve_vm(explicit: Path | None) -> Path | None:
+    if explicit is not None:
+        return explicit if explicit.is_file() else None
+    exe = "aether_vm.exe" if os.name == "nt" else "aether_vm"
+    for cand in (ROOT / "target" / exe, ROOT / "runtime" / exe):
+        if cand.is_file():
+            return cand
+    return None
+
+
+class C99VmTests(unittest.TestCase):
+    vm_path: Path | None = None
+    require_vm: bool = False
+
+    def _vm(self) -> Path:
+        vm = _resolve_vm(self.vm_path)
+        if vm is None:
+            if self.require_vm:
+                self.fail("Aether C99 VM executable is required (--require-vm) but missing")
+            self.skipTest("Compiled runtime/aether_vm executable not present on this host")
+        return vm
+
+    def test_seed_two_generation_fixpoint_zero_rust_zero_python(self) -> None:
+        vm = self._vm()
+        seed_bytes = SEED_PATH.read_bytes()
+        seed_sha = sha256(seed_bytes).hexdigest()
+
+        v_proc = subprocess.run([str(vm), "verify", str(SEED_PATH)], check=True, capture_output=True, text=True, timeout=30)
+        self.assertIn("OK weaves=90", v_proc.stdout)
+
+        r_proc = subprocess.run([str(vm), "run", str(SEED_PATH)], check=True, capture_output=True, text=True, timeout=30)
+        self.assertEqual(r_proc.stdout.strip(), "0")
+
+        with tempfile.TemporaryDirectory(prefix="aether-c99-fix-") as td:
+            tmp = Path(td)
+            gen1 = tmp / "gen1.aeth"
+            gen2 = tmp / "gen2.aeth"
+            subprocess.run([str(vm), "forge", str(SEED_PATH), str(SEED_SOURCE_PATH), str(gen1)], check=True, capture_output=True, timeout=120)
+            subprocess.run([str(vm), "forge", str(gen1), str(SEED_SOURCE_PATH), str(gen2)], check=True, capture_output=True, timeout=120)
+            self.assertEqual(sha256(gen1.read_bytes()).hexdigest(), seed_sha)
+            self.assertEqual(sha256(gen2.read_bytes()).hexdigest(), seed_sha)
+
+            # Compile and run a guest program using gen2.aeth in C99 VM
+            guest_src = tmp / "guest.ae"
+            guest_aeth = tmp / "guest.aeth"
+            guest_src.write_text(
+                "world c99_guest\n\n"
+                "weave main [] -> Whole:\n"
+                "  bind mutable a <- 0\n"
+                "  bind mutable b <- 1\n"
+                "  bind mutable i <- 0\n"
+                "  bind mutable t <- 0\n"
+                "  while less i 10:\n"
+                "    revise t <- sum a b\n"
+                "    revise a <- b\n"
+                "    revise b <- t\n"
+                "    revise i <- sum i 1\n"
+                "  yield a\n",
+                encoding="utf-8",
+            )
+            subprocess.run([str(vm), "forge", str(gen2), str(guest_src), str(guest_aeth)], check=True, capture_output=True, timeout=30)
+            g_run = subprocess.run([str(vm), "run", str(guest_aeth)], check=True, capture_output=True, text=True, timeout=30)
+            self.assertEqual(g_run.stdout.strip(), "55")
+
+    def test_records_utf8_and_platform_modules_and_fail_closed(self) -> None:
+        vm = self._vm()
+        with tempfile.TemporaryDirectory(prefix="aether-c99-plat-") as td:
+            tmp = Path(td)
+
+            # Record schemas + UTF-8 multi-byte codepoint ops in C99 VM
+            rec_src = tmp / "rec_utf8.ae"
+            rec_aeth = tmp / "rec_utf8.aeth"
+            rec_src.write_text(
+                'world c99_rec_utf8\n\n'
+                'record pair [x: Whole, y: Whole]\n\n'
+                'weave main [] -> Whole:\n'
+                '  bind p <- make pair 19 23\n'
+                '  bind u <- "a\u00e9z"\n'
+                '  bind m <- measure borrow u\n'
+                '  bind g <- glyph borrow u 1\n'
+                '  bind px <- field borrow p x\n'
+                '  bind py <- field borrow p y\n'
+                '  bind tot <- sum px py\n'
+                '  bind mutable ok <- 0\n'
+                '  choose same tot 42:\n'
+                '    choose same m 3:\n'
+                '      choose same g 233:\n'
+                '        revise ok <- 42\n'
+                '  yield ok\n',
+                encoding="utf-8",
+            )
+            subprocess.run([str(vm), "forge", str(SEED_PATH), str(rec_src), str(rec_aeth)], check=True, capture_output=True, timeout=30)
+            rec_run = subprocess.run([str(vm), "run", str(rec_aeth)], check=True, capture_output=True, text=True, timeout=30)
+            self.assertEqual(rec_run.stdout.strip(), "42")
+
+            # Build and execute SEF + CGP projects purely inside C99 VM (--modules, zero Rust/Python execution)
+            for manifest, export_name, payload, expect_sub in (
+                ("sef-core.project.json", "dispatch_core", "OP=evaluate_policy\nmode=stage2_readonly\ncapability=evidence.project\ntrust_class=class_a_trusted_in_process\ntarget=trackforge\n", "OK"),
+                ("cgp-foundations.project.json", "dispatch_foundations", 'OP=profile_digest\n{"modules":[{"moduleId":"org.cgp.drill-core","version":"1.0.0"}],"profileId":"org.cgp.drill"}', "sha256:"),
+                ("cgp-packages.project.json", "dispatch_packages", "OP=validate_descriptor\nformatVersion=1\nkind=aether-v11\nentry=module.aeth\ntrust=class_c_verified_aether_guest\n", "OK:aether-v11"),
+                ("cgp-runtime.project.json", "dispatch_runtime", "OP=play_game\ngame=drill\nmoves=eess\n", "PHASE=win"),
+            ):
+                _, catalog, _, _ = build_project_catalog(ROOT / manifest)
+                cat_path = tmp / f"{manifest}.cat"
+                out_aeth = tmp / f"{manifest}.aeth"
+                in_txt = tmp / f"{manifest}.in.txt"
+                cat_path.write_bytes(catalog)
+                in_txt.write_text(payload, encoding="utf-8")
+                subprocess.run([str(vm), "forge", str(SEED_PATH), str(cat_path), str(out_aeth), "--modules"], check=True, capture_output=True, timeout=60)
+                c_proc = subprocess.run([str(vm), "call", str(out_aeth), export_name, str(in_txt)], check=True, capture_output=True, text=True, timeout=30)
+                self.assertIn(expect_sub, c_proc.stdout, manifest)
+
+            # Fail-closed rejections: overflow & bad magic
+            bad_aeth = tmp / "bad.aeth"
+            bad_aeth.write_bytes(b"AETH\x0b\x00")
+            self.assertNotEqual(subprocess.run([str(vm), "verify", str(bad_aeth)], capture_output=True).returncode, 0)
+
+            ovf_src = tmp / "ovf.ae"
+            ovf_aeth = tmp / "ovf.aeth"
+            ovf_src.write_text("world c99_ovf\n\nweave main [] -> Whole:\n  yield sum 9223372036854775807 1\n", encoding="utf-8")
+            subprocess.run([str(vm), "forge", str(SEED_PATH), str(ovf_src), str(ovf_aeth)], check=True, capture_output=True, timeout=30)
+            self.assertNotEqual(subprocess.run([str(vm), "run", str(ovf_aeth)], capture_output=True).returncode, 0)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--vm", type=Path, default=None)
+    parser.add_argument("--require-vm", action="store_true")
+    args, remaining = parser.parse_known_args()
+    C99VmTests.vm_path = args.vm
+    C99VmTests.require_vm = args.require_vm
+    res = unittest.main(argv=[sys.argv[0], *remaining], exit=False)
+    return 0 if res.result.wasSuccessful() else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

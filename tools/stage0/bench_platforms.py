@@ -43,18 +43,13 @@ def _find_rust_cli() -> Path | None:
     return None
 
 
-def _time_native_vm_call(native_vm: Path, project_manifest: str, export_name: str, payload: str, iterations: int) -> dict[str, Any]:
+def _time_native_vm_call(native_vm: Path, artifact_bytes: bytes, export_name: str, payload: str, iterations: int) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="aether-bench-vm-") as td:
         tmp = Path(td)
         aeth_path = tmp / "target.aeth"
         in_path = tmp / "input.txt"
+        aeth_path.write_bytes(artifact_bytes)
         in_path.write_text(payload, encoding="utf-8")
-        subprocess.run(
-            [sys.executable, "-B", str(HERE / "aether_zero.py"), "project", "build", str(ROOT / project_manifest), "--output", str(aeth_path)],
-            check=True,
-            capture_output=True,
-            timeout=120,
-        )
         samples: list[float] = []
         last_out = ""
         for _ in range(iterations + 1):
@@ -228,12 +223,14 @@ def run_benchmark(iterations: int = 10, *, require_baselines: bool = False, nati
             sort_keys=True,
             separators=(",", ":"),
         )
-        vm_prof = _time_native_vm_call(native_vm, "cgp-foundations.project.json", "dispatch_foundations", f"OP=profile_digest\n{canon_prof}", iterations)
+        _, _, cgp_found_art = cgp.base.load_project("cgp-foundations.project.json")
+        vm_prof = _time_native_vm_call(native_vm, cgp_found_art, "dispatch_foundations", f"OP=profile_digest\n{canon_prof}", iterations)
         if vm_prof["output"] != ae_prof_dig:
             raise AssertionError(f"Native C99 VM profile digest mismatch: {vm_prof['output']} vs {ae_prof_dig}")
         out["workloads"]["cgp_profile_digest"]["aether_c99_native_vm"] = vm_prof["stats"]
 
-        vm_json = _time_native_vm_call(native_vm, "stdlib-layer2.project.json", "canonicalize_json", json_payload, iterations)
+        _, _, stdlib_art = sef.load_project("stdlib-layer2.project.json")
+        vm_json = _time_native_vm_call(native_vm, stdlib_art, "canonicalize_json", json_payload, iterations)
         if vm_json["output"] != ae_json_canon:
             raise AssertionError(f"Native C99 VM JSON mismatch: {vm_json['output']} vs {ae_json_canon}")
         out["workloads"]["sef_bounded_json_parse"]["aether_c99_native_vm"] = vm_json["stats"]

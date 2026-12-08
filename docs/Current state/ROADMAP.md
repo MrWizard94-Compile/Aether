@@ -153,7 +153,12 @@ it is not a current status source or authorization.
     [ADR-142](../historical%20docs/ADR-142-p1-p2-hardening-parity-benchmarks-and-visual-renderer.md)
     reconciles `v7.9.0`, adds OS-level non-cooperating write locking, real
     compiled `.aeth` package exports, expanded live parity, mandatory
-    equivalent benchmarks, and 4-game SVG/tkinter scene rendering.
+    equivalent benchmarks, and 4-game SVG/tkinter scene rendering; and
+    [ADR-143](../historical%20docs/ADR-143-pure-aether-x86-64-compiler-and-c99-native-vm.md)
+    adds pure-Aether direct x86-64 ELF64/PE32+ executable generation
+    (`selfhost/native/`) and a zero-dependency ISO C99 native AETH-v11
+    verifier/VM (`runtime/aether_vm.c`) with zero-Rust/zero-Python seed
+    fixpoint and native SEF/CGP benchmarking.
     Any change to GSM bounds, module normal form, package authority, or
     diagnostics requires a separate design, threat-model delta, and evidence.
 18. **Mainstream language/library vertical.** Select one controlled generic,

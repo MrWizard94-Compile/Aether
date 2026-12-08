@@ -1,0 +1,12 @@
+{
+  "schema": "aether.project/v1",
+  "name": "aether_native_compiler",
+  "version": "0.1.0",
+  "units": [
+    { "path": "selfhost/native/main.ae", "role": "main" },
+    { "path": "selfhost/native/aeth_reader.ae", "role": "lib" },
+    { "path": "selfhost/native/emit_bin.ae", "role": "lib" },
+    { "path": "selfhost/native/x86_64.ae", "role": "lib" },
+    { "path": "selfhost/native/test.ae", "role": "test" }
+  ]
+}

@@ -1,0 +1,278 @@
+world aether_native_emit_bin
+
+import unit "selfhost/native/aeth_reader.ae" as rd
+
+export weave u32_le [val: Whole] -> Whole:
+  bind mutable out <- val
+  choose less out 0:
+    revise out <- sum 4294967296 out
+  yield out
+
+weave align_up [value: Whole, align: Whole] -> Whole:
+  bind dec <- difference align 1
+  bind added <- sum value dec
+  bind q <- quotient added align
+  yield product q align
+
+export weave wrap_elf64 [main_off: Whole, borrow code: Bytes] -> Bytes:
+  bind code_len <- extent borrow code
+  bind stub_len <- 16
+  bind hdr_len <- 120
+  bind total_len <- sum hdr_len stub_len
+  bind full_len <- sum total_len code_len
+  bind main_rel <- sum main_off 11
+  bind u_rel <- call u32_le main_rel
+  bind empty <- bytes ""
+  bind e_ident <- slice borrow empty 0 0
+  bind mutable hdr <- append borrow e_ident 127
+  revise hdr <- append borrow hdr 69
+  revise hdr <- append borrow hdr 76
+  revise hdr <- append borrow hdr 70
+  revise hdr <- append borrow hdr 2
+  revise hdr <- append borrow hdr 1
+  revise hdr <- append borrow hdr 1
+  revise hdr <- append borrow hdr 0
+  bind p0 <- call rd.make_zero_bytes 8
+  revise hdr <- fuse borrow hdr borrow p0
+  bind p_typ <- pack16 2
+  bind p_mac <- pack16 62
+  bind p_ver <- pack32 1
+  bind p_ent <- pack64 4194424
+  bind p_pho <- pack64 64
+  bind p_sho <- pack64 0
+  bind p_flg <- pack32 0
+  bind p_ehs <- pack16 64
+  bind p_phe <- pack16 56
+  bind p_phn <- pack16 1
+  bind p_she <- pack16 64
+  bind p_shn <- pack16 0
+  bind p_str <- pack16 0
+  revise hdr <- fuse borrow hdr borrow p_typ
+  revise hdr <- fuse borrow hdr borrow p_mac
+  revise hdr <- fuse borrow hdr borrow p_ver
+  revise hdr <- fuse borrow hdr borrow p_ent
+  revise hdr <- fuse borrow hdr borrow p_pho
+  revise hdr <- fuse borrow hdr borrow p_sho
+  revise hdr <- fuse borrow hdr borrow p_flg
+  revise hdr <- fuse borrow hdr borrow p_ehs
+  revise hdr <- fuse borrow hdr borrow p_phe
+  revise hdr <- fuse borrow hdr borrow p_phn
+  revise hdr <- fuse borrow hdr borrow p_she
+  revise hdr <- fuse borrow hdr borrow p_shn
+  revise hdr <- fuse borrow hdr borrow p_str
+  bind ph_typ <- pack32 1
+  bind ph_flg <- pack32 5
+  bind ph_off <- pack64 0
+  bind ph_vad <- pack64 4194304
+  bind ph_pad <- pack64 4194304
+  bind ph_fsz <- pack64 full_len
+  bind ph_msz <- pack64 full_len
+  bind ph_aln <- pack64 4096
+  revise hdr <- fuse borrow hdr borrow ph_typ
+  revise hdr <- fuse borrow hdr borrow ph_flg
+  revise hdr <- fuse borrow hdr borrow ph_off
+  revise hdr <- fuse borrow hdr borrow ph_vad
+  revise hdr <- fuse borrow hdr borrow ph_pad
+  revise hdr <- fuse borrow hdr borrow ph_fsz
+  revise hdr <- fuse borrow hdr borrow ph_msz
+  revise hdr <- fuse borrow hdr borrow ph_aln
+  revise hdr <- append borrow hdr 232
+  bind p_mrel <- pack32 u_rel
+  revise hdr <- fuse borrow hdr borrow p_mrel
+  revise hdr <- append borrow hdr 72
+  revise hdr <- append borrow hdr 137
+  revise hdr <- append borrow hdr 199
+  revise hdr <- append borrow hdr 184
+  bind p_ex <- pack32 60
+  revise hdr <- fuse borrow hdr borrow p_ex
+  revise hdr <- append borrow hdr 15
+  revise hdr <- append borrow hdr 5
+  revise hdr <- append borrow hdr 144
+  revise hdr <- fuse borrow hdr borrow code
+  yield move hdr
+
+weave emit_name16 [borrow s: Text] -> Bytes:
+  bind n <- measure borrow s
+  bind sb <- encode borrow s
+  bind pad_n <- difference 8 n
+  bind pad <- call rd.make_zero_bytes pad_n
+  yield fuse borrow sb borrow pad
+
+export weave wrap_pe64 [main_off: Whole, borrow code: Bytes] -> Bytes:
+  bind code_len <- extent borrow code
+  bind text_vsize <- sum 32 code_len
+  bind text_raw_sz <- call align_up text_vsize 512
+  bind text_v_aligned <- call align_up text_vsize 4096
+  bind rdata_rva <- sum 4096 text_v_aligned
+  bind img_size <- sum rdata_rva 4096
+  bind rdata_foff <- sum 512 text_raw_sz
+  bind mutable pe <- call rd.make_zero_bytes 64
+  revise pe <- poke borrow pe 0 77
+  revise pe <- poke borrow pe 1 90
+  revise pe <- poke32 borrow pe 60 64
+  revise pe <- append borrow pe 80
+  revise pe <- append borrow pe 69
+  revise pe <- append borrow pe 0
+  revise pe <- append borrow pe 0
+  bind c_mac <- pack16 34404
+  bind c_sec <- pack16 2
+  bind c_z8 <- call rd.make_zero_bytes 12
+  bind c_opt <- pack16 240
+  bind c_chr <- pack16 34
+  revise pe <- fuse borrow pe borrow c_mac
+  revise pe <- fuse borrow pe borrow c_sec
+  revise pe <- fuse borrow pe borrow c_z8
+  revise pe <- fuse borrow pe borrow c_opt
+  revise pe <- fuse borrow pe borrow c_chr
+  bind o_mag <- pack16 523
+  revise pe <- fuse borrow pe borrow o_mag
+  revise pe <- append borrow pe 1
+  revise pe <- append borrow pe 0
+  bind o_szc <- pack32 text_raw_sz
+  bind o_szd <- pack32 512
+  bind o_szu <- pack32 0
+  bind o_ent <- pack32 4096
+  bind o_boc <- pack32 4096
+  bind o_imgb <- pack64 5368709120
+  bind o_sa <- pack32 4096
+  bind o_fa <- pack32 512
+  bind o_osv <- pack16 6
+  bind o_z16 <- pack16 0
+  bind o_z32 <- pack32 0
+  bind o_szi <- pack32 img_size
+  bind o_szh <- pack32 512
+  bind o_sub <- pack16 3
+  bind o_dll <- pack16 33120
+  bind o_sr <- pack64 1048576
+  bind o_sc <- pack64 4096
+  bind o_hr <- pack64 1048576
+  bind o_hc <- pack64 4096
+  bind o_nrv <- pack32 16
+  revise pe <- fuse borrow pe borrow o_szc
+  revise pe <- fuse borrow pe borrow o_szd
+  revise pe <- fuse borrow pe borrow o_szu
+  revise pe <- fuse borrow pe borrow o_ent
+  revise pe <- fuse borrow pe borrow o_boc
+  revise pe <- fuse borrow pe borrow o_imgb
+  revise pe <- fuse borrow pe borrow o_sa
+  revise pe <- fuse borrow pe borrow o_fa
+  revise pe <- fuse borrow pe borrow o_osv
+  revise pe <- fuse borrow pe borrow o_z16
+  revise pe <- fuse borrow pe borrow o_z32
+  revise pe <- fuse borrow pe borrow o_osv
+  revise pe <- fuse borrow pe borrow o_z16
+  revise pe <- fuse borrow pe borrow o_z32
+  revise pe <- fuse borrow pe borrow o_szi
+  revise pe <- fuse borrow pe borrow o_szh
+  revise pe <- fuse borrow pe borrow o_z32
+  revise pe <- fuse borrow pe borrow o_sub
+  revise pe <- fuse borrow pe borrow o_dll
+  revise pe <- fuse borrow pe borrow o_sr
+  revise pe <- fuse borrow pe borrow o_sc
+  revise pe <- fuse borrow pe borrow o_hr
+  revise pe <- fuse borrow pe borrow o_hc
+  revise pe <- fuse borrow pe borrow o_z32
+  revise pe <- fuse borrow pe borrow o_nrv
+  bind dirs <- call rd.make_zero_bytes 128
+  bind dirs1 <- poke32 borrow dirs 8 rdata_rva
+  bind dirs2 <- poke32 borrow dirs1 12 40
+  bind iat_rva <- sum rdata_rva 56
+  bind dirs3 <- poke32 borrow dirs2 96 iat_rva
+  bind dirs4 <- poke32 borrow dirs3 100 16
+  revise pe <- fuse borrow pe borrow dirs4
+  bind s1_nm <- call emit_name16 ".text"
+  bind s1_vs <- pack32 text_vsize
+  bind s1_va <- pack32 4096
+  bind s1_sr <- pack32 text_raw_sz
+  bind s1_pr <- pack32 512
+  bind s_z12 <- call rd.make_zero_bytes 12
+  bind s1_ch <- pack32 1610612768
+  revise pe <- fuse borrow pe borrow s1_nm
+  revise pe <- fuse borrow pe borrow s1_vs
+  revise pe <- fuse borrow pe borrow s1_va
+  revise pe <- fuse borrow pe borrow s1_sr
+  revise pe <- fuse borrow pe borrow s1_pr
+  revise pe <- fuse borrow pe borrow s_z12
+  revise pe <- fuse borrow pe borrow s1_ch
+  bind s2_nm <- call emit_name16 ".rdata"
+  bind s2_vs <- pack32 112
+  bind s2_va <- pack32 rdata_rva
+  bind s2_sr <- pack32 512
+  bind s2_pr <- pack32 rdata_foff
+  bind s2_ch <- pack32 3221225536
+  revise pe <- fuse borrow pe borrow s2_nm
+  revise pe <- fuse borrow pe borrow s2_vs
+  revise pe <- fuse borrow pe borrow s2_va
+  revise pe <- fuse borrow pe borrow s2_sr
+  revise pe <- fuse borrow pe borrow s2_pr
+  revise pe <- fuse borrow pe borrow s_z12
+  revise pe <- fuse borrow pe borrow s2_ch
+  bind hdr_used <- extent borrow pe
+  bind hdr_pad_n <- difference 512 hdr_used
+  bind hdr_pad <- call rd.make_zero_bytes hdr_pad_n
+  revise pe <- fuse borrow pe borrow hdr_pad
+  revise pe <- append borrow pe 72
+  revise pe <- append borrow pe 131
+  revise pe <- append borrow pe 236
+  revise pe <- append borrow pe 40
+  revise pe <- append borrow pe 232
+  bind main_rel <- sum main_off 23
+  bind u_mrel <- call u32_le main_rel
+  bind p_mrel <- pack32 u_mrel
+  revise pe <- fuse borrow pe borrow p_mrel
+  revise pe <- append borrow pe 137
+  revise pe <- append borrow pe 193
+  revise pe <- append borrow pe 72
+  revise pe <- append borrow pe 131
+  revise pe <- append borrow pe 228
+  revise pe <- append borrow pe 240
+  revise pe <- append borrow pe 72
+  revise pe <- append borrow pe 131
+  revise pe <- append borrow pe 236
+  revise pe <- append borrow pe 32
+  revise pe <- append borrow pe 255
+  revise pe <- append borrow pe 21
+  bind iat_rel <- difference iat_rva 4121
+  bind u_iatrel <- call u32_le iat_rel
+  bind p_iatrel <- pack32 u_iatrel
+  revise pe <- fuse borrow pe borrow p_iatrel
+  bind nops7 <- call rd.make_zero_bytes 7
+  revise pe <- fuse borrow pe borrow nops7
+  revise pe <- fuse borrow pe borrow code
+  bind text_pad_n <- difference text_raw_sz text_vsize
+  bind text_pad <- call rd.make_zero_bytes text_pad_n
+  revise pe <- fuse borrow pe borrow text_pad
+  bind ilt_rva <- sum rdata_rva 40
+  bind hn_rva <- sum rdata_rva 72
+  bind kname_rva <- sum rdata_rva 88
+  bind id_ilt <- pack32 ilt_rva
+  bind id_ts <- pack32 0
+  bind id_fw <- pack32 0
+  bind id_nm <- pack32 kname_rva
+  bind id_iat <- pack32 iat_rva
+  revise pe <- fuse borrow pe borrow id_ilt
+  revise pe <- fuse borrow pe borrow id_ts
+  revise pe <- fuse borrow pe borrow id_fw
+  revise pe <- fuse borrow pe borrow id_nm
+  revise pe <- fuse borrow pe borrow id_iat
+  bind id_zero <- call rd.make_zero_bytes 20
+  revise pe <- fuse borrow pe borrow id_zero
+  bind ilt_e <- pack64 hn_rva
+  bind null64 <- pack64 0
+  revise pe <- fuse borrow pe borrow ilt_e
+  revise pe <- fuse borrow pe borrow null64
+  revise pe <- fuse borrow pe borrow ilt_e
+  revise pe <- fuse borrow pe borrow null64
+  bind hn_hint <- pack16 0
+  bind hn_str <- encode "ExitProcess"
+  bind hn_z <- call rd.make_zero_bytes 3
+  revise pe <- fuse borrow pe borrow hn_hint
+  revise pe <- fuse borrow pe borrow hn_str
+  revise pe <- fuse borrow pe borrow hn_z
+  bind kn_str <- encode "KERNEL32.dll"
+  bind kn_z <- call rd.make_zero_bytes 2
+  revise pe <- fuse borrow pe borrow kn_str
+  revise pe <- fuse borrow pe borrow kn_z
+  bind rdata_pad <- call rd.make_zero_bytes 410
+  revise pe <- fuse borrow pe borrow rdata_pad
+  yield move pe

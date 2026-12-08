@@ -1,0 +1,68 @@
+world aether_native_test
+
+import unit "selfhost/native/x86_64.ae" as x64
+import unit "selfhost/native/emit_bin.ae" as eb
+
+weave build_minimal_aeth42 [] -> Bytes:
+  bind empty <- bytes ""
+  bind mutable b <- append borrow empty 65
+  revise b <- append borrow b 69
+  revise b <- append borrow b 84
+  revise b <- append borrow b 72
+  revise b <- append borrow b 11
+  bind z4 <- pack32 0
+  bind z2 <- pack16 0
+  bind wc <- pack16 1
+  revise b <- fuse borrow b borrow z4
+  revise b <- fuse borrow b borrow z2
+  revise b <- fuse borrow b borrow z2
+  revise b <- fuse borrow b borrow wc
+  revise b <- append borrow b 4
+  revise b <- append borrow b 109
+  revise b <- append borrow b 97
+  revise b <- append borrow b 105
+  revise b <- append borrow b 110
+  revise b <- append borrow b 0
+  revise b <- append borrow b 2
+  revise b <- append borrow b 0
+  revise b <- append borrow b 0
+  bind sl <- pack16 0
+  revise b <- fuse borrow b borrow sl
+  bind cl <- pack32 10
+  revise b <- fuse borrow b borrow cl
+  revise b <- append borrow b 2
+  bind w42 <- pack64 42
+  revise b <- fuse borrow b borrow w42
+  revise b <- append borrow b 9
+  yield move b
+
+weave main [] -> Whole:
+  bind sample <- call build_minimal_aeth42
+  bind mc_pack <- call x64.compile_to_x86_64 borrow sample
+  bind plen <- extent borrow mc_pack
+  bind mutable main_off <- 0
+  bind mutable code <- slice borrow mc_pack 0 0
+  bind mutable elf <- slice borrow mc_pack 0 0
+  bind mutable pe <- slice borrow mc_pack 0 0
+  choose less 4 plen:
+    revise main_off <- unpack32 borrow mc_pack 0
+    revise code <- slice borrow mc_pack 4 plen
+    revise elf <- call eb.wrap_elf64 main_off borrow code
+    revise pe <- call eb.wrap_pe64 main_off borrow code
+  bind elf_len <- extent borrow elf
+  bind pe_len <- extent borrow pe
+  bind mutable code_res <- 1
+  bind mutable b0 <- 0
+  bind mutable b1 <- 0
+  choose less 120 elf_len:
+    revise b0 <- octet borrow elf 0
+    revise b1 <- octet borrow elf 1
+    choose same b0 127:
+      choose same b1 69:
+        choose less 1023 pe_len:
+          revise b0 <- octet borrow pe 0
+          revise b1 <- octet borrow pe 1
+          choose same b0 77:
+            choose same b1 90:
+              revise code_res <- 0
+  yield code_res
