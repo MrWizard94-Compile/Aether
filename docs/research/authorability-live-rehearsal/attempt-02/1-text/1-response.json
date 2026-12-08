@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "length",
+      "index": 0,
+      "message": {
+        "content": "{\n  \"app\": \"export weave score [n: Whole] -> Whole:\\n  yield call math.double n\\n  yield 1\\n  yield call math.double n\\n  yield 1\\n  yield call math.double n\\n  yield 1\\n  yield call math.double n\\n  yield 1\\n  yield call math.double n\\n  yield 1\\n  yield call math.double n\\n  yield 1\\n  yield call math.double n\\n  yield 1\\n  yield call math.double n\\n  yield 1\\n  yield call math.double n\\n  yield 1\\n  yield call math.double n\\n  yield 1\\n  yield call math.double n\\n  yield 1\\n  yield call math.double n\\n  yield 1\\n  yield call math.double n\\n  yield 1\\n  yield call math.double n\\n  yield 1\\n  yield call",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796745880,
+  "id": "chatcmpl-Bssyc9Eh9AdcBCSwTCvDLIlagneGhCGA",
+  "model": "<WORKSTATION>\\local-model\\qwen2.5-coder-3b-instruct-q4_k_m.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 23213.516,
+    "predicted_n": 192,
+    "predicted_per_second": 8.227965121698928,
+    "predicted_per_token_ms": 121.5367329842932,
+    "prompt_ms": 3423.768,
+    "prompt_n": 254,
+    "prompt_per_second": 74.18726969818049,
+    "prompt_per_token_ms": 13.47940157480315
+  },
+  "usage": {
+    "completion_tokens": 192,
+    "prompt_tokens": 254,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 446
+  }
+}

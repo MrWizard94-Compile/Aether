@@ -1,0 +1,41 @@
+{
+  "aether_sha256": "349d415fadac053f14947013fd04d51ce069e3e0b68d69bdc864c1e00d700eba",
+  "classification": "public diagnostic replay with an explicit weave-prefix grammar; one reused task, two seeds",
+  "context": 4096,
+  "initial_messages": [
+    {
+      "content": "You are editing a small Aether project. Follow the precise output contract.",
+      "role": "system"
+    },
+    {
+      "content": "Make math.double accept a second Whole parameter delta and return double n plus delta. Change score to pass 1 and keep its single-parameter interface. Return one JSON object with app and lib strings. Each string must contain the complete replacement export weave, without surrounding prose or a trailing newline. JSON example for an unrelated weave: {\"app\":\"export weave measure [x: Whole] -> Whole:\\n  yield x\",\"lib\":\"export weave id [v: Whole] -> Whole:\\n  yield v\"}. Use Aether's prefix operations, e.g. sum a b; do not put world or import declarations into either field. Make no other edits.\n\nsrc/main.ae\nworld bench_app\n\nimport unit \"lib/math.ae\" as math\n\nexport weave score [n: Whole] -> Whole:\n  yield call math.double n\n\nweave main [] -> Whole:\n  yield call score 21\n\n\nlib/math.ae\nworld bench_math\n\nexport weave double [n: Whole] -> Whole:\n  yield product n 2\n\nweave sentinel [] -> Whole:\n  yield 911\n",
+      "role": "user"
+    }
+  ],
+  "judge_sha256": "c3fd14f42071bcf23090183be65e8d71a197dd31532cf18d823f9fbad232fb3a",
+  "max_generated_tokens_per_turn": 192,
+  "max_turns": 2,
+  "model_sha256": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7",
+  "order": [
+    [
+      "text",
+      719
+    ],
+    [
+      "semantic",
+      719
+    ],
+    [
+      "semantic",
+      337
+    ],
+    [
+      "text",
+      337
+    ]
+  ],
+  "request_seconds": 60,
+  "runner_sha256": "4b1addebf3de6ecbecb936654412a7565635bd3ad7c8f69a8fcd44c0cff1b983",
+  "server_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+  "threads": 4
+}

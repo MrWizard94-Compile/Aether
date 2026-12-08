@@ -1,0 +1,4 @@
+{
+  "rejects_duplicate_keys": true,
+  "same_candidate_passes_both_writers": true
+}

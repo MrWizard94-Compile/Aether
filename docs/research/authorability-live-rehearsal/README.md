@@ -26,10 +26,18 @@ median cold elapsed time was 14.7895 seconds. That is the cost of a failed
 rehearsal, not a successful-edit throughput estimate or evidence of equal
 workflow performance. The independently authored preflight had passed.
 
-The diagnostic replay is separately allocated and is not pooled with this
-result. It adds explicit weave-prefix output constraints and an illustration
-using unrelated code, identical in each arm. Its purpose is to distinguish
-response-interface failure from downstream editing failure.
+## Explicit weave-grammar diagnostic replay
+
+This separately recorded diagnostic adds weave-prefix output constraints
+and an unrelated example, identical in each arm. All eight calls reached
+the 192 generated-token cap. Every episode stopped on invalid JSON before
+either writer ran. Each used 1,103 total tokens over its two turns; median
+cold elapsed time was 60.57 seconds. The grammar changed the failure mode
+without making live edits measurable. Do not pool it with attempt 01 as
+independent tasks or infer a writer comparison. Both attempts passed the
+authored preflight. A future rehearsal should check a simpler bounded
+action format and a more capable local model separately before settling
+on a live study interface or cost estimate.
 
 To reproduce a run, use Python to invoke rehearse.py or rehearse_grammar.py
 with --aether, --server, --model and --out, using the byte-verified local

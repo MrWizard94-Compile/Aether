@@ -1,0 +1,158 @@
+[
+  {
+    "arm": "text",
+    "elapsed_seconds": 59.562,
+    "outcome": "adapter rejected replacement",
+    "seed": 719,
+    "startup_seconds": 2.359,
+    "turns": [
+      {
+        "adapter_error": "JSONDecodeError",
+        "inference_seconds": 26.625,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 192,
+          "prompt_tokens": 254,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 446
+        },
+        "turn": 1,
+        "validation_seconds": 0.0
+      },
+      {
+        "adapter_error": "JSONDecodeError",
+        "inference_seconds": 30.172,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 192,
+          "prompt_tokens": 465,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 657
+        },
+        "turn": 2,
+        "validation_seconds": 0.0
+      }
+    ]
+  },
+  {
+    "arm": "semantic",
+    "elapsed_seconds": 62.032,
+    "outcome": "adapter rejected replacement",
+    "seed": 719,
+    "startup_seconds": 2.657,
+    "turns": [
+      {
+        "adapter_error": "JSONDecodeError",
+        "inference_seconds": 27.421,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 192,
+          "prompt_tokens": 254,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 446
+        },
+        "turn": 1,
+        "validation_seconds": 0.0
+      },
+      {
+        "adapter_error": "JSONDecodeError",
+        "inference_seconds": 31.579,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 192,
+          "prompt_tokens": 465,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 657
+        },
+        "turn": 2,
+        "validation_seconds": -0.0
+      }
+    ]
+  },
+  {
+    "arm": "semantic",
+    "elapsed_seconds": 61.578,
+    "outcome": "adapter rejected replacement",
+    "seed": 337,
+    "startup_seconds": 2.375,
+    "turns": [
+      {
+        "adapter_error": "JSONDecodeError",
+        "inference_seconds": 26.765,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 192,
+          "prompt_tokens": 254,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 446
+        },
+        "turn": 1,
+        "validation_seconds": -0.0
+      },
+      {
+        "adapter_error": "JSONDecodeError",
+        "inference_seconds": 32.047,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 192,
+          "prompt_tokens": 465,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 657
+        },
+        "turn": 2,
+        "validation_seconds": 0.0
+      }
+    ]
+  },
+  {
+    "arm": "text",
+    "elapsed_seconds": 56.953,
+    "outcome": "adapter rejected replacement",
+    "seed": 337,
+    "startup_seconds": 2.625,
+    "turns": [
+      {
+        "adapter_error": "JSONDecodeError",
+        "inference_seconds": 26.062,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 192,
+          "prompt_tokens": 254,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 446
+        },
+        "turn": 1,
+        "validation_seconds": -0.0
+      },
+      {
+        "adapter_error": "JSONDecodeError",
+        "inference_seconds": 27.891,
+        "outcome": "adapter rejected replacement",
+        "tokens": {
+          "completion_tokens": 192,
+          "prompt_tokens": 465,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "total_tokens": 657
+        },
+        "turn": 2,
+        "validation_seconds": 0.0
+      }
+    ]
+  }
+]
