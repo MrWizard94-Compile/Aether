@@ -3089,11 +3089,12 @@ fn forge_product_seed_entry(weave_name: &str, input: &str) -> Result<Vec<u8>, Co
             format_seed_product_error_with_seed_stdout("AE-SEED-001", &detail, &forged.stdout),
         ));
     };
-    // The modular resource-scope preflight refuses source before emitting
-    // any artifact. Surface that deliberate rejection, not an empty-header error.
-    if bytecode.is_empty() && weave_name == "compile_modules" {
+    // Surface deliberate seed refusals without disguising them as empty artifacts.
+    if bytecode.is_empty() {
         if let Some(packet) = try_parse_seed_speak_error_packet(&forged.stdout) {
-            if packet.code == "AE-SEED-018" && packet.origin == "seed-speak" {
+            let deliberate_refusal = packet.code == "AE-SEED-019"
+                || (weave_name == "compile_modules" && packet.code == "AE-SEED-018");
+            if deliberate_refusal && packet.origin == "seed-speak" {
                 if let Ok(json) = serde_json::to_string(&packet) {
                     return Err(CompilerError::new(
                         Span::synthetic(),

@@ -253,3 +253,20 @@ correctness defect, not a model success or a new model observation. The
 original behavior scores remain unchanged. The probe currently describes the
 known defect; the fix must add a release regression requiring rejection,
 not preserve bad acceptance as intended behavior.
+
+
+### Scoped seed correction
+
+The seed atom path checks for unconsumed non-whitespace terms and returns
+no artifact with diagnostic `AE-SEED-019`. This addresses the atomic
+expression ambiguity isolated above, including numeric atoms, without
+adding a Rust parser dependency or adding a direct call to the seed's
+`compile` weave. The product wrapper preserves the deliberate diagnostic
+rather than reporting an invalid empty artifact. The regression exercises
+a multi-unit product build: three malformed forms must be refused, while
+valid variable, numeric, and prefix forms retain their behavior.
+
+This is an atom-consumption correction, not full syntax-rejection parity.
+The diagnostic still has a synthetic source location; mapping back from
+elaborated text to the originating unit remains open. The original pilot
+and historical defect receipt continue to refer to an earlier binary.
