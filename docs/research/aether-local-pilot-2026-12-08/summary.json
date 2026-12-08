@@ -1,0 +1,32 @@
+{
+  "arms": {
+    "plain": {
+      "median_elapsed_s": 8.3205,
+      "n": 8,
+      "outcomes": {
+        "invalid_action": 5,
+        "pass": 2,
+        "wrong_behavior": 1
+      },
+      "pass": 2,
+      "token_rows": 8,
+      "tokens": 1912
+    },
+    "semantic": {
+      "median_elapsed_s": 14.078,
+      "n": 8,
+      "outcomes": {
+        "pass": 6,
+        "wrong_behavior": 2
+      },
+      "pass": 6,
+      "token_rows": 8,
+      "tokens": 3870
+    }
+  },
+  "control_count": 24,
+  "pairs": {
+    "plain only": 2,
+    "semantic only": 6
+  }
+}

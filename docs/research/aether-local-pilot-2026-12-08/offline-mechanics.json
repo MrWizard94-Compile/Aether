@@ -1,0 +1,77 @@
+{
+  "cases": [
+    {
+      "aeth_sha256": "94bf562d7cf2ea569918a6a6508416648c6d377f357b4f2d9531916826e24ad7",
+      "candidate_sha256": "9b60f70dc8c609210a0c3b85ab467b637e85a17a85cd7e21e636407156f6a843",
+      "case": "text_read_text_write",
+      "outcome": "pass",
+      "program_result": 119
+    },
+    {
+      "aeth_sha256": "94bf562d7cf2ea569918a6a6508416648c6d377f357b4f2d9531916826e24ad7",
+      "candidate_sha256": "9b60f70dc8c609210a0c3b85ab467b637e85a17a85cd7e21e636407156f6a843",
+      "case": "structured_read_text_write",
+      "outcome": "pass",
+      "program_result": 119
+    },
+    {
+      "aeth_sha256": "94bf562d7cf2ea569918a6a6508416648c6d377f357b4f2d9531916826e24ad7",
+      "candidate_sha256": "9b60f70dc8c609210a0c3b85ab467b637e85a17a85cd7e21e636407156f6a843",
+      "case": "structured_read_structured_write",
+      "outcome": "pass",
+      "program_result": 119
+    },
+    {
+      "aeth_sha256": "9b0d772620552348f0f8ed6abddc91baa982ed2e735c3d26bda50d802b76bbc5",
+      "candidate_sha256": "22fa688e9e78429b65193edb0b6530745f947fbce9527aa39cd79d7cb99e2ff0",
+      "case": "wrong_sibling",
+      "outcome": "wrong_behavior",
+      "program_result": 47
+    },
+    {
+      "aeth_sha256": "f0caba25c578e5cac2b0ff876e0ff1de9c06f6017c3a69003855723dcf795e38",
+      "candidate_sha256": "0c0bd4e705be65cf3ff300b55f0ef720c8e6711c8e07e472c524941fdc14be6a",
+      "case": "no_edit",
+      "outcome": "wrong_behavior",
+      "program_result": 23
+    },
+    {
+      "aeth_sha256": "02914bf1d6b5220bb87b9097a9600f64d6296eff6be31932174741efce2d8db6",
+      "candidate_sha256": "7c29bc7d747e7a58be67f5a34f42acdd8c1c7d42ea9fc9be9766a0bb6f07b91f",
+      "case": "collateral_edit",
+      "outcome": "unintended_edit",
+      "program_result": 119
+    },
+    {
+      "case": "invalid_source",
+      "outcome": "compile_rejected"
+    },
+    {
+      "case": "stale_edit",
+      "outcome": "stale_rejected"
+    },
+    {
+      "aeth_sha256": "1d40b6bb3c7418576b0f4013ed24af861cd32520c6048e638407ee2f456c6c1b",
+      "candidate_sha256": "b2b3c1faa3ceb7a3800ca60861b4ea1815a96daf6cbbbbb98ed4b546d339da43",
+      "case": "stale_recover",
+      "outcome": "pass",
+      "program_result": 120
+    },
+    {
+      "aeth_sha256": "291fcdea8063c16bf39f1c9e7aa1da0bde8bf48c8db8230ffa053aaa5ca716bc",
+      "candidate_sha256": "0acbe239ab723bca0d8bcb33ddab2f941272e3bfe0fc3cc017f305836d5835ca",
+      "case": "two_hop_direct_id",
+      "outcome": "pass",
+      "program_result": 119,
+      "stale_write_preserved": true
+    },
+    {
+      "case": "depth_limit",
+      "outcome": "unsupported_edit_depth"
+    }
+  ],
+  "fixture_sha256": "0c0bd4e705be65cf3ff300b55f0ef720c8e6711c8e07e472c524941fdc14be6a",
+  "instruction": "In select, change only the value assigned when mode is zero from 1 to 7. Keep the sibling and fallback branches, and all other statements, unchanged.",
+  "mode": "scripted_no_model",
+  "schema": "aether.authoring-mechanics/v1"
+}

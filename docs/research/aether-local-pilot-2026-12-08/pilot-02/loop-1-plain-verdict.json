@@ -1,0 +1,18 @@
+{
+  "arm": "plain",
+  "error": "ValueError",
+  "family": "loop-boundary",
+  "inference_s": 5.531,
+  "outcome": "invalid_action",
+  "startup_s": 2.453,
+  "task": "loop-1",
+  "total_elapsed_s": 8.344,
+  "usage": {
+    "completion_tokens": 26,
+    "prompt_tokens": 217,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 243
+  }
+}

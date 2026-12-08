@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\n  \"target\": \"weave:accumulate/body/3/body/0\",\n  \"value\": 6\n}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796742167,
+  "id": "chatcmpl-mYxRFzk6m7KZvGCAr0a6rEnkmZIlL22a",
+  "model": "<STUDY_ROOT>\\local-model\\qwen2.5-coder-3b-instruct-q4_k_m.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 3157.495,
+    "predicted_n": 30,
+    "predicted_per_second": 9.184495937444082,
+    "predicted_per_token_ms": 108.87913793103448,
+    "prompt_ms": 5231.677,
+    "prompt_n": 394,
+    "prompt_per_second": 75.31045972448223,
+    "prompt_per_token_ms": 13.278368020304567
+  },
+  "usage": {
+    "completion_tokens": 30,
+    "prompt_tokens": 394,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 424
+  }
+}

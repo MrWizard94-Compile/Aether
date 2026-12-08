@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\n  \"target\": \"world loop_pilot_0\",\n  \"value\": 1\n}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796742156,
+  "id": "chatcmpl-q7QWmYHT3gTu29L14T2e0mNH8asxa8j9",
+  "model": "<STUDY_ROOT>\\local-model\\qwen2.5-coder-3b-instruct-q4_k_m.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 2791.423,
+    "predicted_n": 26,
+    "predicted_per_second": 8.956005592846374,
+    "predicted_per_token_ms": 111.65691999999999,
+    "prompt_ms": 2723.143,
+    "prompt_n": 217,
+    "prompt_per_second": 79.68733188084504,
+    "prompt_per_token_ms": 12.549046082949308
+  },
+  "usage": {
+    "completion_tokens": 26,
+    "prompt_tokens": 217,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 243
+  }
+}

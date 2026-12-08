@@ -1,0 +1,40 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 128,
+  "messages": [
+    {
+      "content": "Return exactly one JSON object with keys \"target\" (string) and \"value\" (integer). Select one integer assignment to value. Return no Markdown.",
+      "role": "system"
+    },
+    {
+      "content": "In accumulate, change the assignment to value inside the while loop that tests index against 4 from 1 to 9. Leave the rest unchanged.\n\nNumbered source:\n1: world loop_pilot_2\n2: \n3: weave accumulate [] -> Whole:\n4:   bind mutable value <- 0\n5:   bind mutable total <- 0\n6:   bind mutable index <- 0\n7:   while less index 4:\n8:     revise value <- 1\n9:     revise total <- sum total value\n10:     revise index <- sum index 1\n11:   revise value <- 1\n12:   yield sum total value\n13: \n14: weave main [] -> Whole:\n15:   yield call accumulate\n\nUse the line number as the target string.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "edit",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "value": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target",
+          "value"
+        ],
+        "type": "object"
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 54328,
+  "temperature": 0
+}

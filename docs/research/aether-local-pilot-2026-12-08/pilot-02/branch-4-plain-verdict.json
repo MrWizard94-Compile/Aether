@@ -1,0 +1,18 @@
+{
+  "arm": "plain",
+  "error": "ValueError",
+  "family": "conditional",
+  "inference_s": 5.985,
+  "outcome": "invalid_action",
+  "startup_s": 2.406,
+  "task": "branch-4",
+  "total_elapsed_s": 8.782,
+  "usage": {
+    "completion_tokens": 23,
+    "prompt_tokens": 221,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 244
+  }
+}

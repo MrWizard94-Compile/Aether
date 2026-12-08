@@ -1,0 +1,40 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 128,
+  "messages": [
+    {
+      "content": "Return exactly one JSON object with keys \"target\" (string) and \"value\" (integer). Select one integer assignment to value. Return no Markdown.",
+      "role": "system"
+    },
+    {
+      "content": "In select, change the assignment to value in the otherwise branch, when mode does not equal 4 from 1 to 5. Leave the rest unchanged.\n\nNumbered source:\n1: world branch_pilot_1\n2: \n3: weave select [mode: Whole] -> Whole:\n4:   bind mutable value <- 0\n5:   choose same mode 4:\n6:     revise value <- 1\n7:   otherwise:\n8:     revise value <- 1\n9:   yield value\n10: \n11: weave main [] -> Whole:\n12:   bind a <- call select 4\n13:   bind b <- call select 14\n14:   bind weighted <- product a 16\n15:   yield sum weighted b\n\nUse the line number as the target string.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "edit",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "value": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target",
+          "value"
+        ],
+        "type": "object"
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 54325,
+  "temperature": 0
+}

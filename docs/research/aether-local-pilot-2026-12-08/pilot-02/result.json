@@ -1,0 +1,312 @@
+[
+  {
+    "arm": "plain",
+    "error": "ValueError",
+    "family": "loop-boundary",
+    "inference_s": 5.531,
+    "outcome": "invalid_action",
+    "startup_s": 2.453,
+    "task": "loop-1",
+    "total_elapsed_s": 8.344,
+    "usage": {
+      "completion_tokens": 26,
+      "prompt_tokens": 217,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 243
+    }
+  },
+  {
+    "aeth_sha256": "190a893cdeb16ad4bb78f6b18a477f09f1e5354e8bf1e2a8ba03a45a1d1968aa",
+    "arm": "semantic",
+    "candidate_sha256": "cf8623ec99d3bfe98750cf5372c9adfc637251f6fff28f51264dfe8ba4818a88",
+    "family": "loop-boundary",
+    "inference_s": 8.375,
+    "outcome": "pass",
+    "program_result": 13,
+    "startup_s": 2.422,
+    "task": "loop-1",
+    "total_elapsed_s": 12.437,
+    "usage": {
+      "completion_tokens": 30,
+      "prompt_tokens": 394,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 424
+    }
+  },
+  {
+    "aeth_sha256": "901dcd185e31fbf12e575a2627b7559767a0e49c98ed733c40f09daf426fa74c",
+    "arm": "semantic",
+    "candidate_sha256": "381797ec5446731e8330f73cfeee6fececba5ff857270cb0ac66ee4c5968cb6f",
+    "family": "loop-boundary",
+    "inference_s": 8.079,
+    "outcome": "wrong_behavior",
+    "program_result": 13,
+    "startup_s": 2.453,
+    "task": "loop-2",
+    "total_elapsed_s": 12.172,
+    "usage": {
+      "completion_tokens": 30,
+      "prompt_tokens": 390,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 420
+    }
+  },
+  {
+    "aeth_sha256": "cb65b3d90c76fd65421cfae2dc27e0fe263c3d6909169a93b3aab157a9cbca98",
+    "arm": "plain",
+    "candidate_sha256": "833d2acc9bbf621212db01a1512a410103408470c43dadc7f5bc416001b0bbf2",
+    "family": "loop-boundary",
+    "inference_s": 5.0,
+    "outcome": "pass",
+    "program_result": 7,
+    "startup_s": 2.469,
+    "task": "loop-2",
+    "total_elapsed_s": 8.282,
+    "usage": {
+      "completion_tokens": 22,
+      "prompt_tokens": 213,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 235
+    }
+  },
+  {
+    "aeth_sha256": "73f324e6666320b57a358fafe8da4d6feaff4e36052eecf441e41f3a967c9b92",
+    "arm": "plain",
+    "candidate_sha256": "ba2495f98119a0d7e1960eacd2823fff2f9aa6cea5fbbc92bf6544dfde0d5d3b",
+    "family": "loop-boundary",
+    "inference_s": 5.032,
+    "outcome": "pass",
+    "program_result": 12,
+    "startup_s": 2.421,
+    "task": "loop-4",
+    "total_elapsed_s": 8.25,
+    "usage": {
+      "completion_tokens": 22,
+      "prompt_tokens": 213,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 235
+    }
+  },
+  {
+    "aeth_sha256": "9e2065cc40599b7bef0b0126f617250afc43946e42ef50fb5dd7e4591e3a3bc7",
+    "arm": "semantic",
+    "candidate_sha256": "09d752f73c863fc669a02f29f3cd2af7d2b5f52695d4cb7b14abb5d655ea01f8",
+    "family": "loop-boundary",
+    "inference_s": 8.375,
+    "outcome": "wrong_behavior",
+    "program_result": 36,
+    "startup_s": 2.437,
+    "task": "loop-4",
+    "total_elapsed_s": 12.437,
+    "usage": {
+      "completion_tokens": 30,
+      "prompt_tokens": 390,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 420
+    }
+  },
+  {
+    "arm": "plain",
+    "error": "ValueError",
+    "family": "conditional",
+    "inference_s": 5.454,
+    "outcome": "invalid_action",
+    "startup_s": 2.468,
+    "task": "branch-1",
+    "total_elapsed_s": 8.297,
+    "usage": {
+      "completion_tokens": 21,
+      "prompt_tokens": 214,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 235
+    }
+  },
+  {
+    "aeth_sha256": "9166a3310131dc83c15007a0b54861fe279d83d8191791f7d1b4ff88bb2004b3",
+    "arm": "semantic",
+    "candidate_sha256": "5fea3fa5d62826f733a14a8c93e2bab35d8ced254fbc08151901fbc912c871b1",
+    "family": "conditional",
+    "inference_s": 15.297,
+    "outcome": "pass",
+    "program_result": 65,
+    "startup_s": 2.672,
+    "task": "branch-1",
+    "total_elapsed_s": 19.75,
+    "usage": {
+      "completion_tokens": 31,
+      "prompt_tokens": 511,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 542
+    }
+  },
+  {
+    "aeth_sha256": "eef360a5580f954b4a6bc3db679fffb21cee2b79abe111d18e7905a288322380",
+    "arm": "semantic",
+    "candidate_sha256": "43a2035efd00e0782e444e2f63e3a5d30597f6e77c4c1167052cf72cb821610d",
+    "family": "conditional",
+    "inference_s": 11.797,
+    "outcome": "pass",
+    "program_result": 21,
+    "startup_s": 2.703,
+    "task": "branch-2",
+    "total_elapsed_s": 16.266,
+    "usage": {
+      "completion_tokens": 31,
+      "prompt_tokens": 518,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 549
+    }
+  },
+  {
+    "arm": "plain",
+    "error": "ValueError",
+    "family": "conditional",
+    "inference_s": 6.0,
+    "outcome": "invalid_action",
+    "startup_s": 2.703,
+    "task": "branch-2",
+    "total_elapsed_s": 9.093,
+    "usage": {
+      "completion_tokens": 23,
+      "prompt_tokens": 221,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 244
+    }
+  },
+  {
+    "arm": "plain",
+    "error": "ValueError",
+    "family": "conditional",
+    "inference_s": 5.985,
+    "outcome": "invalid_action",
+    "startup_s": 2.406,
+    "task": "branch-4",
+    "total_elapsed_s": 8.782,
+    "usage": {
+      "completion_tokens": 23,
+      "prompt_tokens": 221,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 244
+    }
+  },
+  {
+    "aeth_sha256": "1c2ad4912ab4b017286897deb564cd1a3636b9fc6ffd33ac143aca86d6407ac4",
+    "arm": "semantic",
+    "candidate_sha256": "4d728100d313db50d1c0f433af756ad2cd94b1483a0c4f834d11a8472c203e70",
+    "family": "conditional",
+    "inference_s": 11.281,
+    "outcome": "pass",
+    "program_result": 25,
+    "startup_s": 2.391,
+    "task": "branch-4",
+    "total_elapsed_s": 15.266,
+    "usage": {
+      "completion_tokens": 31,
+      "prompt_tokens": 518,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 549
+    }
+  },
+  {
+    "aeth_sha256": "906a2e515d78fbbad2f5dda375eb199a0a5ba4c8c41ad2b45ff5cd662bf9a3aa",
+    "arm": "semantic",
+    "candidate_sha256": "7cbb6a66ddb96da3dbe0764ebadb088eb8d95de479eaf5a8136fb01cc285afd3",
+    "family": "conditional",
+    "inference_s": 10.891,
+    "outcome": "pass",
+    "program_result": 129,
+    "startup_s": 2.406,
+    "task": "branch-3",
+    "total_elapsed_s": 15.0,
+    "usage": {
+      "completion_tokens": 31,
+      "prompt_tokens": 511,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 542
+    }
+  },
+  {
+    "arm": "plain",
+    "error": "ValueError",
+    "family": "conditional",
+    "inference_s": 5.313,
+    "outcome": "invalid_action",
+    "startup_s": 2.391,
+    "task": "branch-3",
+    "total_elapsed_s": 8.078,
+    "usage": {
+      "completion_tokens": 23,
+      "prompt_tokens": 214,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 237
+    }
+  },
+  {
+    "aeth_sha256": "2f86ec734504788642f0deae4ce10e75cde8c4e2c8bb16825153597d16e3d6fb",
+    "arm": "semantic",
+    "candidate_sha256": "47484b1b7ed3627e17c133e127ef48a9ef55466ae68418d5c5785d71ae3f586e",
+    "family": "loop-boundary",
+    "inference_s": 9.125,
+    "outcome": "pass",
+    "program_result": 37,
+    "startup_s": 2.391,
+    "task": "loop-3",
+    "total_elapsed_s": 13.156,
+    "usage": {
+      "completion_tokens": 30,
+      "prompt_tokens": 394,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 424
+    }
+  },
+  {
+    "aeth_sha256": "ddea2ffcb7af5d5a9488efe696d15c6bb7c1cf0170d5f14db29b30b0e1f7badf",
+    "arm": "plain",
+    "candidate_sha256": "6b61383d52eced158dc03a9e84a326b25fd2cf6fa29a33f429e25dc83c21aaca",
+    "family": "loop-boundary",
+    "inference_s": 5.297,
+    "outcome": "wrong_behavior",
+    "program_result": 13,
+    "startup_s": 2.453,
+    "task": "loop-3",
+    "total_elapsed_s": 8.578,
+    "usage": {
+      "completion_tokens": 22,
+      "prompt_tokens": 217,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 239
+    }
+  }
+]

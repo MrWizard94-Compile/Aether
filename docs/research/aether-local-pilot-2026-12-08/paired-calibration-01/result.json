@@ -1,0 +1,32 @@
+[
+  {
+    "arm": "plain",
+    "usage": {
+      "completion_tokens": 21,
+      "prompt_tokens": 272,
+      "total_tokens": 293,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "model_startup_plus_response_s": 8.297,
+    "total_seconds": 8.297,
+    "outcome": "invalid_action",
+    "error": "JSONDecodeError"
+  },
+  {
+    "arm": "semantic",
+    "usage": {
+      "completion_tokens": 31,
+      "prompt_tokens": 671,
+      "total_tokens": 702,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "model_startup_plus_response_s": 14.891,
+    "total_seconds": 14.891,
+    "outcome": "invalid_action",
+    "error": "JSONDecodeError"
+  }
+]

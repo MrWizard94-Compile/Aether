@@ -1,0 +1,21 @@
+{
+  "classification": "live two-episode calibration, not a study effect estimate",
+  "model": "Qwen2.5-Coder-3B-Instruct Q4_K_M",
+  "model_sha256": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7",
+  "engine_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+  "engine_release": "b13075",
+  "aether_sha256": "349d415fadac053f14947013fd04d51ce069e3e0b68d69bdc864c1e00d700eba",
+  "judge_sha256": "d838b10db20f99094400e1bd6a983264ba3bd20e5859ad5c8ffaa36f2b80f0f0",
+  "source_sha256": "0c0bd4e705be65cf3ff300b55f0ef720c8e6711c8e07e472c524941fdc14be6a",
+  "adapter_sha256": "93eaa0c5703eb5d5d5fb4e34d958b52a97db891c271b35c2d6baab4c8c7d83ae",
+  "ordered_arms": [
+    "plain",
+    "semantic"
+  ],
+  "seed": 3982,
+  "max_tokens": 128,
+  "context": 4096,
+  "temperature": 0,
+  "max_actions": 1,
+  "wall_timeout_seconds": 120
+}

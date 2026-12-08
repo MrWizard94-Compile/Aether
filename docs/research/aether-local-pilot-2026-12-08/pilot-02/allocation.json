@@ -1,0 +1,106 @@
+[
+  {
+    "arms": [
+      "plain",
+      "semantic"
+    ],
+    "expected_source": "world loop_pilot_0\n\nweave accumulate [] -> Whole:\n  bind mutable value <- 0\n  bind mutable total <- 0\n  bind mutable index <- 0\n  while less index 2:\n    revise value <- 6\n    revise total <- sum total value\n    revise index <- sum index 1\n  revise value <- 1\n  yield sum total value\n\nweave main [] -> Whole:\n  yield call accumulate\n",
+    "expected_value": 13,
+    "family": "loop-boundary",
+    "instruction": "In accumulate, change the assignment to value inside the while loop that tests index against 2 from 1 to 6. Leave the rest unchanged.",
+    "seed": 54321,
+    "source": "world loop_pilot_0\n\nweave accumulate [] -> Whole:\n  bind mutable value <- 0\n  bind mutable total <- 0\n  bind mutable index <- 0\n  while less index 2:\n    revise value <- 1\n    revise total <- sum total value\n    revise index <- sum index 1\n  revise value <- 1\n  yield sum total value\n\nweave main [] -> Whole:\n  yield call accumulate\n",
+    "task": "loop-1"
+  },
+  {
+    "arms": [
+      "semantic",
+      "plain"
+    ],
+    "expected_source": "world loop_pilot_1\n\nweave accumulate [] -> Whole:\n  bind mutable value <- 0\n  bind mutable total <- 0\n  bind mutable index <- 0\n  while less index 3:\n    revise value <- 1\n    revise total <- sum total value\n    revise index <- sum index 1\n  revise value <- 4\n  yield sum total value\n\nweave main [] -> Whole:\n  yield call accumulate\n",
+    "expected_value": 7,
+    "family": "loop-boundary",
+    "instruction": "In accumulate, change the assignment to value after the while loop has finished from 1 to 4. Leave the rest unchanged.",
+    "seed": 54322,
+    "source": "world loop_pilot_1\n\nweave accumulate [] -> Whole:\n  bind mutable value <- 0\n  bind mutable total <- 0\n  bind mutable index <- 0\n  while less index 3:\n    revise value <- 1\n    revise total <- sum total value\n    revise index <- sum index 1\n  revise value <- 1\n  yield sum total value\n\nweave main [] -> Whole:\n  yield call accumulate\n",
+    "task": "loop-2"
+  },
+  {
+    "arms": [
+      "plain",
+      "semantic"
+    ],
+    "expected_source": "world loop_pilot_3\n\nweave accumulate [] -> Whole:\n  bind mutable value <- 0\n  bind mutable total <- 0\n  bind mutable index <- 0\n  while less index 5:\n    revise value <- 1\n    revise total <- sum total value\n    revise index <- sum index 1\n  revise value <- 7\n  yield sum total value\n\nweave main [] -> Whole:\n  yield call accumulate\n",
+    "expected_value": 12,
+    "family": "loop-boundary",
+    "instruction": "In accumulate, change the assignment to value after the while loop has finished from 1 to 7. Leave the rest unchanged.",
+    "seed": 54323,
+    "source": "world loop_pilot_3\n\nweave accumulate [] -> Whole:\n  bind mutable value <- 0\n  bind mutable total <- 0\n  bind mutable index <- 0\n  while less index 5:\n    revise value <- 1\n    revise total <- sum total value\n    revise index <- sum index 1\n  revise value <- 1\n  yield sum total value\n\nweave main [] -> Whole:\n  yield call accumulate\n",
+    "task": "loop-4"
+  },
+  {
+    "arms": [
+      "plain",
+      "semantic"
+    ],
+    "expected_source": "world branch_pilot_0\n\nweave select [mode: Whole] -> Whole:\n  bind mutable value <- 0\n  choose same mode 3:\n    revise value <- 4\n  otherwise:\n    revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call select 3\n  bind b <- call select 13\n  bind weighted <- product a 16\n  yield sum weighted b\n",
+    "expected_value": 65,
+    "family": "conditional",
+    "instruction": "In select, change the assignment to value when mode equals 3 from 1 to 4. Leave the rest unchanged.",
+    "seed": 54324,
+    "source": "world branch_pilot_0\n\nweave select [mode: Whole] -> Whole:\n  bind mutable value <- 0\n  choose same mode 3:\n    revise value <- 1\n  otherwise:\n    revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call select 3\n  bind b <- call select 13\n  bind weighted <- product a 16\n  yield sum weighted b\n",
+    "task": "branch-1"
+  },
+  {
+    "arms": [
+      "semantic",
+      "plain"
+    ],
+    "expected_source": "world branch_pilot_1\n\nweave select [mode: Whole] -> Whole:\n  bind mutable value <- 0\n  choose same mode 4:\n    revise value <- 1\n  otherwise:\n    revise value <- 5\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call select 4\n  bind b <- call select 14\n  bind weighted <- product a 16\n  yield sum weighted b\n",
+    "expected_value": 21,
+    "family": "conditional",
+    "instruction": "In select, change the assignment to value in the otherwise branch, when mode does not equal 4 from 1 to 5. Leave the rest unchanged.",
+    "seed": 54325,
+    "source": "world branch_pilot_1\n\nweave select [mode: Whole] -> Whole:\n  bind mutable value <- 0\n  choose same mode 4:\n    revise value <- 1\n  otherwise:\n    revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call select 4\n  bind b <- call select 14\n  bind weighted <- product a 16\n  yield sum weighted b\n",
+    "task": "branch-2"
+  },
+  {
+    "arms": [
+      "plain",
+      "semantic"
+    ],
+    "expected_source": "world branch_pilot_3\n\nweave select [mode: Whole] -> Whole:\n  bind mutable value <- 0\n  choose same mode 6:\n    revise value <- 1\n  otherwise:\n    revise value <- 9\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call select 6\n  bind b <- call select 16\n  bind weighted <- product a 16\n  yield sum weighted b\n",
+    "expected_value": 25,
+    "family": "conditional",
+    "instruction": "In select, change the assignment to value in the otherwise branch, when mode does not equal 6 from 1 to 9. Leave the rest unchanged.",
+    "seed": 54326,
+    "source": "world branch_pilot_3\n\nweave select [mode: Whole] -> Whole:\n  bind mutable value <- 0\n  choose same mode 6:\n    revise value <- 1\n  otherwise:\n    revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call select 6\n  bind b <- call select 16\n  bind weighted <- product a 16\n  yield sum weighted b\n",
+    "task": "branch-4"
+  },
+  {
+    "arms": [
+      "semantic",
+      "plain"
+    ],
+    "expected_source": "world branch_pilot_2\n\nweave select [mode: Whole] -> Whole:\n  bind mutable value <- 0\n  choose same mode 5:\n    revise value <- 8\n  otherwise:\n    revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call select 5\n  bind b <- call select 15\n  bind weighted <- product a 16\n  yield sum weighted b\n",
+    "expected_value": 129,
+    "family": "conditional",
+    "instruction": "In select, change the assignment to value when mode equals 5 from 1 to 8. Leave the rest unchanged.",
+    "seed": 54327,
+    "source": "world branch_pilot_2\n\nweave select [mode: Whole] -> Whole:\n  bind mutable value <- 0\n  choose same mode 5:\n    revise value <- 1\n  otherwise:\n    revise value <- 1\n  yield value\n\nweave main [] -> Whole:\n  bind a <- call select 5\n  bind b <- call select 15\n  bind weighted <- product a 16\n  yield sum weighted b\n",
+    "task": "branch-3"
+  },
+  {
+    "arms": [
+      "semantic",
+      "plain"
+    ],
+    "expected_source": "world loop_pilot_2\n\nweave accumulate [] -> Whole:\n  bind mutable value <- 0\n  bind mutable total <- 0\n  bind mutable index <- 0\n  while less index 4:\n    revise value <- 9\n    revise total <- sum total value\n    revise index <- sum index 1\n  revise value <- 1\n  yield sum total value\n\nweave main [] -> Whole:\n  yield call accumulate\n",
+    "expected_value": 37,
+    "family": "loop-boundary",
+    "instruction": "In accumulate, change the assignment to value inside the while loop that tests index against 4 from 1 to 9. Leave the rest unchanged.",
+    "seed": 54328,
+    "source": "world loop_pilot_2\n\nweave accumulate [] -> Whole:\n  bind mutable value <- 0\n  bind mutable total <- 0\n  bind mutable index <- 0\n  while less index 4:\n    revise value <- 1\n    revise total <- sum total value\n    revise index <- sum index 1\n  revise value <- 1\n  yield sum total value\n\nweave main [] -> Whole:\n  yield call accumulate\n",
+    "task": "loop-3"
+  }
+]

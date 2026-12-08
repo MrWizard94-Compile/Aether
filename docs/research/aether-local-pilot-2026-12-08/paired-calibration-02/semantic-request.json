@@ -1,0 +1,40 @@
+{
+  "model": "local",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Return exactly one JSON object with keys \"target\" (string) and \"value\" (integer). Do not output Markdown or other text."
+    },
+    {
+      "role": "user",
+      "content": "In select, change only the value assigned when mode is zero from 1 to 7. Keep the sibling and fallback branches, and all other statements, unchanged.\n\nNumbered source:\n1: world authoring_bench\n2: \n3: weave select [mode: Whole] -> Whole:\n4:   bind mutable value <- 3\n5:   choose same mode 0:\n6:     revise value <- 1\n7:   otherwise:\n8:     revise value <- 1\n9:   choose same mode 2:\n10:     revise value <- 3\n11:   yield value\n12: \n13: weave main [] -> Whole:\n14:   bind target <- call select 0\n15:   bind sibling <- call select 1\n16:   bind fallback <- call select 2\n17:   bind a <- product target 16\n18:   bind b <- product sibling 4\n19:   bind c <- sum a b\n20:   yield sum c fallback\n\nUse the AST target string. AST view:\n[{\"target\":\"weave:select/body/1/bright/0\",\"line\":6,\"binding\":\"value\",\"inside\":[\"body\",{\"id\":\"weave:select/body/1/condition\",\"kind\":\"Binary\",\"left\":{\"id\":\"weave:select/body/1/condition/left\",\"kind\":\"Name\",\"name\":\"mode\",\"span\":{\"column\":10,\"line\":5}},\"operation\":\"same\",\"right\":{\"id\":\"weave:select/body/1/condition/right\",\"kind\":\"Whole\",\"span\":{\"column\":10,\"line\":5},\"value\":0},\"span\":{\"column\":10,\"line\":5}},\"whenBright\"]},{\"target\":\"weave:select/body/1/dim/0\",\"line\":8,\"binding\":\"value\",\"inside\":[\"body\",{\"id\":\"weave:select/body/1/condition\",\"kind\":\"Binary\",\"left\":{\"id\":\"weave:select/body/1/condition/left\",\"kind\":\"Name\",\"name\":\"mode\",\"span\":{\"column\":10,\"line\":5}},\"operation\":\"same\",\"right\":{\"id\":\"weave:select/body/1/condition/right\",\"kind\":\"Whole\",\"span\":{\"column\":10,\"line\":5},\"value\":0},\"span\":{\"column\":10,\"line\":5}},\"whenDim\"]},{\"target\":\"weave:select/body/2/bright/0\",\"line\":10,\"binding\":\"value\",\"inside\":[\"body\",{\"id\":\"weave:select/body/2/condition\",\"kind\":\"Binary\",\"left\":{\"id\":\"weave:select/body/2/condition/left\",\"kind\":\"Name\",\"name\":\"mode\",\"span\":{\"column\":10,\"line\":9}},\"operation\":\"same\",\"right\":{\"id\":\"weave:select/body/2/condition/right\",\"kind\":\"Whole\",\"span\":{\"column\":10,\"line\":9},\"value\":2},\"span\":{\"column\":10,\"line\":9}},\"whenBright\"]}]"
+    }
+  ],
+  "temperature": 0,
+  "seed": 3982,
+  "max_tokens": 128,
+  "cache_prompt": false,
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+      "name": "edit",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "value": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

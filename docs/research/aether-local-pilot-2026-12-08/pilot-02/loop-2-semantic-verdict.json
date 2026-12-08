@@ -1,0 +1,20 @@
+{
+  "aeth_sha256": "901dcd185e31fbf12e575a2627b7559767a0e49c98ed733c40f09daf426fa74c",
+  "arm": "semantic",
+  "candidate_sha256": "381797ec5446731e8330f73cfeee6fececba5ff857270cb0ac66ee4c5968cb6f",
+  "family": "loop-boundary",
+  "inference_s": 8.079,
+  "outcome": "wrong_behavior",
+  "program_result": 13,
+  "startup_s": 2.453,
+  "task": "loop-2",
+  "total_elapsed_s": 12.172,
+  "usage": {
+    "completion_tokens": 30,
+    "prompt_tokens": 390,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 420
+  }
+}

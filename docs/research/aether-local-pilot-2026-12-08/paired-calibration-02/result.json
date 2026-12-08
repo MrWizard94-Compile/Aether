@@ -1,0 +1,34 @@
+[
+  {
+    "arm": "plain",
+    "usage": {
+      "completion_tokens": 21,
+      "prompt_tokens": 272,
+      "total_tokens": 293,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "model_startup_plus_response_s": 8.391,
+    "total_seconds": 8.391,
+    "outcome": "invalid_action",
+    "error": "ValueError"
+  },
+  {
+    "arm": "semantic",
+    "usage": {
+      "completion_tokens": 31,
+      "prompt_tokens": 671,
+      "total_tokens": 702,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "model_startup_plus_response_s": 15.141,
+    "total_seconds": 16.313,
+    "outcome": "pass",
+    "program_result": 119,
+    "candidate_sha256": "9b60f70dc8c609210a0c3b85ab467b637e85a17a85cd7e21e636407156f6a843",
+    "aeth_sha256": "94bf562d7cf2ea569918a6a6508416648c6d377f357b4f2d9531916826e24ad7"
+  }
+]
