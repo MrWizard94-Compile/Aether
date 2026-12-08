@@ -1,0 +1,48 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 256,
+  "messages": [
+    {
+      "content": "Return one JSON object with exactly two keys: src/main.ae and lib/math.ae. Each value is the complete corresponding source file, not a section or patch. Keep the existing world, single import, exercise signature, main and sentinel exactly as provided. No extra files, worlds or imports. One or both files may change; return unchanged source verbatim when it needs no change. Use two-space indentation in weave bodies. In a choose branch, revise a mutable binding then yield once at outer weave scope. Use prefix calls and live input n.",
+      "role": "system"
+    },
+    {
+      "content": "Compute 3*n+2 using two cross-module calls: first call scale(n,3), then pass the result into offset(x,2). Keep exercise's signature and add the exported offset helper.\nVisible test: exercise(6) = 20\n\nCurrent caller:\nworld field_app\n\nimport unit \"lib/math.ae\" as field\n\nexport weave exercise [n: Whole] -> Whole:\n  yield call field.scale n 2\n\nweave main [] -> Whole:\n  yield call exercise 6\n\nCurrent library:\nworld field_math\n\nexport weave scale [n: Whole, factor: Whole] -> Whole:\n  yield product n factor\n\nweave sentinel [] -> Whole:\n  yield 733\n",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"src/main.ae\": \"world field_app\\n\\nimport unit \\\"lib/math.ae\\\" as field\\n\\nexport weave exercise [n: Whole] -> Whole:\\n  let scaled = call field.scale n 3\\n  yield call field.offset scaled 2\\n\\nweave main [] -> Whole:\\n  yield call exercise 6\\n\",\n  \"lib/math.ae\": \"world field_math\\n\\nexport weave scale [n: Whole, factor: Whole] -> Whole:\\n  yield product n factor\\n\\nexport weave offset [x: Whole, addend: Whole] -> Whole:\\n  yield sum x addend\\n\\nweave sentinel [] -> Whole:\\n  yield 733\\n\"\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "The Aether project did not compile. Recheck prefix forms, signatures and indentation.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "source_sections",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "lib/math.ae": {
+            "type": "string"
+          },
+          "src/main.ae": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "src/main.ae",
+          "lib/math.ae"
+        ],
+        "type": "object"
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 582,
+  "temperature": 0
+}

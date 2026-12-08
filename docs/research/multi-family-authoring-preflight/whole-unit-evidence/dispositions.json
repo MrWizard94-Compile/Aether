@@ -1,0 +1,15 @@
+{
+  "run_01": {
+    "assignments": 6,
+    "outcomes": [
+      "public_format",
+      "public_format",
+      "public_format",
+      "public_format",
+      "public_build",
+      "public_build"
+    ],
+    "replies": 12,
+    "status": "complete"
+  }
+}

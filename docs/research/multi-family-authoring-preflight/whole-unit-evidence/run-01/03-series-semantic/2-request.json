@@ -1,0 +1,48 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 256,
+  "messages": [
+    {
+      "content": "Return one JSON object with exactly two keys: src/main.ae and lib/math.ae. Each value is the complete corresponding source file, not a section or patch. Keep the existing world, single import, exercise signature, main and sentinel exactly as provided. No extra files, worlds or imports. One or both files may change; return unchanged source verbatim when it needs no change. Use two-space indentation in weave bodies. In a choose branch, revise a mutable binding then yield once at outer weave scope. Use prefix calls and live input n.",
+      "role": "system"
+    },
+    {
+      "content": "Compute the sum of all positive odd integers strictly below Whole n, or zero if there are none. Keep exercise's signature and forward its live argument.\nVisible test: exercise(6) = 9\n\nCurrent caller:\nworld field_app\n\nimport unit \"lib/math.ae\" as field\n\nexport weave exercise [n: Whole] -> Whole:\n  yield call field.series n 1\n\nweave main [] -> Whole:\n  yield call exercise 6\n\nCurrent library:\nworld field_math\n\nexport weave series [n: Whole, stride: Whole] -> Whole:\n  bind mutable i <- 1\n  bind mutable total <- 0\n  while less i n:\n    revise total <- sum total i\n    revise i <- sum i stride\n  yield total\n\nweave sentinel [] -> Whole:\n  yield 733\n",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"src/main.ae\": \"import unit \\\"lib/math.ae\\\" as field\\n\\nexport weave exercise [n: Whole] -> Whole:\\n  yield call field.series n 2\\n\\nweave main [] -> Whole:\\n  yield call exercise 6\\n\",\n  \"lib/math.ae\": \"export weave series [n: Whole, stride: Whole] -> Whole:\\n  bind mutable i <- 1\\n  bind mutable total <- 0\\n  while less i n:\\n    revise total <- sum total i\\n    revise i <- sum i stride\\n  yield total\\n\\nweave sentinel [] -> Whole:\\n  yield 733\"\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Invalid replacement format. Return exactly the two named full files with preserved immutable sections and at least one edit.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "source_sections",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "lib/math.ae": {
+            "type": "string"
+          },
+          "src/main.ae": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "src/main.ae",
+          "lib/math.ae"
+        ],
+        "type": "object"
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 338,
+  "temperature": 0
+}

@@ -1,0 +1,37 @@
+{
+  "arm": "semantic",
+  "elapsed_seconds": 101.609,
+  "outcome": "public_build",
+  "seed": 581,
+  "task": "pipeline",
+  "turns": [
+    {
+      "finish_reason": "stop",
+      "public": "build",
+      "seconds": 45.469,
+      "tokens": {
+        "completion_tokens": 158,
+        "prompt_tokens": 270,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 428
+      },
+      "turn": 1
+    },
+    {
+      "finish_reason": "stop",
+      "public": "build",
+      "seconds": 50.406,
+      "tokens": {
+        "completion_tokens": 154,
+        "prompt_tokens": 450,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 604
+      },
+      "turn": 2
+    }
+  ]
+}

@@ -70,3 +70,23 @@ distinguishes a harness-induced rejection from actual task failure, but
 does not turn the previously blocked runs into comparative model successes.
 The [retrospective receipt](whole-unit-retrospective.json) binds all 12
 existing replies by SHA-256.
+
+## Prospective whole-file calibration
+
+All six planned episodes completed, with 12 replies. Neither writer
+received a candidate. The threshold and loop replies omitted the required
+world declarations and failed common format/scope validation. The pipeline
+replies preserved framing and used the two allowed files, but wrote the
+unsupported binding syntax "let scaled =", so the common product build
+rejected them. The retry did not fix those failures. Each arm used 3,065
+tokens; the median cold episode took 102.02 seconds. Full messages and
+dispositions are in the [whole-file evidence](whole-unit-evidence/dispositions.json).
+The separately passing retrospective loop answer is not a prospective pass.
+
+This is a feasibility result, not a comparative outcome. The two writers
+are downstream of identical prompt and public checks, so these runs can
+locate interface and compiler floors; they do not expose different
+information or authoring tools to the model. An effectiveness study needs
+a stronger, conventional search/read/edit baseline and a semantic
+inspect/edit treatment, with equal budgets, scoring and admissible edits.
+Do not assume adding more identical-response repetitions can measure that.

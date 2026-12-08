@@ -1,0 +1,35 @@
+{
+  "arm": "text",
+  "elapsed_seconds": 95.125,
+  "outcome": "public_format",
+  "seed": 719,
+  "task": "threshold",
+  "turns": [
+    {
+      "finish_reason": "stop",
+      "seconds": 42.75,
+      "tokens": {
+        "completion_tokens": 133,
+        "prompt_tokens": 278,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 411
+      },
+      "turn": 1
+    },
+    {
+      "finish_reason": "stop",
+      "seconds": 46.203,
+      "tokens": {
+        "completion_tokens": 129,
+        "prompt_tokens": 437,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 566
+      },
+      "turn": 2
+    }
+  ]
+}
