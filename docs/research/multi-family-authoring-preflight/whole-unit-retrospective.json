@@ -1,0 +1,88 @@
+{
+  "aether_sha256": "349d415fadac053f14947013fd04d51ce069e3e0b68d69bdc864c1e00d700eba",
+  "both_writers_authored_controls": 4,
+  "classification": "retrospective format diagnosis; no new inference; original outcomes unchanged",
+  "replies": [
+    {
+      "changed": [],
+      "response": "01-threshold-text/1-response.json",
+      "response_sha256": "a06b24aad258a045d0b40eb66f89c86c277d0ca6263c084598d6821a20729ad8",
+      "status": "no_edit"
+    },
+    {
+      "changed": [],
+      "response": "01-threshold-text/2-response.json",
+      "response_sha256": "93af5059a4d0ada8ee5797accaf87460be2e6548eab234763798f214ba761963",
+      "status": "no_edit"
+    },
+    {
+      "changed": [],
+      "response": "02-threshold-semantic/1-response.json",
+      "response_sha256": "ef43aa10ba8b9764798db74b02b2565f65e707d3879f367fc4b1af265dd1c7c8",
+      "status": "no_edit"
+    },
+    {
+      "changed": [],
+      "response": "02-threshold-semantic/2-response.json",
+      "response_sha256": "a5bbb4bd2ad9d6abf618c6c6e9de0fe7c7ee074484fbb14efe64ef5f04b503e2",
+      "status": "no_edit"
+    },
+    {
+      "changed": [
+        "src/main.ae"
+      ],
+      "response": "03-series-semantic/1-response.json",
+      "response_sha256": "d2a223d3f0bd1bc4c8342fdcf6d407a9cf88ed82f27ff6611cb86b3fdc9523ee",
+      "status": "pass"
+    },
+    {
+      "changed": [
+        "src/main.ae"
+      ],
+      "response": "03-series-semantic/2-response.json",
+      "response_sha256": "ebb168983b8d30c1448a46deafa6912199e724409994e31fce6b48fadb72346c",
+      "status": "pass"
+    },
+    {
+      "changed": [
+        "src/main.ae"
+      ],
+      "response": "04-series-text/1-response.json",
+      "response_sha256": "bed9532ba1af41b68b9e0a9288abddce2a80914763d39104daa289fc75131296",
+      "status": "pass"
+    },
+    {
+      "changed": [
+        "src/main.ae"
+      ],
+      "response": "04-series-text/2-response.json",
+      "response_sha256": "e74f4de9a2d4ce59e08c411e75ed9e274ffa59d7193e11d14f7f866f5fcbf7ba",
+      "status": "pass"
+    },
+    {
+      "reason": "immutable unit framing changed",
+      "response": "05-pipeline-text/1-response.json",
+      "response_sha256": "06e981ddb86940555877532726ae0f2b17bc9edb05204bce1e4a3d8064c698eb",
+      "status": "scope_or_format"
+    },
+    {
+      "reason": "immutable unit framing changed",
+      "response": "05-pipeline-text/2-response.json",
+      "response_sha256": "8a7259b2e624c9083567595f8159f3e7d776f5e583fa4c0943e63bb7ef0536ac",
+      "status": "scope_or_format"
+    },
+    {
+      "reason": "immutable unit framing changed",
+      "response": "06-pipeline-semantic/1-response.json",
+      "response_sha256": "4751394212066ecf352c107cc7100d7dbe6d3010cf141acb76f93b84f8993d6d",
+      "status": "scope_or_format"
+    },
+    {
+      "reason": "immutable unit framing changed",
+      "response": "06-pipeline-semantic/2-response.json",
+      "response_sha256": "c2c4eaf9344e5fc8b04d675d8996ef35c116d8a79c84235c9cd2b9c7dd15f64a",
+      "status": "scope_or_format"
+    }
+  ],
+  "scope_rejection_controls": 6
+}

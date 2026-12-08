@@ -52,3 +52,21 @@ legitimate one-unit edits separately from a requirement to change both, and
 keep exactly the same validation in both arms. Any offline normalization of
 these original replies is exploratory and must not change their recorded
 outcomes.
+
+## Retrospective whole-file diagnostic
+
+A separate replay inspected the archived replies without changing their
+original outcomes or making another model call. The whole-file adapter
+accepts only the two declared paths and preserves their world, import, main,
+sentinel and caller declaration. One valid changed unit is enough. Both
+ordinary diff and transaction/v2 reproduced all four authored controls,
+including a caller-only solution, and six scope controls were rejected.
+
+The threshold replies were unchanged starter code. All four loop replies
+already contained the same valid caller-only edit and passed the behavior
+cases when evaluated retrospectively. The pipeline replies changed immutable
+framing and tried to add a new module, so the replay rejected them. This
+distinguishes a harness-induced rejection from actual task failure, but
+does not turn the previously blocked runs into comparative model successes.
+The [retrospective receipt](whole-unit-retrospective.json) binds all 12
+existing replies by SHA-256.
