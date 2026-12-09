@@ -44,6 +44,17 @@ controls. It publishes no solution, instruction, hidden test, or model
 reply. The study has not admitted the ticket, established its independence,
 or registered a holdout; these checks qualify the harness only.
 
+The [private API/data attestation](private-api-data-01-attestation.json)
+covers a distinct standard-library source ticket with different source units
+and behavior than the application rehearsal. Both real writers produced
+identical candidates for each of two authored solutions; the original
+public tests and a separate hidden oracle were run. This is a rehearsal,
+not proof of statistical independence or a new model result. The archive
+keeps the initial closed-import refusal, a compiler diagnostic discrepancy,
+behavior and collateral negatives, and the missing-API baseline. The
+public attestation contains hashes and outcome counts, not the private
+task, source solutions, or hidden cases.
+
 The four public CGP calibrations ran an average of about 66 seconds end to
 end. At that *short calibration* profile, 512 episodes would be about
 9.4 serial hours per wave, before setup, workload variation or reruns
