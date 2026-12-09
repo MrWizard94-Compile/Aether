@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Synthetic only: full-denominator, wrong-identity, and provenance controls."""
+import base64
 import importlib.util
+import json
 from pathlib import Path
+import tempfile
 import unittest
 
 import authorability_heldout_intake as intake
@@ -82,6 +85,128 @@ class PairedTests(unittest.TestCase):
                 f(d,l)
                 with self.assertRaises(ValueError):
                     m.reduction(d,l)
+
+
+
+def archive_receipt(root, row, *, opaque=None, outcome=None, log_bytes=b""):
+    outcome = outcome or row["outcome"]
+    phase = "build"
+    terminal = {"pass": "exit", "timeout": "timeout", "runtime_error": "launch_error"}[outcome]
+    if outcome == "pass":
+        stage = "complete"
+        phases = ("build", "hidden")
+    else:
+        stage = phase
+        phases = (phase,)
+    record = {k: {"status": terminal, "exit_code": 0 if terminal == "exit" else None,
+                  "stdout": {"sha256": intake.sha(log_bytes), "bytes": len(log_bytes)},
+                  "stderr": {"sha256": intake.sha(b""), "bytes": 0}} for k in phases}
+    raw = m.blind.json_bytes({
+        "schema": "aether.authorability-blind-receipt/v1",
+        "opaque_id": opaque or controls.pin(row["trace_sha256"] + "/opaque")[:32],
+        "recipe_sha256": row["judge_sha256"], "candidate_sha256": row["candidate_sha256"],
+        "outcome": outcome, "stage": stage, "phases": record,
+    })
+    pin = intake.sha(raw)
+    artifact = root / pin
+    artifact.mkdir()
+    (artifact / "receipt.json").write_bytes(raw)
+    for name in phases:
+        (artifact / f"{name}.stdout").write_bytes(log_bytes)
+        (artifact / f"{name}.stderr").write_bytes(b"")
+    row["judge_receipt_sha256"] = pin
+    return artifact
+
+
+def bound_demo(root):
+    spec, ledger = demo()
+    ledger["schema"] = m.LEDGER_V2
+    for row in ledger["outcomes"]:
+        if row["outcome"] == "pass":
+            archive_receipt(root, row)
+    text_row = next(r for r in ledger["outcomes"] if r["wave"] == "primary" and r["arm"] == "text")
+    text_row.update(outcome="timeout", candidate_sha256=controls.pin("partially graded"))
+    timeout = archive_receipt(root, text_row, log_bytes=b"stopped part way through")
+    return spec, ledger, text_row, timeout
+
+
+class BoundReceipts(unittest.TestCase):
+    def test_keeps_judge_timeout_distinct_from_prejudge_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            d, l, timed, _ = bound_demo(root)
+            r = m.reduction(d, l, root)
+            self.assertEqual(r["assigned_episodes"], 64)
+            self.assertEqual(r["waves"]["primary"]["arms"]["text"]["judge_receipt_counts"], {"timeout": 1})
+            self.assertEqual(r["waves"]["primary"]["arms"]["text"]["unjudged_counts"], {"runtime_error": 15})
+            self.assertEqual(r["waves"]["primary"]["strata"]["all"]["semantic_only"], 16)
+            self.assertEqual(r, m.reduction(d, {**l, "outcomes": l["outcomes"][::-1]}, root))
+            with self.assertRaisesRegex(ValueError, "for v2 only"):
+                m.reduction(d, l)
+            with self.assertRaisesRegex(ValueError, "cannot carry"):
+                m.reduction(d, {**l, "schema": m.LEDGER_V1})
+            timed["candidate_sha256"] = None
+            with self.assertRaisesRegex(ValueError, "both candidate and receipt pins"):
+                m.reduction(d, l, root)
+
+    def test_preserves_and_binds_replayed_actual_product_runtime_error(self):
+        # Use the prior genuine closed-project public test compiler failure,
+        # not an invented runtime error. Other slots remain synthetic.
+        path = Path(__file__).resolve().parents[1] / "docs" / "research" / "authorability-sourcing"
+        capture = json.loads((path / "blind-judge-setup-failure.json").read_bytes())
+        record = capture["observed"]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            d, l, _, _ = bound_demo(root)
+            row = next(r for r in l["outcomes"] if r["wave"] == "replication" and r["arm"] == "text")
+            old_recipe = row["judge_sha256"]
+            for item in d["tasks"] + l["outcomes"]:
+                if item["judge_sha256"] == old_recipe:
+                    item["judge_sha256"] = record["recipe_sha256"]
+            l["preview_sha256"] = intake.sha(intake.encoded(intake.preview(d)))
+            raw = m.blind.json_bytes(record)
+            pin = intake.sha(raw)
+            row.update(candidate_sha256=record["candidate_sha256"], judge_receipt_sha256=pin)
+            dest = root / pin
+            dest.mkdir()
+            (dest / "receipt.json").write_bytes(raw)
+            for filename, info in capture["logs"].items():
+                (dest / filename).write_bytes(base64.b64decode(info["base64"], validate=True))
+            r = m.reduction(d, l, root)
+            self.assertEqual(r["waves"]["replication"]["arms"]["text"]["judge_receipt_counts"], {"runtime_error": 1})
+            self.assertEqual(r["waves"]["replication"]["strata"]["all"]["neither_pass"], 16)
+
+    def test_rejects_missing_changed_and_misattributed_receipts(self):
+        for fault in ("missing log", "changed log", "changed receipt", "wrong candidate",
+                      "wrong status", "wrong recipe", "duplicate opaque"):
+            with self.subTest(fault=fault), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                d, l, row, artifact = bound_demo(root)
+                p = artifact / "receipt.json"
+                if fault == "missing log":
+                    (artifact / "build.stdout").unlink()
+                elif fault == "changed log":
+                    (artifact / "build.stdout").write_bytes(b"x" * len(b"stopped part way through"))
+                elif fault == "changed receipt":
+                    p.write_bytes(p.read_bytes() + b"\n")
+                elif fault == "wrong candidate":
+                    row["candidate_sha256"] = controls.pin("not the submitted file")
+                elif fault == "wrong status":
+                    row["outcome"] = "runtime_error"
+                elif fault == "wrong recipe":
+                    original = row["judge_sha256"]
+                    wrong = controls.pin("unassigned judge")
+                    for item in d["tasks"] + l["outcomes"]:
+                        if item["judge_sha256"] == original:
+                            item["judge_sha256"] = wrong
+                    l["preview_sha256"] = intake.sha(intake.encoded(intake.preview(d)))
+                else:
+                    other = next(r for r in l["outcomes"] if r["outcome"] == "pass")
+                    another = root / other["judge_receipt_sha256"] / "receipt.json"
+                    copy_id = json.loads(another.read_bytes())["opaque_id"]
+                    archive_receipt(root, row, opaque=copy_id)
+                with self.assertRaises(ValueError):
+                    m.reduction(d, l, root)
 
 
 if __name__=="__main__":

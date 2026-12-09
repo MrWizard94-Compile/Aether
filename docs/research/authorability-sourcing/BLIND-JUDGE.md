@@ -33,11 +33,17 @@ classification. These are process controls, not model outputs.
 The judge is not a controller: before live use, separately enforce
 provider/judge directory isolation, preregister compiler-failure and outage
 classification, and join opaque receipts to trial IDs only after scoring.
-The current paired reducer does not directly ingest receipt-bearing
-timeouts or runtime errors; retain their raw receipts outside that reducer
-until the ledger contract is updated rather than stripping them. It covers
-one closed project, not workspace package resolution or arbitrary commands.
-Keep the test/recipe private until release is safe for the full study.
+The v2 paired ledger can preserve a timeout or runtime failure with both
+candidate and receipt pins, or record a pre-judge outage without either.
+Bind each graded result to its opaque receipt, exact candidate and recipe
+pins, and unchanged raw process logs in a private digest-keyed archive:
+\`<receipt-sha256>/receipt.json\` and the matching \`<phase>.stdout\` and
+\`<phase>.stderr\`. Outcome accounting distinguishes judge receipts from
+unjudged episodes and never drops either from the denominator.
+
+The bridge does not orchestrate inference, prove filesystem isolation,
+verify raw model traces, or score arbitrary workspaces. Keep the recipes
+and raw logs private until release is safe for the full study.
 
 Run from the repository root with any already built and trusted local CLI:
 

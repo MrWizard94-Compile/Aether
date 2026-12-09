@@ -47,6 +47,13 @@ unreported quantities. Label outages separately without dropping them from
 the primary denominator. Append results and negative findings to GitHub,
 including failed preflights, never just successful trials.
 
+For the local rehearsal, a v2 paired ledger must verify each blind receipt
+and its raw phase logs in the
+[private archive format](authorability-sourcing/BLIND-JUDGE.md). It keeps
+judge timeouts distinct from assignments that never reached the judge.
+This is descriptive reconciliation, not a study seal or attribution of
+runtime failures to either workflow.
+
 ## Decision and stop rules
 
 - Primary endpoint: paired absolute difference in final verified pass rates.

@@ -4,6 +4,9 @@ import argparse
 from collections import Counter, defaultdict
 import json
 from pathlib import Path
+import re
+
+import authorability_blind_judge as blind
 
 import authorability_heldout_intake as intake
 
@@ -11,6 +14,11 @@ CAP = 3_000_000
 STATUS = frozenset({"pass", "wrong", "out_of_scope", "invalid_action",
                    "unsupported", "timeout", "runtime_error", "no_candidate"})
 JUDGED = frozenset({"pass", "wrong", "out_of_scope"})
+OUTAGES = frozenset({"timeout", "runtime_error"})
+LEDGER_V1 = "aether.authorability-paired-outcomes/v1"
+LEDGER_V2 = "aether.authorability-paired-outcomes/v2"
+RECEIPT_KEYS = {"schema", "opaque_id", "recipe_sha256", "candidate_sha256", "outcome", "stage", "phases"}
+PHASES = ("build", "public", "hidden")
 COUNTERS = ("input_tokens", "output_tokens", "elapsed_ms")
 ROW = {"wave", "task", "arm", "outcome", "trace_sha256", "candidate_sha256",
        "judge_receipt_sha256", "judge_sha256", *COUNTERS}
@@ -28,33 +36,105 @@ def read(path):
     return json.loads(raw, object_pairs_hook=intake.unique_keys, parse_constant=intake.bad_number)
 
 
-def validate_outcome(row, slot):
+def validate_outcome(row, slot, *, bound):
     check(type(row) is dict and set(row) == ROW, "unknown outcome shape")
     status = row["outcome"]
     check(type(status) is str and status in STATUS, "unknown outcome status")
     check(intake.pin(row["trace_sha256"]), "attempt must pin its complete trace")
     check(row["judge_sha256"] == slot["judge_sha256"], "wrong judge package for assigned task")
+    pins = row["candidate_sha256"], row["judge_receipt_sha256"]
+    no_receipt = all(value is None for value in pins)
+    complete = all(intake.pin(value) for value in pins)
     if status in JUDGED:
-        check(intake.pin(row["candidate_sha256"]) and intake.pin(row["judge_receipt_sha256"]),
-              "judged candidate and blind receipt pins required")
+        check(complete, "judged candidate and blind receipt pins required")
+    elif bound and status in OUTAGES:
+        check(no_receipt or complete, "outage receipt must have both candidate and receipt pins")
     else:
-        check(row["candidate_sha256"] is None and row["judge_receipt_sha256"] is None,
-              "unjudged outcome cannot carry a judged candidate")
+        check(no_receipt, "unjudged outcome cannot carry a judged candidate")
     for key in COUNTERS:
         value = row[key]
         check(value is None or type(value) is int and 0 <= value <= 2**53-1,
               "unreported counters must be null; reported counters must be nonnegative integers")
 
 
-def reduction(design, ledger):
+def checked_file(directory, name):
+    path = directory / name
+    check(not path.is_symlink() and path.is_file() and path.resolve().parent == directory,
+          "sealed receipt or process log is missing or indirect")
+    return path
+
+
+def verify_receipt(row, vault):
+    # Only digest-derived, single-level lookup in an operator-selected archive.
+    pin = row["judge_receipt_sha256"]
+    directory = vault / pin
+    check(not directory.is_symlink() and directory.is_dir() and directory.resolve().parent == vault,
+          "missing or indirect receipt directory")
+    receipt = checked_file(directory, "receipt.json")
+    with receipt.open("rb") as f:
+        raw = f.read(65537)
+    check(len(raw) <= 65536 and intake.sha(raw) == pin, "blind receipt bytes do not match ledger pin")
+    item = blind.parse(raw)
+    check(type(item) is dict and set(item) == RECEIPT_KEYS
+          and item["schema"] == "aether.authorability-blind-receipt/v1", "unknown blind receipt")
+    check(type(item["opaque_id"]) is str and re.fullmatch(r"[a-f0-9]{32}", item["opaque_id"]),
+          "invalid opaque receipt id")
+    check(item["candidate_sha256"] == row["candidate_sha256"]
+          and item["recipe_sha256"] == row["judge_sha256"]
+          and item["outcome"] == row["outcome"], "receipt candidate, recipe, or result mismatch")
+    phases, stage, outcome = item["phases"], item["stage"], item["outcome"]
+    check(type(phases) is dict and phases.keys() <= set(PHASES)
+          and type(stage) is str, "unknown receipt stages")
+    expected = {phase for phase in PHASES if phase in phases}
+    if stage in PHASES:
+        check("build" in expected and stage in expected
+              and all(PHASES.index(p) <= PHASES.index(stage) for p in expected),
+              "receipt stops at wrong phase")
+        check(outcome in ({"wrong"} | OUTAGES), "unexpected phase outcome")
+    else:
+        early = {"source_inventory": "out_of_scope", "immutable_source": "out_of_scope", "no_change": "wrong"}
+        if stage == "complete":
+            check(outcome == "pass" and {"build", "hidden"} <= expected, "incomplete passing receipt")
+        else:
+            check(stage in early and outcome == early[stage] and not expected, "invalid early decision")
+    for phase, log in phases.items():
+        check(type(log) is dict and set(log) == {"status", "exit_code", "stdout", "stderr"},
+              "unknown process receipt shape")
+        status, code = log["status"], log["exit_code"]
+        check((status == "exit" and type(code) is int)
+              or (status in ("timeout", "launch_error") and code is None), "invalid process terminal state")
+        if phase != stage:
+            check(status == "exit" and code == 0, "nonterminal subprocess was not successful")
+        elif outcome == "timeout":
+            check(status == "timeout", "judge timeout missing subprocess timeout")
+        elif outcome == "wrong":
+            check(status == "exit" and code != 0, "wrong phase lacks failed subprocess")
+        else:
+            check(status in ("exit", "launch_error"), "runtime error inconsistent with subprocess")
+        for stream in ("stdout", "stderr"):
+            expected_log = log[stream]
+            check(type(expected_log) is dict and set(expected_log) == {"sha256", "bytes"}
+                  and intake.pin(expected_log["sha256"]) and type(expected_log["bytes"]) is int
+                  and 0 <= expected_log["bytes"] <= 128 * 1024 * 1024, "invalid process log pin")
+            path = checked_file(directory, f"{phase}.{stream}")
+            check(path.stat().st_size == expected_log["bytes"]
+                  and blind.file_info(path) == expected_log, "process log bytes do not match receipt")
+    return item["opaque_id"]
+
+
+def reduction(design, ledger, archive=None):
     # Recreate assignments independently; never trust the outcome ledger to
     # define the denominator or a caller-supplied preview to enumerate trials.
     frozen = intake.preview(design)
     pin = intake.sha(intake.encoded(frozen))
     check(type(ledger) is dict and set(ledger) == {"schema","preview_sha256","mode","outcomes"},
           "unexpected ledger fields")
-    check(ledger["schema"] == "aether.authorability-paired-outcomes/v1" and ledger["preview_sha256"] == pin,
+    check(ledger["schema"] in (LEDGER_V1, LEDGER_V2) and ledger["preview_sha256"] == pin,
           "ledger does not match exact proposed preview")
+    bound = ledger["schema"] == LEDGER_V2
+    check(bound == (archive is not None), "exact receipt archive required for v2 only")
+    archive = archive.resolve(strict=True) if bound else None
+    check(not bound or archive.is_dir(), "receipt archive must be a directory")
     check(ledger["mode"] in ("synthetic_control","recorded_unsealed_observations"), "bad ledger mode")
     slots={(row["wave"],row["task"],row["arm"]):row for row in frozen["schedule"]}
     outcomes=ledger["outcomes"]
@@ -63,18 +143,23 @@ def reduction(design, ledger):
     observed={}
     traces=set()
     judges=set()
+    opaque_ids=set()
     for row in outcomes:
         check(type(row) is dict and all(type(row.get(k)) is str for k in ("wave","task","arm")),
               "invalid outcome identity")
         key=tuple(row[k] for k in ("wave","task","arm"))
         check(key in slots and key not in observed, "unknown or duplicate assigned episode")
-        validate_outcome(row,slots[key])
+        validate_outcome(row,slots[key],bound=bound)
         trace, judge = row["trace_sha256"],row["judge_receipt_sha256"]
         check(trace not in traces and (judge is None or judge not in judges),
               "duplicate trace or blind receipt")
         traces.add(trace)
         if judge is not None:
             judges.add(judge)
+            if bound:
+                opaque = verify_receipt(row, archive)
+                check(opaque not in opaque_ids, "duplicate opaque receipt id")
+                opaque_ids.add(opaque)
         observed[key]=row
     pairs=defaultdict(list)
     for (wave,task,arm), info in slots.items():
@@ -104,8 +189,13 @@ def reduction(design, ledger):
                              "sum_reported":sum(present) if present else None}
             arms[arm]={"outcome_counts":dict(sorted(Counter(r["outcome"] for r in rows).items())),
                        "assignment_count":len(rows),"counters":stats}
+            if bound:
+                arms[arm]["judge_receipt_counts"] = dict(sorted(Counter(
+                    r["outcome"] for r in rows if r["judge_receipt_sha256"] is not None).items()))
+                arms[arm]["unjudged_counts"] = dict(sorted(Counter(
+                    r["outcome"] for r in rows if r["judge_receipt_sha256"] is None).items()))
         result[wave]={"arms":arms,"strata":groups}
-    return {"schema":"aether.authorability-paired-counts/v1",
+    return {"schema":f"aether.authorability-paired-counts/v{2 if bound else 1}",
             "status":"descriptive_counts_only_no_claim",
             "mode":ledger["mode"],"preview_sha256":pin,
             "assigned_episodes":len(slots),"waves":result}
@@ -115,9 +205,10 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("intake",type=Path)
     p.add_argument("outcomes",type=Path)
+    p.add_argument("--receipt-archive", type=Path, help="private digest-keyed folder required for v2 ledgers")
     a=p.parse_args()
     try:
-        r=reduction(read(a.intake),read(a.outcomes))
+        r=reduction(read(a.intake),read(a.outcomes),a.receipt_archive)
     except (OSError,ValueError,TypeError,RecursionError) as e:
         p.exit(1,"paired reconciliation refused: "+str(e)+"\n")
     print(json.dumps(r,sort_keys=True,indent=2))
