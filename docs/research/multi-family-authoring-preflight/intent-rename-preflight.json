@@ -1,0 +1,35 @@
+{
+  "baseline": [
+    7,
+    1,
+    11,
+    -5
+  ],
+  "candidate_aeth_sha256": "1b96b9b875b551779451ac3bba628d4574ba1150265bcb0047b3cf624ef7340d",
+  "edited_files": {
+    "showcases/arena_inventory/audit.ae": 0,
+    "showcases/arena_inventory/main.ae": 2,
+    "showcases/arena_inventory/stock.ae": 1
+  },
+  "mode": "authored preflight only; no inference",
+  "naive_global_replacement": "runtime pass, scope fail",
+  "ordinary": [
+    7,
+    1,
+    11,
+    -5
+  ],
+  "plan_sha256": "9d8847d6000c8df20e0e43344486c076cd85e856a8090c8510e6f78d6ec32f33",
+  "semantic": [
+    7,
+    1,
+    11,
+    -5
+  ],
+  "sources": {
+    "showcases/arena_inventory/audit.ae": "ba448f3a975f41dcb6cc2c96795002ada87776bfccf44252c66c8b523ec82583",
+    "showcases/arena_inventory/main.ae": "e9f6c43412788a4387a6c8404ca43d85bae11aa9aaf7bfc5308673ace995d979",
+    "showcases/arena_inventory/stock.ae": "d1e7c8569459ecdeb5ce2f05c56c7194c58b10e443a7698ed95a45792237c536"
+  },
+  "stale_refused": true
+}

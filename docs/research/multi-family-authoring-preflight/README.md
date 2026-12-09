@@ -338,3 +338,23 @@ freezes two reverse-ordered pairs before the first inference and saves every
 submission, accepted candidate, and terminal outcome. The offline judge is
 available only after a model session has ended. These two task samples are
 calibration, not proof of a tool effect or general language productivity.
+
+### Intent-based rename as a separate practical task
+
+[The authored rename preflight](intent_rename_preflight.py) derives a fixture
+from the shipped arena inventory example in a disposable directory. It
+changes the public name of the stock quantity parser and both call sites.
+A third library exports the same spelling and is used at runtime, but its
+name and call must remain unchanged. The independently authored Git diff
+and real Aether rename plan/candidate produce equal source and bytecode.
+Both preserve all four runtime results. A global replacement also preserves
+all runtime results but changes the decoy and fails scope. A stale plan
+produces no candidate. See the [exact receipt](intent-rename-preflight.json).
+
+This is a proof about qualifying the task and its judge, not a model
+performance result. The first setup incorrectly read the candidate manifest
+from a nonexistent project field and stopped before runtime; the corrected
+preflight verifies the actual manifest and bytecode digests. The model pilot
+will need separate task instructions and a frozen allocation. A second
+distinct local model is a candidate for a later calibration or replication,
+not a reason to abandon the first model's recorded outcomes.
