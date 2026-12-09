@@ -23,7 +23,7 @@ The original wrapper stopped before generation because its HTTP helper
 shadowed the imported module. The [archive index](archive-index.json)
 includes that attempt and all eight later requests, raw model responses,
 port replies, token/timing receipts, model pins and runtime logs. The only
-public redactions remove workstation path prefixes. The read/report task
+public redactions remove workstation path prefixes; Git normalizes the runner log to LF. The read/report task
 and proof come from the [public scripted journey](../../../../tools/test-authorability-port-journey.py);
 none of the private tasks, keys or hidden rubrics were used.
 

@@ -90,8 +90,9 @@
     {
       "file": "pair/runner.err.txt",
       "raw_sha256": "3ef71021e47dcff1d5ee98a75c91b1b7448df8508f4fbf45fb3a6cb9c800cf11",
-      "stored_sha256": "cb877cc5ab764d74426078ce16b430e15f07d33d0d5c3f5eb1f7359404d3c487",
-      "redacted": true
+      "stored_sha256": "e5f2b5b97c87a1bbd01ca783cae0ed1f3302951de60f1323eb416a0967cee091",
+      "redacted": true,
+      "git_newline_normalization": "CRLF to LF"
     },
     {
       "file": "pair/runner.json",
@@ -311,7 +312,7 @@
     }
   ],
   "setup_failure": "Original script used http for both the module and helper; health query failed with AttributeError before any generation; owned process was terminated in finally.",
-  "private_data_policy": "Only Windows path prefixes are redacted in the public copy; exact originals kept outside Git.",
+  "private_data_policy": "Windows path prefixes are redacted and Git normalizes the runner-log line endings in the public copy; exact originals kept outside Git.",
   "results": {
     "text": {
       "outcome": "call_limit",
