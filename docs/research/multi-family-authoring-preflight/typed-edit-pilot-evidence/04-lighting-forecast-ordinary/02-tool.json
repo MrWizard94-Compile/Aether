@@ -1,0 +1,21 @@
+{
+  "lines": [
+    {
+      "line": 6,
+      "text": "  yield call field.policy n"
+    },
+    {
+      "line": 7,
+      "text": ""
+    },
+    {
+      "line": 8,
+      "text": "weave main [] -> Whole:"
+    },
+    {
+      "line": 9,
+      "text": "  yield call exercise 6"
+    }
+  ],
+  "status": "ok"
+}

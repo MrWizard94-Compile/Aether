@@ -1,0 +1,198 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 320,
+  "messages": [
+    {
+      "content": "Use one tool action JSON object per reply. Both editing environments share this tool menu:\n{\"action\":\"regions\"} shows writable bodies and 12-character snapshots.\n{\"action\":\"list\"} lists source files.\n{\"action\":\"read\",\"unit\":\"lib/math.ae\",\"start\":1,\"count\":12} reads up to 12 numbered lines.\n{\"action\":\"grep\",\"symbol\":\"name\"} searches source symbols.\n{\"action\":\"submit\",\"edits\":[{\"region\":\"exercise\",\"snapshot\":\"copy matching snapshot\",\"rows\":[[\"return\",\"sum\",\"n\",1]]}]} proposes typed statement rows. Include all intended edits together; each submit starts from the original snapshot and replaces any earlier candidate. Never send weave headers or source text. The above is an unrelated format example, not a solution.\n{\"action\":\"public_check\"} checks the visible example.\n{\"action\":\"finish\"} stops.\nRows: [\"let\",\"x\",\"call\",\"alias.helper\",\"n\"] binds a value, [\"var\",\"x\",0] binds a mutable value, [\"if\",\"less\",2,\"n\"] opens a branch, [\"set\",\"x\",\"sum\",\"x\",1] changes a mutable value, [\"end\"] closes the branch, [\"return\",\"x\"] returns it (outside a branch). Expressions are a name or literal, or [sum|difference|product, atom, atom], or [call, callee, atom]. No new declarations or imports. End a branch before returning. Read both editable units before writing; change both bodies as required. Copy each matching snapshot from regions.\nYou have numbered text search, reads, and a coordinated Git diff writer.",
+      "role": "system"
+    },
+    {
+      "content": "The public entry takes fixture counts; use the existing helper to convert them and pass its wattage to the library policy. Change the policy to add three watts of overhead only when wattage exceeds eight. Keep the helper and export signatures.\nVisible example: exercise(3) = 15. Start with one tool action.",
+      "role": "user"
+    },
+    {
+      "content": "{\"action\":\"regions\"}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"regions\":[{\"first_line\":6,\"last_line\":6,\"region\":\"exercise\",\"snapshot\":\"e6025b64750d\",\"unit\":\"src/main.ae\"},{\"first_line\":4,\"last_line\":4,\"region\":\"policy\",\"snapshot\":\"44daee6a65e0\",\"unit\":\"lib/math.ae\"}],\"status\":\"ok\"}\nGive the next action.",
+      "role": "user"
+    },
+    {
+      "content": "{\"action\":\"read\",\"unit\":\"src/main.ae\",\"start\":6,\"count\":12}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"lines\":[{\"line\":6,\"text\":\"  yield call field.policy n\"},{\"line\":7,\"text\":\"\"},{\"line\":8,\"text\":\"weave main [] -> Whole:\"},{\"line\":9,\"text\":\"  yield call exercise 6\"}],\"status\":\"ok\"}\nGive the next action.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "typed_calibration_action",
+      "schema": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "list",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "regions",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "read",
+                "type": "string"
+              },
+              "count": {
+                "type": "integer"
+              },
+              "start": {
+                "type": "integer"
+              },
+              "unit": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "unit",
+              "start",
+              "count"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "grep",
+                "type": "string"
+              },
+              "symbol": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "symbol"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "submit",
+                "type": "string"
+              },
+              "edits": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "region": {
+                      "enum": [
+                        "exercise",
+                        "policy"
+                      ],
+                      "type": "string"
+                    },
+                    "rows": {
+                      "items": {
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "integer"
+                            }
+                          ]
+                        },
+                        "maxItems": 5,
+                        "minItems": 1,
+                        "type": "array"
+                      },
+                      "maxItems": 10,
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "snapshot": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "region",
+                    "snapshot",
+                    "rows"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 2,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "action",
+              "edits"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "public_check",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "finish",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 8841,
+  "temperature": 0
+}

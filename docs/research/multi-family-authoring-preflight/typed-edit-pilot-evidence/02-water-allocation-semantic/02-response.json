@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\"action\":\"read\",\"unit\":\"lib/math.ae\",\"start\":4,\"count\":12}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796777100,
+  "id": "chatcmpl-jhbhh4bZYYFgIb8dk3ka72j9Krz2klXR",
+  "model": "<WORKSTATION>\\local-model\\qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 5118.609,
+    "predicted_n": 22,
+    "predicted_per_second": 4.102677114036255,
+    "predicted_per_token_ms": 243.74328571428572,
+    "prompt_ms": 17175.999,
+    "prompt_n": 560,
+    "prompt_per_second": 32.603634874454755,
+    "prompt_per_token_ms": 30.671426785714285
+  },
+  "usage": {
+    "completion_tokens": 22,
+    "prompt_tokens": 560,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 582
+  }
+}

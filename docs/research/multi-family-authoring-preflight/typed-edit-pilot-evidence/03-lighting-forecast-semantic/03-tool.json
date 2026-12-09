@@ -1,0 +1,33 @@
+{
+  "lines": [
+    {
+      "line": 4,
+      "text": "  yield n"
+    },
+    {
+      "line": 5,
+      "text": ""
+    },
+    {
+      "line": 6,
+      "text": "export weave watts [n: Whole] -> Whole:"
+    },
+    {
+      "line": 7,
+      "text": "  yield product n 4"
+    },
+    {
+      "line": 8,
+      "text": ""
+    },
+    {
+      "line": 9,
+      "text": "weave sentinel [] -> Whole:"
+    },
+    {
+      "line": 10,
+      "text": "  yield 733"
+    }
+  ],
+  "status": "ok"
+}

@@ -358,3 +358,34 @@ preflight verifies the actual manifest and bytecode digests. The model pilot
 will need separate task instructions and a frozen allocation. A second
 distinct local model is a candidate for a later calibration or replication,
 not a reason to abandon the first model's recorded outcomes.
+
+#### Typed pilot result
+
+All four allocated episodes ended at the 12-action cap. The
+[full replayed archive](typed-edit-pilot-evidence/) retains all 48 model
+replies, actions, saved candidates, and logs, with workstation paths removed.
+
+| Task | Workflow | Offline disposition | Tokens | Elapsed seconds |
+| --- | --- | --- | ---: | ---: |
+| Water allocation | Ordinary | No candidate | 11,739 | 500.656 |
+| Water allocation | Semantic | No candidate | 12,271 | 482.766 |
+| Lighting forecast | Semantic | Incomplete scope | 12,068 | 494.625 |
+| Lighting forecast | Ordinary | Incomplete scope | 11,492 | 469.171 |
+
+Both water episodes read and searched source, then each submitted six
+proposals that the shared renderer refused. Both lighting episodes saved
+the same caller-only edit, leaving the policy untouched. The saved
+expression exactly matched the unrelated syntax example in the instruction
+(`sum n 1`); this is consistent with copying, not successful task
+reasoning. Later submissions failed the shared renderer, generally because
+they tried to assign to immutable bindings. Neither semantic episode used
+the semantic-only lookup tools. No model ran the public behavior check.
+The offline score was 0/2 in each arm; there is no basis for comparing
+general effectiveness or timing. The next public refactor probe should
+teach its action schema without supplying a near-template candidate.
+
+The exporter replays actual writer candidates and the final scorer using
+the pinned application path. A separate synthetic control verifies
+incomplete transport retention, candidate tamper rejection and refusal
+of an unaccounted file. Its first test miscounted fixture files, expecting
+44 instead of 47, before any new inference; the corrected assertions pass.

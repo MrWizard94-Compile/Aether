@@ -1,0 +1,1108 @@
+[
+  {
+    "original_sha256": "e38b138223734336ac02776e053014d388f6fe67ff23a6f60bbd8d3c310228af",
+    "path": "01-water-allocation-ordinary/01-request.json",
+    "redacted": false,
+    "sha256": "e38b138223734336ac02776e053014d388f6fe67ff23a6f60bbd8d3c310228af",
+    "size_bytes": 6408
+  },
+  {
+    "original_sha256": "94056b40b40a6328d6cf15c9b0ef7679d3ee5b444b2b344924d9b1a2b84b112f",
+    "path": "01-water-allocation-ordinary/01-response.json",
+    "redacted": true,
+    "sha256": "f1800e72302a2137fee309013cdb09429e85dce71acd45bdd016cb194e961375",
+    "size_bytes": 905
+  },
+  {
+    "original_sha256": "61411c133f18aa2fc1ea935e8279aeb9838519e11a7869f3106b16bd6efd8c43",
+    "path": "01-water-allocation-ordinary/01-tool.json",
+    "redacted": false,
+    "sha256": "61411c133f18aa2fc1ea935e8279aeb9838519e11a7869f3106b16bd6efd8c43",
+    "size_bytes": 334
+  },
+  {
+    "original_sha256": "4c52d7bb1a9406aa892f6c72d65b9880a64e1b5fce6f29b3d4ed0d7c2456192b",
+    "path": "01-water-allocation-ordinary/02-request.json",
+    "redacted": false,
+    "sha256": "4c52d7bb1a9406aa892f6c72d65b9880a64e1b5fce6f29b3d4ed0d7c2456192b",
+    "size_bytes": 6844
+  },
+  {
+    "original_sha256": "27149db25b5c4fc25e46a6b026e87151cfa51e98a1c6c294aa7bbf964c148489",
+    "path": "01-water-allocation-ordinary/02-response.json",
+    "redacted": true,
+    "sha256": "fe1d9e72b6b402f2e81829fb3c1e407eb224f00fee24e3bd07c49d42a067b0a5",
+    "size_bytes": 953
+  },
+  {
+    "original_sha256": "64348f0c087a518a88cd9411d738d6dcd0da8b997f5fd979a45781a125ddc833",
+    "path": "01-water-allocation-ordinary/02-tool.json",
+    "redacted": false,
+    "sha256": "64348f0c087a518a88cd9411d738d6dcd0da8b997f5fd979a45781a125ddc833",
+    "size_bytes": 474
+  },
+  {
+    "original_sha256": "b7f20926f81bd4514c99e9aec6519ca8037120df88c9482e2bf39899acb26748",
+    "path": "01-water-allocation-ordinary/03-request.json",
+    "redacted": false,
+    "sha256": "b7f20926f81bd4514c99e9aec6519ca8037120df88c9482e2bf39899acb26748",
+    "size_bytes": 7395
+  },
+  {
+    "original_sha256": "166e01a8dc82aef7d90db585e9ced77bc17725e8e6035d5e04127603f313ce86",
+    "path": "01-water-allocation-ordinary/03-response.json",
+    "redacted": true,
+    "sha256": "baeb5f508a5178e1d44dd389f9a31c66afea9ae270a12892158f339a33613a44",
+    "size_bytes": 952
+  },
+  {
+    "original_sha256": "b19ae8ca3b794b16011b05073f354085361045a9c1a08e953e0d71071270d5cf",
+    "path": "01-water-allocation-ordinary/03-tool.json",
+    "redacted": false,
+    "sha256": "b19ae8ca3b794b16011b05073f354085361045a9c1a08e953e0d71071270d5cf",
+    "size_bytes": 299
+  },
+  {
+    "original_sha256": "d13693f8089a32d3f962151526fa4aed52f745af495895c48b3a78178035bc29",
+    "path": "01-water-allocation-ordinary/04-request.json",
+    "redacted": false,
+    "sha256": "d13693f8089a32d3f962151526fa4aed52f745af495895c48b3a78178035bc29",
+    "size_bytes": 7831
+  },
+  {
+    "original_sha256": "6b2cdeff737640f3611a3348b781ccf25b98f4bb5e493add971ded59715311a6",
+    "path": "01-water-allocation-ordinary/04-response.json",
+    "redacted": true,
+    "sha256": "518f66f850b94fa60a0df407a356a3f725924952691ad5ed4d39f85f66c6ac19",
+    "size_bytes": 921
+  },
+  {
+    "original_sha256": "3f932053e7c84739e6f98ad6b545112f95b6a25b692773e373e3be76436ad322",
+    "path": "01-water-allocation-ordinary/04-tool.json",
+    "redacted": false,
+    "sha256": "3f932053e7c84739e6f98ad6b545112f95b6a25b692773e373e3be76436ad322",
+    "size_bytes": 33
+  },
+  {
+    "original_sha256": "221004c08c225ad1ba921d389c1409774f4ab902a052d1cf8ba1d3635c2d7686",
+    "path": "01-water-allocation-ordinary/05-request.json",
+    "redacted": false,
+    "sha256": "221004c08c225ad1ba921d389c1409774f4ab902a052d1cf8ba1d3635c2d7686",
+    "size_bytes": 8064
+  },
+  {
+    "original_sha256": "ce7fabe3a5b27e6c2f2171d21921e7861180d30d1f078d0f5b3d7fbc91198a90",
+    "path": "01-water-allocation-ordinary/05-response.json",
+    "redacted": true,
+    "sha256": "0a3401d309b6f933e1f7e672278a8f13274a6177d64b067d6b87aa23f7f7308c",
+    "size_bytes": 925
+  },
+  {
+    "original_sha256": "4c44dc22c15fba14a31bff9e2b591f61b99bfad43ebf7f1281e35ad467ec1d06",
+    "path": "01-water-allocation-ordinary/05-tool.json",
+    "redacted": false,
+    "sha256": "4c44dc22c15fba14a31bff9e2b591f61b99bfad43ebf7f1281e35ad467ec1d06",
+    "size_bytes": 281
+  },
+  {
+    "original_sha256": "4284fc4cf67f987cc70698f982b15253efae315173554235802951865b8e0e48",
+    "path": "01-water-allocation-ordinary/06-request.json",
+    "redacted": false,
+    "sha256": "4284fc4cf67f987cc70698f982b15253efae315173554235802951865b8e0e48",
+    "size_bytes": 8484
+  },
+  {
+    "original_sha256": "c25cd076d1372d1dc299193087b98aa891e7a51b1e5adfd002efe0865b434ce3",
+    "path": "01-water-allocation-ordinary/06-response.json",
+    "redacted": true,
+    "sha256": "1bd14edaee590852e4609cf4a9e20f44efacc0dbd375b7e8ec3a704e7adba391",
+    "size_bytes": 953
+  },
+  {
+    "original_sha256": "8680ef9c6d7f6e0a472825564b86f73daeb26189e1cc6d65bec9454fe8eda9e0",
+    "path": "01-water-allocation-ordinary/06-tool.json",
+    "redacted": false,
+    "sha256": "8680ef9c6d7f6e0a472825564b86f73daeb26189e1cc6d65bec9454fe8eda9e0",
+    "size_bytes": 561
+  },
+  {
+    "original_sha256": "7516cf89a6723f62927fd8a869fc5878244d9a55f26231743100c4494536a247",
+    "path": "01-water-allocation-ordinary/07-request.json",
+    "redacted": false,
+    "sha256": "7516cf89a6723f62927fd8a869fc5878244d9a55f26231743100c4494536a247",
+    "size_bytes": 9102
+  },
+  {
+    "original_sha256": "d003084f6532bab8d1d746b6580a1eb40d43dfc78ccc160a9b718f96335c3cf9",
+    "path": "01-water-allocation-ordinary/07-response.json",
+    "redacted": true,
+    "sha256": "138a7e5b418706da5c47ad7c15174fb193bdab199ee707752cbb140abaf1b295",
+    "size_bytes": 1053
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "01-water-allocation-ordinary/07-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "37ace5b9832f808b001d1a5d1ab0556f77cd80e01b55d59b478f6ea6806b5798",
+    "path": "01-water-allocation-ordinary/08-request.json",
+    "redacted": false,
+    "sha256": "37ace5b9832f808b001d1a5d1ab0556f77cd80e01b55d59b478f6ea6806b5798",
+    "size_bytes": 9523
+  },
+  {
+    "original_sha256": "2f1ccfe6f5972d12b8e291e8abe1aba213811082ad5b8c4f20cc68cfe41c1404",
+    "path": "01-water-allocation-ordinary/08-response.json",
+    "redacted": true,
+    "sha256": "e55f87d9836736b79353233e7035491a7f2fa8822efe2abfc692b80a05f2f146",
+    "size_bytes": 1053
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "01-water-allocation-ordinary/08-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "d4c39b3ab7c9657d6aa2e2b21152cdcdfc3b0a22d1a7fc4d9c498f68a0cb9b06",
+    "path": "01-water-allocation-ordinary/09-request.json",
+    "redacted": false,
+    "sha256": "d4c39b3ab7c9657d6aa2e2b21152cdcdfc3b0a22d1a7fc4d9c498f68a0cb9b06",
+    "size_bytes": 9944
+  },
+  {
+    "original_sha256": "d560874b565358b38d4189e61656a35543b49f19767612c68066f79c6e0ea92a",
+    "path": "01-water-allocation-ordinary/09-response.json",
+    "redacted": true,
+    "sha256": "236411a156dba672864df92240a7c1b5d06a1200ce2549a89c490307b62f906f",
+    "size_bytes": 1052
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "01-water-allocation-ordinary/09-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "9a25e611512833646e30e614d2c9fc7b6d45f26a83cef896f7b9d07315f59b1a",
+    "path": "01-water-allocation-ordinary/10-request.json",
+    "redacted": false,
+    "sha256": "9a25e611512833646e30e614d2c9fc7b6d45f26a83cef896f7b9d07315f59b1a",
+    "size_bytes": 10365
+  },
+  {
+    "original_sha256": "79f0343415085c1769cfcfa424126858680c0972718627e1d485fe167a9b3eea",
+    "path": "01-water-allocation-ordinary/10-response.json",
+    "redacted": true,
+    "sha256": "1a63611f26d5fe932d487d164d8ad4788d75ea537dcdd84fc43a5e577e90bb52",
+    "size_bytes": 1053
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "01-water-allocation-ordinary/10-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "019c8c452a37f8d4f99b741ca8082da86f50e50edde4af53654ae1e4ad45cca1",
+    "path": "01-water-allocation-ordinary/11-request.json",
+    "redacted": false,
+    "sha256": "019c8c452a37f8d4f99b741ca8082da86f50e50edde4af53654ae1e4ad45cca1",
+    "size_bytes": 10786
+  },
+  {
+    "original_sha256": "f9283860c527190947018393bfcc542630b75ae791c46bbc2f4ff46bb47dd1ad",
+    "path": "01-water-allocation-ordinary/11-response.json",
+    "redacted": true,
+    "sha256": "915845aa47a1ee50e7a4f0a0765d392871b6a5fd13007458f5e78587f318bf31",
+    "size_bytes": 1055
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "01-water-allocation-ordinary/11-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "fd74bf7222910a13c4fd345f3e5e7e9efcd020d33d634188bfa6d283fa622d48",
+    "path": "01-water-allocation-ordinary/12-request.json",
+    "redacted": false,
+    "sha256": "fd74bf7222910a13c4fd345f3e5e7e9efcd020d33d634188bfa6d283fa622d48",
+    "size_bytes": 11207
+  },
+  {
+    "original_sha256": "6e87f2907bca47e68f257cdb84e1343b2c7cc24f2af6400aa66789a5e587c5e8",
+    "path": "01-water-allocation-ordinary/12-response.json",
+    "redacted": true,
+    "sha256": "3630124854b8a902c63214e61f07a000ed34369c93ef63bb928d7f0f7e617d40",
+    "size_bytes": 1052
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "01-water-allocation-ordinary/12-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "5c6699c5aa9ec97491b791e846cf6785cc4b402b711784a20dce9d7f2b980fc6",
+    "path": "01-water-allocation-ordinary/result.json",
+    "redacted": false,
+    "sha256": "5c6699c5aa9ec97491b791e846cf6785cc4b402b711784a20dce9d7f2b980fc6",
+    "size_bytes": 3983
+  },
+  {
+    "original_sha256": "906b9f945e8623754e688aa7f268263e37b98ccbbc717aa7cde83af70441574f",
+    "path": "01-water-allocation-ordinary/runtime.log",
+    "redacted": true,
+    "sha256": "3682491ccc840c364dd03ff64ec2e24e195a2620678626ff6a873848b1df7e91",
+    "size_bytes": 12146
+  },
+  {
+    "original_sha256": "550176385266036f7fee6cdee7829671ac11df57d981161551b2a725feebd753",
+    "path": "02-water-allocation-semantic/01-request.json",
+    "redacted": false,
+    "sha256": "550176385266036f7fee6cdee7829671ac11df57d981161551b2a725feebd753",
+    "size_bytes": 7573
+  },
+  {
+    "original_sha256": "48129f65474fbbca2b747d863251c6082d1613347f77a30719ab877862c9fefc",
+    "path": "02-water-allocation-semantic/01-response.json",
+    "redacted": true,
+    "sha256": "f591a33d3a102498849e67e4fbd7afb3ef4882d9f2f0940f105baad8e9f64cca",
+    "size_bytes": 894
+  },
+  {
+    "original_sha256": "61411c133f18aa2fc1ea935e8279aeb9838519e11a7869f3106b16bd6efd8c43",
+    "path": "02-water-allocation-semantic/01-tool.json",
+    "redacted": false,
+    "sha256": "61411c133f18aa2fc1ea935e8279aeb9838519e11a7869f3106b16bd6efd8c43",
+    "size_bytes": 334
+  },
+  {
+    "original_sha256": "43b77cb80b9fab6fb9939021704bef98ece019494775ac6c4090bccb80c3433a",
+    "path": "02-water-allocation-semantic/02-request.json",
+    "redacted": false,
+    "sha256": "43b77cb80b9fab6fb9939021704bef98ece019494775ac6c4090bccb80c3433a",
+    "size_bytes": 8009
+  },
+  {
+    "original_sha256": "6c9c36368439f35e40b4f04a9ae1a5abdec0d5bbbe80f53ccc45ff2b525b8a3c",
+    "path": "02-water-allocation-semantic/02-response.json",
+    "redacted": true,
+    "sha256": "5cd59ea46c2c801db7d926f8a5e48cd774b3b42b298b5cfbfbf5c5c841720a7a",
+    "size_bytes": 954
+  },
+  {
+    "original_sha256": "64348f0c087a518a88cd9411d738d6dcd0da8b997f5fd979a45781a125ddc833",
+    "path": "02-water-allocation-semantic/02-tool.json",
+    "redacted": false,
+    "sha256": "64348f0c087a518a88cd9411d738d6dcd0da8b997f5fd979a45781a125ddc833",
+    "size_bytes": 474
+  },
+  {
+    "original_sha256": "57015fb2f3312f5aed1e475d8da45d8223ae06a4eebfbf262dec2d68ea33e15e",
+    "path": "02-water-allocation-semantic/03-request.json",
+    "redacted": false,
+    "sha256": "57015fb2f3312f5aed1e475d8da45d8223ae06a4eebfbf262dec2d68ea33e15e",
+    "size_bytes": 8560
+  },
+  {
+    "original_sha256": "c13ee0fe9f6a18923ccc04c9b7ca39651f5c32af5616c178bc9f93cea2be10d3",
+    "path": "02-water-allocation-semantic/03-response.json",
+    "redacted": true,
+    "sha256": "de29ee60f0e8e1a08cbb83a03e5c6d95eb222d8da19a3f4760c106728966eed0",
+    "size_bytes": 952
+  },
+  {
+    "original_sha256": "b19ae8ca3b794b16011b05073f354085361045a9c1a08e953e0d71071270d5cf",
+    "path": "02-water-allocation-semantic/03-tool.json",
+    "redacted": false,
+    "sha256": "b19ae8ca3b794b16011b05073f354085361045a9c1a08e953e0d71071270d5cf",
+    "size_bytes": 299
+  },
+  {
+    "original_sha256": "be2f73c9db4331eaf3716f00a90b1bda5fe2d44ec0637642f44086b593728a7e",
+    "path": "02-water-allocation-semantic/04-request.json",
+    "redacted": false,
+    "sha256": "be2f73c9db4331eaf3716f00a90b1bda5fe2d44ec0637642f44086b593728a7e",
+    "size_bytes": 8996
+  },
+  {
+    "original_sha256": "799e0ef6d17e50da07c47de57fb53301fd6e7c2ef185f9e8056cf6998ae82c73",
+    "path": "02-water-allocation-semantic/04-response.json",
+    "redacted": true,
+    "sha256": "c30d38d94db2de662ad93e382462033728e8694e86cf924c34ea4441a1c2f0d1",
+    "size_bytes": 931
+  },
+  {
+    "original_sha256": "3f932053e7c84739e6f98ad6b545112f95b6a25b692773e373e3be76436ad322",
+    "path": "02-water-allocation-semantic/04-tool.json",
+    "redacted": false,
+    "sha256": "3f932053e7c84739e6f98ad6b545112f95b6a25b692773e373e3be76436ad322",
+    "size_bytes": 33
+  },
+  {
+    "original_sha256": "6421ff0f8809802f92d111c483b31c0de901d4a9e819b62685462284ca3ad1ca",
+    "path": "02-water-allocation-semantic/05-request.json",
+    "redacted": false,
+    "sha256": "6421ff0f8809802f92d111c483b31c0de901d4a9e819b62685462284ca3ad1ca",
+    "size_bytes": 9229
+  },
+  {
+    "original_sha256": "27a44f335591bf12362e8923d10f970f94aa61d3904c5a357e733a2dbc8f57bd",
+    "path": "02-water-allocation-semantic/05-response.json",
+    "redacted": true,
+    "sha256": "d6ec3d1d67f94c3d4a6e3c67e76e785f5f5d85742cff46a5a2a90311d323c234",
+    "size_bytes": 924
+  },
+  {
+    "original_sha256": "4c44dc22c15fba14a31bff9e2b591f61b99bfad43ebf7f1281e35ad467ec1d06",
+    "path": "02-water-allocation-semantic/05-tool.json",
+    "redacted": false,
+    "sha256": "4c44dc22c15fba14a31bff9e2b591f61b99bfad43ebf7f1281e35ad467ec1d06",
+    "size_bytes": 281
+  },
+  {
+    "original_sha256": "6d7ec28b77bf7e6a8ad862bea1c3dfe5cc267697e1adf8d9ac84f52aba1175f5",
+    "path": "02-water-allocation-semantic/06-request.json",
+    "redacted": false,
+    "sha256": "6d7ec28b77bf7e6a8ad862bea1c3dfe5cc267697e1adf8d9ac84f52aba1175f5",
+    "size_bytes": 9649
+  },
+  {
+    "original_sha256": "b84c0d9bcebb1bce7248ced7b7463910ef0b5974815672ee208dfaed586ecb52",
+    "path": "02-water-allocation-semantic/06-response.json",
+    "redacted": true,
+    "sha256": "0e659fc665de22182022630da56da47b772a7b279b40908f32d7bbe6d713cbc7",
+    "size_bytes": 953
+  },
+  {
+    "original_sha256": "8680ef9c6d7f6e0a472825564b86f73daeb26189e1cc6d65bec9454fe8eda9e0",
+    "path": "02-water-allocation-semantic/06-tool.json",
+    "redacted": false,
+    "sha256": "8680ef9c6d7f6e0a472825564b86f73daeb26189e1cc6d65bec9454fe8eda9e0",
+    "size_bytes": 561
+  },
+  {
+    "original_sha256": "0a2421ab547214ef9e1d155d4efcf12d411ebc412c568eef10928581e7e9d5cf",
+    "path": "02-water-allocation-semantic/07-request.json",
+    "redacted": false,
+    "sha256": "0a2421ab547214ef9e1d155d4efcf12d411ebc412c568eef10928581e7e9d5cf",
+    "size_bytes": 10267
+  },
+  {
+    "original_sha256": "d47b4dcded4110720426cb577038f181f02104cea93f300b2216cf3dec85d537",
+    "path": "02-water-allocation-semantic/07-response.json",
+    "redacted": true,
+    "sha256": "acf6cce48937bedd8064bb26aeb922b41b0e7c9a39c5650c210b0e149f02ee08",
+    "size_bytes": 1018
+  },
+  {
+    "original_sha256": "90c0cc45a6ab2b4fb0266f656f09daab5bf43604f510f8ab0c37020ca10a29e8",
+    "path": "02-water-allocation-semantic/07-tool.json",
+    "redacted": false,
+    "sha256": "90c0cc45a6ab2b4fb0266f656f09daab5bf43604f510f8ab0c37020ca10a29e8",
+    "size_bytes": 112
+  },
+  {
+    "original_sha256": "5d80b0367dd5176450a00860f8c6009a8894eb37cd33426a976ceedfa0373ef9",
+    "path": "02-water-allocation-semantic/08-request.json",
+    "redacted": false,
+    "sha256": "5d80b0367dd5176450a00860f8c6009a8894eb37cd33426a976ceedfa0373ef9",
+    "size_bytes": 10662
+  },
+  {
+    "original_sha256": "14ffeb485e9bf70d69a52b66da2d473485301dd18c97105193122f712f7dc8cb",
+    "path": "02-water-allocation-semantic/08-response.json",
+    "redacted": true,
+    "sha256": "0f46cddc34c2656e5808a9d4ec57f948dff47464cdfffd34251cf37773f45687",
+    "size_bytes": 1085
+  },
+  {
+    "original_sha256": "90c0cc45a6ab2b4fb0266f656f09daab5bf43604f510f8ab0c37020ca10a29e8",
+    "path": "02-water-allocation-semantic/08-tool.json",
+    "redacted": false,
+    "sha256": "90c0cc45a6ab2b4fb0266f656f09daab5bf43604f510f8ab0c37020ca10a29e8",
+    "size_bytes": 112
+  },
+  {
+    "original_sha256": "a672fb341bdc79f03006f5c1dc7155751cb03c8f39dd69a7a3a46d56444f6a59",
+    "path": "02-water-allocation-semantic/09-request.json",
+    "redacted": false,
+    "sha256": "a672fb341bdc79f03006f5c1dc7155751cb03c8f39dd69a7a3a46d56444f6a59",
+    "size_bytes": 11125
+  },
+  {
+    "original_sha256": "e4935dc37d260c50d05c7f8da287c3819c084cd421bc900b6e5e2bc5fe6d91a4",
+    "path": "02-water-allocation-semantic/09-response.json",
+    "redacted": true,
+    "sha256": "9f0ab053e3338084d629412eaf62f03fa50bdc6b4e0d06a8bdeb60990fe0bda8",
+    "size_bytes": 1105
+  },
+  {
+    "original_sha256": "90c0cc45a6ab2b4fb0266f656f09daab5bf43604f510f8ab0c37020ca10a29e8",
+    "path": "02-water-allocation-semantic/09-tool.json",
+    "redacted": false,
+    "sha256": "90c0cc45a6ab2b4fb0266f656f09daab5bf43604f510f8ab0c37020ca10a29e8",
+    "size_bytes": 112
+  },
+  {
+    "original_sha256": "41bd563c1c45105b6ed2abe5e37aa187bfb6dabf3712d1604756ad796d5def2b",
+    "path": "02-water-allocation-semantic/10-request.json",
+    "redacted": false,
+    "sha256": "41bd563c1c45105b6ed2abe5e37aa187bfb6dabf3712d1604756ad796d5def2b",
+    "size_bytes": 11606
+  },
+  {
+    "original_sha256": "a9467b59b770495d7450c16fcd37fd989795c707317b971a535198f9d32aa991",
+    "path": "02-water-allocation-semantic/10-response.json",
+    "redacted": true,
+    "sha256": "a7cfd57106f34ac6d9238a95c9e9fcf5b2e7450e8ba52c02247e222c5910c60e",
+    "size_bytes": 1096
+  },
+  {
+    "original_sha256": "90c0cc45a6ab2b4fb0266f656f09daab5bf43604f510f8ab0c37020ca10a29e8",
+    "path": "02-water-allocation-semantic/10-tool.json",
+    "redacted": false,
+    "sha256": "90c0cc45a6ab2b4fb0266f656f09daab5bf43604f510f8ab0c37020ca10a29e8",
+    "size_bytes": 112
+  },
+  {
+    "original_sha256": "2806bcc4fd8a9c5906d0fb510bf5679f5d840f3d2db3975755eb1a0b998a9525",
+    "path": "02-water-allocation-semantic/11-request.json",
+    "redacted": false,
+    "sha256": "2806bcc4fd8a9c5906d0fb510bf5679f5d840f3d2db3975755eb1a0b998a9525",
+    "size_bytes": 12087
+  },
+  {
+    "original_sha256": "0318665acaf40214250b7cdfc2ff1fc08b34074db75c335ad0752b1a32eb15e6",
+    "path": "02-water-allocation-semantic/11-response.json",
+    "redacted": true,
+    "sha256": "63d6ea26e956e561114924c4d015ccd94f0168f67c9e936bd6c981c55f2b2ea0",
+    "size_bytes": 1104
+  },
+  {
+    "original_sha256": "90c0cc45a6ab2b4fb0266f656f09daab5bf43604f510f8ab0c37020ca10a29e8",
+    "path": "02-water-allocation-semantic/11-tool.json",
+    "redacted": false,
+    "sha256": "90c0cc45a6ab2b4fb0266f656f09daab5bf43604f510f8ab0c37020ca10a29e8",
+    "size_bytes": 112
+  },
+  {
+    "original_sha256": "98960bd130ffbf91cdd6387ddb9fda4cabc96a049b432395df414cbcc51b65af",
+    "path": "02-water-allocation-semantic/12-request.json",
+    "redacted": false,
+    "sha256": "98960bd130ffbf91cdd6387ddb9fda4cabc96a049b432395df414cbcc51b65af",
+    "size_bytes": 12568
+  },
+  {
+    "original_sha256": "ba38cd737b14ca0394c1443f8ce102adfbdf83df5496e7e38ea2921a5ac598ff",
+    "path": "02-water-allocation-semantic/12-response.json",
+    "redacted": true,
+    "sha256": "603618e209e64b01c5d39fddf120499b4187bb65c17d1855f5f93c11837207f7",
+    "size_bytes": 1103
+  },
+  {
+    "original_sha256": "90c0cc45a6ab2b4fb0266f656f09daab5bf43604f510f8ab0c37020ca10a29e8",
+    "path": "02-water-allocation-semantic/12-tool.json",
+    "redacted": false,
+    "sha256": "90c0cc45a6ab2b4fb0266f656f09daab5bf43604f510f8ab0c37020ca10a29e8",
+    "size_bytes": 112
+  },
+  {
+    "original_sha256": "d90ce19694e909b03a09689d4e8e8eb0392cc567150d03f17d39d302b06b638c",
+    "path": "02-water-allocation-semantic/result.json",
+    "redacted": false,
+    "sha256": "d90ce19694e909b03a09689d4e8e8eb0392cc567150d03f17d39d302b06b638c",
+    "size_bytes": 3976
+  },
+  {
+    "original_sha256": "77da9ba841136a9f5bc62afecd272546c25a64fc71faca63e97632b2e253b50f",
+    "path": "02-water-allocation-semantic/runtime.log",
+    "redacted": true,
+    "sha256": "f4e90f049630c5098355bef80e2ff8fff5fd829206be59c71c0fe6c1ed478988",
+    "size_bytes": 12146
+  },
+  {
+    "original_sha256": "6c2c867629408f964e05e06b3453df2da8e395dbfbba31ad7a10cee4ff8ebd51",
+    "path": "03-lighting-forecast-semantic/01-request.json",
+    "redacted": false,
+    "sha256": "6c2c867629408f964e05e06b3453df2da8e395dbfbba31ad7a10cee4ff8ebd51",
+    "size_bytes": 7494
+  },
+  {
+    "original_sha256": "cbb7625d9b6c06f59ae7f68137f4f7b785a1f500dce95e9063a731a912f0a649",
+    "path": "03-lighting-forecast-semantic/01-response.json",
+    "redacted": true,
+    "sha256": "7cea1e6825e54f759fab60bb84b1bf3c0d5cbf203d0caba6545c3363b93a31de",
+    "size_bytes": 906
+  },
+  {
+    "original_sha256": "61411c133f18aa2fc1ea935e8279aeb9838519e11a7869f3106b16bd6efd8c43",
+    "path": "03-lighting-forecast-semantic/01-tool.json",
+    "redacted": false,
+    "sha256": "61411c133f18aa2fc1ea935e8279aeb9838519e11a7869f3106b16bd6efd8c43",
+    "size_bytes": 334
+  },
+  {
+    "original_sha256": "9cffa750568c37e66096681ff94d1d9ecdf01daed148952079ff5dc04ef19aa7",
+    "path": "03-lighting-forecast-semantic/02-request.json",
+    "redacted": false,
+    "sha256": "9cffa750568c37e66096681ff94d1d9ecdf01daed148952079ff5dc04ef19aa7",
+    "size_bytes": 7930
+  },
+  {
+    "original_sha256": "cbf6b904c88008f8d58ba17ab0f38fd31de67e670b57a17aa1a5a469992358a5",
+    "path": "03-lighting-forecast-semantic/02-response.json",
+    "redacted": true,
+    "sha256": "2e6bf5606321f94214171a83b74a4a40a4baf6f4df8dffc32bcb9a69dd68b4af",
+    "size_bytes": 951
+  },
+  {
+    "original_sha256": "b19ae8ca3b794b16011b05073f354085361045a9c1a08e953e0d71071270d5cf",
+    "path": "03-lighting-forecast-semantic/02-tool.json",
+    "redacted": false,
+    "sha256": "b19ae8ca3b794b16011b05073f354085361045a9c1a08e953e0d71071270d5cf",
+    "size_bytes": 299
+  },
+  {
+    "original_sha256": "f36315cccb821c451fb42c91140db97fddb866211403831ee11d5ff1b500fe32",
+    "path": "03-lighting-forecast-semantic/03-request.json",
+    "redacted": false,
+    "sha256": "f36315cccb821c451fb42c91140db97fddb866211403831ee11d5ff1b500fe32",
+    "size_bytes": 8366
+  },
+  {
+    "original_sha256": "6a2cffe987b28fc8beabda05d45bb8f311982ed125f47c5be14407deacb3023e",
+    "path": "03-lighting-forecast-semantic/03-response.json",
+    "redacted": true,
+    "sha256": "dfd45f2af932176ca9f715c3909de4e5be75dc4deb0aa4d2b2f70b1ce5af941e",
+    "size_bytes": 952
+  },
+  {
+    "original_sha256": "52a9a9a72487fee23c57ee660d61b2698f412a842d16818cb8ee76bea8c67219",
+    "path": "03-lighting-forecast-semantic/03-tool.json",
+    "redacted": false,
+    "sha256": "52a9a9a72487fee23c57ee660d61b2698f412a842d16818cb8ee76bea8c67219",
+    "size_bytes": 473
+  },
+  {
+    "original_sha256": "7adfbb5a5422f9c2e16117e4cf2ae39d52de385edd7945c08b39e4c1e274f431",
+    "path": "03-lighting-forecast-semantic/04-candidate.json",
+    "redacted": false,
+    "sha256": "7adfbb5a5422f9c2e16117e4cf2ae39d52de385edd7945c08b39e4c1e274f431",
+    "size_bytes": 398
+  },
+  {
+    "original_sha256": "9cada3155af4aa34346655d68e198cdbbaaa8f6db4aedf1c4876b996592f14b6",
+    "path": "03-lighting-forecast-semantic/04-request.json",
+    "redacted": false,
+    "sha256": "9cada3155af4aa34346655d68e198cdbbaaa8f6db4aedf1c4876b996592f14b6",
+    "size_bytes": 8916
+  },
+  {
+    "original_sha256": "02c621cc305fcfea9a94a7c4421411a7a7ee8d70a91e28b87a3233d3202639e8",
+    "path": "03-lighting-forecast-semantic/04-response.json",
+    "redacted": true,
+    "sha256": "d9ed3b3e9dcf0ae1df6c75de236f488469c243570726e6359cee3f3038583ffb",
+    "size_bytes": 1012
+  },
+  {
+    "original_sha256": "b769a15acf682ab08e5140174ca274b1111ac3f034bd31cb4cdf0b976c75cce8",
+    "path": "03-lighting-forecast-semantic/04-tool.json",
+    "redacted": false,
+    "sha256": "b769a15acf682ab08e5140174ca274b1111ac3f034bd31cb4cdf0b976c75cce8",
+    "size_bytes": 56
+  },
+  {
+    "original_sha256": "1e80cb919c214517e159229242ba548e780a50a62c7c789ef8278e0ad23a7352",
+    "path": "03-lighting-forecast-semantic/05-request.json",
+    "redacted": false,
+    "sha256": "1e80cb919c214517e159229242ba548e780a50a62c7c789ef8278e0ad23a7352",
+    "size_bytes": 9252
+  },
+  {
+    "original_sha256": "5a6398b682a45bc39b9d3930c1c082c2fb5f750ea24c5b20f8f09378853544eb",
+    "path": "03-lighting-forecast-semantic/05-response.json",
+    "redacted": true,
+    "sha256": "6f2e46bdd435f3df2d730ffb736649807d5c8eac35ef2cac36831ebc225ee242",
+    "size_bytes": 1050
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "03-lighting-forecast-semantic/05-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "8e2b8b4efcaa653f5d518e4bad0632966b0799da8d3e9be815736892dfb9a66a",
+    "path": "03-lighting-forecast-semantic/06-request.json",
+    "redacted": false,
+    "sha256": "8e2b8b4efcaa653f5d518e4bad0632966b0799da8d3e9be815736892dfb9a66a",
+    "size_bytes": 9673
+  },
+  {
+    "original_sha256": "3d5478a0a7fc3798161325a1a6cc13bab7c6fbe79ef26286d8315e2c84622990",
+    "path": "03-lighting-forecast-semantic/06-response.json",
+    "redacted": true,
+    "sha256": "6758bee45b81ff422bf3b3e238b646d8d481f91bd4f68b5927620134bcf9e505",
+    "size_bytes": 1050
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "03-lighting-forecast-semantic/06-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "ee88cfb2c51f20c27da569c84b2d0f1c53d585f876ce1a07838f134910349a6b",
+    "path": "03-lighting-forecast-semantic/07-request.json",
+    "redacted": false,
+    "sha256": "ee88cfb2c51f20c27da569c84b2d0f1c53d585f876ce1a07838f134910349a6b",
+    "size_bytes": 10094
+  },
+  {
+    "original_sha256": "797bba533a0d9bb5b0862555faac76a1ececcc41c0bb78f37cd2433350fda2f7",
+    "path": "03-lighting-forecast-semantic/07-response.json",
+    "redacted": true,
+    "sha256": "a3f52f366d4d1e94b10bde50fa8ef53b7eab3593258db344e913eac9797dc9f8",
+    "size_bytes": 1055
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "03-lighting-forecast-semantic/07-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "bb7fe4d9251693bcdecc32aa092ceffa72172b7db07eb2fa3c73dcafd948e20f",
+    "path": "03-lighting-forecast-semantic/08-request.json",
+    "redacted": false,
+    "sha256": "bb7fe4d9251693bcdecc32aa092ceffa72172b7db07eb2fa3c73dcafd948e20f",
+    "size_bytes": 10515
+  },
+  {
+    "original_sha256": "a7e9ac105194627e66f37c84ecf31352fb3ae59ac7adf56d574270b877086225",
+    "path": "03-lighting-forecast-semantic/08-response.json",
+    "redacted": true,
+    "sha256": "139d30a40b82b7f28c59a083b644ed30aaff6c8c66c2659cf8d2d5d5e782a4b7",
+    "size_bytes": 1053
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "03-lighting-forecast-semantic/08-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "e44a9b78ed23a29b50c34846d818af252e3c23d322576393f9d5b533ba624f75",
+    "path": "03-lighting-forecast-semantic/09-request.json",
+    "redacted": false,
+    "sha256": "e44a9b78ed23a29b50c34846d818af252e3c23d322576393f9d5b533ba624f75",
+    "size_bytes": 10936
+  },
+  {
+    "original_sha256": "be888c87bf700a06bc0b2f9862a75b21e987415f200da86d1286a9217e93573d",
+    "path": "03-lighting-forecast-semantic/09-response.json",
+    "redacted": true,
+    "sha256": "cdfc718044375edbb921c4036fde45c2ec8313a98516ab345eede2ddf7d9c644",
+    "size_bytes": 1055
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "03-lighting-forecast-semantic/09-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "397ee83a04bfc6d1e15ce8445ea0fadd51a1d316c11b6a67ff04e4e292d9437f",
+    "path": "03-lighting-forecast-semantic/10-request.json",
+    "redacted": false,
+    "sha256": "397ee83a04bfc6d1e15ce8445ea0fadd51a1d316c11b6a67ff04e4e292d9437f",
+    "size_bytes": 11357
+  },
+  {
+    "original_sha256": "2848a429b8f29980368f835c3924819c164ab95fd3fb501181c6edf9357be4bf",
+    "path": "03-lighting-forecast-semantic/10-response.json",
+    "redacted": true,
+    "sha256": "f52702380c9d43acbddc259dabe7a918262f1ce7bb20bca12a90117c203e1a37",
+    "size_bytes": 1053
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "03-lighting-forecast-semantic/10-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "524ebc035320af96202f81d12b0ca1f0866c2be557be8ceaff6fea596be45aa2",
+    "path": "03-lighting-forecast-semantic/11-request.json",
+    "redacted": false,
+    "sha256": "524ebc035320af96202f81d12b0ca1f0866c2be557be8ceaff6fea596be45aa2",
+    "size_bytes": 11778
+  },
+  {
+    "original_sha256": "c51103d214c3edd06eb47be5b4f20908aa124767dbff84817e2a65446a17b239",
+    "path": "03-lighting-forecast-semantic/11-response.json",
+    "redacted": true,
+    "sha256": "887365ff1ebbc61ee6af57e6ed2c401d1d7d552ffac0e5ff3597734d0e601b7c",
+    "size_bytes": 1043
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "03-lighting-forecast-semantic/11-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "9363aeb1076243bbd956637ed9ec99db831295655028c54796d56a29a61886c9",
+    "path": "03-lighting-forecast-semantic/12-request.json",
+    "redacted": false,
+    "sha256": "9363aeb1076243bbd956637ed9ec99db831295655028c54796d56a29a61886c9",
+    "size_bytes": 12199
+  },
+  {
+    "original_sha256": "e3ae2b7db298dcd1ae15f18a7e4775fa8401e60a5735cbfad612a31d2bf31074",
+    "path": "03-lighting-forecast-semantic/12-response.json",
+    "redacted": true,
+    "sha256": "8ba0eb45aa7fc7ae3879fca68d6b6b04e303b92bda8675a9b936b3367f87a984",
+    "size_bytes": 1054
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "03-lighting-forecast-semantic/12-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "7adfbb5a5422f9c2e16117e4cf2ae39d52de385edd7945c08b39e4c1e274f431",
+    "path": "03-lighting-forecast-semantic/candidate.json",
+    "redacted": false,
+    "sha256": "7adfbb5a5422f9c2e16117e4cf2ae39d52de385edd7945c08b39e4c1e274f431",
+    "size_bytes": 398
+  },
+  {
+    "original_sha256": "82e58f2fa39926e3fc36a19cbe722cb73537c8bcb5cbc40faed71cb24fadf4c2",
+    "path": "03-lighting-forecast-semantic/result.json",
+    "redacted": false,
+    "sha256": "82e58f2fa39926e3fc36a19cbe722cb73537c8bcb5cbc40faed71cb24fadf4c2",
+    "size_bytes": 3989
+  },
+  {
+    "original_sha256": "6d3f20d0f608f69163a17ae22ba66e0e9cde759f75921bb0df08cfa92673ab6e",
+    "path": "03-lighting-forecast-semantic/runtime.log",
+    "redacted": true,
+    "sha256": "67bbd3caf79036b8608ff844f8cadcfa62f2e0c4f09baec3328f4b0970820967",
+    "size_bytes": 12153
+  },
+  {
+    "original_sha256": "eb27c7de3584ba51410b8b655f32ef6305e712e95056719a7e8be8833a5dc8c5",
+    "path": "04-lighting-forecast-ordinary/01-request.json",
+    "redacted": false,
+    "sha256": "eb27c7de3584ba51410b8b655f32ef6305e712e95056719a7e8be8833a5dc8c5",
+    "size_bytes": 6329
+  },
+  {
+    "original_sha256": "96678f59593187f7096b94f61b979b092f0017c362693e30b91be046a85cb429",
+    "path": "04-lighting-forecast-ordinary/01-response.json",
+    "redacted": true,
+    "sha256": "2e2d2d0899ed9e805c23fbf8fb08a934db5a449ed38ae7bcce43d745f80f725b",
+    "size_bytes": 906
+  },
+  {
+    "original_sha256": "61411c133f18aa2fc1ea935e8279aeb9838519e11a7869f3106b16bd6efd8c43",
+    "path": "04-lighting-forecast-ordinary/01-tool.json",
+    "redacted": false,
+    "sha256": "61411c133f18aa2fc1ea935e8279aeb9838519e11a7869f3106b16bd6efd8c43",
+    "size_bytes": 334
+  },
+  {
+    "original_sha256": "dab5b4f993bb036be56f51692f28b4bf8b149e86342d1ffb60d42dfd9fb60aab",
+    "path": "04-lighting-forecast-ordinary/02-request.json",
+    "redacted": false,
+    "sha256": "dab5b4f993bb036be56f51692f28b4bf8b149e86342d1ffb60d42dfd9fb60aab",
+    "size_bytes": 6765
+  },
+  {
+    "original_sha256": "fa58c66dc62d3c89c580341a92cd0c626270b07b81c54c95f1cc2ab539f37fd4",
+    "path": "04-lighting-forecast-ordinary/02-response.json",
+    "redacted": true,
+    "sha256": "7f4a25faee82e64d135719d4d0df089a52e8115890e8ce6e0c1b4bdad94c97e4",
+    "size_bytes": 955
+  },
+  {
+    "original_sha256": "b19ae8ca3b794b16011b05073f354085361045a9c1a08e953e0d71071270d5cf",
+    "path": "04-lighting-forecast-ordinary/02-tool.json",
+    "redacted": false,
+    "sha256": "b19ae8ca3b794b16011b05073f354085361045a9c1a08e953e0d71071270d5cf",
+    "size_bytes": 299
+  },
+  {
+    "original_sha256": "9c290a701f8034447417b81972e8e38c180fea4697b583c2ec77a0544d52fda9",
+    "path": "04-lighting-forecast-ordinary/03-request.json",
+    "redacted": false,
+    "sha256": "9c290a701f8034447417b81972e8e38c180fea4697b583c2ec77a0544d52fda9",
+    "size_bytes": 7201
+  },
+  {
+    "original_sha256": "7f53238149e31f4a91139d65bece1884185bc56d7ad99d7ce295ca8b507ccaa4",
+    "path": "04-lighting-forecast-ordinary/03-response.json",
+    "redacted": true,
+    "sha256": "65a62f0cdb0eb6f523e07ea45c0a755043991c5ce050c55382e9d3f229b7bcf0",
+    "size_bytes": 952
+  },
+  {
+    "original_sha256": "52a9a9a72487fee23c57ee660d61b2698f412a842d16818cb8ee76bea8c67219",
+    "path": "04-lighting-forecast-ordinary/03-tool.json",
+    "redacted": false,
+    "sha256": "52a9a9a72487fee23c57ee660d61b2698f412a842d16818cb8ee76bea8c67219",
+    "size_bytes": 473
+  },
+  {
+    "original_sha256": "a46c75301e2affdba5fb21738e12fedffb2e75f62703c9d551514eaf76e2772f",
+    "path": "04-lighting-forecast-ordinary/04-request.json",
+    "redacted": false,
+    "sha256": "a46c75301e2affdba5fb21738e12fedffb2e75f62703c9d551514eaf76e2772f",
+    "size_bytes": 7751
+  },
+  {
+    "original_sha256": "77b40b3b6bf7f193a241d5089a4ced54f343fb123d903c5c2b9fe56c85b284db",
+    "path": "04-lighting-forecast-ordinary/04-response.json",
+    "redacted": true,
+    "sha256": "c84b3f124a1ffe3ca588e654618b7434764ffa27d947f6661c29e87a5cccbeef",
+    "size_bytes": 926
+  },
+  {
+    "original_sha256": "a672d5b49444367265c6fe771d94ab5aff61f5d0273ed087c992cd252eb53dc7",
+    "path": "04-lighting-forecast-ordinary/04-tool.json",
+    "redacted": false,
+    "sha256": "a672d5b49444367265c6fe771d94ab5aff61f5d0273ed087c992cd252eb53dc7",
+    "size_bytes": 279
+  },
+  {
+    "original_sha256": "7adfbb5a5422f9c2e16117e4cf2ae39d52de385edd7945c08b39e4c1e274f431",
+    "path": "04-lighting-forecast-ordinary/05-candidate.json",
+    "redacted": false,
+    "sha256": "7adfbb5a5422f9c2e16117e4cf2ae39d52de385edd7945c08b39e4c1e274f431",
+    "size_bytes": 398
+  },
+  {
+    "original_sha256": "e5948d901c88f9fbeef1e1725e0ac2dc9976c3301dd11d5dba3b780f7defeb1d",
+    "path": "04-lighting-forecast-ordinary/05-request.json",
+    "redacted": false,
+    "sha256": "e5948d901c88f9fbeef1e1725e0ac2dc9976c3301dd11d5dba3b780f7defeb1d",
+    "size_bytes": 8171
+  },
+  {
+    "original_sha256": "81e63de908ccd3942e84c2900cd7f1c7ce9e1bc01617150c02f6f42c6d318923",
+    "path": "04-lighting-forecast-ordinary/05-response.json",
+    "redacted": true,
+    "sha256": "675931b5a6e3628a4ecb4a87088eed42551241ffb272f4bcb170912caf7dbc7b",
+    "size_bytes": 1005
+  },
+  {
+    "original_sha256": "b769a15acf682ab08e5140174ca274b1111ac3f034bd31cb4cdf0b976c75cce8",
+    "path": "04-lighting-forecast-ordinary/05-tool.json",
+    "redacted": false,
+    "sha256": "b769a15acf682ab08e5140174ca274b1111ac3f034bd31cb4cdf0b976c75cce8",
+    "size_bytes": 56
+  },
+  {
+    "original_sha256": "ce9bfd18d424a4eb490eb38f7c88d70dae531ac68a120dbb248c36ab606a9ee8",
+    "path": "04-lighting-forecast-ordinary/06-request.json",
+    "redacted": false,
+    "sha256": "ce9bfd18d424a4eb490eb38f7c88d70dae531ac68a120dbb248c36ab606a9ee8",
+    "size_bytes": 8507
+  },
+  {
+    "original_sha256": "327fd4d83ec3d7f7d6051cb65a637720d43edcb3975477a36907f4ded3717529",
+    "path": "04-lighting-forecast-ordinary/06-response.json",
+    "redacted": true,
+    "sha256": "eed9a3f816143417b732adf3e469a48dbdbc1b8937a1225a81d7ff0914c656d7",
+    "size_bytes": 1052
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "04-lighting-forecast-ordinary/06-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "2eee4501d6cfb4211321990f4373004f0adb56021e59887bdb7c73d6eff93684",
+    "path": "04-lighting-forecast-ordinary/07-request.json",
+    "redacted": false,
+    "sha256": "2eee4501d6cfb4211321990f4373004f0adb56021e59887bdb7c73d6eff93684",
+    "size_bytes": 8928
+  },
+  {
+    "original_sha256": "809c0538e7c26e9c69c85b8f00f832e04990111e91d223d6fa3fdc7dde024bb3",
+    "path": "04-lighting-forecast-ordinary/07-response.json",
+    "redacted": true,
+    "sha256": "94eb0ceeef029c2f6f1395740ed47fea560d77eca390abfefc3248e4ed17a497",
+    "size_bytes": 1044
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "04-lighting-forecast-ordinary/07-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "1b340185b06285cc96800162b8669c57650d7d116647758e5b02f8e7538886fc",
+    "path": "04-lighting-forecast-ordinary/08-request.json",
+    "redacted": false,
+    "sha256": "1b340185b06285cc96800162b8669c57650d7d116647758e5b02f8e7538886fc",
+    "size_bytes": 9339
+  },
+  {
+    "original_sha256": "48a7bceb3c97888dccfd576b52c7ae3b4ba8bf8aaedc05ce4a270613f8869de9",
+    "path": "04-lighting-forecast-ordinary/08-response.json",
+    "redacted": true,
+    "sha256": "0fb1a738fd91875995851c67d88f432cb976ebc715005bde465a3ca1b2584e33",
+    "size_bytes": 1045
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "04-lighting-forecast-ordinary/08-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "9a5413dec417b05c5079e0a58f369b6487de054ffb8999667ed7e32066f8f1ed",
+    "path": "04-lighting-forecast-ordinary/09-request.json",
+    "redacted": false,
+    "sha256": "9a5413dec417b05c5079e0a58f369b6487de054ffb8999667ed7e32066f8f1ed",
+    "size_bytes": 9750
+  },
+  {
+    "original_sha256": "298cabe856b2f0f0958b99f54cb90d62d3b5eef305695492c668d4d3494e7adf",
+    "path": "04-lighting-forecast-ordinary/09-response.json",
+    "redacted": true,
+    "sha256": "410681ceae9190ac46eff20c0a8a0e42e3395efa83e8b2f4a94e431b0f2f71c0",
+    "size_bytes": 1043
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "04-lighting-forecast-ordinary/09-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "7f2120461f0b4c4fb24b1be55e822165845f7cca7c27dfdf60cb3c269fc892f4",
+    "path": "04-lighting-forecast-ordinary/10-request.json",
+    "redacted": false,
+    "sha256": "7f2120461f0b4c4fb24b1be55e822165845f7cca7c27dfdf60cb3c269fc892f4",
+    "size_bytes": 10161
+  },
+  {
+    "original_sha256": "c2ebfb45d123ffe4f1a7ce075091b690ad2202144c3f71c7412b41afec9f6fdc",
+    "path": "04-lighting-forecast-ordinary/10-response.json",
+    "redacted": true,
+    "sha256": "f6e55704c3da2de008f35c280b2591975c21d70896de9e6ed3c0c43738489635",
+    "size_bytes": 1045
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "04-lighting-forecast-ordinary/10-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "f03952615551b54dd7b444e440a1b187b31478cfa1bd1a6822b626c491bd80c6",
+    "path": "04-lighting-forecast-ordinary/11-request.json",
+    "redacted": false,
+    "sha256": "f03952615551b54dd7b444e440a1b187b31478cfa1bd1a6822b626c491bd80c6",
+    "size_bytes": 10572
+  },
+  {
+    "original_sha256": "a1b51eed3a6904d9a398f607a63390b63e3bc9a5183724ca7859d0ac663124c8",
+    "path": "04-lighting-forecast-ordinary/11-response.json",
+    "redacted": true,
+    "sha256": "587b33935847a0162b26ce5833292806d08258c24bdbe8a36e4edda0328f48ea",
+    "size_bytes": 1038
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "04-lighting-forecast-ordinary/11-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "44bc56d81fcaca2f22238574619bd0352ed94551b3025056cd69e7280012a43a",
+    "path": "04-lighting-forecast-ordinary/12-request.json",
+    "redacted": false,
+    "sha256": "44bc56d81fcaca2f22238574619bd0352ed94551b3025056cd69e7280012a43a",
+    "size_bytes": 10983
+  },
+  {
+    "original_sha256": "d3d3c319323d5f3feeb71f4bda82746c67e5d4ab7caaf5fbcd441fd244d96258",
+    "path": "04-lighting-forecast-ordinary/12-response.json",
+    "redacted": true,
+    "sha256": "089878930854b8f51dc0ca2089cdffc48927fa723f970dbe041d2db2fd78a3a4",
+    "size_bytes": 1042
+  },
+  {
+    "original_sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "path": "04-lighting-forecast-ordinary/12-tool.json",
+    "redacted": false,
+    "sha256": "5843dc1b34a5643875dc35f6f70b16cee9e14e09779d9bd6e1d2f5c1b8407b2e",
+    "size_bytes": 102
+  },
+  {
+    "original_sha256": "7adfbb5a5422f9c2e16117e4cf2ae39d52de385edd7945c08b39e4c1e274f431",
+    "path": "04-lighting-forecast-ordinary/candidate.json",
+    "redacted": false,
+    "sha256": "7adfbb5a5422f9c2e16117e4cf2ae39d52de385edd7945c08b39e4c1e274f431",
+    "size_bytes": 398
+  },
+  {
+    "original_sha256": "50020b985978513390cbfd3377cfed41a619f7265011f9d74b512236a32ef407",
+    "path": "04-lighting-forecast-ordinary/result.json",
+    "redacted": false,
+    "sha256": "50020b985978513390cbfd3377cfed41a619f7265011f9d74b512236a32ef407",
+    "size_bytes": 3988
+  },
+  {
+    "original_sha256": "25f27df5ea19ada13c15893b1cfbd205df2c0f40def870c5539f6202ea8f3b51",
+    "path": "04-lighting-forecast-ordinary/runtime.log",
+    "redacted": true,
+    "sha256": "ef7f4ef9b5e63f8d3d90cca9d9740f9214e1dce24f6b3f26206bf26b7032e384",
+    "size_bytes": 12153
+  },
+  {
+    "original_sha256": "80acce1e98d8b10080aba28f5a3d9695b4914c41794527df6fdab222ff7a8ebc",
+    "path": "freeze.json",
+    "redacted": false,
+    "sha256": "80acce1e98d8b10080aba28f5a3d9695b4914c41794527df6fdab222ff7a8ebc",
+    "size_bytes": 39816
+  },
+  {
+    "original_sha256": "01c9ef0cbd17a94d6d4d98625c2d0a874559b720cd01c68cb1be731bcad65080",
+    "path": "results.json",
+    "redacted": false,
+    "sha256": "01c9ef0cbd17a94d6d4d98625c2d0a874559b720cd01c68cb1be731bcad65080",
+    "size_bytes": 17375
+  }
+]

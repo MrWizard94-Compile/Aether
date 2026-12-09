@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\"action\":\"submit\",\"edits\":[{\"region\":\"policy\",\"snapshot\":\"44daee6a65e0\",\"rows\":[[\"if\",\"less\",6,\"n\"],[\"set\",\"n\",\"sum\",\"n\",2],[\"end\"]]}]}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796776998,
+  "id": "chatcmpl-qhyicD5QPpUALVn5jWKKkBeLolw6uLWd",
+  "model": "<WORKSTATION>\\local-model\\qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 12088.704,
+    "predicted_n": 52,
+    "predicted_per_second": 4.218814523045647,
+    "predicted_per_token_ms": 237.03341176470587,
+    "prompt_ms": 43158.585,
+    "prompt_n": 1355,
+    "prompt_per_second": 31.395839321423537,
+    "prompt_per_token_ms": 31.851354243542435
+  },
+  "usage": {
+    "completion_tokens": 52,
+    "prompt_tokens": 1355,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1407
+  }
+}

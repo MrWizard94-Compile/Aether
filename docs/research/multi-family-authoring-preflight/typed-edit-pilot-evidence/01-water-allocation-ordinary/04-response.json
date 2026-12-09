@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\"action\":\"grep\",\"symbol\":\"field.policy\"}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796776657,
+  "id": "chatcmpl-AiDSrh4kriHWsuCs3kwwoagMunvFBJ1K",
+  "model": "<WORKSTATION>\\local-model\\qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 2376.084,
+    "predicted_n": 11,
+    "predicted_per_second": 4.208605419673716,
+    "predicted_per_token_ms": 237.6084,
+    "prompt_ms": 24445.747,
+    "prompt_n": 744,
+    "prompt_per_second": 30.434741879640658,
+    "prompt_per_token_ms": 32.85718682795699
+  },
+  "usage": {
+    "completion_tokens": 11,
+    "prompt_tokens": 744,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 755
+  }
+}

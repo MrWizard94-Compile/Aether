@@ -1,0 +1,5 @@
+{
+  "reason": "unsupported statement or invalid block",
+  "region": "policy",
+  "status": "invalid_statement"
+}

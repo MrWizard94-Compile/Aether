@@ -1,0 +1,19 @@
+{
+  "regions": [
+    {
+      "first_line": 6,
+      "last_line": 6,
+      "region": "exercise",
+      "snapshot": "e6025b64750d",
+      "unit": "src/main.ae"
+    },
+    {
+      "first_line": 4,
+      "last_line": 4,
+      "region": "policy",
+      "snapshot": "44daee6a65e0",
+      "unit": "lib/math.ae"
+    }
+  ],
+  "status": "ok"
+}

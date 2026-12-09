@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\"action\":\"regions\"}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796777078,
+  "id": "chatcmpl-KUB8OLSEX7OE6SwSMRp67fx6KmoaIK8X",
+  "model": "<WORKSTATION>\\local-model\\qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 2130.948,
+    "predicted_n": 10,
+    "predicted_per_second": 4.223472370043755,
+    "predicted_per_token_ms": 236.772,
+    "prompt_ms": 14521.411,
+    "prompt_n": 459,
+    "prompt_per_second": 31.60849865071652,
+    "prompt_per_token_ms": 31.63706100217865
+  },
+  "usage": {
+    "completion_tokens": 10,
+    "prompt_tokens": 459,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 469
+  }
+}

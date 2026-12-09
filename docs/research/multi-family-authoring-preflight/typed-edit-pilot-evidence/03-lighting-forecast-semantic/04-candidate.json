@@ -1,0 +1,4 @@
+{
+  "lib/math.ae": "world field_math\n\nexport weave policy [n: Whole] -> Whole:\n  yield n\n\nexport weave watts [n: Whole] -> Whole:\n  yield product n 4\n\nweave sentinel [] -> Whole:\n  yield 733\n",
+  "src/main.ae": "world field_app\n\nimport unit \"lib/math.ae\" as field\n\nexport weave exercise [n: Whole] -> Whole:\n  yield sum n 1\n\nweave main [] -> Whole:\n  yield call exercise 6\n"
+}

@@ -1,0 +1,179 @@
+{
+  "arm": "semantic",
+  "cold_ready_seconds": 4.859,
+  "elapsed_seconds": 494.625,
+  "outcome": "incomplete_scope",
+  "seed": 8839,
+  "task": "lighting-forecast",
+  "termination": "cap",
+  "turns": [
+    {
+      "finish_reason": "stop",
+      "inference_seconds": 15.75,
+      "step": 1,
+      "tool_seconds": 0.0,
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 448,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 458
+      }
+    },
+    {
+      "finish_reason": "stop",
+      "inference_seconds": 22.484,
+      "step": 2,
+      "tool_seconds": 0.0,
+      "usage": {
+        "completion_tokens": 22,
+        "prompt_tokens": 549,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 571
+      }
+    },
+    {
+      "finish_reason": "stop",
+      "inference_seconds": 24.782,
+      "step": 3,
+      "tool_seconds": 0.0,
+      "usage": {
+        "completion_tokens": 22,
+        "prompt_tokens": 643,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 665
+      }
+    },
+    {
+      "finish_reason": "stop",
+      "inference_seconds": 33.64,
+      "step": 4,
+      "tool_seconds": 1.047,
+      "usage": {
+        "completion_tokens": 41,
+        "prompt_tokens": 773,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 814
+      }
+    },
+    {
+      "finish_reason": "stop",
+      "inference_seconds": 38.719,
+      "step": 5,
+      "tool_seconds": 0.0,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 842,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 894
+      }
+    },
+    {
+      "finish_reason": "stop",
+      "inference_seconds": 42.078,
+      "step": 6,
+      "tool_seconds": 0.0,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 928,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 980
+      }
+    },
+    {
+      "finish_reason": "stop",
+      "inference_seconds": 44.328,
+      "step": 7,
+      "tool_seconds": 0.0,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 1014,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 1066
+      }
+    },
+    {
+      "finish_reason": "stop",
+      "inference_seconds": 47.063,
+      "step": 8,
+      "tool_seconds": 0.0,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 1100,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 1152
+      }
+    },
+    {
+      "finish_reason": "stop",
+      "inference_seconds": 50.125,
+      "step": 9,
+      "tool_seconds": 0.0,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 1186,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 1238
+      }
+    },
+    {
+      "finish_reason": "stop",
+      "inference_seconds": 52.921,
+      "step": 10,
+      "tool_seconds": 0.0,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 1272,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 1324
+      }
+    },
+    {
+      "finish_reason": "stop",
+      "inference_seconds": 55.938,
+      "step": 11,
+      "tool_seconds": 0.0,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 1358,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 1410
+      }
+    },
+    {
+      "finish_reason": "stop",
+      "inference_seconds": 60.031,
+      "step": 12,
+      "tool_seconds": 0.0,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 1444,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 1496
+      }
+    }
+  ]
+}
