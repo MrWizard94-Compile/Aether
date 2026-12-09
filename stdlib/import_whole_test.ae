@@ -7,4 +7,60 @@ weave main [] -> Whole:
   bind mutable code <- 1
   choose same result 42:
     revise code <- 0
+  bind failures <- call check_bounds
+  revise code <- sum code failures
   yield code
+
+weave check_bounds [] -> Whole:
+  bind mutable failures <- 0
+  bind lo <- call wh.within_inclusive -12 -12 12
+  choose less lo 1:
+    revise failures <- sum failures 1
+  choose less 1 lo:
+    revise failures <- sum failures 1
+  bind hi <- call wh.within_inclusive 12 -12 12
+  choose less hi 1:
+    revise failures <- sum failures 1
+  choose less 1 hi:
+    revise failures <- sum failures 1
+  bind mid <- call wh.within_inclusive 0 -12 12
+  choose less mid 1:
+    revise failures <- sum failures 1
+  choose less 1 mid:
+    revise failures <- sum failures 1
+  bind low <- call wh.within_inclusive -13 -12 12
+  choose less low 0:
+    revise failures <- sum failures 1
+  choose less 0 low:
+    revise failures <- sum failures 1
+  bind high <- call wh.within_inclusive 13 -12 12
+  choose less high 0:
+    revise failures <- sum failures 1
+  choose less 0 high:
+    revise failures <- sum failures 1
+  bind reverse <- call wh.within_inclusive 0 3 -3
+  choose less reverse 0:
+    revise failures <- sum failures 1
+  choose less 0 reverse:
+    revise failures <- sum failures 1
+  bind single <- call wh.within_inclusive 5 5 5
+  choose less single 1:
+    revise failures <- sum failures 1
+  choose less 1 single:
+    revise failures <- sum failures 1
+  bind adjacent <- call wh.within_inclusive 6 5 5
+  choose less adjacent 0:
+    revise failures <- sum failures 1
+  choose less 0 adjacent:
+    revise failures <- sum failures 1
+  bind edge_lo <- call wh.within_inclusive -9223372036854775808 -9223372036854775808 9223372036854775807
+  choose less edge_lo 1:
+    revise failures <- sum failures 1
+  choose less 1 edge_lo:
+    revise failures <- sum failures 1
+  bind edge_hi <- call wh.within_inclusive 9223372036854775807 -9223372036854775808 9223372036854775807
+  choose less edge_hi 1:
+    revise failures <- sum failures 1
+  choose less 1 edge_hi:
+    revise failures <- sum failures 1
+  yield failures

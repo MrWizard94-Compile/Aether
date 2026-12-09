@@ -1,6 +1,7 @@
 world level_adjustment
 
 import unit "text.ae" as tx
+import unit "whole.ae" as wh
 
 host weave read_text [borrow path: Text] -> Text
 
@@ -25,12 +26,12 @@ weave main [] -> Whole:
   bind value <- cut borrow source 0 end
   bind adjustment <- call tx.parse_ascii_integer_or borrow value 99
   bind mutable result <- 1
-  choose less -13 adjustment:
-    choose less adjustment 13:
-      speak "accepted adjustment (dB): "
-      speak borrow value
-      speak "\n"
-      revise result <- 0
+  bind accepted <- call wh.within_inclusive adjustment -12 12
+  choose same accepted 1:
+    speak "accepted adjustment (dB): "
+    speak borrow value
+    speak "\n"
+    revise result <- 0
   choose same result 1:
     speak "expected one signed integer from -12 to +12 dB\n"
   yield result

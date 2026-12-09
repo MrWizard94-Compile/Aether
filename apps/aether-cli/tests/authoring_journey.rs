@@ -391,12 +391,14 @@ fn project_call_inspection_reports_bound_borrow_and_literal_without_execution() 
     const MANIFEST: &str = include_str!("../../../stdlib/level-adjustment.project.json");
     const MAIN: &str = include_str!("../../../stdlib/level-adjustment.ae");
     const TEXT: &str = include_str!("../../../stdlib/text.ae");
+    const WHOLE: &str = include_str!("../../../stdlib/whole.ae");
     let scratch = Scratch::create();
     let dir = &scratch.0;
     let main = dir.join("level-adjustment.ae");
     fs::write(dir.join("project.json"), MANIFEST).unwrap();
     fs::write(&main, MAIN).unwrap();
     fs::write(dir.join("text.ae"), TEXT).unwrap();
+    fs::write(dir.join("whole.ae"), WHOLE).unwrap();
     let statement = "bind adjustment <- call tx.parse_ascii_integer_or borrow value 99";
     let line = (MAIN.lines().position(|s| s.trim() == statement).unwrap() + 1).to_string();
     let inspect = || {

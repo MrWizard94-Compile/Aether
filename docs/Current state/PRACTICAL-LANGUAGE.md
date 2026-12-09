@@ -52,3 +52,9 @@ The product test covers positive, zero and negative input, newline
 handling, range failures, overflow, denied grants and no artifact for a
 host declaration after an ordinary weave. A pure cross-unit suite also
 runs the signed parser in the independent stage-0 module path.
+
+The signed-input example uses the reusable `within_inclusive` Whole helper
+to test its existing -12 through +12 dB interval. The helper returns 1
+between the endpoints, inclusive, and 0 outside or for reversed bounds; it does not
+perform arithmetic on the endpoints. Parsing still uses a fallback
+outside that range. See the [dated verification](../research/inclusive-bounds/README.md).

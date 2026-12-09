@@ -51,7 +51,9 @@ def test_application(cli):
         mutant.mkdir()
         manifest = json.loads(PROJECT.read_bytes())
         (mutant / PROJECT.name).write_text(json.dumps(manifest), encoding="utf-8")
-        shutil.copyfile(PROJECT.parent / "text.ae", mutant / "text.ae")
+        for unit in manifest["units"]:
+            if unit["role"] == "lib":
+                shutil.copyfile(PROJECT.parent / unit["path"], mutant / unit["path"])
         entry = (PROJECT.parent / "level-adjustment.ae").read_text(encoding="utf-8")
         host = "host weave read_text [borrow path: Text] -> Text\n"
         assert entry.count(host) == 1

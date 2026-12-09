@@ -1530,8 +1530,8 @@ weave main [] -> Whole:
     def test_non_atlas_level_adjustment_uses_one_granted_text_input(self):
         root = HERE.parents[1] / "stdlib"
         units = [(name, role, (root / name).read_text(encoding="utf-8"))
-                 for name, role in (("level-adjustment.ae", "main"), ("text.ae", "lib"))]
-        catalog = "aether.seed-modules/v1\nentry level-adjustment.ae\npackages 0\nunits 2\n"
+                 for name, role in (("level-adjustment.ae", "main"), ("text.ae", "lib"), ("whole.ae", "lib"))]
+        catalog = "aether.seed-modules/v1\nentry level-adjustment.ae\npackages 0\nunits 3\n"
         catalog += "".join(f"unit {name} {role} {len(unit)}\n" for name, role, unit in units)
         catalog += "source\n" + "".join(unit for _, _, unit in units)
         raw = catalog.encode("utf-8")

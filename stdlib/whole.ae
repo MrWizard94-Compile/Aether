@@ -37,3 +37,11 @@ export weave clamp_nonneg [value: Whole] -> Whole:
   choose less value 0:
     revise result <- 0
   yield result
+
+export weave within_inclusive [value: Whole, lower: Whole, upper: Whole] -> Whole:
+  bind mutable inside <- 1
+  choose less value lower:
+    revise inside <- 0
+  choose less upper value:
+    revise inside <- 0
+  yield inside
