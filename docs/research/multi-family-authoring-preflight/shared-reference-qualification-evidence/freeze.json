@@ -1,0 +1,151 @@
+{
+  "allocation": [
+    {
+      "checks": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          6,
+          24
+        ],
+        [
+          7,
+          23
+        ],
+        [
+          8,
+          27
+        ],
+        [
+          17,
+          63
+        ]
+      ],
+      "name": "meter-rebate",
+      "request": {
+        "cache_prompt": false,
+        "max_tokens": 256,
+        "messages": [
+          {
+            "content": "Write one Aether weave body. Return a JSON object with a single body string. Preserve two-space indentation, do not include the header, other source, or Markdown, and do not write comments.\n\n# Aether prefix syntax for the public model calibration\n\nThis compact reference is shared verbatim between tool conditions. It is\nnot an answer to a study task. The code block is executable and checked\nthrough the normal CLI. Do not show either arm the evaluation answers.\n\nUse operator first: `sum left right`, `difference left right`,\n`product left right`, and `less left right`. For example, subtract 3\nfrom `amount` with `difference amount 3`, never `amount - 3`.\n`less 10 amount` means that the amount is greater than 10; flipping\nthe operands reverses the condition.\n\nUse two more spaces inside a `choose` branch, declare bindings before\nthe branch, and use `revise` to change an existing mutable binding. A weave\nreturns with `yield` at its outer indentation. Write a local call as\n`call helper argument`; use `call alias.helper argument` for an imported\nweave. Do not write parentheses or commas around call arguments.\n\n```aether\nworld syntax_reference\n\nweave net_weight [gross: Whole, tare: Whole] -> Whole:\n  yield difference gross tare\n\nweave band [degrees: Whole] -> Whole:\n  bind mutable label <- 1\n  choose less 10 degrees:\n    revise label <- 2\n  yield label\n\nweave main [] -> Whole:\n  bind weight <- call net_weight 14 3\n  bind low <- call band 10\n  bind high <- call band 11\n  bind scaled <- product high 10\n  bind score <- sum weight scaled\n  yield sum score low\n```\n\nThe example returns 32: the net weight is 11, the lower band remains 1,\nand the upper band evaluates to 2. A compiling program can still have\nthe wrong behavior. Verify both sides of each condition.\n",
+            "role": "system"
+          },
+          {
+            "content": "For a meter reading n, call raw_bill once and apply a rebate of 5 only to readings of at least 7 units. Otherwise return the raw bill. Use the existing helper return value as the basis for the result.\nCurrent source:\nworld qualification\n\nweave raw_bill [n: Whole] -> Whole:\n  yield product n 4\n\nweave exercise [n: Whole] -> Whole:\n  yield n\n\nExample: exercise(7) = 23.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "aether_body",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "body": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "body"
+              ],
+              "type": "object"
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 941,
+        "temperature": 0
+      }
+    },
+    {
+      "checks": [
+        [
+          0,
+          2
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          7,
+          9
+        ],
+        [
+          8,
+          17
+        ],
+        [
+          9,
+          18
+        ],
+        [
+          21,
+          30
+        ]
+      ],
+      "name": "parcel-surcharge",
+      "request": {
+        "cache_prompt": false,
+        "max_tokens": 256,
+        "messages": [
+          {
+            "content": "Write one Aether weave body. Return a JSON object with a single body string. Preserve two-space indentation, do not include the header, other source, or Markdown, and do not write comments.\n\n# Aether prefix syntax for the public model calibration\n\nThis compact reference is shared verbatim between tool conditions. It is\nnot an answer to a study task. The code block is executable and checked\nthrough the normal CLI. Do not show either arm the evaluation answers.\n\nUse operator first: `sum left right`, `difference left right`,\n`product left right`, and `less left right`. For example, subtract 3\nfrom `amount` with `difference amount 3`, never `amount - 3`.\n`less 10 amount` means that the amount is greater than 10; flipping\nthe operands reverses the condition.\n\nUse two more spaces inside a `choose` branch, declare bindings before\nthe branch, and use `revise` to change an existing mutable binding. A weave\nreturns with `yield` at its outer indentation. Write a local call as\n`call helper argument`; use `call alias.helper argument` for an imported\nweave. Do not write parentheses or commas around call arguments.\n\n```aether\nworld syntax_reference\n\nweave net_weight [gross: Whole, tare: Whole] -> Whole:\n  yield difference gross tare\n\nweave band [degrees: Whole] -> Whole:\n  bind mutable label <- 1\n  choose less 10 degrees:\n    revise label <- 2\n  yield label\n\nweave main [] -> Whole:\n  bind weight <- call net_weight 14 3\n  bind low <- call band 10\n  bind high <- call band 11\n  bind scaled <- product high 10\n  bind score <- sum weight scaled\n  yield sum score low\n```\n\nThe example returns 32: the net weight is 11, the lower band remains 1,\nand the upper band evaluates to 2. A compiling program can still have\nthe wrong behavior. Verify both sides of each condition.\n",
+            "role": "system"
+          },
+          {
+            "content": "Call base_cost once and return its result plus a surcharge of 7 when the base cost is strictly greater than 9. Otherwise return the unchanged base cost. Apply the test to the helper's result.\nCurrent source:\nworld qualification\n\nweave base_cost [n: Whole] -> Whole:\n  yield sum n 2\n\nweave exercise [n: Whole] -> Whole:\n  yield n\n\nExample: exercise(8) = 17.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "aether_body",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "body": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "body"
+              ],
+              "type": "object"
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 1291,
+        "temperature": 0
+      }
+    }
+  ],
+  "classification": "public qualification only; no comparison or held-out outcomes",
+  "cold_start": true,
+  "compiler_commit": "684d1bad3a8ed3996c966e6a129fff8250dcbca0",
+  "compiler_sha256": "4ff4a43573160cb4a59dad53670ef2a1ae9d2243b395abfd1aaed67415e29327",
+  "max_tokens": 256,
+  "model_sha256": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c",
+  "pass_rule": "both one-shot tasks must pass every case; no retries",
+  "server_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+  "sources": {
+    "authoring-language-reference.md": "67eaf88b509da1b4ab6c0fa0e2f18a92050841c70e48956c4b658ad9ba2ad736",
+    "qualify_shared_reference.py": "c8a21d59a53d1eae60d454330681c5ba6ee5043a9b244e08fb873e2b619974f3",
+    "rehearse_slots_7b.py": "4bf107864fbbff695bb24c3cfcdfb4bff0843dc9b7a67812f67406d27da347ba",
+    "run_bounded_agent.py": "cd18f8aef419879b457c230edfb3bcff9bb9bcc8abaf95ff3801db8673816175",
+    "run_full_units.py": "3ed95306af6bab5de639c8e74e7ba85cf930332245af543b7e20699901901be9",
+    "verify_authoring_reference.py": "888d62ae6697bfa31ba3b60bc62b40df57f30035cb60b33ef2f8a6bcf8a2a8b3"
+  },
+  "timeout_seconds": 120
+}

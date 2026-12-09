@@ -292,3 +292,26 @@ calibration to choose a tool-comparison task. A successful qualification does
 not estimate an effect of the environment and is excluded from held-out
 evidence. The first authored control attempt hit an exclusive receipt filename
 collision before any inference; independent control directories fixed it.
+
+#### Qualification result
+
+The pinned local 7B model did not qualify: **0 of 2** one-shot replies
+passed admission. Both JSON replies put a weave header inside the requested
+body string; the first also reproduced the world and helper. Thus neither
+reply reached compilation or the case judge. No outcome was retried,
+stripped, or recategorized. The two authored alternatives passed all six
+cases each, and each constant that matched its illustrative example failed
+the other five cases. The earlier receipt-write failure was setup-only and
+started no model request.
+
+The [complete qualification archive](shared-reference-qualification-evidence/)
+includes both requests, responses, dispositions, runtime logs, allocation,
+manifest and [authored controls](shared-reference-qualification-evidence/controls/).
+The episodes used 623 and 585 tokens and elapsed 41.140 and 32.985 seconds.
+This result points to an output-contract bottleneck, not a negative result
+about the effect of Aether's semantic tools. Do not scale this one-shot
+contract into a confirmatory experiment. A prospective calibration should
+separate packaging from authoring, such as an identical statement-typed
+proposal interface in both arms, with first-attempt format and final behavior
+measured separately and authored controls for each. Retain this result as
+its own calibration, and do not use these tasks for held-out evidence.

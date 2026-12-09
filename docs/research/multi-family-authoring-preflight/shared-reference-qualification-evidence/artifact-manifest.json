@@ -1,0 +1,72 @@
+[
+  {
+    "original_sha256": "f1a6d510f17d8172687d3ec781c07d12961b1f3d89c2773bfcc9826acf5ced37",
+    "path": "freeze.json",
+    "redacted": false,
+    "sha256": "f1a6d510f17d8172687d3ec781c07d12961b1f3d89c2773bfcc9826acf5ced37",
+    "size_bytes": 7948
+  },
+  {
+    "original_sha256": "691253051fcd18a6cbfaaa85fbad9c97888d71e9467f77d6def449342a58539e",
+    "path": "meter-rebate/request.json",
+    "redacted": false,
+    "sha256": "691253051fcd18a6cbfaaa85fbad9c97888d71e9467f77d6def449342a58539e",
+    "size_bytes": 2803
+  },
+  {
+    "original_sha256": "59821a5fcc7e8cc60f2a3270c035fe0c241af1f0803441cb3f18c9716282be32",
+    "path": "meter-rebate/response.json",
+    "redacted": true,
+    "sha256": "e545cbf4c942cadbb7b50bcace083861fbe9699d76d0bb4be3c5a3a09fb32458",
+    "size_bytes": 1126
+  },
+  {
+    "original_sha256": "ff6894a387d74fcc7b0540966436fb9ff57f7b675a0bc607063f54438c448b79",
+    "path": "meter-rebate/result.json",
+    "redacted": false,
+    "sha256": "ff6894a387d74fcc7b0540966436fb9ff57f7b675a0bc607063f54438c448b79",
+    "size_bytes": 310
+  },
+  {
+    "original_sha256": "8d343665892ee3a0dcb1e2fc24bff8944a1a927346234444c9687722177478af",
+    "path": "meter-rebate/runtime.log",
+    "redacted": true,
+    "sha256": "e02888277da9f2a07ae68c0e05cb216ea2235fd63dd6952242c35f2b060a5502",
+    "size_bytes": 1758
+  },
+  {
+    "original_sha256": "c9b960c9249cf0374b873d5a4a7ae4e60674f7b64bac373a477a2de6d0fd648f",
+    "path": "parcel-surcharge/request.json",
+    "redacted": false,
+    "sha256": "c9b960c9249cf0374b873d5a4a7ae4e60674f7b64bac373a477a2de6d0fd648f",
+    "size_bytes": 2792
+  },
+  {
+    "original_sha256": "dc408dbb02df52abe9c6904fa780e5b5afc887f39be14fb0559ae25f095e08d5",
+    "path": "parcel-surcharge/response.json",
+    "redacted": true,
+    "sha256": "d94c4f2509fd53850fe219360be5a2722b0491e23d69fb19182bf344804d06df",
+    "size_bytes": 994
+  },
+  {
+    "original_sha256": "609d3d996367a4c6a8a5bec49cc0adf7f59dc5011e027851eb95989aed4d67f0",
+    "path": "parcel-surcharge/result.json",
+    "redacted": false,
+    "sha256": "609d3d996367a4c6a8a5bec49cc0adf7f59dc5011e027851eb95989aed4d67f0",
+    "size_bytes": 315
+  },
+  {
+    "original_sha256": "73d2e6cf86bcfff32e2f0369dda60fd1e41c0c5502b365b479407a35047b7361",
+    "path": "parcel-surcharge/runtime.log",
+    "redacted": true,
+    "sha256": "e0db645033b8c1ddcf2db56b89fead78a0d9fd38aa31ba16ce496d0cdc6aa094",
+    "size_bytes": 1758
+  },
+  {
+    "original_sha256": "8e08c5b7bb4faa715f55beaf1c2664eebf0079d1aa5773035c401fc18cf57996",
+    "path": "results.json",
+    "redacted": false,
+    "sha256": "8e08c5b7bb4faa715f55beaf1c2664eebf0079d1aa5773035c401fc18cf57996",
+    "size_bytes": 690
+  }
+]

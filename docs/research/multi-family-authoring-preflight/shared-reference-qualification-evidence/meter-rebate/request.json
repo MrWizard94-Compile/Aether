@@ -1,0 +1,36 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 256,
+  "messages": [
+    {
+      "content": "Write one Aether weave body. Return a JSON object with a single body string. Preserve two-space indentation, do not include the header, other source, or Markdown, and do not write comments.\n\n# Aether prefix syntax for the public model calibration\n\nThis compact reference is shared verbatim between tool conditions. It is\nnot an answer to a study task. The code block is executable and checked\nthrough the normal CLI. Do not show either arm the evaluation answers.\n\nUse operator first: `sum left right`, `difference left right`,\n`product left right`, and `less left right`. For example, subtract 3\nfrom `amount` with `difference amount 3`, never `amount - 3`.\n`less 10 amount` means that the amount is greater than 10; flipping\nthe operands reverses the condition.\n\nUse two more spaces inside a `choose` branch, declare bindings before\nthe branch, and use `revise` to change an existing mutable binding. A weave\nreturns with `yield` at its outer indentation. Write a local call as\n`call helper argument`; use `call alias.helper argument` for an imported\nweave. Do not write parentheses or commas around call arguments.\n\n```aether\nworld syntax_reference\n\nweave net_weight [gross: Whole, tare: Whole] -> Whole:\n  yield difference gross tare\n\nweave band [degrees: Whole] -> Whole:\n  bind mutable label <- 1\n  choose less 10 degrees:\n    revise label <- 2\n  yield label\n\nweave main [] -> Whole:\n  bind weight <- call net_weight 14 3\n  bind low <- call band 10\n  bind high <- call band 11\n  bind scaled <- product high 10\n  bind score <- sum weight scaled\n  yield sum score low\n```\n\nThe example returns 32: the net weight is 11, the lower band remains 1,\nand the upper band evaluates to 2. A compiling program can still have\nthe wrong behavior. Verify both sides of each condition.\n",
+      "role": "system"
+    },
+    {
+      "content": "For a meter reading n, call raw_bill once and apply a rebate of 5 only to readings of at least 7 units. Otherwise return the raw bill. Use the existing helper return value as the basis for the result.\nCurrent source:\nworld qualification\n\nweave raw_bill [n: Whole] -> Whole:\n  yield product n 4\n\nweave exercise [n: Whole] -> Whole:\n  yield n\n\nExample: exercise(7) = 23.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "aether_body",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 941,
+  "temperature": 0
+}

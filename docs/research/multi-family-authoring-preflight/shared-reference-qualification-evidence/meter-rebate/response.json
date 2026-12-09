@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\n  \"body\": \"world qualification\\n\\nweave raw_bill [n: Whole] -> Whole:\\n  yield product n 4\\n\\nweave exercise [n: Whole] -> Whole:\\n  bind bill <- call raw_bill n\\n  choose less 7 n:\\n    yield difference bill 5\\n  yield bill\"\n}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796774587,
+  "id": "chatcmpl-rKfoeFAdFWNvb5uhvWdNsdqopfadbxHD",
+  "model": "<WORKSTATION>\\local-model\\qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 19502.51,
+    "predicted_n": 77,
+    "predicted_per_second": 3.8969342920475367,
+    "predicted_per_token_ms": 256.6119736842105,
+    "prompt_ms": 15904.504,
+    "prompt_n": 546,
+    "prompt_per_second": 34.32989799619026,
+    "prompt_per_token_ms": 29.129128205128207
+  },
+  "usage": {
+    "completion_tokens": 77,
+    "prompt_tokens": 546,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 623
+  }
+}

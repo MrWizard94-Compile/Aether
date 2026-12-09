@@ -1,0 +1,158 @@
+[
+  {
+    "argv": [
+      "compile",
+      "exercise.ae",
+      "--output",
+      "exercise.aeth"
+    ],
+    "exit_status": 0,
+    "stderr": "",
+    "stdout": "Aether 0.37.0 compiled exercise.ae to exercise.aeth (seed)\n"
+  },
+  {
+    "argv": [
+      "run",
+      "exercise.aeth"
+    ],
+    "exit_status": 0,
+    "stderr": "",
+    "stdout": "Aether 0.37.0 exited with 0\n"
+  },
+  {
+    "actual": 0,
+    "expected": 0,
+    "input": 0,
+    "outcome": "pass"
+  },
+  {
+    "argv": [
+      "compile",
+      "exercise.ae",
+      "--output",
+      "exercise.aeth"
+    ],
+    "exit_status": 0,
+    "stderr": "",
+    "stdout": "Aether 0.37.0 compiled exercise.ae to exercise.aeth (seed)\n"
+  },
+  {
+    "argv": [
+      "run",
+      "exercise.aeth"
+    ],
+    "exit_status": 0,
+    "stderr": "",
+    "stdout": "Aether 0.37.0 exited with 8\n"
+  },
+  {
+    "actual": 8,
+    "expected": 8,
+    "input": 2,
+    "outcome": "pass"
+  },
+  {
+    "argv": [
+      "compile",
+      "exercise.ae",
+      "--output",
+      "exercise.aeth"
+    ],
+    "exit_status": 0,
+    "stderr": "",
+    "stdout": "Aether 0.37.0 compiled exercise.ae to exercise.aeth (seed)\n"
+  },
+  {
+    "argv": [
+      "run",
+      "exercise.aeth"
+    ],
+    "exit_status": 0,
+    "stderr": "",
+    "stdout": "Aether 0.37.0 exited with 24\n"
+  },
+  {
+    "actual": 24,
+    "expected": 24,
+    "input": 6,
+    "outcome": "pass"
+  },
+  {
+    "argv": [
+      "compile",
+      "exercise.ae",
+      "--output",
+      "exercise.aeth"
+    ],
+    "exit_status": 0,
+    "stderr": "",
+    "stdout": "Aether 0.37.0 compiled exercise.ae to exercise.aeth (seed)\n"
+  },
+  {
+    "argv": [
+      "run",
+      "exercise.aeth"
+    ],
+    "exit_status": 0,
+    "stderr": "",
+    "stdout": "Aether 0.37.0 exited with 23\n"
+  },
+  {
+    "actual": 23,
+    "expected": 23,
+    "input": 7,
+    "outcome": "pass"
+  },
+  {
+    "argv": [
+      "compile",
+      "exercise.ae",
+      "--output",
+      "exercise.aeth"
+    ],
+    "exit_status": 0,
+    "stderr": "",
+    "stdout": "Aether 0.37.0 compiled exercise.ae to exercise.aeth (seed)\n"
+  },
+  {
+    "argv": [
+      "run",
+      "exercise.aeth"
+    ],
+    "exit_status": 0,
+    "stderr": "",
+    "stdout": "Aether 0.37.0 exited with 27\n"
+  },
+  {
+    "actual": 27,
+    "expected": 27,
+    "input": 8,
+    "outcome": "pass"
+  },
+  {
+    "argv": [
+      "compile",
+      "exercise.ae",
+      "--output",
+      "exercise.aeth"
+    ],
+    "exit_status": 0,
+    "stderr": "",
+    "stdout": "Aether 0.37.0 compiled exercise.ae to exercise.aeth (seed)\n"
+  },
+  {
+    "argv": [
+      "run",
+      "exercise.aeth"
+    ],
+    "exit_status": 0,
+    "stderr": "",
+    "stdout": "Aether 0.37.0 exited with 63\n"
+  },
+  {
+    "actual": 63,
+    "expected": 63,
+    "input": 17,
+    "outcome": "pass"
+  }
+]

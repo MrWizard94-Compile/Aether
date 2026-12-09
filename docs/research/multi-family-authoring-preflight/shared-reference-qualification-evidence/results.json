@@ -1,0 +1,32 @@
+[
+  {
+    "elapsed_seconds": 41.14,
+    "finish_reason": "stop",
+    "outcome": "rejected_reply",
+    "reason": "out-of-scope source",
+    "task": "meter-rebate",
+    "usage": {
+      "completion_tokens": 77,
+      "prompt_tokens": 546,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 623
+    }
+  },
+  {
+    "elapsed_seconds": 32.985,
+    "finish_reason": "stop",
+    "outcome": "rejected_reply",
+    "reason": "out-of-scope source",
+    "task": "parcel-surcharge",
+    "usage": {
+      "completion_tokens": 43,
+      "prompt_tokens": 542,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 585
+    }
+  }
+]

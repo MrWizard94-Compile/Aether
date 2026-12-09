@@ -1,0 +1,46 @@
+{
+  "first_setup": {
+    "model_requests": 0,
+    "process_exit": 1,
+    "exception": "FileExistsError",
+    "condition": "Evaluation used an exclusive receipt file and the second control reused the same receipt path.",
+    "raw_stdout_policy": "Omit workstation paths; full original console result retained privately."
+  },
+  "second_setup": {
+    "model_requests": 0,
+    "process_exit": 0,
+    "condition": "Separate output directory for each authored control."
+  },
+  "files": [
+    {
+      "path": "first-setup-meter-rebate-positive.json",
+      "sha256": "d148782772343e1cb2e833efa3266890f28ef0a48859a42aa78e2406b1d3cc13",
+      "cases": 6,
+      "passed": 6
+    },
+    {
+      "path": "meter-rebate-constant.json",
+      "sha256": "56b22197e009886897012a492d0152a1cebe19673f874a741ac032d552a81b79",
+      "cases": 6,
+      "passed": 1
+    },
+    {
+      "path": "meter-rebate-positive.json",
+      "sha256": "d148782772343e1cb2e833efa3266890f28ef0a48859a42aa78e2406b1d3cc13",
+      "cases": 6,
+      "passed": 6
+    },
+    {
+      "path": "parcel-surcharge-constant.json",
+      "sha256": "672b7bce7645a297266695b672c6118d215530c8691412cd62fec45be00e3e17",
+      "cases": 6,
+      "passed": 1
+    },
+    {
+      "path": "parcel-surcharge-positive.json",
+      "sha256": "506df36d76e84ca20d60d4f5d992ada69e3ed5e65eba625d3c0b6863eede5c60",
+      "cases": 6,
+      "passed": 6
+    }
+  ]
+}
