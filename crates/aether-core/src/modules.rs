@@ -6,7 +6,9 @@
 //! emits AETH. The retained Rust elaborator is a bootstrap/reference oracle for
 //! dual-compare and recovery analysis, never the default product route.
 
+mod inspect_call;
 mod rename;
+pub use inspect_call::inspect_project_call;
 pub use rename::{
     plan_project_record_rename, plan_project_transaction, plan_project_weave_rename,
     prepare_project_record_rename_candidate, prepare_project_transaction_candidate,

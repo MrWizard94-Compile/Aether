@@ -284,3 +284,104 @@ fn reviewed_rename_reuses_the_plan_and_fails_closed() {
         manifest
     );
 }
+
+#[test]
+fn project_call_inspection_resolves_real_arguments_and_refuses_ambiguity() {
+    const MANIFEST: &str = include_str!("../../../arena-inventory.project.json");
+    const MAIN: &str = include_str!("../../../showcases/arena_inventory/main.ae");
+    const STOCK: &str = include_str!("../../../showcases/arena_inventory/stock.ae");
+    let scratch = Scratch::create();
+    let dir = &scratch.0;
+    let main = dir.join("showcases/arena_inventory/main.ae");
+    let stock = dir.join("showcases/arena_inventory/stock.ae");
+    fs::create_dir_all(main.parent().unwrap()).unwrap();
+    fs::write(dir.join("project.json"), MANIFEST).unwrap();
+    fs::write(&main, MAIN).unwrap();
+    fs::write(&stock, STOCK).unwrap();
+    let source_line = MAIN
+        .lines()
+        .position(|line| line.trim() == "yield call stock.total left right")
+        .unwrap()
+        + 1;
+    let line = source_line.to_string();
+    let inspect = |line| {
+        cli(
+            dir,
+            &["project", "inspect-call", "project.json", "--line", line],
+        )
+    };
+    let info: Value = serde_json::from_str(&success(inspect(&line))).unwrap();
+    assert_eq!(info["schema"], "aether.project-call-inspection/v1");
+    assert_eq!(info["callee"]["alias"], "stock");
+    assert_eq!(info["callee"]["unit"], "showcases/arena_inventory/stock.ae");
+    assert_eq!(info["callee"]["export"], "total");
+    assert_eq!(info["caller"]["line"], source_line);
+    assert_eq!(info["verifiedStaticCallsFromMain"], 1);
+    assert_eq!(
+        info["arguments"],
+        json!([
+            {"position":1,"argument":"left","parameter":"left","type":"Whole"},
+            {"position":2,"argument":"right","parameter":"right","type":"Whole"}
+        ])
+    );
+    success(cli(
+        dir,
+        &[
+            "project",
+            "build",
+            "project.json",
+            "--output",
+            "normal.aeth",
+        ],
+    ));
+    assert_eq!(
+        info["artifactSha256"],
+        aether_core::sha256_hex(&fs::read(dir.join("normal.aeth")).unwrap())
+    );
+    assert_eq!(fs::read_to_string(&main).unwrap(), MAIN);
+    assert_eq!(fs::read_to_string(&stock).unwrap(), STOCK);
+    for invalid in ["0", "1", "3", "999"] {
+        let failure = inspect(invalid);
+        assert!(!failure.status.success());
+        assert!(failure.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&failure.stderr).contains("AE-PROJ-INSPECT-001"));
+    }
+    let swapped = MAIN
+        .replace(
+            "yield call stock.total left right",
+            "yield call stock.total right left",
+        )
+        .replace('\n', "\r\n");
+    fs::write(&main, &swapped).unwrap();
+    let reversal: Value = serde_json::from_str(&success(inspect(&line))).unwrap();
+    assert_eq!(reversal["arguments"][0]["argument"], "right");
+    assert_eq!(reversal["arguments"][0]["parameter"], "left");
+    assert_eq!(reversal["arguments"][1]["argument"], "left");
+    assert_eq!(reversal["arguments"][1]["parameter"], "right");
+    assert_eq!(
+        reversal["caller"]["sourceSha256"],
+        aether_core::sha256_hex(swapped.as_bytes())
+    );
+    assert_ne!(info["artifactSha256"], reversal["artifactSha256"]);
+    assert_ne!(info["snapshotSha256"], reversal["snapshotSha256"]);
+
+    let twice = concat!(
+        "world app\n\n",
+        "import unit \"showcases/arena_inventory/stock.ae\" as stock\n\n",
+        "weave main [] -> Whole:\n  bind left <- 4\n  bind right <- 8\n",
+        "  bind saved <- call stock.total left right\n  yield call stock.total saved right\n"
+    );
+    fs::write(&main, twice).unwrap();
+    let failure = inspect("9");
+    assert!(!failure.status.success());
+    assert!(failure.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&failure.stderr).contains("exactly one verified static call"));
+
+    fs::write(&main, MAIN).unwrap();
+    success(cli(dir, &["project", "lock", "project.json", "--write"]));
+    fs::write(&stock, format!("{STOCK}\n")).unwrap();
+    let failure = inspect(&line);
+    assert!(!failure.status.success());
+    assert!(failure.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&failure.stderr).contains("stale project lock"));
+}

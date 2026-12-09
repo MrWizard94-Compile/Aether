@@ -141,6 +141,27 @@ It verifies the candidate bytes, not the current workspace, plan provenance,
 or behavioral equivalence. Tests separately execute the locked module
 example and Gate Drill replay after independent rebuild.
 
+## Inspect a bounded imported call
+
+`aether project inspect-call <project-file> --line <one-based-line>`
+selects a direct `yield call alias.member` in the authored main unit.
+It resolves the manifest-declared alias and exported callee, checks the
+closed snapshot on the product compiler, and matches the single static
+callee edge in that compiled main. It reports argument names in actual
+caller order beside the callee's declared parameter names. For the
+shipped arena inventory, this is the call to `stock.total`:
+
+    aether project inspect-call arena-inventory.project.json --line 21
+
+The JSON includes caller/callee unit and source digests, the manifest
+digest, a digest covering all loaded sources, and the verified project's
+executable digest. This path only
+accepts named Whole arguments and a total Whole exported signature.
+It refuses multiple compiled calls to that callee from main, non-call
+lines, stale locks, and non-closed graphs. It does not emit an AST for the
+whole project, establish dynamic call frequency, run guest code, or create
+an edit. The separate `inspect-statement --bootstrap` contract is unchanged.
+
 ## Prepare a general coordinated project change
 
 Rename now shares the bounded snapshot and candidate packaging code with

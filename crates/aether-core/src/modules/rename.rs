@@ -271,9 +271,9 @@ fn build_test_entries(
         .collect()
 }
 
-struct SourceSnapshot {
-    manifest: Vec<u8>,
-    units: Vec<SeedModuleUnit>,
+pub(super) struct SourceSnapshot {
+    pub(super) manifest: Vec<u8>,
+    pub(super) units: Vec<SeedModuleUnit>,
     paths: BTreeMap<String, PathBuf>,
 }
 
@@ -285,7 +285,7 @@ fn project_root(project: &Path) -> &Path {
 }
 
 impl SourceSnapshot {
-    fn recheck(&self, project: &Path) -> Result<(), ProjectError> {
+    pub(super) fn recheck(&self, project: &Path) -> Result<(), ProjectError> {
         if read_bounded(project)? != self.manifest {
             return Err(refuse("stale project manifest"));
         }
@@ -642,7 +642,7 @@ fn prepare_rename_kind(
     Ok((report, snapshot, candidate, document))
 }
 
-fn load_snapshot(
+pub(super) fn load_snapshot(
     project: &Path,
     allow_test_entries: bool,
 ) -> Result<(String, SourceSnapshot, ProjectDocument), ProjectError> {
@@ -713,7 +713,7 @@ fn load_snapshot(
     ))
 }
 
-fn closed_modules(
+pub(super) fn closed_modules(
     entry: &str,
     units: &[SeedModuleUnit],
 ) -> Result<BTreeMap<String, super::ParsedModule>, ProjectError> {

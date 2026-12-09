@@ -1,0 +1,9 @@
+{
+  "cliSha256": "d225cb3f06562766ad514825c013e322b449a4a74de5f14bddd0289665e9cfaf",
+  "project": "arena-inventory.project.json",
+  "line": 21,
+  "verifiedBuiltArtifact": "04f69c330efb56ec8371a544df6f111572bb8744081494b636c3f2c48054df1a",
+  "runtime": "Windows 11 build 26300; Intel Core i7-9700",
+  "noGuestRun": true,
+  "integrationTestsPassed": 3
+}
