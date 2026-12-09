@@ -1,0 +1,53 @@
+{
+  "classification": "authored experimental fixture; no model; not a held-out allocation",
+  "compiler_sha256": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51",
+  "fixture_sources_sha256": {
+    "core/digest.ae": "17e073934577f995bd62940680044980a7f971c9d6daaff1cbe59e28fe15351d",
+    "engine/pipeline.ae": "4574931923dfaff9c27f63c5b0e309f14617a90a4d79c0f4e7bbb419783e836b"
+  },
+  "probe_count": 9,
+  "source_commit": "f13dec48273a166cb40c0f2b92410224684c9ad6",
+  "variants": {
+    "caller_only": {
+      "catalog_sha256": "5e1d2e5c610fc47c4fa92561eed1eff179a670e2f36d4ae641fe4b152ba86c39",
+      "diagnostic": "compile_modules returned guest diagnostics: 'AETHER_SEED_ERROR:{\"schema\":\"aether.seed-error/v1\",\"code\":\"AE-SEED-017\",\"message\":\"seed module graph rejected\",\"line\":1,\"column\":1,\"origin\":\"seed-speak\"}'",
+      "expected_checks": null,
+      "outcome": "compile_rejected"
+    },
+    "changes_preview": {
+      "artifact_sha256": "8e2e3c8b588268c9fc288d24bb2c9812363c4ff977b182a0629b9205cd723c05",
+      "catalog_sha256": "dda39b76972c52ec75b00b09c7f96525e2e611e6ffc5c431f0c1b62dfa5f82b5",
+      "checks": 18,
+      "expected_checks": 18,
+      "outcome": "checks_match"
+    },
+    "core_only": {
+      "artifact_sha256": "ee22db271ebb2e1f7a03bd44d0098b2a3dd9bb14d4b4882dcceb217bc6c11231",
+      "catalog_sha256": "8b9fa1cfa257a4401cb09c9e45cb7b96de570d815baf9d2fff4a860fafad061b",
+      "checks": 21,
+      "expected_checks": 21,
+      "outcome": "checks_match"
+    },
+    "equivalent_b": {
+      "artifact_sha256": "9f95a0536c0c174acf78ea9c81c549d5dae42af003bb69468c98c387826ce600",
+      "catalog_sha256": "e37035973178f2ae7ef3e7d8b588df0797c9e3b8500b8bb346ae4a762cd146f0",
+      "checks": 27,
+      "expected_checks": 27,
+      "outcome": "checks_match"
+    },
+    "intended_a": {
+      "artifact_sha256": "f8ea8f92d5729f5bad437f427b8c13088c8403ff26c75857a5ecc761700abfb5",
+      "catalog_sha256": "698ec6e315892e96c7ceb16cd5c893c87f3da7202af9a1d240c9a281ba6b67cf",
+      "checks": 27,
+      "expected_checks": 27,
+      "outcome": "checks_match"
+    },
+    "unchanged": {
+      "artifact_sha256": "7d027d950fc32d7dffc174dbac785d778c5c73478f51d2890e0f8946a685e0c5",
+      "catalog_sha256": "7d5ba85301f74fb2437d9f4b563816aeb7f455441e6260941e283907e5e1c38c",
+      "checks": 12,
+      "expected_checks": 12,
+      "outcome": "checks_match"
+    }
+  }
+}

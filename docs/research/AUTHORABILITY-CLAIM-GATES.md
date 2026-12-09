@@ -107,3 +107,7 @@ effect. This submission includes synthetic validator tests only.
 
     python -B tools/authorability_heldout_intake.py PROPOSED_INTAKE.json
     python -B tools/test-authorability-heldout-intake.py
+
+A [disposable Ledger calibration](cross-package-ledger-calibration/README.md)
+exercises authored cross-package acceptance with an independent primitive
+verifier. It supplies no model outcome and is ineligible for the holdout.
