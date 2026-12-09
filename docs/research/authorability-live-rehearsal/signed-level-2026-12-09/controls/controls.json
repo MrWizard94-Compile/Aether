@@ -1,0 +1,27 @@
+{
+  "app_aeth_sha256": "775307543e4d4b06370ef185f5356ec8fb7713a6c62d42f69f99294a5c55a05e",
+  "app_cases": 173,
+  "both_writers_pass": true,
+  "negative_results": {
+    "baseline": {
+      "wrong_app_cases": 145,
+      "wrong_verdicts": 115
+    },
+    "lower-off-by-old": {
+      "wrong_app_cases": 3,
+      "wrong_verdicts": 3
+    },
+    "sentinel-collision": {
+      "wrong_app_cases": 16,
+      "wrong_verdicts": 16
+    },
+    "stale-message": {
+      "wrong_app_cases": 33,
+      "wrong_verdicts": 0
+    },
+    "upper-off-by-old": {
+      "wrong_app_cases": 112,
+      "wrong_verdicts": 112
+    }
+  }
+}

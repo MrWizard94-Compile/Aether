@@ -1,0 +1,18 @@
+{
+  "controls_sha256": "31d342c0bf1011c541cbbdbc671a38e7a8d6e1bafc6a71ed6ae029cd29ce927c",
+  "no_repair": true,
+  "order": [
+    "semantic",
+    "text"
+  ],
+  "pins": {
+    "aether": "79ee696091c10df5d614806c053d26f0268557c965253e817b499a24ce40f6b1",
+    "llama": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+    "weights": "77bcee066a76dcdd10d0d123c87e32c8ec2c74e31b6ffd87ebee49c9ac215dca"
+  },
+  "request_sha256": {
+    "semantic": "8372b9af4ca1264252b3890e805bd92084e5a759e09f5476a619727403ae1d91",
+    "text": "c846b047616dc2646baf610839e41d49f5eed0d3312b43bcfca7c99a6afc509f"
+  },
+  "scope": "one public fixture; not held-out; no speed or general claim"
+}

@@ -1,0 +1,15 @@
+{
+  "arm": "semantic",
+  "finish_reason": "stop",
+  "http_status": 200,
+  "reply_elapsed_ns": 95438000000,
+  "state": "transport_or_format_failure",
+  "usage": {
+    "completion_tokens": 76,
+    "prompt_tokens": 2056,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 2132
+  }
+}

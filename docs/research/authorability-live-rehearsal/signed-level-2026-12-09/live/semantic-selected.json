@@ -1,0 +1,6 @@
+{
+  "maximum": "choose less adjustment 120:",
+  "message": "speak \"expected one signed integer from -9 to +120 dB\\n\"",
+  "minimum": "choose less -9 adjustment:",
+  "parse": "bind adjustment <- call tx.parse_ascii_integer_or borrow value -999"
+}

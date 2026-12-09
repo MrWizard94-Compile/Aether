@@ -1,0 +1,13 @@
+[
+  {
+    "inference": false,
+    "outcome": "AttributeError: module 'hashlib' has no attribute 'file_digest'",
+    "resolution": "use a streaming loop compatible with the installed Python",
+    "setup": 1
+  },
+  {
+    "inference": false,
+    "outcome": "authored positive controls and five negative controls; no model",
+    "setup": 2
+  }
+]

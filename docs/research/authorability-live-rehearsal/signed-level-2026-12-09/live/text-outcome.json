@@ -1,0 +1,7 @@
+{
+  "arm": "text",
+  "elapsed_ns": 110000000000,
+  "error": "timed out",
+  "error_type": "TimeoutError",
+  "state": "transport_or_format_failure"
+}

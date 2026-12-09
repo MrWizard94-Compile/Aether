@@ -1,0 +1,36 @@
+{
+  "changes": [
+    {
+      "edits": [
+        {
+          "after": "  bind adjustment <- call tx.parse_ascii_integer_or borrow value 999",
+          "before": "  bind adjustment <- call tx.parse_ascii_integer_or borrow value 99",
+          "end_byte": 786,
+          "start_byte": 719
+        },
+        {
+          "after": "  choose less -10 adjustment:",
+          "before": "  choose less -13 adjustment:",
+          "end_byte": 843,
+          "start_byte": 814
+        },
+        {
+          "after": "    choose less adjustment 121:",
+          "before": "    choose less adjustment 13:",
+          "end_byte": 874,
+          "start_byte": 844
+        },
+        {
+          "after": "    speak \"expected one signed integer from -9 to +120 dB\\n\"",
+          "before": "    speak \"expected one signed integer from -12 to +12 dB\\n\"",
+          "end_byte": 1067,
+          "start_byte": 1007
+        }
+      ],
+      "expected_unit_sha256": "5206ecdb48aeaafb2f8981397d9f5fc42e7e7ee80798e760ef3e1fb1eaaa7c4c",
+      "unit": "level-adjustment.ae"
+    }
+  ],
+  "expected_project_sha256": "57feeb40ca32822f194399cc5f9b31fd4a137bc9ccea1e458e3a34c8bf659549",
+  "schema": "aether.project-transaction/v2"
+}

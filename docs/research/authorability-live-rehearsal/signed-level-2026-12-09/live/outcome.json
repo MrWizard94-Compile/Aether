@@ -1,0 +1,34 @@
+{
+  "results": {
+    "semantic": {
+      "arm": "semantic",
+      "artifact_sha256": "2376e3d974a2d0e4c2210b061be191ddbdff425ce0adf8acae2f749b66c98b53",
+      "checked": 173,
+      "elapsed_ns": 102219000000,
+      "finish_reason": "stop",
+      "http_status": 200,
+      "judge_elapsed_ns": 3844000000,
+      "reply_elapsed_ns": 95438000000,
+      "state": "wrong",
+      "usage": {
+        "completion_tokens": 76,
+        "prompt_tokens": 2056,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 2132
+      },
+      "writer_elapsed_ns": 2937000000,
+      "wrong_app_cases": 7,
+      "wrong_verdicts": 7
+    },
+    "text": {
+      "arm": "text",
+      "elapsed_ns": 110000000000,
+      "error": "timed out",
+      "error_type": "TimeoutError",
+      "state": "transport_or_format_failure"
+    }
+  },
+  "runner_exit": 1
+}

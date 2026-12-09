@@ -1,0 +1,23 @@
+0.00.066.145 I srv  llama_server: initializing ...
+0.00.066.160 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.071.536 I srv    load_model: loading model '<LOCAL_WORKSPACE>\local-model\granite-3.3-8b-instruct-Q4_K_M.gguf'
+0.03.998.526 I cmn          init: llama threadpool init, n_threads = 4
+0.04.794.165 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 4096, kv_unified = 'false'
+0.04.798.392 I srv  server_run_i: model loaded
+0.04.798.482 I srv  server_on_li: listening on http://127.0.0.1:52253
+0.05.070.263 W srv    operator(): unauthorized: Invalid API Key
+0.05.088.678 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.05.089.161 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+1.17.822.081 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2048, progress = 1.00, t =  72.73 s / 28.16 tokens per second
+1.40.506.663 I slot print_timing: id  0 | task 0 | prompt eval time =   73586.34 ms /  2056 tokens (   35.79 ms per token,    27.94 tokens per second)
+1.40.506.670 I slot print_timing: id  0 | task 0 |        eval time =   21831.13 ms /    76 tokens (  291.08 ms per token,     3.44 tokens per second)
+1.40.506.671 I slot print_timing: id  0 | task 0 |       total time =   95417.47 ms /  2132 tokens
+1.40.506.672 I slot print_timing: id  0 | task 0 |    graphs reused =         75
+1.40.506.673 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+1.40.506.782 I slot      release: id  0 | task 0 | stop processing: n_tokens = 2131, truncated = 0
+1.47.287.835 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.996 (> 0.100 thold), f_keep = 0.908
+1.47.288.459 I slot launch_slot_: id  0 | task 78 | processing task, is_child = 0
+3.25.236.045 I slot print_timing: id  0 | task 78 | n_gen =    100, tg =   3.57 t/s, tg_3s =   3.60 t/s
+3.28.363.974 I slot print_timing: id  0 | task 78 | n_gen =    111, tg =   3.56 t/s, tg_3s =   3.52 t/s
+3.31.536.462 I slot print_timing: id  0 | task 78 | n_gen =    122, tg =   3.55 t/s, tg_3s =   3.47 t/s
+3.34.704.708 I slot print_timing: id  0 | task 78 | n_gen =    133, tg =   3.55 t/s, tg_3s =   3.47 t/s
