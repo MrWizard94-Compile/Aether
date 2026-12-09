@@ -279,3 +279,16 @@ It demonstrates prefix operators, call syntax, variable revision, and both
 sides of a conditional. [Verification](verify_authoring_reference.py)
 checks the exact reference through the Aether CLI rather than assuming a
 written example compiles. It is not a model outcome or a task solution.
+
+### One-shot language qualification before comparing tools
+
+The [local qualification](qualify_shared_reference.py) gives the pinned 7B
+model the exact shared syntax reference and two new public calculation tasks.
+No editor, no arm assignment, and no hidden-case feedback are provided.
+Each task permits one fresh response at a fixed budget. The immutable scaffold
+preserves the existing helper; the judge runs six inputs per task, including
+the branch boundary. Both tasks must pass every case before using this
+calibration to choose a tool-comparison task. A successful qualification does
+not estimate an effect of the environment and is excluded from held-out
+evidence. The first authored control attempt hit an exclusive receipt filename
+collision before any inference; independent control directories fixed it.
