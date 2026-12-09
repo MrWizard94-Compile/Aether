@@ -58,7 +58,7 @@ M6 layout, M7 nurseries, and M8 pure host weaves. Toolchain packages through
 **0.37** add offline projects/modules/LSP, grant-backed host I/O, a **bounded
 foreign weave pilot** (Whole-only, explicit library grant; not sandboxed),
 comptime name chaining, resource+handle, `aether test` / `aether project test`
-(optional grants and reports), workspaces, stdlib layer 1, cross-package
+(optional grants and reports), workspaces, [stdlib layer 1](stdlib/README.md), cross-package
 imports, product-path `release`, nursery×resource Policy A+, multi-weave arenas,
 cooperative Policy B bounds, pure bounded comptime helper calls, and M19e's
 restricted active-frame cancellation. Package 0.34 adds only the internal

@@ -148,4 +148,60 @@ weave main [] -> Whole:
   revise failures <- sum failures outside_window_ok
   bind far_window_ok <- call matches far_window -7
   revise failures <- sum failures far_window_ok
+  bind repeated <- bytes "020100020200030300020400"
+  bind with_zero <- bytes "000100"
+  bind last_duplicate_last <- call stream.last_opcode_index_or borrow repeated 0 4 2 -71
+  bind last_duplicate_last_ok <- call matches last_duplicate_last 3
+  revise failures <- sum failures last_duplicate_last_ok
+  bind last_suffix_absolute <- call stream.last_opcode_index_or borrow repeated 1 4 2 -71
+  bind last_suffix_absolute_ok <- call matches last_suffix_absolute 3
+  revise failures <- sum failures last_suffix_absolute_ok
+  bind last_end_exclusive <- call stream.last_opcode_index_or borrow repeated 0 3 2 -71
+  bind last_end_exclusive_ok <- call matches last_end_exclusive 1
+  revise failures <- sum failures last_end_exclusive_ok
+  bind last_first_inclusive <- call stream.last_opcode_index_or borrow repeated 1 3 2 -71
+  bind last_first_inclusive_ok <- call matches last_first_inclusive 1
+  revise failures <- sum failures last_first_inclusive_ok
+  bind last_single <- call stream.last_opcode_index_or borrow repeated 2 3 3 -71
+  bind last_single_ok <- call matches last_single 2
+  revise failures <- sum failures last_single_ok
+  bind last_absent <- call stream.last_opcode_index_or borrow repeated 0 4 9 -71
+  bind last_absent_ok <- call matches last_absent -71
+  revise failures <- sum failures last_absent_ok
+  bind last_zero_found <- call stream.last_opcode_index_or borrow with_zero 0 1 0 -71
+  bind last_zero_found_ok <- call matches last_zero_found 0
+  revise failures <- sum failures last_zero_found_ok
+  bind last_negative_opcode <- call stream.last_opcode_index_or borrow repeated 0 4 -1 -71
+  bind last_negative_opcode_ok <- call matches last_negative_opcode -71
+  revise failures <- sum failures last_negative_opcode_ok
+  bind last_large_opcode <- call stream.last_opcode_index_or borrow full 0 128 256 -71
+  bind last_large_opcode_ok <- call matches last_large_opcode -71
+  revise failures <- sum failures last_large_opcode_ok
+  bind last_full_last <- call stream.last_opcode_index_or borrow full 0 128 255 -71
+  bind last_full_last_ok <- call matches last_full_last 127
+  revise failures <- sum failures last_full_last_ok
+  bind last_empty <- call stream.last_opcode_index_or borrow empty 0 0 2 -71
+  bind last_empty_ok <- call matches last_empty -71
+  revise failures <- sum failures last_empty_ok
+  bind last_malformed <- call stream.last_opcode_index_or borrow malformed 0 1 2 -71
+  bind last_malformed_ok <- call matches last_malformed -71
+  revise failures <- sum failures last_malformed_ok
+  bind last_overfull <- call stream.last_opcode_index_or borrow overflow 0 128 255 -71
+  bind last_overfull_ok <- call matches last_overfull -71
+  revise failures <- sum failures last_overfull_ok
+  bind last_empty_window <- call stream.last_opcode_index_or borrow repeated 1 1 2 -71
+  bind last_empty_window_ok <- call matches last_empty_window -71
+  revise failures <- sum failures last_empty_window_ok
+  bind last_reversed <- call stream.last_opcode_index_or borrow repeated 2 1 2 -71
+  bind last_reversed_ok <- call matches last_reversed -71
+  revise failures <- sum failures last_reversed_ok
+  bind last_negative_first <- call stream.last_opcode_index_or borrow repeated -1 4 2 -71
+  bind last_negative_first_ok <- call matches last_negative_first -71
+  revise failures <- sum failures last_negative_first_ok
+  bind last_outside <- call stream.last_opcode_index_or borrow repeated 0 5 2 -71
+  bind last_outside_ok <- call matches last_outside -71
+  revise failures <- sum failures last_outside_ok
+  bind last_extreme <- call stream.last_opcode_index_or borrow repeated 0 9223372036854775807 2 -71
+  bind last_extreme_ok <- call matches last_extreme -71
+  revise failures <- sum failures last_extreme_ok
   yield failures

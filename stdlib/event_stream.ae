@@ -73,3 +73,23 @@ export weave append_or_empty [borrow events: Bytes, opcode: Whole, operand: Whol
             choose less operand 65536:
               revise result <- call append_frame borrow events opcode operand
   yield move result
+
+# Last matching opcode in [first, end), as an absolute zero-based index.
+# Refuse malformed frames, invalid windows/opcodes, and absence via fallback.
+# Exact frame/window bounds are validated before scanning or deriving offsets.
+export weave last_opcode_index_or [borrow events: Bytes, first: Whole, end: Whole, opcode: Whole, fallback: Whole] -> Whole:
+  bind size <- call range_count_or borrow events first end -1
+  bind mutable result <- fallback
+  bind mutable cursor <- first
+  bind mutable offset <- 0
+  bind mutable actual <- 0
+  choose less 0 size:
+    choose less -1 opcode:
+      choose less opcode 256:
+        while less cursor end:
+          revise offset <- product cursor 3
+          revise actual <- octet borrow events offset
+          choose same actual opcode:
+            revise result <- cursor
+          revise cursor <- sum cursor 1
+  yield result
