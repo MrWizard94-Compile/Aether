@@ -1,0 +1,63 @@
+{
+  "cases": {
+    "lighting-forecast": {
+      "arms": {
+        "ordinary": [
+          {
+            "candidate_sha256": "b37f0b048c5737adb44d429db238a196e122260fce4e8a4243c489783efc62e8",
+            "turns": 10
+          },
+          {
+            "candidate_sha256": "3ff9d804dbf01c4347c1edec6c50d473d854528cbbe9fb6e9100a07326a0b9f9",
+            "turns": 10
+          }
+        ],
+        "semantic": [
+          {
+            "candidate_sha256": "b37f0b048c5737adb44d429db238a196e122260fce4e8a4243c489783efc62e8",
+            "turns": 11
+          },
+          {
+            "candidate_sha256": "3ff9d804dbf01c4347c1edec6c50d473d854528cbbe9fb6e9100a07326a0b9f9",
+            "turns": 11
+          }
+        ]
+      },
+      "isolated_edits": {
+        "caller_only": "behavior",
+        "policy_only": "behavior"
+      },
+      "protected_and_stale_edits_refused": true
+    },
+    "water-allocation": {
+      "arms": {
+        "ordinary": [
+          {
+            "candidate_sha256": "3569f010c596fc1bae0e51199bd6029c18c7ce61ffebe74f469bacf307a4a2cc",
+            "turns": 10
+          },
+          {
+            "candidate_sha256": "f2d379ecbbac4c611aa70e752cdbdf810c3b807418efaf1efdbb8d02aa1afd18",
+            "turns": 10
+          }
+        ],
+        "semantic": [
+          {
+            "candidate_sha256": "3569f010c596fc1bae0e51199bd6029c18c7ce61ffebe74f469bacf307a4a2cc",
+            "turns": 11
+          },
+          {
+            "candidate_sha256": "f2d379ecbbac4c611aa70e752cdbdf810c3b807418efaf1efdbb8d02aa1afd18",
+            "turns": 11
+          }
+        ]
+      },
+      "isolated_edits": {
+        "caller_only": "behavior",
+        "policy_only": "behavior"
+      },
+      "protected_and_stale_edits_refused": true
+    }
+  },
+  "classification": "authored controls only; no model inference"
+}

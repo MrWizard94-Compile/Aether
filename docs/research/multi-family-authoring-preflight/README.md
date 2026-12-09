@@ -315,3 +315,26 @@ separate packaging from authoring, such as an identical statement-typed
 proposal interface in both arms, with first-attempt format and final behavior
 measured separately and authored controls for each. Retain this result as
 its own calibration, and do not use these tasks for held-out evidence.
+
+### Typed, coordinated multi-unit calibration
+
+The [typed proposal adapter](typed_edit_preflight.py) replaces the failing
+free-form body-string contract for a new, separate public pilot. The model
+submits bounded statement rows rather than declarations or source text. The
+shared renderer only translates explicitly supplied syntax; it does not
+infer the missing logic or repair a wrong calculation. It targets two named
+body regions at their immutable snapshot, leaving helper and headers intact.
+Both arms get numbered text reads, search, public checks, and the same
+statement schema. The ordinary arm applies a coordinated Git diff; the
+semantic arm adds locked workspace inspection and uses Aether's verified
+two-unit transaction, without an ordinary-writer fallback.
+
+[Authored controls](typed-edit-preflight.json) exercise the real writers in
+both arms for water allocation and lighting forecast. Each accepts two
+distinct correct implementations with identical cross-arm bytes. Editing
+only one unit fails the behavior checks, and stale, immutable, and free-form
+submissions do not write a candidate. The [local-only runner](run_typed_edit_pilot.py)
+freezes two reverse-ordered pairs before the first inference and saves every
+submission, accepted candidate, and terminal outcome. The offline judge is
+available only after a model session has ended. These two task samples are
+calibration, not proof of a tool effect or general language productivity.
