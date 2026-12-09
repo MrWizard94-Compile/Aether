@@ -1,0 +1,119 @@
+{
+  "eligibility": {
+    "attested_tasks": 0,
+    "registered_primary": 0,
+    "registered_replication": 0
+  },
+  "engineering_time_only": {
+    "illustrative": [
+      {
+        "ends_within_study_budget_not_established": true,
+        "episodes_per_wave": 384,
+        "observed_short_pilot_profile_ms": 25403904
+      },
+      {
+        "ends_within_study_budget_not_established": true,
+        "episodes_per_wave": 512,
+        "observed_short_pilot_profile_ms": 33871872
+      },
+      {
+        "ends_within_study_budget_not_established": true,
+        "episodes_per_wave": 768,
+        "observed_short_pilot_profile_ms": 50807808
+      }
+    ],
+    "pilot_ms": [
+      39063,
+      119703,
+      46750,
+      59109
+    ],
+    "published_archive_sha256": "67a0d61053b6b0f230412238fb500bad47eb6cc1e19e3db803394abba430cc1f",
+    "trace_count": 4
+  },
+  "pinned_git_commit": "d7413555d64493d0432a169b64dd6baf9b740648",
+  "pools": [
+    {
+      "disposition": "calibration_only",
+      "family": "cross_package",
+      "reason": "Shipped demos are useful preflights but too small and closely related to count as empirical clusters.",
+      "scope": "package routing and caller/definition interface",
+      "sources": {
+        "examples/package-publish/source/lib/math.ae": {
+          "bytes": 87,
+          "sha256": "51878c310cd47f02a8bd5c307db6ee382f68f6bdd587b3f23c755672261b942e"
+        },
+        "examples/workspace/aether.workspace.json": {
+          "bytes": 707,
+          "sha256": "a8f9d7fbaf8948ba87590fa7843bbd9be6e14ab7eaf43f62ce3259a7bc8f7aa0"
+        },
+        "examples/workspace/app/main.ae": {
+          "bytes": 113,
+          "sha256": "c365c3c1156b4865e6fe320542cb80b93651314dc8b2c4aede2ebc51fd857c01"
+        },
+        "examples/workspace/util/whole.ae": {
+          "bytes": 87,
+          "sha256": "8f13957d74ab7ddef893fa18f1edde3976652d04b9e83a8da4522e8b500eb87e"
+        }
+      }
+    },
+    {
+      "disposition": "source_review",
+      "family": "api_data",
+      "reason": "One closely related module group. New behavior specifications and an independent oracle are still missing.",
+      "scope": "bounded JSON value and record representation",
+      "sources": {
+        "stdlib/import_json_test.ae": {
+          "bytes": 2209,
+          "sha256": "9d04f0b88840d0e0303da873bcce50bd63db7334116fc643c50878eb329e73ec"
+        },
+        "stdlib/json.ae": {
+          "bytes": 7760,
+          "sha256": "4117ce9ad289916ac923cb9f07de28d9acd4979d36b89af8e114ab91c49f9c25"
+        },
+        "stdlib/json_canon.ae": {
+          "bytes": 16377,
+          "sha256": "e88ab510b123a0b471c3f50924d900a8eb2a0fa16ce14f43c883a7251cf53055"
+        },
+        "stdlib/json_scan.ae": {
+          "bytes": 15853,
+          "sha256": "a71707ffb877b19568247bcb0e24a9c4ddbde1371b6eb226d0c7874f45b26401"
+        }
+      }
+    },
+    {
+      "disposition": "source_review",
+      "family": "application_behavior",
+      "reason": "Only deterministic local data transforms; no external execution. The referenced test is a public baseline, not a blind judge.",
+      "scope": "pure local state-transition rules",
+      "sources": {
+        "platforms/sef/engine_test.ae": {
+          "bytes": 3102,
+          "sha256": "06fc7646aa3a39339a3b3ac1881941a57caf4ee24c8d84c8598d7c632bedf69c"
+        },
+        "platforms/sef/scheduler.ae": {
+          "bytes": 5115,
+          "sha256": "a83b6f068d3709fd1f0b99fd9a94cca11cfcae3d0795bff5b82f21729ca54e10"
+        }
+      }
+    },
+    {
+      "disposition": "quarantined",
+      "family": "state_persistence",
+      "reason": "Related to previously scored or calibrated work. A separate unseen application and data model must supply the held-out wave.",
+      "scope": "published save and replay baseline",
+      "sources": {
+        "platforms/cgp/save.ae": {
+          "bytes": 5393,
+          "sha256": "f4af6377e23809756024f6140eabc0c2c897437a40ee7ec976c7a88fffce67fe"
+        },
+        "showcases/gate_drill/console.ae": {
+          "bytes": 2323,
+          "sha256": "664b16f393b5daa709ae760a42e726e20411f7fe4c5b2e9d05de5c19d663d774"
+        }
+      }
+    }
+  ],
+  "schema": "aether.authorability-sourcing-audit/v1",
+  "status": "candidate_inventory_not_heldout_registration"
+}

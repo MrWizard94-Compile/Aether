@@ -137,3 +137,5 @@ Inputs are either synthetic controls or explicitly unsealed observations.
 The reducer outputs descriptive counts only. A separate, pre-fixed
 stratified analysis and validation of sealed task, runtime and judge
 assets are still required before computing inferential results.
+
+See the [public source and exposure audit](authorability-sourcing/README.md) before converting source candidates into tasks.
