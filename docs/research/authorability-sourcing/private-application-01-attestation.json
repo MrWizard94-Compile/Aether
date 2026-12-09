@@ -1,0 +1,29 @@
+{
+  "approved_algorithmic_claim": null,
+  "approved_holdout_tasks": 0,
+  "authored_control_counts": {
+    "assertions_in_private_oracle": 36,
+    "collateral_rejected": 1,
+    "positive_implementations": 2,
+    "positive_passes": 4,
+    "writer_arms": 2,
+    "wrong_or_incomplete_rejected": 3
+  },
+  "classification": "authored_preflight_not_model_not_registered",
+  "first_failed_check": {
+    "outcome": "runtime_error",
+    "phase": "hidden",
+    "receipt_sha256": "bd9c20a91d533c69e154b20c33cf6431d70b1545715e052f21ec9d9f6f7b792c",
+    "stderr_sha256": "fe40215eb7c5bfe0ea6bd13444396852f4a719b39ffee9d045513d9861c13338"
+  },
+  "opaque_source_ticket": "local-application-01",
+  "private_archive_files": 148,
+  "private_archive_sha256": "03edbc8c41d1f0962de6ab49b354af4b3d87aeaf1016f4535e13e7a933fefc1c",
+  "private_prompt_sha256": "9e6c8e6cab230227a9ed7ff3c678aab2b571f9137ff4efbb0e6b32bfb1171c24",
+  "private_recipe_sha256": "843886092950adba69f31e3e25c8b35c125a3b0090f3b686c361dba07f5bdcc5",
+  "qualification_receipt_sha256": "958a95d4d76c024f79dc65aac4a9aac9d144981dc068ddde928bf88d700d1633",
+  "schema": "aether.authorability-private-source-attestation/v1",
+  "source_commit": "cc7e6478475a6bced4fa3eadacf6b264429e3aac",
+  "source_family": "application_behavior",
+  "writer_manifest_sha256": "9efed5047723f1ce58258ebf5062449778c88c2cdc746c6e69bcf33abcdb547a"
+}

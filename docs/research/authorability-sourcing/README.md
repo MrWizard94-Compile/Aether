@@ -36,6 +36,14 @@ It adds no held-out tasks.
 The [offline blind judge rehearsal](BLIND-JUDGE.md) checks closed Aether projects
 from opaque submissions. It retains private logs and is not connected to live trials.
 
+The [first private application-source attestation](private-application-01-attestation.json)
+pins a concrete source ticket, two actual writers, two independently
+expressed authored solutions, and a separate behavior rubric. The archive
+retains an initial hidden-test compilation refusal and later passing
+controls. It publishes no solution, instruction, hidden test, or model
+reply. The study has not admitted the ticket, established its independence,
+or registered a holdout; these checks qualify the harness only.
+
 The four public CGP calibrations ran an average of about 66 seconds end to
 end. At that *short calibration* profile, 512 episodes would be about
 9.4 serial hours per wave, before setup, workload variation or reruns
