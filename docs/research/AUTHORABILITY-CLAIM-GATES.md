@@ -63,9 +63,14 @@ arm-specific candidate for external validation; receipt does not mean the
 candidate compiled or passed. [Synthetic controls](../../tools/test-authorability-model-port.py)
 cover equal navigation, denial of access to a colocated synthetic oracle,
 invalid requests consuming a call, size limits, and no cross-arm fallback.
-This is not OS isolation or a live sealed study: the integration must keep
-oracle assets out of the runner's input, connect typed inspect and the real
-writers, account for budgets and retries, and test the full channel.
+The [scripted journey](../../tools/test-authorability-port-journey.py) runs a
+stand-in subprocess with only the mode and exchanges on its input pipe.
+The semantic arm can request an admitted workspace proof. The normal Git
+and Aether writers independently produce identical source bytes and a
+matching compiled app. A separately invoked grader receives the artifact,
+not an arm label, and rejects the unchanged app. That verifies wiring on
+one public fixture, not process sandboxing, hidden behavioral coverage,
+live model budget enforcement, or any effectiveness claim.
 
 ## Decision and stop rules
 

@@ -34,7 +34,7 @@ def encode(value):
 class ModelPort:
     """A fresh port per trial. Host constructs the source map; model sends bytes."""
 
-    def __init__(self, mode, source, call_limit):
+    def __init__(self, mode, source, call_limit, *, inspections=None):
         if (mode not in MODES or type(call_limit) is not int
                 or not 1 <= call_limit <= 256 or type(source) is not dict
                 or not 1 <= len(source) <= MAX_UNITS):
@@ -49,6 +49,21 @@ class ModelPort:
                 raise ValueError("admitted source exceeds bound")
             # Use the language's physical line conventions, not Unicode paragraph breaks.
             self._units[name] = tuple(body.replace("\r\n", "\n").split("\n"))
+        self._inspections = {}
+        if inspections is not None:
+            if mode != "semantic" or type(inspections) is not dict or len(inspections) > 64:
+                raise ValueError("invalid inspection admission")
+            for key, proof in inspections.items():
+                if type(key) is not tuple or len(key) != 2 or type(key[0]) is not str:
+                    raise ValueError("invalid inspection selector")
+                name, line = key
+                if (name not in self._units or type(line) is not int
+                        or not 1 <= line <= len(self._units[name]) or type(proof) is not dict):
+                    raise ValueError("invalid inspection proof")
+                wire = encode({"inspection": proof})
+                if len(wire) > MAX_RESPONSE_BYTES:
+                    raise ValueError("admitted inspection exceeds response bound")
+                self._inspections[key] = wire
         self._mode = mode
         self._remaining = call_limit
         self._candidate = None
@@ -107,6 +122,12 @@ class ModelPort:
                             return {"matches": matches, "truncated": True}
                         matches.append({"unit": name, "line": number})
             return {"matches": matches, "truncated": False}
+        if (op == "inspect" and self._mode == "semantic"
+                and req.keys() == {"op", "unit", "line"}):
+            if type(req["unit"]) is not str or type(req["line"]) is not int or req["line"] < 1:
+                raise ValueError("invalid inspection")
+            proof = self._inspections.get((req["unit"], req["line"]))
+            return json.loads(proof) if proof is not None else {"error": "unknown_inspection"}
         packet_kind = {"text": "diff", "semantic": "semantic_packet"}[self._mode]
         if op == "submit" and req.keys() == {"op", packet_kind}:
             value = req[packet_kind]

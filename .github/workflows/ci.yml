@@ -250,6 +250,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B tools/test-workspace-edit-lines.py $cli
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/test-authorability-port-journey.py $cli (Join-Path $env:RUNNER_TEMP "aether-port-journey")
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Verify the integrated Aether Atlas application
         shell: pwsh

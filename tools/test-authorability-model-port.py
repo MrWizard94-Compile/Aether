@@ -56,6 +56,20 @@ class PortTests(unittest.TestCase):
         self.assertIn("units", send(port, op="list"))
         self.assertEqual(send(port, op="list"), {"error": "call_limit"})
 
+    def test_inspection_is_snapshot_and_semantic_only(self):
+        proof = {"schema": "synthetic-proof", "line": 2}
+        port = m.ModelPort("semantic", self.source, 5, inspections={("Main", 2): proof})
+        proof["line"] = 3
+        self.assertEqual(send(port, op="inspect", unit="Main", line=2),
+                         {"inspection": {"schema": "synthetic-proof", "line": 2}})
+        self.assertEqual(send(port, op="inspect", unit="Main", line=3),
+                         {"error": "unknown_inspection"})
+        text = m.ModelPort("text", self.source, 5)
+        self.assertEqual(send(text, op="inspect", unit="Main", line=2),
+                         {"error": "unsupported_action"})
+        with self.assertRaises(ValueError):
+            m.ModelPort("text", self.source, 5, inspections={("Main", 2): proof})
+
     def test_submission_has_no_fallback_and_closes_port(self):
         for mode in ("text", "semantic"):
             port = m.ModelPort(mode, self.source, 4)
