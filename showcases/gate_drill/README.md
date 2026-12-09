@@ -25,6 +25,13 @@ including empty ranges at the end. The fixture returns Whole zero only
 after comparing exact expected state bytes. The product CLI prints this
 guest result independently of its shell exit status.
 
+The rules also expose a zero-based lookup for the last replayed move in a
+given direction. It replays from the actual start state, then searches only
+the consumed prefix. A wall bump counts as a command; a command after
+winning or losing does not. Malformed or refused tapes, invalid direction
+codes, and absent matches return the caller's fallback. This is a query for
+replay tools and does not change input, save formats, board content, or terminal
+commands.
 The portable input is the common three-byte event frame, with direction
 1=north, 2=east, 3=south, 4=west and a zero operand for this application.
 The checkpoint is five bytes: x, y, tick, outcome, and bump. The rules verify

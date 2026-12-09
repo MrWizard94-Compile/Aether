@@ -140,3 +140,18 @@ export weave replay [borrow tape: Bytes, first: Whole, borrow initial: Bytes] ->
       revise cursor <- count
     revise cursor <- sum cursor 1
   yield move current
+
+# Find the last consumed command for a direction in a fresh replay.
+# A well-framed event after a terminal state is not a consumed move.
+export weave last_replayed_direction_index_or [borrow tape: Bytes, direction: Whole, fallback: Whole] -> Whole:
+  bind initial <- call start
+  bind current <- call replay borrow tape 0 borrow initial
+  bind size <- extent borrow current
+  bind mutable result <- fallback
+  bind mutable consumed <- 0
+  choose same size 5:
+    choose less 0 direction:
+      choose less direction 5:
+        revise consumed <- octet borrow current 2
+        revise result <- call stream.last_opcode_index_or borrow tape 0 consumed direction fallback
+  yield result

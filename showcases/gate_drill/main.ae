@@ -80,6 +80,50 @@ weave main [] -> Whole:
   revise errors <- sum errors shape_ok
   revise errors <- sum errors position_ok
   revise errors <- sum errors outcome_ok
+  bind hint_win_east <- call drill.last_replayed_direction_index_or borrow eessn 2 -81
+  bind hint_win_east_ok <- same hint_win_east 1
+  choose not hint_win_east_ok:
+    revise errors <- sum errors 1
+  bind hint_win_south <- call drill.last_replayed_direction_index_or borrow eessn 3 -81
+  bind hint_win_south_ok <- same hint_win_south 3
+  choose not hint_win_south_ok:
+    revise errors <- sum errors 1
+  bind hint_ignored_north <- call drill.last_replayed_direction_index_or borrow eessn 1 -81
+  bind hint_ignored_north_ok <- same hint_ignored_north -81
+  choose not hint_ignored_north_ok:
+    revise errors <- sum errors 1
+  bind hint_bumped_north <- call drill.last_replayed_direction_index_or borrow ne 1 -81
+  bind hint_bumped_north_ok <- same hint_bumped_north 0
+  choose not hint_bumped_north_ok:
+    revise errors <- sum errors 1
+  bind hint_after_bump_east <- call drill.last_replayed_direction_index_or borrow ne 2 -81
+  bind hint_after_bump_east_ok <- same hint_after_bump_east 1
+  choose not hint_after_bump_east_ok:
+    revise errors <- sum errors 1
+  bind hint_invalid_operand <- call drill.last_replayed_direction_index_or borrow invalid 2 -81
+  bind hint_invalid_operand_ok <- same hint_invalid_operand -81
+  choose not hint_invalid_operand_ok:
+    revise errors <- sum errors 1
+  bind hint_unknown_opcode <- call drill.last_replayed_direction_index_or borrow unknown 2 -81
+  bind hint_unknown_opcode_ok <- same hint_unknown_opcode -81
+  choose not hint_unknown_opcode_ok:
+    revise errors <- sum errors 1
+  bind hint_malformed <- call drill.last_replayed_direction_index_or borrow malformed 2 -81
+  bind hint_malformed_ok <- same hint_malformed -81
+  choose not hint_malformed_ok:
+    revise errors <- sum errors 1
+  bind hint_empty <- call drill.last_replayed_direction_index_or borrow empty 2 -81
+  bind hint_empty_ok <- same hint_empty -81
+  choose not hint_empty_ok:
+    revise errors <- sum errors 1
+  bind hint_out_of_domain <- call drill.last_replayed_direction_index_or borrow eessn 9 -81
+  bind hint_out_of_domain_ok <- same hint_out_of_domain -81
+  choose not hint_out_of_domain_ok:
+    revise errors <- sum errors 1
+  bind hint_pit_south <- call drill.last_replayed_direction_index_or borrow es 3 -81
+  bind hint_pit_south_ok <- same hint_pit_south 1
+  choose not hint_pit_south_ok:
+    revise errors <- sum errors 1
   choose same errors 0:
     speak "Gate Drill: win, loss, bump, terminal hold, checkpoint replay"
     speak "\n"
