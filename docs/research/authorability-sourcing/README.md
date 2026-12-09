@@ -33,6 +33,9 @@ cross-module API refactoring on disposable copies and records why the
 as-shipped test-bearing manifest is not eligible for semantic rename.
 It adds no held-out tasks.
 
+The [offline blind judge rehearsal](BLIND-JUDGE.md) checks closed Aether projects
+from opaque submissions. It retains private logs and is not connected to live trials.
+
 The four public CGP calibrations ran an average of about 66 seconds end to
 end. At that *short calibration* profile, 512 episodes would be about
 9.4 serial hours per wave, before setup, workload variation or reruns

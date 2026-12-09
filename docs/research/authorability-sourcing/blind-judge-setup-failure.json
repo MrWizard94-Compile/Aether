@@ -1,0 +1,67 @@
+{
+  "classification": "authored_setup_failure_not_model",
+  "logs": {
+    "build.stderr": {
+      "base64": "",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "build.stdout": {
+      "base64": "QWV0aGVyIDAuMzcuMCBtdWx0aS1tb2R1bGUgcHJvamVjdCBidWlsZCBmcmFtZXMgYSBib3VuZGVkIHNvdXJjZSBjYXRhbG9nOyB0aGUgdmVyaWZpZWQgc2VlZCByZXNvbHZlcyBhbmQgZWxhYm9yYXRlcyB0aGUgaW1wb3J0IGdyYXBoLCB0aGVuIGVtaXRzIEFFVEggKEdTTS0wMDE7IG5vIGJvb3RzdHJhcCBvbiBwcm9kdWN0IHBhdGg7IGR1YWwtY29tcGFyZSBpcyB0ZXN0L29yYWNsZSBvbmx5KQpBZXRoZXIgMC4zNy4wIHByb2plY3QgYmxpbmRfanVkZ2VAMC4xLjAgYnVpbHQgYnVpbGQuYWV0aCAoR1NNLTAwMSBzZWVkLW5hdGl2ZSBtdWx0aS1tb2R1bGUpCg==",
+      "bytes": 316,
+      "sha256": "a00cc24db9ad9c590b43a15944bb27f8bbb50c7d3cc87df3b3d82820680ad350",
+      "text": "Aether 0.37.0 multi-module project build frames a bounded source catalog; the verified seed resolves and elaborates the import graph, then emits AETH (GSM-001; no bootstrap on product path; dual-compare is test/oracle only)\nAether 0.37.0 project blind_judge@0.1.0 built build.aeth (GSM-001 seed-native multi-module)\n"
+    },
+    "public.stderr": {
+      "base64": "QWV0aGVyIGZhaWxlZDogQWV0aGVyIDAuMzcuMCBwcm9qZWN0IGVycm9yIFtBRS1QUk9KRUNULTAwNF06IHNlZWQgbW9kdWxlIHByb2plY3QgY29tcGlsZSBmYWlsZWQ6IEFldGhlciBlcnJvciBhdCBsaW5lIDEsIGNvbHVtbiAxOiBBRS1TRUVELTAwODogcHJvZHVjdCBzZWVkIHBhdGggZmFpbGVkIChBZXRoZXIgYXJ0aWZhY3QgZXJyb3IgYXQgYnl0ZSA0MDg3NDogdW5wYWNrMTYgaW5kZXggaXMgaW52YWxpZCkuIEZ1bGwgZGlhZ25vc3RpY3M6IGFldGhlciBjaGVjayA8c291cmNlPgpBRVRIRVJfU0VFRF9FUlJPUjp7InNjaGVtYSI6ImFldGhlci5zZWVkLWVycm9yL3YxIiwiY29kZSI6IkFFLVNFRUQtMDA4IiwibWVzc2FnZSI6IkFFLVNFRUQtMDA4OiBwcm9kdWN0IHNlZWQgcGF0aCBmYWlsZWQgKEFldGhlciBhcnRpZmFjdCBlcnJvciBhdCBieXRlIDQwODc0OiB1bnBhY2sxNiBpbmRleCBpcyBpbnZhbGlkKS4gRnVsbCBkaWFnbm9zdGljczogYWV0aGVyIGNoZWNrIDxzb3VyY2U+IiwibGluZSI6MSwiY29sdW1uIjoxLCJvcmlnaW4iOiJob3N0LWNsYXNzaWZ5In0KcnVuICdhZXRoZXIgLS1oZWxwJyBmb3IgdXNhZ2UK",
+      "bytes": 579,
+      "sha256": "fe40215eb7c5bfe0ea6bd13444396852f4a719b39ffee9d045513d9861c13338",
+      "text": "Aether failed: Aether 0.37.0 project error [AE-PROJECT-004]: seed module project compile failed: Aether error at line 1, column 1: AE-SEED-008: product seed path failed (Aether artifact error at byte 40874: unpack16 index is invalid). Full diagnostics: aether check <source>\nAETHER_SEED_ERROR:{\"schema\":\"aether.seed-error/v1\",\"code\":\"AE-SEED-008\",\"message\":\"AE-SEED-008: product seed path failed (Aether artifact error at byte 40874: unpack16 index is invalid). Full diagnostics: aether check <source>\",\"line\":1,\"column\":1,\"origin\":\"host-classify\"}\nrun 'aether --help' for usage\n"
+    },
+    "public.stdout": {
+      "base64": "",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    }
+  },
+  "observed": {
+    "candidate_sha256": "1076b83b301fb9e6d5efface654dc0dbf53bb0fd92d9ab9ae0241f090ed7d6fc",
+    "opaque_id": "00000000000000000000000000000001",
+    "outcome": "runtime_error",
+    "phases": {
+      "build": {
+        "exit_code": 0,
+        "status": "exit",
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 316,
+          "sha256": "a00cc24db9ad9c590b43a15944bb27f8bbb50c7d3cc87df3b3d82820680ad350"
+        }
+      },
+      "public": {
+        "exit_code": 1,
+        "status": "exit",
+        "stderr": {
+          "bytes": 579,
+          "sha256": "fe40215eb7c5bfe0ea6bd13444396852f4a719b39ffee9d045513d9861c13338"
+        },
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "recipe_sha256": "f7ec50a65ea0a457d765f13a6d615a1847821e7d7e187db1b1042b30463cfa63",
+    "schema": "aether.authorability-blind-receipt/v1",
+    "stage": "public"
+  },
+  "original_expectation": {
+    "outcome": "wrong",
+    "stage": "build"
+  }
+}
