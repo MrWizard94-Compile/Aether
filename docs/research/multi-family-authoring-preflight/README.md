@@ -513,3 +513,15 @@ has been retrieved, symmetrically for both eventual edit workflows. It
 must still score whether the model selected the right unit, window, and
 answer. Do not rerun these slots, count a forced correct read, or treat
 either result as measuring edit productivity.
+
+### Disjoint read-first qualification
+
+The [read-first probe](run_read_first_qualification.py) uses new examples
+for buffer access and task cancellation. It changes the action grammar
+and the backend together: submission is not available before any
+successful source read. A listing or invalid window cannot unlock it.
+Reading the wrong file can unlock submission, but cannot pass the
+independent scope and text judge. One target is beyond the first
+12-line window. Both slots must pass the grounded judge before this
+interface qualifies. This is still a public navigation diagnostic, not
+a comparison of editing workflows or a test of general AI capability.
