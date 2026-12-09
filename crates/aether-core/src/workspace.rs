@@ -1107,6 +1107,218 @@ pub fn workspace_edit_line(
     Ok(edited)
 }
 
+pub const MAX_WORKSPACE_EDIT_LINES_PACKET_BYTES: usize = 32768;
+const MAX_WORKSPACE_EDIT_LINES: usize = 8;
+const MAX_WORKSPACE_EDIT_CONSUMERS: usize = 8;
+const MAX_WORKSPACE_EDIT_REPORT_BYTES: usize = 524288;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WorkspaceLineBundleRequest {
+    schema: String,
+    edits: Vec<WorkspaceBoundLine>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WorkspaceBoundLine {
+    inspected: WorkspaceSourceLine,
+    replacement: String,
+}
+
+#[derive(Serialize)]
+struct WorkspaceLineBundleUnit {
+    owner: String,
+    unit: String,
+    before_sha256: String,
+    candidate_sha256: String,
+    source: String,
+}
+
+#[derive(Serialize)]
+struct WorkspaceLineBundlePackage {
+    package: String,
+    before_artifact_sha256: String,
+    candidate_artifact_sha256: String,
+}
+
+#[derive(Serialize)]
+struct WorkspaceLineBundle {
+    schema: &'static str,
+    workspace_manifest_sha256: String,
+    units: Vec<WorkspaceLineBundleUnit>,
+    packages: Vec<WorkspaceLineBundlePackage>,
+}
+
+/// Build a candidate bundle for bounded, exact-line edits on locked library
+/// units. The originals and locks are not written. Only package main entries
+/// are compiled; this is neither a test run nor a filesystem transaction.
+pub fn workspace_edit_lines(
+    workspace_root: &Path,
+    manifest: &str,
+    packet: &str,
+) -> Result<String, WorkspaceError> {
+    if packet.len() > MAX_WORKSPACE_EDIT_LINES_PACKET_BYTES {
+        return Err(source_line_error(
+            "workspace edit packet exceeds byte limit",
+        ));
+    }
+    let request: WorkspaceLineBundleRequest = serde_json::from_str(packet)
+        .map_err(|_| source_line_error("invalid workspace edit packet"))?;
+    if request.schema != "aether.workspace-edit-lines/v1"
+        || !(1..=MAX_WORKSPACE_EDIT_LINES).contains(&request.edits.len())
+    {
+        return Err(source_line_error("unsupported schema or edit count"));
+    }
+    let document = parse_workspace_document(manifest)?;
+    let mut captures = BTreeMap::new();
+    let mut rewrites: BTreeMap<(String, String), Vec<WorkspaceBoundLine>> = BTreeMap::new();
+    for edit in request.edits {
+        if edit.replacement.is_empty()
+            || edit.replacement.len() > MAX_SOURCE_LINE_BYTES
+            || edit.replacement.contains(['\r', '\n'])
+        {
+            return Err(source_line_error(
+                "replacement must be one non-empty bounded line",
+            ));
+        }
+        let package = &edit.inspected.package;
+        if !captures.contains_key(package) {
+            captures.insert(
+                package.clone(),
+                capture_workspace_source(workspace_root, &document, package)?,
+            );
+        }
+        let captured = &captures[package];
+        let index = captured.unit_index(&edit.inspected.unit)?;
+        let unit = &captured.catalog.units[index];
+        if unit.role != ProjectUnitRole::Lib {
+            return Err(source_line_error(
+                "workspace bundle only supports declared library units",
+            ));
+        }
+        let actual = captured.inspect(manifest, package, index, edit.inspected.line)?;
+        if actual != edit.inspected || actual.source == edit.replacement {
+            return Err(source_line_error("stale or unchanged workspace line edit"));
+        }
+        let (owner, unit_name) = workspace_unit_identity(package, &actual.unit);
+        rewrites
+            .entry((owner.into(), unit_name.into()))
+            .or_default()
+            .push(edit);
+    }
+
+    let owners: BTreeSet<_> = rewrites.keys().map(|(owner, _)| owner.as_str()).collect();
+    // Catalogs include self and direct declared package inputs. Limit by
+    // direct membership, not an unverified guess about runtime reachability.
+    let mut affected: Vec<_> = document
+        .packages
+        .iter()
+        .filter(|p| {
+            owners.contains(p.name.as_str())
+                || p.depends_on.iter().any(|dep| owners.contains(dep.as_str()))
+        })
+        .collect();
+    affected.sort_by(|a, b| a.name.cmp(&b.name));
+    if affected.len() > MAX_WORKSPACE_EDIT_CONSUMERS {
+        return Err(source_line_error("too many affected package main entries"));
+    }
+
+    let mut units = Vec::new();
+    for ((owner, path), edits) in &mut rewrites {
+        edits.sort_by_key(|e| e.inspected.start_byte);
+        if edits.windows(2).any(|pair| {
+            pair[0].inspected.line == pair[1].inspected.line
+                || pair[0].inspected.end_byte > pair[1].inspected.start_byte
+        }) {
+            return Err(source_line_error(
+                "duplicate or overlapping edits to a physical unit",
+            ));
+        }
+        let first = &edits[0].inspected;
+        let base = &captures[&first.package];
+        let mut source = base.catalog.units[base.unit_index(&first.unit)?]
+            .source
+            .clone();
+        let before_sha256 = sha256_hex(source.as_bytes());
+        for edit in edits.iter().rev() {
+            let expected = &edit.inspected;
+            if expected.unit_sha256 != before_sha256
+                || source.get(expected.start_byte..expected.end_byte) != Some(&expected.source)
+            {
+                return Err(source_line_error(
+                    "workspace line proofs disagree on source bytes",
+                ));
+            }
+            source.replace_range(expected.start_byte..expected.end_byte, &edit.replacement);
+        }
+        units.push(WorkspaceLineBundleUnit {
+            owner: owner.clone(),
+            unit: path.clone(),
+            before_sha256,
+            candidate_sha256: sha256_hex(source.as_bytes()),
+            source,
+        });
+    }
+
+    let mut packages = Vec::new();
+    for package in affected {
+        let cached = captures.remove(&package.name);
+        let mut capture = match cached {
+            Some(capture) => capture,
+            None => capture_workspace_source(workspace_root, &document, &package.name)?,
+        };
+        let before = compile_captured_source(&capture.text)?;
+        for entry in &mut capture.catalog.units {
+            let (owner, path) = workspace_unit_identity(&package.name, &entry.key);
+            if let Some(edit) = units.iter().find(|u| u.owner == owner && u.unit == path) {
+                if entry.role != ProjectUnitRole::Lib
+                    || sha256_hex(entry.source.as_bytes()) != edit.before_sha256
+                {
+                    return Err(source_line_error(
+                        "affected catalog differs from line proof",
+                    ));
+                }
+                entry.source.clone_from(&edit.source);
+            }
+        }
+        let candidate_text = crate::modules::encode_seed_module_catalog(
+            &capture.catalog.entry_key,
+            &capture.catalog.allowed_packages,
+            &capture.catalog.units,
+        )?;
+        let after = compile_captured_source(&candidate_text).map_err(|e| {
+            source_line_error(format!(
+                "candidate package {} main: {}",
+                package.name, e.message
+            ))
+        })?;
+        packages.push(WorkspaceLineBundlePackage {
+            package: package.name.clone(),
+            before_artifact_sha256: sha256_hex(&before),
+            candidate_artifact_sha256: sha256_hex(&after),
+        });
+    }
+    verify_workspace(workspace_root, &document)?;
+    let bundle = WorkspaceLineBundle {
+        schema: "aether.workspace-line-bundle/v1",
+        workspace_manifest_sha256: sha256_hex(manifest.as_bytes()),
+        units,
+        packages,
+    };
+    let json = serde_json::to_string(&bundle).map_err(|e| source_line_error(e.to_string()))?;
+    if json.len() > MAX_WORKSPACE_EDIT_REPORT_BYTES {
+        return Err(source_line_error(
+            "workspace bundle exceeds output byte limit",
+        ));
+    }
+    Ok(json)
+}
+
+fn workspace_unit_identity<'a>(package: &'a str, unit: &'a str) -> (&'a str, &'a str) {
+    unit.split_once("::").unwrap_or((package, unit))
+}
+
 // Identify one LF-delimited line in original UTF-8. A CR immediately before
 // an LF belongs to the terminator. Never normalize byte offsets.
 fn authored_line(source: &str, line: usize) -> Option<(usize, &str)> {

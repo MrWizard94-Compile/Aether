@@ -7,7 +7,7 @@ copy cannot supply a new independent cluster.
 
 | Proposed family | Candidate source | Decision |
 | --- | --- | --- |
-| Cross-package | Workspace and local-package examples | Useful writer smoke tests only. Real linked behavior across packages and a valid workflow in both arms are still needed. |
+| Cross-package | Workspace and local-package examples | The [guarded line bundle](../../Current%20state/WORKSPACE-LINE-BUNDLE.md) can compile coordinated library candidates across packages. Qualify real task sources, both writers, and a blind workspace judge separately. |
 | API/data | Standard-library JSON modules | One related source cluster to review. Author a fresh behavior spec and a separate oracle before inviting a model. |
 | Application behavior | Pure scheduler transitions exercised as local simulation | Candidate baseline only. Do not invoke actual external jobs or reuse the shipped public tests as the blind judge. |
 | State/persistence | Existing CGP save and Gate Drill replay | Quarantined due to prior exposure or close relationship. Source a separate application and versioned state format. |

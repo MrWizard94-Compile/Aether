@@ -1,0 +1,35 @@
+# Guarded workspace line bundles
+
+`aether workspace edit-lines <workspace.json> <packet.json> --output-new <candidate.json>`
+produces one bounded JSON candidate without altering a source file or a lock.
+Use `workspace source-line` on an existing **locked** workspace to obtain
+each complete `aether.workspace-source-line/v1` proof. Pass a packet
+with schema `aether.workspace-edit-lines/v1` and an `edits` array. Each
+row has `inspected` (the exact unmodified proof) and `replacement` (one
+original-indentation line without a newline). Use numbered source for an
+export header; a weave/statement selector addresses body lines only.
+
+The operation supports up to eight line replacements in declared library
+units and up to eight affected package main entries. It rejects stale
+identity/offset data, duplicate edits from local/qualified aliases, nonlibrary
+units, and candidate catalogs rejected by the product compiler. It compiles
+the owner and each package declaring an affected dependency, including consumers
+outside the package used to produce the line proof. Replacements to one physical
+unit are applied to each matching catalog spelling, using offsets in the original bytes.
+
+Output schema `aether.workspace-line-bundle/v1` contains the workspace
+manifest hash, sorted candidate units with exact before/after source hashes
+and complete candidate text, and sorted package entries with before/after
+verified AETH hashes. A passing bundle proves compile-time acceptance only.
+The compiler checks each selected main and the sources that main reaches.
+A library not reached by those mains is not proven compilation-checked.
+The tool does not run tests, execute guests, check behavioral equivalence, update
+files or locks, or provide atomic multi-file installation, crash durability,
+or an AST-aware rename. The new target must be a trusted .json path on a
+filesystem supporting the guarded writer; an existing output is never replaced.
+The final locked-input recheck detects observed drift, not arbitrary concurrent
+filesystem mutations.
+
+Offline acceptance: `python -B tools/test-workspace-edit-lines.py <aether-cli>`.
+This uses two coordinated library edits, four package mains, an out-of-view
+consumer rejection, and a separately locked and materialized reference.

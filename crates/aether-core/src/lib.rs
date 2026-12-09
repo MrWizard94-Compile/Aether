@@ -128,9 +128,10 @@ pub use registry::{
 pub use workspace::{
     compile_workspace_package, parse_workspace_document, refresh_workspace_lock,
     resolve_package_path, serialize_workspace_document, topological_package_order,
-    verify_workspace, workspace_edit_line, workspace_package_structure, workspace_source_line,
-    workspace_source_statement, WorkspaceDocument, WorkspaceError, WorkspaceLock,
-    WorkspaceLockPackage, WorkspacePackage, WorkspacePackageReport, WorkspaceVerifyReport,
+    verify_workspace, workspace_edit_line, workspace_edit_lines, workspace_package_structure,
+    workspace_source_line, workspace_source_statement, WorkspaceDocument, WorkspaceError,
+    WorkspaceLock, WorkspaceLockPackage, WorkspacePackage, WorkspacePackageReport,
+    WorkspaceVerifyReport, MAX_WORKSPACE_EDIT_LINES_PACKET_BYTES,
     MAX_WORKSPACE_LINE_EDIT_PACKET_BYTES, WORKSPACE_PROJECT_FILE, WORKSPACE_SCHEMA_VERSION,
 };
 

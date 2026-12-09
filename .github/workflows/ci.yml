@@ -246,6 +246,8 @@ jobs:
           $cli = if ($IsWindows) { "./target/debug/aether.exe" } else { "./target/debug/aether" }
           python -B tools/authoring-bench/dogfood.py --aether $cli
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/test-workspace-edit-lines.py $cli
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Verify the integrated Aether Atlas application
         shell: pwsh
