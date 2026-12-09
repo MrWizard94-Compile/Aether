@@ -1,0 +1,23 @@
+{
+  "cli_sha256": "fc3f7e43322a9bd231e1bc877d0d67c9ea7243149568fa52478371e0b9888daf",
+  "expected_artifact_sha256": "210f3e9275073b48d13d385aabc5c6d979a6f6fa8a674213773bed0adeae8728",
+  "inputs": {
+    "stdlib-crypto-graph.project.json": "266c9691962c4b2693c3479ab34c90f1ca8d92db9ded96c6c70dcb3550b05f6d",
+    "stdlib/crypto_graph_main.ae": "2d5c0b0fe66efc4edc359e552c3738161f7a10c13c237cb74f3e16612a97b90d",
+    "stdlib/graph.ae": "b7094b003d8904e961878f3e188f09d9020386c4b2b249360ebf9a66c0a454ac",
+    "stdlib/import_crypto_graph_test.ae": "22e0d75f5ec5dac169df8d9d6cc6a89ab2c2745c1e6d67073735801b0d4bc9b3",
+    "stdlib/semver.ae": "ddc8a0bc3d05b94d029e44146545e21bfaf1673ec74bbfda2880f2377efd6494",
+    "stdlib/sha256.ae": "ea83a4cd6bc32c8e786627fc44fa4342f877a77b6eae2060956b604070b76db3",
+    "stdlib/text_ext.ae": "79ca85118bf5c284fd6324a5c1508d7763dbd47fb05a33eedf55c3add041d3fc"
+  },
+  "mode": "authored_only",
+  "order": [
+    "text",
+    "semantic",
+    "semantic",
+    "text"
+  ],
+  "output_sha256": "d61669cfdce0cbaf411cfccb294d0a3220a33059b11c92f1a9b10365501997d2",
+  "published": "046acab0cb161dbc703ec2d9414bb1c63913f5e8",
+  "subprocess_timeout_seconds": 240
+}

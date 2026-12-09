@@ -1,0 +1,57 @@
+{
+  "arm": "semantic",
+  "artifact_sha256": "210f3e9275073b48d13d385aabc5c6d979a6f6fa8a674213773bed0adeae8728",
+  "elapsed_ns": 184981131700,
+  "outcome": "pass",
+  "phases": [
+    {
+      "end_ns": 2330326100,
+      "phase": "baseline_lock",
+      "start_ns": 3900,
+      "status": "success"
+    },
+    {
+      "end_ns": 74577623100,
+      "phase": "semantic_plan",
+      "start_ns": 2330330400,
+      "status": "success"
+    },
+    {
+      "end_ns": 146617711900,
+      "phase": "semantic_candidate",
+      "start_ns": 74577636400,
+      "status": "success"
+    },
+    {
+      "end_ns": 146620709300,
+      "phase": "semantic_materialize",
+      "start_ns": 146617715200,
+      "status": "success"
+    },
+    {
+      "end_ns": 167784071700,
+      "phase": "project_test",
+      "start_ns": 146620712800,
+      "status": "success"
+    },
+    {
+      "end_ns": 184878212800,
+      "phase": "project_build",
+      "start_ns": 167784089400,
+      "status": "success"
+    },
+    {
+      "end_ns": 184980872700,
+      "phase": "run",
+      "start_ns": 184878216700,
+      "status": "success"
+    },
+    {
+      "end_ns": 184981129600,
+      "phase": "acceptance",
+      "start_ns": 184980876700,
+      "status": "success"
+    }
+  ],
+  "position": 2
+}

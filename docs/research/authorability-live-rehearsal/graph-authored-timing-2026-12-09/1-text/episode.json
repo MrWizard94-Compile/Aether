@@ -1,0 +1,63 @@
+{
+  "arm": "text",
+  "artifact_sha256": "210f3e9275073b48d13d385aabc5c6d979a6f6fa8a674213773bed0adeae8728",
+  "elapsed_ns": 43187163300,
+  "outcome": "pass",
+  "phases": [
+    {
+      "end_ns": 2317970100,
+      "phase": "baseline_lock",
+      "start_ns": 4500,
+      "status": "success"
+    },
+    {
+      "end_ns": 2322939800,
+      "phase": "text_search_and_diff",
+      "start_ns": 2317975200,
+      "status": "success"
+    },
+    {
+      "end_ns": 2371998500,
+      "phase": "text_check",
+      "start_ns": 2322946600,
+      "status": "success"
+    },
+    {
+      "end_ns": 2419884200,
+      "phase": "text_write",
+      "start_ns": 2372001500,
+      "status": "success"
+    },
+    {
+      "end_ns": 4755807800,
+      "phase": "text_relock",
+      "start_ns": 2419888300,
+      "status": "success"
+    },
+    {
+      "end_ns": 25997383100,
+      "phase": "project_test",
+      "start_ns": 4755813000,
+      "status": "success"
+    },
+    {
+      "end_ns": 43083326000,
+      "phase": "project_build",
+      "start_ns": 25997402600,
+      "status": "success"
+    },
+    {
+      "end_ns": 43186837800,
+      "phase": "run",
+      "start_ns": 43083332700,
+      "status": "success"
+    },
+    {
+      "end_ns": 43187160700,
+      "phase": "acceptance",
+      "start_ns": 43186841900,
+      "status": "success"
+    }
+  ],
+  "position": 1
+}
