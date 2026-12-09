@@ -111,3 +111,29 @@ effect. This submission includes synthetic validator tests only.
 A [disposable Ledger calibration](cross-package-ledger-calibration/README.md)
 exercises authored cross-package acceptance with an independent primitive
 verifier. It supplies no model outcome and is ineligible for the holdout.
+
+### Paired outcome reconciliation
+
+The [paired-count reducer](../../tools/authorability_paired_counts.py)
+independently reconstructs the exact preview and requires one terminal
+outcome for every assigned episode before producing counts. It reports both
+pass, text only, semantic only, and neither pass separately for each wave,
+each block, and each task family. Unsupported edits, timeouts and runtime
+errors stay in the denominator. Missing token and elapsed-time values stay
+null, rather than silently becoming zero.
+
+The outcome ledger uses `aether.authorability-paired-outcomes/v1` and
+binds the canonical preview digest as `preview_sha256`. Each row pins
+its complete attempt trace and the assigned judge package. A judged
+outcome also pins the candidate and blind judge receipt. Trace and receipt
+envelopes must include their unique episode identity; duplicate digests
+are refused. Reconciliation verifies identities and pin consistency,
+not the contents, sealing, or trustworthiness of a hash's external asset.
+Inputs are either synthetic controls or explicitly unsealed observations.
+
+    python -B tools/authorability_paired_counts.py PROPOSED_INTAKE.json ALL_OUTCOMES.json
+    python -B tools/test-authorability-paired-counts.py
+
+The reducer outputs descriptive counts only. A separate, pre-fixed
+stratified analysis and validation of sealed task, runtime and judge
+assets are still required before computing inferential results.
