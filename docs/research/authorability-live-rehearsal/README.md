@@ -101,3 +101,5 @@ and exact initial requests and limits. The export records hashes of original
 and public files and redacts only workstation paths. See the
 [scripted two-unit calibration](../multi-unit-authoring-calibration/README.md)
 and the [prospective claim gates](../AUTHORABILITY-CLAIM-GATES.md).
+
+See the [local model-port transport calibration](port-transport-2026-12-09/README.md) for the complete December 9 paired trace.

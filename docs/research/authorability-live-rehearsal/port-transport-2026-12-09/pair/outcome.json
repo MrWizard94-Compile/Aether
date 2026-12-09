@@ -1,0 +1,90 @@
+{
+  "scope": "public transport calibration only",
+  "results": {
+    "text": {
+      "state": "call_limit",
+      "observed_target": false,
+      "measured_calls": [
+        {
+          "usage": {
+            "prompt_tokens": 143,
+            "completion_tokens": 27,
+            "total_tokens": 170
+          },
+          "elapsed_ns": 11547000000,
+          "status": 200
+        },
+        {
+          "usage": {
+            "prompt_tokens": 193,
+            "completion_tokens": 11,
+            "total_tokens": 204
+          },
+          "elapsed_ns": 8640000000,
+          "status": 200
+        },
+        {
+          "usage": {
+            "prompt_tokens": 243,
+            "completion_tokens": 11,
+            "total_tokens": 254
+          },
+          "elapsed_ns": 10157000000,
+          "status": 200
+        },
+        {
+          "usage": {
+            "prompt_tokens": 293,
+            "completion_tokens": 11,
+            "total_tokens": 304
+          },
+          "elapsed_ns": 12312000000,
+          "status": 200
+        }
+      ]
+    },
+    "semantic": {
+      "state": "call_limit",
+      "observed_target": false,
+      "measured_calls": [
+        {
+          "usage": {
+            "prompt_tokens": 170,
+            "completion_tokens": 27,
+            "total_tokens": 197
+          },
+          "elapsed_ns": 11656000000,
+          "status": 200
+        },
+        {
+          "usage": {
+            "prompt_tokens": 220,
+            "completion_tokens": 11,
+            "total_tokens": 231
+          },
+          "elapsed_ns": 10047000000,
+          "status": 200
+        },
+        {
+          "usage": {
+            "prompt_tokens": 270,
+            "completion_tokens": 11,
+            "total_tokens": 281
+          },
+          "elapsed_ns": 12375000000,
+          "status": 200
+        },
+        {
+          "usage": {
+            "prompt_tokens": 320,
+            "completion_tokens": 11,
+            "total_tokens": 331
+          },
+          "elapsed_ns": 13781000000,
+          "status": 200
+        }
+      ]
+    }
+  },
+  "server_exit": 1
+}
