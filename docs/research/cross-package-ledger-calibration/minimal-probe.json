@@ -1,0 +1,45 @@
+{
+  "classification": "authored diagnostic parity probe, no model",
+  "closed_project": {
+    "artifact_exists": false,
+    "code": 1,
+    "stderr": "Aether failed: Aether 0.37.0 project error [AE-PROJECT-004]: seed module project compile failed: Aether error at line 1, column 1: AE-SEED-002: product seed path failed (Aether artifact error at byte 52: control-flow paths disagree about stack or move state). Full diagnostics: aether check <source>\nAETHER_SEED_ERROR:{\"schema\":\"aether.seed-error/v1\",\"code\":\"AE-SEED-002\",\"message\":\"AE-SEED-002: product seed path failed (Aether artifact error at byte 52: control-flow paths disagree about stack or move state). Full diagnostics: aether check <source>\",\"line\":1,\"column\":1,\"origin\":\"host-classify\"}\nrun 'aether --help' for usage\n",
+    "stdout": ""
+  },
+  "first_setup": [
+    {
+      "args": [
+        "compile",
+        "minimal.ae",
+        "--bootstrap",
+        "--output",
+        "bootstrap.aeth"
+      ],
+      "code": 1,
+      "stderr": "Aether failed: compile requires --output <artifact-file>\nrun 'aether --help' for usage\n",
+      "stdout": ""
+    }
+  ],
+  "standalone_bootstrap": {
+    "args": [
+      "compile",
+      "minimal.ae",
+      "--output",
+      "oracle.aeth",
+      "--bootstrap"
+    ],
+    "code": 1,
+    "diagnostic": "Aether error at line 6, column 5: bind is only allowed in a weave root; use a mutable root binding with revise inside blocks"
+  },
+  "standalone_default": {
+    "args": [
+      "compile",
+      "minimal.ae",
+      "--output",
+      "seed.aeth"
+    ],
+    "code": 1,
+    "stderr": "Aether failed: minimal.ae: Aether error at line 6, column 5: bind is only allowed in a weave root; use a mutable root binding with revise inside blocks\nrun 'aether --help' for usage\n",
+    "stdout": ""
+  }
+}

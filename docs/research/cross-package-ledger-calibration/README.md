@@ -38,3 +38,29 @@ Do not include this public fixture in a held-out set. The structural
 workspace writer still requires an independent acceptance test for this
 change shape. Closed-project rename support does not establish
 cross-package transaction support.
+
+## Windows product comparison
+
+The [product differential](ledger_product_differential.py) built a disposable
+three-package workspace with the exact CLI hash in the [receipt](product-differential.json).
+The unchanged and both valid candidates match the independent Stage 0
+artifact hashes and check counts. This comparison used unlocked manifests;
+it proves workspace-build parity for these inputs, not lock refresh or a
+workspace transaction writer.
+
+The first branch-local draft was also rejected by the product workspace
+build: `AE-SEED-002`, control-flow paths disagree at artifact byte 110.
+A [minimal source](branch-local-minimal.ae) and [negative receipt](minimal-probe.json)
+show the narrower issue. Standalone product and bootstrap report the
+root-only `bind` rule at line 6, column 5. The equivalent closed project
+rejects the source too, but surfaces a verifier-level diagnostic and emits
+no artifact. This is a diagnostic parity gap, not an acceptance bypass or
+behavioral difference. Keep any follow-up on the seed-owned module path.
+
+The first Windows replay attempt stopped at source reconstruction because
+checkout line endings differed from the archived bytes. The final driver
+normalizes the base to LF and disables Git line-ending conversion for patch
+reconstruction, then requires the original draft digest before compilation.
+No model was run in these setup checks.
+
+    python -B docs/research/cross-package-ledger-calibration/ledger_product_differential.py . PINNED_AETHER_EXE NEW_RESULT_DIRECTORY

@@ -1,0 +1,11 @@
+world branch_local_sample
+
+weave score [value: Whole] -> Whole:
+  bind mutable result <- 0
+  choose less 0 value:
+    bind inside <- sum value 1
+    revise result <- inside
+  yield result
+
+weave main [] -> Whole:
+  yield call score 5

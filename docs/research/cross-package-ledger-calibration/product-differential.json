@@ -1,0 +1,80 @@
+{
+  "comparison": {
+    "equivalent_b": {
+      "same_artifact": true,
+      "same_catalog": true,
+      "same_checks": true
+    },
+    "intended_a": {
+      "same_artifact": true,
+      "same_catalog": true,
+      "same_checks": true
+    },
+    "unchanged": {
+      "same_artifact": true,
+      "same_catalog": true,
+      "same_checks": true
+    }
+  },
+  "executable_sha256": "db8c5a1aa75a8975dfed7f58f33b7afdd0daea9799fc23472e877f7c2c2082bb",
+  "original_branch_source_sha256": "519af025adc4111c2ade98924ae8a96877393b43fd276fef51e4cfca2ac20bd1",
+  "rows": [
+    {
+      "artifact_sha256": "7d027d950fc32d7dffc174dbac785d778c5c73478f51d2890e0f8946a685e0c5",
+      "build": {
+        "code": 0,
+        "stderr": "",
+        "stdout": "Aether 0.37.0 workspace ledger_qualification package app built result.aeth (seed multi-module via elaboration; M22)\n"
+      },
+      "case": "unchanged",
+      "catalog_sha256": "7d5ba85301f74fb2437d9f4b563816aeb7f455441e6260941e283907e5e1c38c",
+      "checks": 12,
+      "run": {
+        "code": 0,
+        "stderr": "",
+        "stdout": "Aether 0.37.0 exited with 12\n"
+      }
+    },
+    {
+      "artifact_sha256": "f8ea8f92d5729f5bad437f427b8c13088c8403ff26c75857a5ecc761700abfb5",
+      "build": {
+        "code": 0,
+        "stderr": "",
+        "stdout": "Aether 0.37.0 workspace ledger_qualification package app built result.aeth (seed multi-module via elaboration; M22)\n"
+      },
+      "case": "intended_a",
+      "catalog_sha256": "698ec6e315892e96c7ceb16cd5c893c87f3da7202af9a1d240c9a281ba6b67cf",
+      "checks": 27,
+      "run": {
+        "code": 0,
+        "stderr": "",
+        "stdout": "Aether 0.37.0 exited with 27\n"
+      }
+    },
+    {
+      "artifact_sha256": "9f95a0536c0c174acf78ea9c81c549d5dae42af003bb69468c98c387826ce600",
+      "build": {
+        "code": 0,
+        "stderr": "",
+        "stdout": "Aether 0.37.0 workspace ledger_qualification package app built result.aeth (seed multi-module via elaboration; M22)\n"
+      },
+      "case": "equivalent_b",
+      "catalog_sha256": "e37035973178f2ae7ef3e7d8b588df0797c9e3b8500b8bb346ae4a762cd146f0",
+      "checks": 27,
+      "run": {
+        "code": 0,
+        "stderr": "",
+        "stdout": "Aether 0.37.0 exited with 27\n"
+      }
+    },
+    {
+      "build": {
+        "code": 1,
+        "stderr": "Aether failed: Aether 0.37.0 workspace error [AE-WORKSPACE-004]: workspace package app build failed [AE-PROJECT-004]: seed module project compile failed: Aether error at line 1, column 1: AE-SEED-002: product seed path failed (Aether artifact error at byte 110: control-flow paths disagree about stack or move state). Full diagnostics: aether check <source>\nAETHER_SEED_ERROR:{\"schema\":\"aether.seed-error/v1\",\"code\":\"AE-SEED-002\",\"message\":\"AE-SEED-002: product seed path failed (Aether artifact error at byte 110: control-flow paths disagree about stack or move state). Full diagnostics: aether check <source>\",\"line\":1,\"column\":1,\"origin\":\"host-classify\"}\nrun 'aether --help' for usage\n",
+        "stdout": ""
+      },
+      "case": "branch_local_draft",
+      "catalog_sha256": "ad0f5e43ad6935fbba1a663e2454867e4fc39d4f11afcc2076eff4a39aaeb846"
+    }
+  ]
+}
