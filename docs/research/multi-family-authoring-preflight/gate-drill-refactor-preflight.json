@@ -1,0 +1,32 @@
+{
+  "classification": "authored controls, no inference",
+  "expected_edit_count": 14,
+  "input_sha256": {
+    "showcases/gate_drill/content_v1.ae": "59685caeaeb70df03c0513217c80f0ddfc3b56236382d155a0b82382df030fa5",
+    "showcases/gate_drill/main.ae": "ac0f5b94d260e5779cc9b95b7e68905b5b04c1f2aaae8e024dada54f66b90f7f",
+    "showcases/gate_drill/rules.ae": "e6839dd930bcd545b37098279caae3d96c005bb1f66ac09f4e21303793f4c158",
+    "stdlib/event_stream.ae": "3a83303412f9243cb7c2e80d263a5c8316e70c1254079cbbb09cf8915903472e"
+  },
+  "occurrences": {
+    "showcases/gate_drill/content_v1.ae": 0,
+    "showcases/gate_drill/main.ae": 14,
+    "showcases/gate_drill/rules.ae": 2,
+    "stdlib/event_stream.ae": 0
+  },
+  "outputs": {
+    "baseline": {
+      "artifact_sha256": "abf5928dbdef6725985bd10375db80caf002ea3f57a1005628f19fc4d96ebda8",
+      "terminal_output": "Gate Drill: win, loss, bump, terminal hold, checkpoint replay\nAether 0.37.0 exited with 0"
+    },
+    "ordinary": {
+      "artifact_sha256": "76eca1cfcc4f700e882b2fce4fc92b7cce1bd2486da2122bcf5aefc25209e8f5",
+      "terminal_output": "Gate Drill: win, loss, bump, terminal hold, checkpoint replay\nAether 0.37.0 exited with 0"
+    },
+    "semantic": {
+      "artifact_sha256": "76eca1cfcc4f700e882b2fce4fc92b7cce1bd2486da2122bcf5aefc25209e8f5",
+      "terminal_output": "Gate Drill: win, loss, bump, terminal hold, checkpoint replay\nAether 0.37.0 exited with 0"
+    }
+  },
+  "plan_sha256": "09a16bcc5e33f956452b6134d6bda04510a7a701e7dae78f6d6ef86e58078346",
+  "scope_guard": "global substitution changes user-facing label despite exit 0"
+}

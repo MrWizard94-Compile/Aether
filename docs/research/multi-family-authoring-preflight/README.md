@@ -421,3 +421,25 @@ writer quality. A fresh task should quote the exact old identifier and
 give both arms the same no-hit recovery help, while still requiring
 discovery of the declaring file. Do not repair the old prompt and count
 a retry as an independent trial.
+
+### Separate local model calibration on Gate Drill
+
+The next public task quotes the exact export name, `replay`, and asks the
+model to discover its declaration and rename it to `apply_event_log`.
+It uses the shipped four-unit Gate Drill application, not the inventory
+task. The [authored controls](gate-drill-refactor-preflight.json) verify
+14 changes and two unrelated matches. Both native intent and independently
+authored text edits preserve the emitted artifact bytes across workflows
+and the replay regression result. A blind global edit still exits
+successfully but changes the user-facing transcript and is rejected
+by the scope judge.
+
+The [matched adapter](gate_drill_refactor_tools.py) gives both conditions
+the same numbered search and no-hit recovery, bounded reads, and
+exit-code smoke test. Ordinary can select all intended occurrences in one
+diff; semantic submits the declaring-unit intent. The [protocol runner](run_gate_drill_refactor.py)
+uses [IBM's published Granite 3.3 8B GGUF](https://huggingface.co/ibm-granite/granite-3.3-8b-instruct-GGUF/tree/e40e9dd739c7be00fa965c16ce167088190ce114)
+at its pinned weight digest, locally with the same compiler lineage.
+This changes both model and task relative to the Qwen calibration;
+do not pool them or infer that a difference is caused by model choice.
+One public pair is calibration, not a replication of a confirmatory study.

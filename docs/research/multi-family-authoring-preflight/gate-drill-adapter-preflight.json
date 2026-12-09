@@ -1,0 +1,14 @@
+{
+  "ordinary": {
+    "action_count": 7,
+    "candidate_sha256": "7d70bf6cbbb49b29a307e99e0698bb6cfa8aef22e4d9ee08f7d557bb87579366",
+    "outcome": "pass",
+    "selected_occurrences": 14
+  },
+  "semantic": {
+    "action_count": 5,
+    "candidate_sha256": "7d70bf6cbbb49b29a307e99e0698bb6cfa8aef22e4d9ee08f7d557bb87579366",
+    "outcome": "pass",
+    "selected_occurrences": 14
+  }
+}
