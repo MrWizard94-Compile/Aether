@@ -106,7 +106,7 @@ def driver(root):
     candidate(root, reverse, "other.json")
     assert (root/"candidate.json").read_bytes() == (root/"other.json").read_bytes()
     raw = (root/"candidate.json").read_bytes()
-    candidate(root, package, "candidate.json", fail="already exists")
+    candidate(root, package, "candidate.json", fail="AE-EDIT-WRITE-002")
     assert raw == (root/"candidate.json").read_bytes()
 
     lone = dict(package, edits=package["edits"][:1])
