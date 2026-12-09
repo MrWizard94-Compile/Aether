@@ -64,3 +64,21 @@ reconstruction, then requires the original draft digest before compilation.
 No model was run in these setup checks.
 
     python -B docs/research/cross-package-ledger-calibration/ledger_product_differential.py . PINNED_AETHER_EXE NEW_RESULT_DIRECTORY
+
+## Shipped countercontrol: do not reject all branch-local bindings
+
+The [Gate Drill terminal receipt](gate-drill-terminal-bind-receipt.json)
+is a positive product control. Its shipped `decode_view` binds five locals
+inside a conditional that returns from that branch. The real console
+project builds with the same seed path and, for the caller-granted `@eess`
+command tape, returns the winning state, a `FRAME1` board, and guest zero.
+The smoke run without a grant correctly failed. `project test` was also
+tried, but this console manifest declares no test unit; the granted program
+run is the relevant observed acceptance, not a passing `project test`.
+
+This distinguishes the Ledger draft's continuation join from a branch
+that terminates. A blanket indentation-based `bind` ban on the product
+module path would break an already working application. Preserve both the
+negative Ledger case and the positive terminal case before changing the
+seed. The supported matrix and desired diagnostic are narrower than a
+promise of full bootstrap compatibility.

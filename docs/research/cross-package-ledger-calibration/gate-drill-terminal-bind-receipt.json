@@ -1,0 +1,35 @@
+{
+  "branch_local_binds": {
+    "lines": [
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "unit": "showcases/gate_drill/view.ae",
+    "weave": "decode_view"
+  },
+  "build": {
+    "artifact_sha256": "6961076080e4747efaf6cf80101a603b5de6678a7a9d7c4d2040af1f4adc9202",
+    "code": 0
+  },
+  "caller_granted_commands": "@eess",
+  "classification": "shipped production countercontrol; no model",
+  "game_runtime": {
+    "code": 0,
+    "stderr": "",
+    "stdout": "3 3 4 1 0\nFRAME1 ######...##.P.##..@######\nAether 0.37.0 exited with 0\n"
+  },
+  "project": "gate-drill-console.project.json",
+  "source_commit": "d7413555d64493d0432a169b64dd6baf9b740648",
+  "test_invocation": {
+    "code": 1,
+    "diagnostic": "AE-PROJECT-001: project test requires at least one unit with role test"
+  },
+  "without_host_grant": {
+    "code": 1,
+    "stderr": "Aether failed: Aether artifact error at byte 19: AE-HOST-003: host service read_text is missing or denied\nrun 'aether --help' for usage\n",
+    "stdout": ""
+  }
+}
