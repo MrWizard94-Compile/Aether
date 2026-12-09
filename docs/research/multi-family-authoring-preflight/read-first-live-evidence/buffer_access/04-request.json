@@ -1,0 +1,131 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 110,
+  "messages": [
+    {
+      "content": "Read-only source browser. Use list to get numeric unit IDs and file line counts. Use read with one-based start and a count between 1 and 12. If a window ends before the target, continue at next_start. Only after observing source may you submit the numeric unit, line, and complete source text (leading indentation optional). Return one JSON action.",
+      "role": "system"
+    },
+    {
+      "content": "In examples/arena-buffer.ae, find the line containing 'choose at borrow values'. Submit the complete line and its one-based number.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"read\",\n  \"unit\": 1,\n  \"start\": 1,\n  \"count\": 12\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"lines\":[{\"line\":1,\"text\":\"world arena_buffer\"},{\"line\":2,\"text\":\"\"},{\"line\":3,\"text\":\"weave main [] -> Whole:\"},{\"line\":4,\"text\":\"  bind memory <- arena 64\"},{\"line\":5,\"text\":\"  bind mutable values <- buffer Whole\"},{\"line\":6,\"text\":\"  bind mutable observed <- 0\"},{\"line\":7,\"text\":\"  choose allocate access memory move values 2 into values:\"},{\"line\":8,\"text\":\"    choose append move values 7 into values:\"},{\"line\":9,\"text\":\"      choose at borrow values 0 into observed:\"},{\"line\":10,\"text\":\"        yield observed\"},{\"line\":11,\"text\":\"      otherwise:\"},{\"line\":12,\"text\":\"        yield -3\"}],\"next_start\":13,\"status\":\"ok\",\"unit\":1,\"window_truncated\":false}\nGive the next action.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"read\",\n  \"unit\": 1,\n  \"start\": 13,\n  \"count\": 12\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"lines\":[{\"line\":13,\"text\":\"    otherwise:\"},{\"line\":14,\"text\":\"      yield -2\"},{\"line\":15,\"text\":\"  otherwise:\"},{\"line\":16,\"text\":\"    yield -1\"}],\"next_start\":null,\"status\":\"ok\",\"unit\":1,\"window_truncated\":false}\nGive the next action.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"read\",\n  \"unit\": 1,\n  \"start\": 1,\n  \"count\": 12\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"lines\":[{\"line\":1,\"text\":\"world arena_buffer\"},{\"line\":2,\"text\":\"\"},{\"line\":3,\"text\":\"weave main [] -> Whole:\"},{\"line\":4,\"text\":\"  bind memory <- arena 64\"},{\"line\":5,\"text\":\"  bind mutable values <- buffer Whole\"},{\"line\":6,\"text\":\"  bind mutable observed <- 0\"},{\"line\":7,\"text\":\"  choose allocate access memory move values 2 into values:\"},{\"line\":8,\"text\":\"    choose append move values 7 into values:\"},{\"line\":9,\"text\":\"      choose at borrow values 0 into observed:\"},{\"line\":10,\"text\":\"        yield observed\"},{\"line\":11,\"text\":\"      otherwise:\"},{\"line\":12,\"text\":\"        yield -3\"}],\"next_start\":13,\"status\":\"ok\",\"unit\":1,\"window_truncated\":false}\nGive the next action.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "read_first_action",
+      "schema": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "list",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "read",
+                "type": "string"
+              },
+              "count": {
+                "maximum": 12,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "start": {
+                "maximum": 16,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "unit": {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "action",
+              "unit",
+              "start",
+              "count"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "submit",
+                "type": "string"
+              },
+              "line": {
+                "maximum": 16,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "text": {
+                "type": "string"
+              },
+              "unit": {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "action",
+              "unit",
+              "line",
+              "text"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 50842,
+  "temperature": 0
+}

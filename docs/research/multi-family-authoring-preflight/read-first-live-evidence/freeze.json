@@ -1,0 +1,230 @@
+{
+  "action_cap": 6,
+  "allocation": [
+    {
+      "first_request": {
+        "cache_prompt": false,
+        "max_tokens": 110,
+        "messages": [
+          {
+            "content": "Read-only source browser. Use list to get numeric unit IDs and file line counts. Use read with one-based start and a count between 1 and 12. If a window ends before the target, continue at next_start. Only after observing source may you submit the numeric unit, line, and complete source text (leading indentation optional). Return one JSON action.",
+            "role": "system"
+          },
+          {
+            "content": "In examples/arena-buffer.ae, find the line containing 'choose at borrow values'. Submit the complete line and its one-based number.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "read_first_action",
+            "schema": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "read",
+                      "type": "string"
+                    },
+                    "count": {
+                      "maximum": 12,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "start": {
+                      "maximum": 16,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "unit": {
+                      "enum": [
+                        1,
+                        2,
+                        3
+                      ],
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "start",
+                    "count"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 50839,
+        "temperature": 0
+      },
+      "slot": "buffer_access",
+      "snapshot": "8b63e944e2fc744edc151d885b37b5df05892d32a791d08dc9d1a77e4347df32",
+      "source_sha256": {
+        "examples/arena-buffer.ae": "987e8f0fbc5d498f86fbe8cbf770b7e4eec6aff70b11d98aefe02f56ec19fc57",
+        "examples/release-raise.ae": "e761cdfdaa534dc3d6e7429fffeb490fa175c008023e637f21864ea553a8cc97",
+        "examples/resource-handle.ae": "21c79e207be3d178a548e432071c5fd9d989479fb04382f31dbca2550358f2e4"
+      }
+    },
+    {
+      "first_request": {
+        "cache_prompt": false,
+        "max_tokens": 110,
+        "messages": [
+          {
+            "content": "Read-only source browser. Use list to get numeric unit IDs and file line counts. Use read with one-based start and a count between 1 and 12. If a window ends before the target, continue at next_start. Only after observing source may you submit the numeric unit, line, and complete source text (leading indentation optional). Return one JSON action.",
+            "role": "system"
+          },
+          {
+            "content": "In examples/nursery-cancel.ae, find the line containing 'spawn call later'. Submit the complete line and its one-based number.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "read_first_action",
+            "schema": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "read",
+                      "type": "string"
+                    },
+                    "count": {
+                      "maximum": 12,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "start": {
+                      "maximum": 25,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "unit": {
+                      "enum": [
+                        1,
+                        2,
+                        3
+                      ],
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "start",
+                    "count"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 50839,
+        "temperature": 0
+      },
+      "slot": "cancel_nursery",
+      "snapshot": "79ec1a393dc0c93accb097fd28f1410aca9172d93aa830013c172e622dd4ad32",
+      "source_sha256": {
+        "examples/nursery-cancel.ae": "4ac838a1d7932592f1e5d8615e70cec2765d85a497dea511e80fd11e664a3af4",
+        "examples/seed-forward-call.ae": "87a7ab6118fbb029ce22fce697249d4dff26f277450f4ee14d9d27aae0b2b71a",
+        "examples/weaves.ae": "805f93cb2ebe526053bd80ddfc430f78a58c903f3a489c57e5ac5f100f187f58"
+      }
+    }
+  ],
+  "classification": "read-first public interface qualification; not comparative",
+  "cold": true,
+  "context": 8192,
+  "controls": [
+    {
+      "answer_line": 9,
+      "checks": [
+        "grammar",
+        "early_submit",
+        "listing",
+        "invalid_read",
+        "decoy_read",
+        "decoy_fails_judge",
+        "grounded_submit"
+      ],
+      "slot": "buffer_access",
+      "snapshot": "8b63e944e2fc744edc151d885b37b5df05892d32a791d08dc9d1a77e4347df32"
+    },
+    {
+      "answer_line": 19,
+      "checks": [
+        "grammar",
+        "early_submit",
+        "listing",
+        "invalid_read",
+        "decoy_read",
+        "decoy_fails_judge",
+        "grounded_submit"
+      ],
+      "slot": "cancel_nursery",
+      "snapshot": "79ec1a393dc0c93accb097fd28f1410aca9172d93aa830013c172e622dd4ad32"
+    }
+  ],
+  "max_tokens": 110,
+  "model_sha256": "77bcee066a76dcdd10d0d123c87e32c8ec2c74e31b6ffd87ebee49c9ac215dca",
+  "policy": "both-source-reads-and-exact-submissions-or-no-qualification",
+  "runtime_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+  "script_hashes": {
+    "bounded_agent_tools.py": "a3488ca81355c9ba2b341e7dda78ab8e9d8f0fc387f93448497471144ab380bb",
+    "gate_drill_refactor_preflight.py": "44e811b429a8929aeb1af8eb1726868451b3f0f825959234e825864de88a81b1",
+    "gate_drill_refactor_tools.py": "14e57d8f2afbad539b23d3e952437c170305906afb41991d12675664a194171c",
+    "intent_rename_preflight.py": "0aabe96db895570c7ca99ce66e886d3430fe13ec19d23249b0ad59739575ed72",
+    "intent_rename_tools.py": "976108e6ce8e1118aad1f243b272fd8a592e065a3783201248a46353effe9e15",
+    "qualify_shared_reference.py": "c8a21d59a53d1eae60d454330681c5ba6ee5043a9b244e08fb873e2b619974f3",
+    "rehearse_slots_7b.py": "4bf107864fbbff695bb24c3cfcdfb4bff0843dc9b7a67812f67406d27da347ba",
+    "run_bounded_agent.py": "cd18f8aef419879b457c230edfb3bcff9bb9bcc8abaf95ff3801db8673816175",
+    "run_full_units.py": "3ed95306af6bab5de639c8e74e7ba85cf930332245af543b7e20699901901be9",
+    "run_gate_drill_refactor.py": "c1b5f442690c9772965f63e99d159c771312dc268791f5f43b580ea4da497b11",
+    "run_read_first_qualification.py": "c705053526fb8351005c6f4e4af444dd88d1c2865a3bb15e6ce4ed03bb71b6ec",
+    "run_source_navigation_qualification.py": "36543fb907da8138c29d39522bd281d25a82d58225c8a31fd09711485c6c8299",
+    "run_typed_edit_pilot.py": "437adf5239832594a11a4dd14dc51e246b7282062e190becf4ff743686ae8189",
+    "shared_authoring_navigation.py": "53f7131b3ab6b65f2a55582f6ca3778bd5fd6a72cac06d56b888036200cb4289"
+  },
+  "seed": 50839,
+  "source_commit": "f3444a4b5e10db614485d9bb58c1e71757680a73",
+  "threads": 4,
+  "timeout": 120
+}

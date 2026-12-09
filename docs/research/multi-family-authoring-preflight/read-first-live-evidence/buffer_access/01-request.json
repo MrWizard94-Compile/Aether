@@ -1,0 +1,75 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 110,
+  "messages": [
+    {
+      "content": "Read-only source browser. Use list to get numeric unit IDs and file line counts. Use read with one-based start and a count between 1 and 12. If a window ends before the target, continue at next_start. Only after observing source may you submit the numeric unit, line, and complete source text (leading indentation optional). Return one JSON action.",
+      "role": "system"
+    },
+    {
+      "content": "In examples/arena-buffer.ae, find the line containing 'choose at borrow values'. Submit the complete line and its one-based number.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "read_first_action",
+      "schema": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "list",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "read",
+                "type": "string"
+              },
+              "count": {
+                "maximum": 12,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "start": {
+                "maximum": 16,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "unit": {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "action",
+              "unit",
+              "start",
+              "count"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 50839,
+  "temperature": 0
+}

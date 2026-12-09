@@ -1,0 +1,12 @@
+{
+  "lines": [
+    {
+      "line": 3,
+      "text": "weave ok [] -> Whole:"
+    }
+  ],
+  "next_start": 4,
+  "status": "ok",
+  "unit": 1,
+  "window_truncated": false
+}

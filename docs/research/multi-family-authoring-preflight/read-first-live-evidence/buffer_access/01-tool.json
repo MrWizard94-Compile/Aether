@@ -1,0 +1,56 @@
+{
+  "lines": [
+    {
+      "line": 1,
+      "text": "world arena_buffer"
+    },
+    {
+      "line": 2,
+      "text": ""
+    },
+    {
+      "line": 3,
+      "text": "weave main [] -> Whole:"
+    },
+    {
+      "line": 4,
+      "text": "  bind memory <- arena 64"
+    },
+    {
+      "line": 5,
+      "text": "  bind mutable values <- buffer Whole"
+    },
+    {
+      "line": 6,
+      "text": "  bind mutable observed <- 0"
+    },
+    {
+      "line": 7,
+      "text": "  choose allocate access memory move values 2 into values:"
+    },
+    {
+      "line": 8,
+      "text": "    choose append move values 7 into values:"
+    },
+    {
+      "line": 9,
+      "text": "      choose at borrow values 0 into observed:"
+    },
+    {
+      "line": 10,
+      "text": "        yield observed"
+    },
+    {
+      "line": 11,
+      "text": "      otherwise:"
+    },
+    {
+      "line": 12,
+      "text": "        yield -3"
+    }
+  ],
+  "next_start": 13,
+  "status": "ok",
+  "unit": 1,
+  "window_truncated": false
+}

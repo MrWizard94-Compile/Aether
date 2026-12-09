@@ -525,3 +525,23 @@ independent scope and text judge. One target is beyond the first
 12-line window. Both slots must pass the grounded judge before this
 interface qualifies. This is still a public navigation diagnostic, not
 a comparison of editing workflows or a test of general AI capability.
+
+#### Read-first result
+
+The [complete replayed archive](read-first-live-evidence/) preserves
+all twelve replies and both local runtime logs. Both slots made six
+successful read calls, but neither submitted. On buffer access, the
+model retrieved the exact target three times while cycling between two
+windows. On nursery cancellation, it read six successive single lines
+and never reached line 19. The sessions used 3,827 and 2,205 tokens,
+and lasted 199.531 and 135.218 seconds, respectively.
+
+The read-before-submit gate prevented the prior premature-submission
+failure in these new cases. It did not clear the predefined bar for the
+full workflow. The tasks changed, so this is not a controlled estimate
+of the gate's benefit. Do not turn either diagnostic into a negative or
+positive authoring result. Future practical probes should distinguish
+discovering an answer, choosing an edit, and successfully applying it;
+a pre-delivered, matched context can isolate the last two without
+claiming an end-to-end gain. Preserve this run rather than retesting the
+same observed slots.

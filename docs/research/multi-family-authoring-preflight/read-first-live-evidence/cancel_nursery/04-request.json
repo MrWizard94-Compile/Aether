@@ -1,0 +1,131 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 110,
+  "messages": [
+    {
+      "content": "Read-only source browser. Use list to get numeric unit IDs and file line counts. Use read with one-based start and a count between 1 and 12. If a window ends before the target, continue at next_start. Only after observing source may you submit the numeric unit, line, and complete source text (leading indentation optional). Return one JSON action.",
+      "role": "system"
+    },
+    {
+      "content": "In examples/nursery-cancel.ae, find the line containing 'spawn call later'. Submit the complete line and its one-based number.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"read\",\n  \"unit\": 1,\n  \"start\": 1,\n  \"count\": 1\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"lines\":[{\"line\":1,\"text\":\"world nursery_cancel\"}],\"next_start\":2,\"status\":\"ok\",\"unit\":1,\"window_truncated\":false}\nGive the next action.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"read\",\n  \"unit\": 1,\n  \"start\": 2,\n  \"count\": 1\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"lines\":[{\"line\":2,\"text\":\"\"}],\"next_start\":3,\"status\":\"ok\",\"unit\":1,\"window_truncated\":false}\nGive the next action.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"read\",\n  \"unit\": 1,\n  \"start\": 3,\n  \"count\": 1\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"lines\":[{\"line\":3,\"text\":\"weave ok [] -> Whole:\"}],\"next_start\":4,\"status\":\"ok\",\"unit\":1,\"window_truncated\":false}\nGive the next action.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "read_first_action",
+      "schema": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "list",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "read",
+                "type": "string"
+              },
+              "count": {
+                "maximum": 12,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "start": {
+                "maximum": 25,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "unit": {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "action",
+              "unit",
+              "start",
+              "count"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "submit",
+                "type": "string"
+              },
+              "line": {
+                "maximum": 25,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "text": {
+                "type": "string"
+              },
+              "unit": {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "action",
+              "unit",
+              "line",
+              "text"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 50842,
+  "temperature": 0
+}

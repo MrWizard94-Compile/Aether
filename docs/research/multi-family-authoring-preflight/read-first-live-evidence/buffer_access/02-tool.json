@@ -1,0 +1,24 @@
+{
+  "lines": [
+    {
+      "line": 13,
+      "text": "    otherwise:"
+    },
+    {
+      "line": 14,
+      "text": "      yield -2"
+    },
+    {
+      "line": 15,
+      "text": "  otherwise:"
+    },
+    {
+      "line": 16,
+      "text": "    yield -1"
+    }
+  ],
+  "next_start": null,
+  "status": "ok",
+  "unit": 1,
+  "window_truncated": false
+}
