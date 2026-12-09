@@ -1,0 +1,139 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 160,
+  "messages": [
+    {
+      "content": "Use one JSON action according to the provided schema. Start with search of the exact old identifier from the task. Numbered search shows all occurrences, including unrelated text or variables. Use list to find exact file paths, read for context, public_check for an exit-code smoke test, and finish when done. The latest accepted candidate replaces previous ones. Public check does not decide edit scope. Use replace with the list of only the match numbers you want changed in one edit.",
+      "role": "system"
+    },
+    {
+      "content": "Rename the exact exported identifier 'replay' from the Gate Drill rules to 'apply_event_log' and update its callers. Do not change user-facing text, local variables, other symbols, or behavior. Use tools to find the declaring file.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"search\",\n  \"symbol\": \"replay,Gate Drill rules,exported identifier\"\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"hint\":\"List source units and use an exact path or identifier.\",\"status\":\"invalid_action\"}\nGive the next action.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "refactor_action",
+      "schema": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "list",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "read",
+                "type": "string"
+              },
+              "count": {
+                "type": "integer"
+              },
+              "start": {
+                "type": "integer"
+              },
+              "unit": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "unit",
+              "start",
+              "count"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "search",
+                "type": "string"
+              },
+              "symbol": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "symbol"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "public_check",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "finish",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "replace",
+                "type": "string"
+              },
+              "matches": {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 22,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "action",
+              "matches"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 37200,
+  "temperature": 0
+}

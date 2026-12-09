@@ -1,0 +1,158 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 160,
+  "messages": [
+    {
+      "content": "Use one JSON action according to the provided schema. Start with search of the exact old identifier from the task. Numbered search shows all occurrences, including unrelated text or variables. Use list to find exact file paths, read for context, public_check for an exit-code smoke test, and finish when done. The latest accepted candidate replaces previous ones. Public check does not decide edit scope. Use rename with the declaring unit path and the exact before and after identifiers.",
+      "role": "system"
+    },
+    {
+      "content": "Rename the exact exported identifier 'replay' from the Gate Drill rules to 'apply_event_log' and update its callers. Do not change user-facing text, local variables, other symbols, or behavior. Use tools to find the declaring file.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"rename\",\n  \"unit\": \"Gate Drill rules\",\n  \"before\": \"replay\",\n  \"after\": \"apply_event_log\"\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"hint\":\"Use an exact unit from list and the two task identifiers.\",\"status\":\"invalid_rename_intent\"}\nGive the next action.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"search\",\n  \"symbol\": \"replay, Gate Drill rules, export\"\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"hint\":\"List source units and use an exact path or identifier.\",\"status\":\"invalid_action\"}\nGive the next action.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"list\"\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"status\":\"ok\",\"units\":[\"showcases/gate_drill/content_v1.ae\",\"showcases/gate_drill/main.ae\",\"showcases/gate_drill/rules.ae\",\"stdlib/event_stream.ae\"]}\nGive the next action.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "refactor_action",
+      "schema": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "list",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "read",
+                "type": "string"
+              },
+              "count": {
+                "type": "integer"
+              },
+              "start": {
+                "type": "integer"
+              },
+              "unit": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "unit",
+              "start",
+              "count"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "search",
+                "type": "string"
+              },
+              "symbol": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "symbol"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "public_check",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "finish",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "rename",
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "unit",
+              "before",
+              "after"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 37202,
+  "temperature": 0
+}

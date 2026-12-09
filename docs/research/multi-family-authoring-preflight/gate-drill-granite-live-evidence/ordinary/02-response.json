@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\n  \"action\": \"read\",\n  \"unit\": \"Gate Drill rules, exported identifier 'replay'\",\n  \"start\": 1,\n  \"count\": 1\n}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796781811,
+  "id": "chatcmpl-2RSA9OOZpWWjBM1RMTDa5E2wMpi5rMrC",
+  "model": "<WORKSTATION>\\local-model\\granite-3.3-8b-instruct-Q4_K_M.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 10658.691,
+    "predicted_n": 40,
+    "predicted_per_second": 3.658985892357701,
+    "predicted_per_token_ms": 273.29976923076924,
+    "prompt_ms": 8930.608,
+    "prompt_n": 227,
+    "prompt_per_second": 25.418202209748763,
+    "prompt_per_token_ms": 39.34188546255507
+  },
+  "usage": {
+    "completion_tokens": 40,
+    "prompt_tokens": 227,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 267
+  }
+}

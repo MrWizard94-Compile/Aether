@@ -1,0 +1,345 @@
+{
+  "allocation": [
+    {
+      "arm": "ordinary",
+      "request": {
+        "cache_prompt": false,
+        "max_tokens": 160,
+        "messages": [
+          {
+            "content": "Use one JSON action according to the provided schema. Start with search of the exact old identifier from the task. Numbered search shows all occurrences, including unrelated text or variables. Use list to find exact file paths, read for context, public_check for an exit-code smoke test, and finish when done. The latest accepted candidate replaces previous ones. Public check does not decide edit scope. Use replace with the list of only the match numbers you want changed in one edit.",
+            "role": "system"
+          },
+          {
+            "content": "Rename the exact exported identifier 'replay' from the Gate Drill rules to 'apply_event_log' and update its callers. Do not change user-facing text, local variables, other symbols, or behavior. Use tools to find the declaring file.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "refactor_action",
+            "schema": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "read",
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "start": {
+                      "type": "integer"
+                    },
+                    "unit": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "start",
+                    "count"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "search",
+                      "type": "string"
+                    },
+                    "symbol": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "symbol"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "public_check",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "finish",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "replace",
+                      "type": "string"
+                    },
+                    "matches": {
+                      "items": {
+                        "type": "integer"
+                      },
+                      "maxItems": 22,
+                      "minItems": 1,
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "matches"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 37199,
+        "temperature": 0
+      }
+    },
+    {
+      "arm": "semantic",
+      "request": {
+        "cache_prompt": false,
+        "max_tokens": 160,
+        "messages": [
+          {
+            "content": "Use one JSON action according to the provided schema. Start with search of the exact old identifier from the task. Numbered search shows all occurrences, including unrelated text or variables. Use list to find exact file paths, read for context, public_check for an exit-code smoke test, and finish when done. The latest accepted candidate replaces previous ones. Public check does not decide edit scope. Use rename with the declaring unit path and the exact before and after identifiers.",
+            "role": "system"
+          },
+          {
+            "content": "Rename the exact exported identifier 'replay' from the Gate Drill rules to 'apply_event_log' and update its callers. Do not change user-facing text, local variables, other symbols, or behavior. Use tools to find the declaring file.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "refactor_action",
+            "schema": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "read",
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "start": {
+                      "type": "integer"
+                    },
+                    "unit": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "start",
+                    "count"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "search",
+                      "type": "string"
+                    },
+                    "symbol": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "symbol"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "public_check",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "finish",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "rename",
+                      "type": "string"
+                    },
+                    "after": {
+                      "type": "string"
+                    },
+                    "before": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "before",
+                    "after"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 37199,
+        "temperature": 0
+      }
+    }
+  ],
+  "classification": "two public calibration slots, never confirmatory or pooled with Qwen",
+  "cold": true,
+  "compiler_commit": "684d1bad3a8ed3996c966e6a129fff8250dcbca0",
+  "compiler_sha256": "4ff4a43573160cb4a59dad53670ef2a1ae9d2243b395abfd1aaed67415e29327",
+  "context": 8192,
+  "controls": {
+    "ordinary": {
+      "action_count": 7,
+      "candidate_sha256": "7d70bf6cbbb49b29a307e99e0698bb6cfa8aef22e4d9ee08f7d557bb87579366",
+      "outcome": "pass",
+      "selected_occurrences": 14
+    },
+    "semantic": {
+      "action_count": 5,
+      "candidate_sha256": "7d70bf6cbbb49b29a307e99e0698bb6cfa8aef22e4d9ee08f7d557bb87579366",
+      "outcome": "pass",
+      "selected_occurrences": 14
+    }
+  },
+  "initial": {
+    "showcases/gate_drill/content_v1.ae": "world gate_drill_content_v1\n\n# Canonical v1 board: 5x5 row-major ASCII. Keep this authored payload stable.\nexport weave board [] -> Text:\n  yield \"######...##.P.##..G######\"\n",
+    "showcases/gate_drill/main.ae": "world gate_drill\n\nimport unit \"showcases/gate_drill/rules.ae\" as drill\nimport unit \"stdlib/event_stream.ae\" as stream\n\nweave expect [borrow observed: Bytes, borrow expected: Bytes] -> Whole:\n  bind size <- extent borrow observed\n  bind expected_size <- extent borrow expected\n  bind mutable failed <- 1\n  bind mutable index <- 0\n  bind mutable value <- 0\n  bind mutable target <- 0\n  choose same size expected_size:\n    revise failed <- 0\n    while less index size:\n      revise value <- octet borrow observed index\n      revise target <- octet borrow expected index\n      choose less value target:\n        revise failed <- 1\n      choose less target value:\n        revise failed <- 1\n      revise index <- sum index 1\n  yield failed\n\nweave main [] -> Whole:\n  bind initial <- call drill.start\n  bind empty <- bytes \"\"\n  bind east <- call stream.append_or_empty borrow empty 2 0\n  bind ee <- call stream.append_or_empty borrow east 2 0\n  bind ees <- call stream.append_or_empty borrow ee 3 0\n  bind eess <- call stream.append_or_empty borrow ees 3 0\n  bind eessn <- call stream.append_or_empty borrow eess 1 0\n  bind es <- call stream.append_or_empty borrow east 3 0\n  bind north <- call stream.append_or_empty borrow empty 1 0\n  bind ne <- call stream.append_or_empty borrow north 2 0\n  bind invalid <- call stream.append_or_empty borrow east 2 1\n  bind unknown <- call stream.append_or_empty borrow east 9 0\n  bind malformed <- bytes \"020001ff\"\n  bind stage_win <- call drill.replay borrow eess 0 borrow initial\n  bind terminal <- call drill.replay borrow eessn 0 borrow initial\n  bind stage_loss <- call drill.replay borrow es 0 borrow initial\n  bind stage_bump <- call drill.replay borrow north 0 borrow initial\n  bind stage_ne <- call drill.replay borrow ne 0 borrow initial\n  bind resumed <- call drill.replay borrow ne 1 borrow stage_bump\n  bind refused <- call drill.replay borrow invalid 0 borrow initial\n  bind refused_opcode <- call drill.replay borrow unknown 0 borrow initial\n  bind refused_frame <- call drill.replay borrow malformed 0 borrow initial\n  bind invalid_checkpoint <- bytes \"ff01010000\"\n  bind false_win_checkpoint <- bytes \"0101010100\"\n  bind refused_position <- call drill.replay borrow ne 1 borrow invalid_checkpoint\n  bind refused_outcome <- call drill.replay borrow ne 1 borrow false_win_checkpoint\n  bind refused_shape <- call drill.replay borrow ne 0 borrow empty\n  bind refused_cursor <- call drill.replay borrow ne 1 borrow initial\n  bind win_bytes <- bytes \"0303040100\"\n  bind loss_bytes <- bytes \"0202020200\"\n  bind bump_bytes <- bytes \"0101010001\"\n  bind ne_bytes <- bytes \"0201020000\"\n  bind win_ok <- call expect borrow stage_win borrow win_bytes\n  bind hold_ok <- call expect borrow terminal borrow win_bytes\n  bind loss_ok <- call expect borrow stage_loss borrow loss_bytes\n  bind bump_ok <- call expect borrow stage_bump borrow bump_bytes\n  bind ne_ok <- call expect borrow stage_ne borrow ne_bytes\n  bind resumed_ok <- call expect borrow resumed borrow stage_ne\n  bind invalid_ok <- call expect borrow refused borrow empty\n  bind opcode_ok <- call expect borrow refused_opcode borrow empty\n  bind frame_ok <- call expect borrow refused_frame borrow empty\n  bind position_ok <- call expect borrow refused_position borrow empty\n  bind outcome_ok <- call expect borrow refused_outcome borrow empty\n  bind shape_ok <- call expect borrow refused_shape borrow empty\n  bind cursor_ok <- call expect borrow refused_cursor borrow empty\n  bind mutable errors <- sum win_ok hold_ok\n  revise errors <- sum errors loss_ok\n  revise errors <- sum errors bump_ok\n  revise errors <- sum errors ne_ok\n  revise errors <- sum errors resumed_ok\n  revise errors <- sum errors invalid_ok\n  revise errors <- sum errors opcode_ok\n  revise errors <- sum errors frame_ok\n  revise errors <- sum errors cursor_ok\n  revise errors <- sum errors shape_ok\n  revise errors <- sum errors position_ok\n  revise errors <- sum errors outcome_ok\n  choose same errors 0:\n    speak \"Gate Drill: win, loss, bump, terminal hold, checkpoint replay\"\n    speak \"\\n\"\n  yield errors\n",
+    "showcases/gate_drill/rules.ae": "world gate_drill_rules\n\nimport unit \"stdlib/event_stream.ae\" as stream\nimport unit \"showcases/gate_drill/content_v1.ae\" as content\n\n# State bytes: x, y, tick, outcome (0 playing / 1 win / 2 loss), bump.\nexport weave start [] -> Bytes:\n  yield bytes \"0101000000\"\n\nweave state [x: Whole, y: Whole, tick: Whole, outcome: Whole, bump: Whole] -> Bytes:\n  bind empty <- bytes \"\"\n  bind a <- append move empty x\n  bind b <- append move a y\n  bind c <- append move b tick\n  bind d <- append move c outcome\n  yield append move d bump\n\nweave tile [x: Whole, y: Whole] -> Whole:\n  bind layout <- call content.board\n  bind row <- product y 5\n  bind index <- sum row x\n  yield glyph borrow layout index\n\nexport weave display [x: Whole, y: Whole] -> Text:\n  bind layout <- call content.board\n  bind row <- product y 5\n  bind index <- sum row x\n  bind next <- sum index 1\n  bind size <- measure borrow layout\n  bind left <- cut borrow layout 0 index\n  bind right <- cut borrow layout next size\n  bind player <- join borrow left \"@\"\n  yield join borrow player borrow right\n\nweave step [borrow previous: Bytes, direction: Whole] -> Bytes:\n  bind x <- octet borrow previous 0\n  bind y <- octet borrow previous 1\n  bind old_tick <- octet borrow previous 2\n  bind tick <- sum old_tick 1\n  bind mutable nx <- x\n  bind mutable ny <- y\n  choose same direction 1:\n    revise ny <- difference y 1\n  choose same direction 2:\n    revise nx <- sum x 1\n  choose same direction 3:\n    revise ny <- sum y 1\n  choose same direction 4:\n    revise nx <- difference x 1\n  bind next_tile <- call tile nx ny\n  bind mutable bump <- 0\n  choose same next_tile 35:\n    revise bump <- 1\n  choose same bump 1:\n    revise nx <- x\n    revise ny <- y\n  bind outcome <- call outcome_at nx ny\n  yield call state nx ny tick outcome bump\n\nweave outcome_at [x: Whole, y: Whole] -> Whole:\n  bind symbol <- call tile x y\n  bind mutable outcome <- 0\n  choose same symbol 80:\n    revise outcome <- 2\n  choose same symbol 71:\n    revise outcome <- 1\n  yield outcome\n\nweave matches_state [borrow checkpoint: Bytes, first: Whole] -> Truth:\n  bind size <- extent borrow checkpoint\n  bind mutable accepted <- dim\n  bind mutable x <- 0\n  bind mutable y <- 0\n  bind mutable tick <- 0\n  bind mutable outcome <- 0\n  bind mutable bump <- 0\n  bind mutable expected <- 0\n  choose same size 5:\n    revise x <- octet borrow checkpoint 0\n    revise y <- octet borrow checkpoint 1\n    revise tick <- octet borrow checkpoint 2\n    revise outcome <- octet borrow checkpoint 3\n    revise bump <- octet borrow checkpoint 4\n    revise expected <- call outcome_at x y\n    choose same first tick:\n      choose less 0 x:\n        choose less x 4:\n          choose less 0 y:\n            choose less y 4:\n              choose same outcome expected:\n                choose less bump 2:\n                  revise accepted <- bright\n    choose less 0 outcome:\n      choose same bump 1:\n        revise accepted <- dim\n    choose same tick 0:\n      choose less 1 x:\n        revise accepted <- dim\n      choose less 1 y:\n        revise accepted <- dim\n      choose same bump 1:\n        revise accepted <- dim\n  yield accepted\n\n# Check structural state validity; this does not prove its replay history.\n# Empty Bytes indicates refusal. A valid state always has five bytes.\nexport weave replay [borrow tape: Bytes, first: Whole, borrow initial: Bytes] -> Bytes:\n  bind count <- call stream.count_or borrow tape -1\n  bind valid <- call matches_state borrow initial first\n  bind mutable current <- bytes \"\"\n  bind mutable cursor <- first\n  bind mutable direction <- 0\n  bind mutable operand <- 0\n  bind mutable flag <- 0\n  bind remaining <- call stream.range_count_or borrow tape first count -1\n  choose valid:\n    choose less -1 remaining:\n      revise current <- slice borrow initial 0 5\n  bind mutable active <- extent borrow current\n  while less cursor count:\n    choose same active 5:\n      revise flag <- octet borrow current 3\n      choose same flag 0:\n        revise direction <- call stream.opcode_or borrow tape cursor 0\n        revise operand <- call stream.operand_or borrow tape cursor -1\n        choose less direction 1:\n          revise operand <- -1\n        choose less 4 direction:\n          revise operand <- -1\n        choose same operand 0:\n          revise current <- call step borrow current direction\n        choose less operand 0:\n          revise current <- bytes \"\"\n        choose less 0 operand:\n          revise current <- bytes \"\"\n        revise active <- extent borrow current\n      choose less 0 flag:\n        revise cursor <- count\n    choose same active 0:\n      revise cursor <- count\n    revise cursor <- sum cursor 1\n  yield move current\n",
+    "stdlib/event_stream.ae": "world event_stream\n\n# Up to 128 three-byte events: one opcode, then one u16 little-endian operand.\n# The collection contract owns framing and order, not the meaning of opcodes.\nexport weave count_or [borrow events: Bytes, fallback: Whole] -> Whole:\n  bind size <- extent borrow events\n  bind mutable result <- fallback\n  bind tail <- remainder size 3\n  choose less size 385:\n    choose same tail 0:\n      revise result <- quotient size 3\n  yield result\n\n# Count a half-open window [first, end); a valid empty window returns zero.\n# Bounds and framing are checked before arithmetic on guest-supplied cursors.\nexport weave range_count_or [borrow events: Bytes, first: Whole, end: Whole, fallback: Whole] -> Whole:\n  bind count <- call count_or borrow events -1\n  bind mutable result <- fallback\n  choose less -1 first:\n    choose less end 129:\n      choose less end count:\n        choose less first end:\n          revise result <- difference end first\n        choose same first end:\n          revise result <- 0\n      choose same end count:\n        choose less first end:\n          revise result <- difference end first\n        choose same first end:\n          revise result <- 0\n  yield result\n\nexport weave opcode_or [borrow events: Bytes, index: Whole, fallback: Whole] -> Whole:\n  bind count <- call count_or borrow events -1\n  bind mutable result <- fallback\n  bind mutable start <- 0\n  choose less -1 index:\n    choose less index count:\n      revise start <- product index 3\n      revise result <- octet borrow events start\n  yield result\n\nexport weave operand_or [borrow events: Bytes, index: Whole, fallback: Whole] -> Whole:\n  bind count <- call count_or borrow events -1\n  bind mutable result <- fallback\n  bind mutable start <- 0\n  bind mutable field_start <- 0\n  choose less -1 index:\n    choose less index count:\n      revise start <- product index 3\n      revise field_start <- sum start 1\n      revise result <- unpack16 borrow events field_start\n  yield result\n\n\nweave append_frame [borrow events: Bytes, opcode: Whole, operand: Whole] -> Bytes:\n  bind size <- extent borrow events\n  bind prefix <- slice borrow events 0 size\n  bind with_opcode <- append move prefix opcode\n  bind word <- pack16 operand\n  yield fuse move with_opcode move word\n\n# Success has at least one frame; empty Bytes unambiguously means refusal.\n# An unsuccessful append does not produce a partial stream.\nexport weave append_or_empty [borrow events: Bytes, opcode: Whole, operand: Whole] -> Bytes:\n  bind count <- call count_or borrow events -1\n  bind mutable result <- bytes \"\"\n  choose less -1 count:\n    choose less count 128:\n      choose less -1 opcode:\n        choose less opcode 256:\n          choose less -1 operand:\n            choose less operand 65536:\n              revise result <- call append_frame borrow events opcode operand\n  yield move result\n"
+  },
+  "manifest": {
+    "name": "gate_drill",
+    "schema": "aether.project/v1",
+    "units": [
+      {
+        "path": "showcases/gate_drill/main.ae",
+        "role": "main"
+      },
+      {
+        "path": "showcases/gate_drill/rules.ae",
+        "role": "lib"
+      },
+      {
+        "path": "stdlib/event_stream.ae",
+        "role": "lib"
+      },
+      {
+        "path": "showcases/gate_drill/content_v1.ae",
+        "role": "lib"
+      }
+    ],
+    "version": "0.1.0"
+  },
+  "model_sha256": "77bcee066a76dcdd10d0d123c87e32c8ec2c74e31b6ffd87ebee49c9ac215dca",
+  "output_bytes": 4000,
+  "runtime_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+  "seed": 37199,
+  "sources": {
+    "bounded_agent_tools.py": "a3488ca81355c9ba2b341e7dda78ab8e9d8f0fc387f93448497471144ab380bb",
+    "gate_drill_refactor_preflight.py": "44e811b429a8929aeb1af8eb1726868451b3f0f825959234e825864de88a81b1",
+    "gate_drill_refactor_tools.py": "14e57d8f2afbad539b23d3e952437c170305906afb41991d12675664a194171c",
+    "intent_rename_preflight.py": "0aabe96db895570c7ca99ce66e886d3430fe13ec19d23249b0ad59739575ed72",
+    "intent_rename_tools.py": "976108e6ce8e1118aad1f243b272fd8a592e065a3783201248a46353effe9e15",
+    "qualify_shared_reference.py": "c8a21d59a53d1eae60d454330681c5ba6ee5043a9b244e08fb873e2b619974f3",
+    "rehearse_slots_7b.py": "4bf107864fbbff695bb24c3cfcdfb4bff0843dc9b7a67812f67406d27da347ba",
+    "run_bounded_agent.py": "cd18f8aef419879b457c230edfb3bcff9bb9bcc8abaf95ff3801db8673816175",
+    "run_full_units.py": "3ed95306af6bab5de639c8e74e7ba85cf930332245af543b7e20699901901be9",
+    "run_gate_drill_refactor.py": "c1b5f442690c9772965f63e99d159c771312dc268791f5f43b580ea4da497b11",
+    "run_typed_edit_pilot.py": "437adf5239832594a11a4dd14dc51e246b7282062e190becf4ff743686ae8189"
+  },
+  "threads": 4,
+  "timeout_seconds": 120,
+  "tokens_each": 160,
+  "turn_cap": 9,
+  "weights_revision": "e40e9dd739c7be00fa965c16ce167088190ce114"
+}

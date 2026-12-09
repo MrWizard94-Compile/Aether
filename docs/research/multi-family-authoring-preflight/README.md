@@ -443,3 +443,32 @@ at its pinned weight digest, locally with the same compiler lineage.
 This changes both model and task relative to the Qwen calibration;
 do not pool them or infer that a difference is caused by model choice.
 One public pair is calibration, not a replication of a confirmatory study.
+
+#### Granite Gate Drill pilot result
+
+The [complete, replay-validated archive](gate-drill-granite-live-evidence/)
+contains all 18 replies, corresponding tool receipts, and both local
+runtime logs. The run used no hosted inference. Both episodes exhausted
+the nine-action budget without a candidate.
+
+| Workflow | Offline disposition | Tokens | Elapsed seconds |
+| --- | --- | ---: | ---: |
+| Ordinary | No candidate | 4,271 | 235.312 |
+| Semantic | No candidate | 4,360 | 251.094 |
+
+The ordinary arm received nine invalid-action responses after supplying
+descriptive phrases in place of exact identifiers or paths. The semantic arm
+first submitted a nonexistent unit to the rename adapter. It then recovered
+the real path with the common unit-list tool, but spent six calls reducing
+the read length while leaving the invalid one-based start at zero. The
+read rejection did not tell it which argument needed fixing. Neither
+workflow reached a writer or ran the public smoke test. The exact spelling
+alone did not remove the tool-action grounding barrier in this pair.
+
+This tests the full workflows as presented, but does not isolate the value
+of the actual writers. Compare a fresh, jointly qualified interface before
+spending CPU time on a powered study. Give both arms field-specific bounds
+feedback and the same option to select an immutable unit handle. Qualify
+basic navigation before allowing a separate held-out task allocation;
+record failures without counting failed calibration as excluded held-out
+data. Do not rerun this frozen pair or pool it with Qwen.

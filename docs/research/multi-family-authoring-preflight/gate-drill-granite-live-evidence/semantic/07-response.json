@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\n  \"action\": \"read\",\n  \"unit\": \"showcases/gate_drill/rules.ae\",\n  \"start\": 0,\n  \"count\": 10\n}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796782180,
+  "id": "chatcmpl-05990EPzfATGBBYcdJop3dmGlW8kSAPU",
+  "model": "<WORKSTATION>\\local-model\\granite-3.3-8b-instruct-Q4_K_M.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 11077.226,
+    "predicted_n": 41,
+    "predicted_per_second": 3.611012359953656,
+    "predicted_per_token_ms": 276.93065,
+    "prompt_ms": 22528.506,
+    "prompt_n": 589,
+    "prompt_per_second": 26.144654243827798,
+    "prompt_per_token_ms": 38.24873684210527
+  },
+  "usage": {
+    "completion_tokens": 41,
+    "prompt_tokens": 589,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 630
+  }
+}

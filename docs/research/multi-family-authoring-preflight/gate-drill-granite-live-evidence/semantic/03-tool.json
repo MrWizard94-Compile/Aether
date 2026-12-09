@@ -1,0 +1,9 @@
+{
+  "status": "ok",
+  "units": [
+    "showcases/gate_drill/content_v1.ae",
+    "showcases/gate_drill/main.ae",
+    "showcases/gate_drill/rules.ae",
+    "stdlib/event_stream.ae"
+  ]
+}
