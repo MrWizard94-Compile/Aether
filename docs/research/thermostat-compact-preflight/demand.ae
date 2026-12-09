@@ -1,0 +1,9 @@
+world demand
+
+export weave cooling [reading: Whole, target: Whole] -> Whole:
+  bind mutable enabled <- 0
+  bind boundary <- difference target 1
+  bind below <- less reading target
+  choose less target reading:
+    revise enabled <- 1
+  yield enabled

@@ -1,0 +1,20 @@
+{
+  "results": {
+    "semantic": {
+      "completion_tokens": 96,
+      "elapsed_ns": 43157000000,
+      "error_type": "ValueError",
+      "outcome": "format_failure",
+      "prompt_tokens": 458
+    },
+    "text": {
+      "completion_tokens": 50,
+      "elapsed_ns": 27781000000,
+      "error_type": "ValueError",
+      "outcome": "format_failure",
+      "prompt_tokens": 394
+    }
+  },
+  "runner_exit": 1,
+  "status": "public qualification; not a holdout"
+}

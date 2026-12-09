@@ -1,0 +1,40 @@
+{
+  "purpose": "Failed and superseded setups before final thermostat fixture; no model inference occurred in these stages.",
+  "entries": [
+    {
+      "group": "thermostat-compact-2230-control1",
+      "status": "preflight failure before writer",
+      "reason": "Main fixture last statement was missing its final LF; exact line-anchor check rejected it."
+    },
+    {
+      "group": "thermostat-compact-2230-control2",
+      "status": "first authored Git edit reached product build, which refused",
+      "reason": "Nested arithmetic in the scoped choose condition used in this attempted source drew AE-SEED-008, unpack16 index is invalid. No diagnosis of cause is claimed."
+    },
+    {
+      "group": "thermostat-compact-2230-control3",
+      "status": "first authored Git edit reached product build, which refused",
+      "reason": "Attempted prefix choose-not-less expression in this source drew the same AE-SEED-008. No diagnosis of cause is claimed."
+    },
+    {
+      "group": "thermostat-compact-2230-control4",
+      "status": "successful preliminary authored controls",
+      "reason": "Supported syntax using precomputed boundary and Truth name, 165 application cases, no independent helper grid yet."
+    },
+    {
+      "group": "thermostat-compact-2230-control5",
+      "status": "successful strengthened authored judge",
+      "reason": "Added independent compiled helper calls across five targets; hard-coded default is accepted by the app cases and caught by the helper cases."
+    },
+    {
+      "group": "thermostat-compact-2230-inspect1",
+      "status": "inspector refused original exit call",
+      "reason": "Legacy yield-call projection rejects literal argument. Recorded AE-PROJ-INSPECT-001; no fallback to invented proof."
+    },
+    {
+      "group": "thermostat-compact-2230-control6",
+      "status": "final authored admission controls",
+      "reason": "Changed the fixture before inference to a bound imported call with explicit yield, requalified both writers, both solutions, and all negative controls."
+    }
+  ]
+}

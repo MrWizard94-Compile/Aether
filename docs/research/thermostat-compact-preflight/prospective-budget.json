@@ -1,0 +1,24 @@
+{
+  "status": "prospective public calibration; not held out or a claim",
+  "primary_outcome": "one complete false/true app and helper verdict per arm; exact build and scope required",
+  "task": "Raise the default cooling target from 21 to 23 degrees, and turn cooling on at or above the target. Keep the exported policy data-driven for any caller target from 5 to 40 degrees. Preserve signed-integer parsing and all other behavior. Return both complete edit lines without indentation.",
+  "order": [
+    "text",
+    "semantic"
+  ],
+  "seed": 494959,
+  "common_prompt": "Exact baseline main.ae and demand.ae, numbered at physical lines; matched task and candidate schema; text.ae parser is not an edit target and its existing read behavior remains in scope of the blind oracle. No answer, cases, grader or generated controls are in either prompt.",
+  "semantic_extra": "Only verified compact call provenance, parameter mapping and source revision for existing main cooling call; no recommended change.",
+  "limits": {
+    "model_calls_per_arm": 1,
+    "retries_per_arm": 0,
+    "request_communication_deadline_seconds": 150,
+    "prompt_admission_cap_tokens_each": 896,
+    "completion_cap_tokens_each": 128,
+    "cache_prompt": false,
+    "cpu_threads": 4
+  },
+  "admission": "Archive actual rendered prompts and measure token counts with the pinned local tool before inference. Admit only if both pass the same cap and actual two-writer authored/negative controls pass. Record all post-admission attempts with timeout outcomes and null unknown tokens.",
+  "weights_sha256": "77bcee066a76dcdd10d0d123c87e32c8ec2c74e31b6ffd87ebee49c9ac215dca",
+  "runner_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe"
+}

@@ -164,3 +164,8 @@ stratified analysis and validation of sealed task, runtime and judge
 assets are still required before computing inferential results.
 
 See the [public source and exposure audit](authorability-sourcing/README.md) before converting source candidates into tasks.
+
+The [compact two-unit thermostat calibration](thermostat-compact-preflight/README.md)
+kept both model replies within the predeclared limits and refused both at
+the shared syntax boundary. It confirms neither edit effectiveness nor a
+productivity advantage, and is excluded from the held-out waves.

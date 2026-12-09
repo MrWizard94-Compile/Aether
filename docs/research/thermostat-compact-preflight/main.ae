@@ -1,0 +1,13 @@
+world thermostat
+
+import unit "demand.ae" as policy
+import unit "text.ae" as tx
+
+host weave read_text [borrow path: Text] -> Text
+
+weave main [] -> Whole:
+  bind path <- "reading.txt"
+  bind input <- call read_text borrow path
+  bind reading <- call tx.parse_ascii_integer_or borrow input -99
+  bind cooling <- call policy.cooling reading 21
+  yield cooling

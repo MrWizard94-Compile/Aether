@@ -1,0 +1,58 @@
+{
+  "authored-a-semantic": {
+    "helper_tests": 25,
+    "sha256": "c26062f1089918c124a70eb862f83dcbac906afd64e0061412d089cc08ea3b98",
+    "tests": 165,
+    "wrong_app": 0,
+    "wrong_helper": 0
+  },
+  "authored-a-text": {
+    "helper_tests": 25,
+    "sha256": "c26062f1089918c124a70eb862f83dcbac906afd64e0061412d089cc08ea3b98",
+    "tests": 165,
+    "wrong_app": 0,
+    "wrong_helper": 0
+  },
+  "authored-b-semantic": {
+    "helper_tests": 25,
+    "sha256": "4eb70bc410c4d252b87198605c116329fec87e60a402b26feb73faf55cd9494a",
+    "tests": 165,
+    "wrong_app": 0,
+    "wrong_helper": 0
+  },
+  "authored-b-text": {
+    "helper_tests": 25,
+    "sha256": "4eb70bc410c4d252b87198605c116329fec87e60a402b26feb73faf55cd9494a",
+    "tests": 165,
+    "wrong_app": 0,
+    "wrong_helper": 0
+  },
+  "baseline": {
+    "helper_tests": 25,
+    "sha256": "c1668bca363de0d2934e7a276b1983a5983546d8cd4159eacd6c8eec35bd6e9c",
+    "tests": 165,
+    "wrong_app": 2,
+    "wrong_helper": 5
+  },
+  "caller-only": {
+    "helper_tests": 25,
+    "sha256": "0d7120f3cb36c607d4e282e61447e223f5ba0a98f93d90234d955699874ca015",
+    "tests": 165,
+    "wrong_app": 4,
+    "wrong_helper": 5
+  },
+  "hardcoded": {
+    "helper_tests": 25,
+    "sha256": "1b0d86a0cd375d6d164ccb7a4b6d2916707e0b3d19128f77c5fccfdb6676c501",
+    "tests": 165,
+    "wrong_app": 0,
+    "wrong_helper": 6
+  },
+  "library-only": {
+    "helper_tests": 25,
+    "sha256": "0d72424f38602f55db30f051ebf46fac83cac5a7864db78d7f35111b161552c7",
+    "tests": 165,
+    "wrong_app": 3,
+    "wrong_helper": 0
+  }
+}
