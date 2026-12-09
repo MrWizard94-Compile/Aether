@@ -1,0 +1,51 @@
+{
+  "scope": "Local Windows tests before the authored comparison completed",
+  "product_commit": "86b231811c144189ac0559afd296aabd6091d724",
+  "cli_sha256": "fa3865ae46e30e82257085b2c0782c615545e434c840e40da2cd29025031738f",
+  "checks": [
+    {
+      "result": "pass",
+      "command": "cargo fmt --all -- --check"
+    },
+    {
+      "failed": 0,
+      "pass": 7,
+      "command": "cargo test --offline -p aether-core --lib modules::rename",
+      "filtered": 178
+    },
+    {
+      "failed": 0,
+      "pass": 1,
+      "command": "cargo test --offline -p aether-cli --test authoring_journey reviewed_rename_reuses_the_plan_and_fails_closed -- --exact --nocapture",
+      "filtered": 1
+    },
+    {
+      "failed": 0,
+      "unit_pass": 52,
+      "integration_pass": 2,
+      "command": "cargo test --offline -p aether-cli"
+    },
+    {
+      "result": "pass",
+      "command": "cargo clippy --offline -p aether-core -p aether-cli --all-targets -- -D warnings"
+    },
+    {
+      "markdown": 426,
+      "links": 1829,
+      "command": "pwsh -NoProfile -File tools/verify-doc-links.ps1",
+      "result": "pass"
+    }
+  ],
+  "review_assertions": [
+    "no output before approval",
+    "same bundle bytes as separate commands",
+    "declared test caller updated",
+    "wrong digest refused",
+    "unterminated digest refused",
+    "over-width approval refused",
+    "changed test source refused and preserved",
+    "occupied destination preserved",
+    "original main, library and manifest preserved"
+  ],
+  "receipt": "Operator summary of observed terminal results; not a full stdout archive."
+}

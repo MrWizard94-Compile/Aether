@@ -1,0 +1,2 @@
+Aether 0.37.0 multi-module project build frames a bounded source catalog; the verified seed resolves and elaborates the import graph, then emits AETH (GSM-001; no bootstrap on product path; dual-compare is test/oracle only)
+Aether 0.37.0 project aether_stdlib_crypto_graph@0.1.0 built <WORKSPACE>\graph-timing-review-1830\3-review\program.aeth (GSM-001 seed-native multi-module)

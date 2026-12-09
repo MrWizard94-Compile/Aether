@@ -1,0 +1,59 @@
+{
+  "arm": "review",
+  "artifact_sha256": "210f3e9275073b48d13d385aabc5c6d979a6f6fa8a674213773bed0adeae8728",
+  "bundle_sha256": "c12357bb4477b1a9a6f6fda08157f660756a6ad9f33e451d067dddbcb451c681",
+  "elapsed_ns": 110123159600,
+  "outcome": "pass",
+  "phases": [
+    {
+      "end_ns": 2260525200,
+      "phase": "baseline_lock",
+      "start_ns": 121600,
+      "status": "success"
+    },
+    {
+      "end_ns": 72706119700,
+      "phase": "review_plan",
+      "start_ns": 2260542400,
+      "status": "success"
+    },
+    {
+      "end_ns": 72730006500,
+      "phase": "review_approval",
+      "start_ns": 72706126100,
+      "status": "success"
+    },
+    {
+      "end_ns": 72733057900,
+      "phase": "materialize",
+      "start_ns": 72730332200,
+      "status": "success"
+    },
+    {
+      "end_ns": 93448406500,
+      "phase": "project_test",
+      "start_ns": 72733061000,
+      "status": "success"
+    },
+    {
+      "end_ns": 110024229000,
+      "phase": "project_build",
+      "start_ns": 93448419300,
+      "status": "success"
+    },
+    {
+      "end_ns": 110122722700,
+      "phase": "run",
+      "start_ns": 110024233500,
+      "status": "success"
+    },
+    {
+      "end_ns": 110123010200,
+      "phase": "acceptance",
+      "start_ns": 110122726200,
+      "status": "success"
+    }
+  ],
+  "plan_sha256": "04c9c13273858e2e9bf4b8242d25c4426b9f100c893c76c9cb907851427b4f05",
+  "position": 3
+}
