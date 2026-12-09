@@ -472,3 +472,11 @@ feedback and the same option to select an immutable unit handle. Qualify
 basic navigation before allowing a separate held-out task allocation;
 record failures without counting failed calibration as excluded held-out
 data. Do not rerun this frozen pair or pool it with Qwen.
+
+The [shared navigation primitive](shared_authoring_navigation.py) now has
+[deterministic controls](test_shared_authoring_navigation.py) for the
+observed zero-index failure, field-specific recovery, stale handles,
+empty units, and response size independently of either writer. A handle
+is bound to the exact immutable source snapshot, so a previous allocation
+cannot silently select a different file in a new snapshot. This is an
+offline tool control only. It has not yet been offered to the models.
