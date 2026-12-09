@@ -1,0 +1,14 @@
+{
+  "ordinary": {
+    "actions": 8,
+    "decoy": "public pass, wrong scope",
+    "score": "pass",
+    "sha256": "838d296bdf87da2953ed81b505bc2861d83c1015cdee63b026fc5e9594683b48"
+  },
+  "semantic": {
+    "actions": 8,
+    "decoy": "public pass, wrong scope",
+    "score": "pass",
+    "sha256": "838d296bdf87da2953ed81b505bc2861d83c1015cdee63b026fc5e9594683b48"
+  }
+}

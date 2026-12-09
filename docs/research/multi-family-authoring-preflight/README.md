@@ -389,3 +389,15 @@ the pinned application path. A separate synthetic control verifies
 incomplete transport retention, candidate tamper rejection and refusal
 of an unaccounted file. Its first test miscounted fixture files, expecting
 44 instead of 47, before any new inference; the corrected assertions pass.
+
+The [matched application tools](intent_rename_tools.py) give both workflows
+the same numbered search, text reads, and public smoke test. The ordinary
+workflow can select all intended matches at once for a real Git diff.
+The semantic workflow submits a declaring-unit intent to Aether's actual
+rename candidate command. The [adapter control](intent-rename-tools-preflight.json)
+verifies equal valid candidates and shows that wrong-scope candidates can
+pass the public smoke test in either workflow. No example edit is included
+in the [local model runner](run_intent_rename_pilot.py) instruction. It uses
+one fixed pair with the earlier Qwen model, binds the same task/snapshot and
+budget, and records every response. This is a new public calibration, not
+an independently replicated or general performance result.
