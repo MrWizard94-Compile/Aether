@@ -144,23 +144,32 @@ example and Gate Drill replay after independent rebuild.
 ## Inspect a bounded imported call
 
 `aether project inspect-call <project-file> --line <one-based-line>`
-selects a direct `yield call alias.member` in the authored main unit.
-It resolves the manifest-declared alias and exported callee, checks the
-closed snapshot on the product compiler, and matches the single static
-callee edge in that compiled main. It reports argument names in actual
-caller order beside the callee's declared parameter names. For the
-shipped arena inventory, this is the call to `stock.total`:
+selects a direct `yield call alias.member` or
+`bind name <- call alias.member` in the authored main unit. It resolves the
+manifest-declared alias and exported callee, checks the closed snapshot on
+the product compiler, and requires exactly one static edge to that callee
+in compiled main. It reports argument spelling and position beside the
+callee's declared parameter names.
 
     aether project inspect-call arena-inventory.project.json --line 21
+    aether project inspect-call stdlib/level-adjustment.project.json --line 26
 
-The JSON includes caller/callee unit and source digests, the manifest
-digest, a digest covering all loaded sources, and the verified project's
-executable digest. This path only
-accepts named Whole arguments and a total Whole exported signature.
-It refuses multiple compiled calls to that callee from main, non-call
-lines, stale locks, and non-closed graphs. It does not emit an AST for the
-whole project, establish dynamic call frequency, run guest code, or create
-an edit. The separate `inspect-statement --bootstrap` contract is unchanged.
+The first example is the unchanged v1 tail-call report, with named Whole
+arguments. The second uses the v2 bound-call report, naming the binding
+and marking argument spelling (`name` or decimal `literal`) and
+parameter passing mode. A bound call accepts owned Whole names and
+signed decimal literals, and borrowed Text names spelled `borrow name`.
+Both forms require a verified total export returning Whole. The inspector
+reports spelling and declared modes, not runtime values or bytecode
+source locations.
+
+Both reports include caller and callee source digests, the manifest and
+closed snapshot digests, and the verified executable digest. The command
+refuses multiple compiled calls to that callee from main, unsupported
+statement and argument forms, stale locks, or non-closed graphs. It
+does not run guest code, access host input, create an edit, or report
+whole-project AST or dynamic call frequency. The separate
+`inspect-statement --bootstrap` contract is unchanged.
 
 ## Prepare a general coordinated project change
 

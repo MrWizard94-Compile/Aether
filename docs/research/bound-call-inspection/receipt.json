@@ -1,0 +1,10 @@
+{
+  "sourceBase": "a98510e761d032cfe9776fda29943035be2d1c1f",
+  "project": "stdlib/level-adjustment.project.json",
+  "line": 26,
+  "toolSha256": "79ee696091c10df5d614806c053d26f0268557c965253e817b499a24ce40f6b1",
+  "independentCommandArtifactSha256": "71a13380f5c055f0a93d55e407cff3e2986794ff36003caea4e427f5118cf8ba",
+  "guestExecuted": false,
+  "legacyV1ResultByteMatch": true,
+  "legacyReceiptSha256": "0c2df8d4e8ac7e20b86a5c1e39ac8e6db0682a8a3cc43dd7fdbdb622f7eb3526"
+}

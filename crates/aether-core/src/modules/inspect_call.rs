@@ -1,4 +1,4 @@
-//! Bounded inspection of one authored, project-resolved tail call.
+//! Bounded inspection of one authored, project-resolved call.
 use super::rename::{closed_modules, load_snapshot};
 use super::{encode_seed_module_catalog, mangle_weave, module_error};
 use crate::project::ProjectError;
@@ -42,7 +42,16 @@ fn physical_main_statement(source: &str, line: usize) -> Result<&str, ProjectErr
     Err(refusal("selected source line does not exist"))
 }
 
-fn exported_whole_parameters(source: &str, target: &str) -> Result<Vec<String>, ProjectError> {
+struct SignatureParameter {
+    name: String,
+    kind: ValueType,
+    mode: ParameterMode,
+}
+
+fn exported_whole_parameters(
+    source: &str,
+    target: &str,
+) -> Result<Vec<SignatureParameter>, ProjectError> {
     let prefix = format!("export weave {target} [");
     let header = source
         .lines()
@@ -64,16 +73,66 @@ fn exported_whole_parameters(source: &str, target: &str) -> Result<Vec<String>, 
                 .trim()
                 .split_once(": ")
                 .ok_or_else(|| refusal("callee requires named Whole parameters"))?;
-            if kind != "Whole" {
-                return Err(refusal("callee requires named Whole parameters"));
-            }
+            let (name, kind, mode) = match (name.strip_prefix("borrow "), kind) {
+                (None, "Whole") => (name, ValueType::Whole, ParameterMode::Own),
+                (Some(name), "Text") => (name, ValueType::Text, ParameterMode::Borrow),
+                _ => return Err(refusal("unsupported parameter type or mode")),
+            };
             restricted_name(name, "parameter name")?;
-            Ok(name.to_owned())
+            Ok(SignatureParameter {
+                name: name.to_owned(),
+                kind,
+                mode,
+            })
         })
         .collect()
 }
 
-/// Resolve one direct imported Whole tail call in a closed project's main.
+fn argument_positions(
+    arguments: &[String],
+    exported: &[SignatureParameter],
+    bound: bool,
+) -> Result<Vec<serde_json::Value>, ProjectError> {
+    let mut tokens = arguments.iter().map(String::as_str);
+    let mut positions = Vec::with_capacity(exported.len());
+    for (i, parameter) in exported.iter().enumerate() {
+        let token = tokens.next().ok_or_else(|| refusal("missing argument"))?;
+        let (argument, spelling, value_type, mode) = match (parameter.kind, parameter.mode) {
+            (ValueType::Whole, ParameterMode::Own) => {
+                let spelling = if bound && token.parse::<i64>().is_ok() {
+                    "literal"
+                } else {
+                    restricted_name(token, "named argument")?;
+                    "name"
+                };
+                (token, spelling, "Whole", "own")
+            }
+            (ValueType::Text, ParameterMode::Borrow) if bound && token == "borrow" => {
+                let name = tokens
+                    .next()
+                    .ok_or_else(|| refusal("missing borrowed argument"))?;
+                restricted_name(name, "borrowed argument")?;
+                (name, "name", "Text", "borrow")
+            }
+            _ => return Err(refusal("unsupported authored argument form")),
+        };
+        let mut row = json!({
+            "position": i+1, "argument": argument, "parameter": parameter.name,
+            "type": value_type,
+        });
+        if bound {
+            row["argumentKind"] = json!(spelling);
+            row["mode"] = json!(mode);
+        }
+        positions.push(row);
+    }
+    if tokens.next().is_some() {
+        return Err(refusal("unexpected argument tokens"));
+    }
+    Ok(positions)
+}
+
+/// Resolve one direct imported Whole-returning call in a closed project's main.
 /// It will not resolve ambiguous compiled edges, execute code, or create edits.
 pub fn inspect_project_call(project: &Path, selected_line: usize) -> Result<String, ProjectError> {
     let (entry, snapshot, _) =
@@ -91,22 +150,26 @@ pub fn inspect_project_call(project: &Path, selected_line: usize) -> Result<Stri
         Span::new(selected_line, 1),
     )
     .map_err(|error| refusal(error.to_string()))?;
-    let [verb, call, qualified, arguments @ ..] = parts.as_slice() else {
-        return Err(refusal(
-            "expected yield call alias.member on the selected line",
-        ));
+    let (binding, qualified, arguments) = match parts.as_slice() {
+        [verb, call, qualified, arguments @ ..] if verb == "yield" && call == "call" => {
+            (None, qualified, arguments)
+        }
+        [verb, binding, arrow, call, qualified, arguments @ ..]
+            if verb == "bind" && arrow == "<-" && call == "call" =>
+        {
+            restricted_name(binding, "destination binding")?;
+            (Some(binding), qualified, arguments)
+        }
+        _ => return Err(refusal("expected a direct yield or bind call alias.member")),
     };
-    if verb != "yield" || call != "call" || arguments.len() > 16 {
-        return Err(refusal("expected one bounded yield call alias.member"));
+    if arguments.len() > 32 {
+        return Err(refusal("call exceeds inspection argument token limit"));
     }
     let (alias, member) = qualified
         .split_once('.')
         .ok_or_else(|| refusal("expected a qualified imported callee"))?;
     restricted_name(alias, "import alias")?;
     restricted_name(member, "callee")?;
-    for argument in arguments {
-        restricted_name(argument, "named argument")?;
-    }
     let resolved = modules[&entry]
         .imports
         .iter()
@@ -124,6 +187,10 @@ pub fn inspect_project_call(project: &Path, selected_line: usize) -> Result<Stri
         .find(|unit| unit.key == resolved.path)
         .ok_or_else(|| refusal("callee source missing from snapshot"))?;
     let exported = exported_whole_parameters(&target.source, member)?;
+    if exported.len() > 16 {
+        return Err(refusal("callee exceeds inspection parameter limit"));
+    }
+    let positions = argument_positions(arguments, &exported, binding.is_some())?;
     let catalog = encode_seed_module_catalog(&entry, &[], &snapshot.units)
         .map_err(|error| refusal(error.to_string()))?;
     let bytes =
@@ -146,12 +213,12 @@ pub fn inspect_project_call(project: &Path, selected_line: usize) -> Result<Stri
         || compiled.is_task()
         || compiled.effect != Effect::Total
         || compiled.result != ValueType::Whole
-        || compiled.parameters.len() != arguments.len()
-        || exported.len() != arguments.len()
-        || compiled
+        || compiled.parameters.len() != exported.len()
+        || !compiled
             .parameters
             .iter()
-            .any(|p| *p != (ValueType::Whole, ParameterMode::Own))
+            .zip(&exported)
+            .all(|(compiled, authored)| *compiled == (authored.kind, authored.mode))
     {
         return Err(refusal(
             "callee and authored arguments must match a total Whole signature",
@@ -175,16 +242,6 @@ pub fn inspect_project_call(project: &Path, selected_line: usize) -> Result<Stri
     snapshot
         .recheck(project)
         .map_err(|error| refusal(error.to_string()))?;
-    let positions: Vec<_> = arguments
-        .iter()
-        .zip(&exported)
-        .enumerate()
-        .map(|(i, (argument, parameter))| {
-            json!({
-                "position": i+1, "argument": argument, "parameter": parameter, "type": "Whole",
-            })
-        })
-        .collect();
     // The report binds all loaded sources without exposing unrelated unit paths.
     let snapshot_pins: Vec<_> = snapshot
         .units
@@ -197,14 +254,20 @@ pub fn inspect_project_call(project: &Path, selected_line: usize) -> Result<Stri
             .to_string()
             .as_bytes(),
     );
-    let report = json!({
+    let mut report = json!({
         "schema": "aether.project-call-inspection/v1",
         "manifestSha256": manifest_sha256, "snapshotSha256": snapshot_sha256,
         "caller": {"unit": entry, "weave": "main", "line": selected_line, "sourceSha256": sha256_hex(unit.source.as_bytes())},
         "callee": {"unit": resolved.path, "export": member, "alias": alias, "sourceSha256": sha256_hex(target.source.as_bytes()), "returnType": "Whole"},
         "artifactSha256": sha256_hex(&bytes), "verifiedStaticCallsFromMain": count,
         "arguments": positions,
-    }).to_string();
+    });
+    if let Some(binding) = binding {
+        report["schema"] = json!("aether.project-call-inspection/v2");
+        report["caller"]["statementKind"] = json!("bind");
+        report["caller"]["binding"] = json!(binding);
+    }
+    let report = report.to_string();
     if report.len() > 4096 {
         return Err(refusal("report exceeds inspection byte limit"));
     }

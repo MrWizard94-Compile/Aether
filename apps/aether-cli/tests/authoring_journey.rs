@@ -385,3 +385,74 @@ fn project_call_inspection_resolves_real_arguments_and_refuses_ambiguity() {
     assert!(failure.stdout.is_empty());
     assert!(String::from_utf8_lossy(&failure.stderr).contains("stale project lock"));
 }
+
+#[test]
+fn project_call_inspection_reports_bound_borrow_and_literal_without_execution() {
+    const MANIFEST: &str = include_str!("../../../stdlib/level-adjustment.project.json");
+    const MAIN: &str = include_str!("../../../stdlib/level-adjustment.ae");
+    const TEXT: &str = include_str!("../../../stdlib/text.ae");
+    let scratch = Scratch::create();
+    let dir = &scratch.0;
+    let main = dir.join("level-adjustment.ae");
+    fs::write(dir.join("project.json"), MANIFEST).unwrap();
+    fs::write(&main, MAIN).unwrap();
+    fs::write(dir.join("text.ae"), TEXT).unwrap();
+    let statement = "bind adjustment <- call tx.parse_ascii_integer_or borrow value 99";
+    let line = (MAIN.lines().position(|s| s.trim() == statement).unwrap() + 1).to_string();
+    let inspect = || {
+        cli(
+            dir,
+            &["project", "inspect-call", "project.json", "--line", &line],
+        )
+    };
+    // No adjustment.txt is created. A host input read would not have succeeded.
+    let info: Value = serde_json::from_str(&success(inspect())).unwrap();
+    assert_eq!(info["schema"], "aether.project-call-inspection/v2");
+    assert_eq!(info["caller"]["statementKind"], "bind");
+    assert_eq!(info["caller"]["binding"], "adjustment");
+    assert_eq!(info["callee"]["export"], "parse_ascii_integer_or");
+    assert_eq!(
+        info["arguments"],
+        json!([
+            {"position":1,"argument":"value","argumentKind":"name","parameter":"value","type":"Text","mode":"borrow"},
+            {"position":2,"argument":"99","argumentKind":"literal","parameter":"fallback","type":"Whole","mode":"own"}
+        ])
+    );
+    assert_eq!(info["verifiedStaticCallsFromMain"], 1);
+    success(cli(
+        dir,
+        &[
+            "project",
+            "build",
+            "project.json",
+            "--output",
+            "normal.aeth",
+        ],
+    ));
+    assert_eq!(
+        info["artifactSha256"],
+        aether_core::sha256_hex(&fs::read(dir.join("normal.aeth")).unwrap())
+    );
+    assert!(!dir.join("adjustment.txt").exists());
+    assert_eq!(fs::read_to_string(&main).unwrap(), MAIN);
+    let changed = MAIN
+        .replace(statement, &statement.replace("99", "-99"))
+        .replace('\n', "\r\n");
+    fs::write(&main, &changed).unwrap();
+    let signed: Value = serde_json::from_str(&success(inspect())).unwrap();
+    assert_eq!(signed["arguments"][1]["argument"], "-99");
+    assert_ne!(info["snapshotSha256"], signed["snapshotSha256"]);
+    assert_ne!(info["artifactSha256"], signed["artifactSha256"]);
+    for malformed in [
+        statement.replace("borrow value", "value"),
+        statement.replace("borrow value", "borrow value borrow value"),
+        statement.replace("99", "99 100"),
+        statement.replace("bind adjustment", "bind mutable adjustment"),
+    ] {
+        fs::write(&main, MAIN.replace(statement, &malformed)).unwrap();
+        let failure = inspect();
+        assert!(!failure.status.success(), "{malformed}");
+        assert!(failure.stdout.is_empty(), "{malformed}");
+        assert!(String::from_utf8_lossy(&failure.stderr).contains("AE-PROJ-INSPECT-001"));
+    }
+}
