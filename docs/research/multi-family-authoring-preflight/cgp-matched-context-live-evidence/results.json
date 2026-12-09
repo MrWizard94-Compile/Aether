@@ -1,0 +1,74 @@
+[
+  {
+    "arm": "ordinary",
+    "case": "runtime",
+    "finish_reason": "stop",
+    "inference_seconds": 18.75,
+    "outcome": "scope_mismatch",
+    "ready_seconds": 5.86,
+    "total_seconds": 39.063,
+    "usage": {
+      "completion_tokens": 22,
+      "prompt_tokens": 330,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 352
+    },
+    "writer_and_judge_seconds": 13.359
+  },
+  {
+    "arm": "semantic",
+    "case": "runtime",
+    "finish_reason": "stop",
+    "inference_seconds": 31.593,
+    "outcome": "pass",
+    "ready_seconds": 5.766,
+    "total_seconds": 119.703,
+    "usage": {
+      "completion_tokens": 62,
+      "prompt_tokens": 330,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 392
+    },
+    "writer_and_judge_seconds": 81.375
+  },
+  {
+    "arm": "semantic",
+    "case": "foundations",
+    "diagnostic": "unknown unit or identifiers",
+    "finish_reason": "stop",
+    "inference_seconds": 39.485,
+    "outcome": "invalid_action",
+    "ready_seconds": 6.156,
+    "total_seconds": 46.75,
+    "usage": {
+      "completion_tokens": 73,
+      "prompt_tokens": 404,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 477
+    }
+  },
+  {
+    "arm": "ordinary",
+    "case": "foundations",
+    "finish_reason": "stop",
+    "inference_seconds": 23.515,
+    "outcome": "scope_mismatch",
+    "ready_seconds": 5.516,
+    "total_seconds": 59.109,
+    "usage": {
+      "completion_tokens": 22,
+      "prompt_tokens": 404,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 426
+    },
+    "writer_and_judge_seconds": 29.093
+  }
+]

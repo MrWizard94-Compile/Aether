@@ -1,0 +1,18 @@
+{
+  "arm": "semantic",
+  "case": "runtime",
+  "finish_reason": "stop",
+  "inference_seconds": 31.593,
+  "outcome": "pass",
+  "ready_seconds": 5.766,
+  "total_seconds": 119.703,
+  "usage": {
+    "completion_tokens": 62,
+    "prompt_tokens": 330,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 392
+  },
+  "writer_and_judge_seconds": 81.375
+}

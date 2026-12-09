@@ -1,0 +1,18 @@
+{
+  "arm": "semantic",
+  "case": "foundations",
+  "diagnostic": "unknown unit or identifiers",
+  "finish_reason": "stop",
+  "inference_seconds": 39.485,
+  "outcome": "invalid_action",
+  "ready_seconds": 6.156,
+  "total_seconds": 46.75,
+  "usage": {
+    "completion_tokens": 73,
+    "prompt_tokens": 404,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 477
+  }
+}

@@ -1,0 +1,16 @@
+0.00.072.663 I srv  llama_server: initializing ...
+0.00.072.674 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.073.598 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.088.566 I srv    load_model: loading model '<WORKSTATION>\local-model\granite-3.3-8b-instruct-Q4_K_M.gguf'
+0.04.473.574 I cmn          init: llama threadpool init, n_threads = 4
+0.05.541.642 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+0.05.546.267 I srv  server_run_i: model loaded
+0.05.546.344 I srv  server_on_li: listening on http://127.0.0.1:58171
+0.05.826.422 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.05.826.614 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.24.563.430 I slot print_timing: id  0 | task 0 | prompt eval time =   12384.86 ms /   330 tokens (   37.53 ms per token,    26.65 tokens per second)
+0.24.563.436 I slot print_timing: id  0 | task 0 |        eval time =    6351.92 ms /    22 tokens (  302.47 ms per token,     3.31 tokens per second)
+0.24.563.437 I slot print_timing: id  0 | task 0 |       total time =   18736.78 ms /   352 tokens
+0.24.563.438 I slot print_timing: id  0 | task 0 |    graphs reused =         21
+0.24.563.439 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.24.563.480 I slot      release: id  0 | task 0 | stop processing: n_tokens = 351, truncated = 0

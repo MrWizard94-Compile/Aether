@@ -1,0 +1,55 @@
+{
+  "baseline_aeth_sha256": "79db569e18ea83a8edc30f37afdf59d8fc8c8035dca9d357e169602c37e313a2",
+  "candidate_aeth_sha256": "b308063c54c260988c879d806e7f81deccf789ee29fbd70fa6709ea6c07d5c29",
+  "entry": "platforms/cgp/runtime_main.ae",
+  "files": [
+    {
+      "after_sha256": "617a3d5cd44ce8f1c8e7e11e4d1eaa2a20d12ee50b7eac4d526e79502b6568ef",
+      "before_sha256": "9d424a77d7862d561636ceb69ab7e3c685bf97d49a14b15096bcc9f3b8615eb0",
+      "edits": [
+        {
+          "end_byte": 3458,
+          "kind": "declaration",
+          "start_byte": 3446
+        }
+      ],
+      "unit": "platforms/cgp/games.ae"
+    },
+    {
+      "after_sha256": "09f3072c0d58022cf1f798feb3c02dd62a3f7197f348885a79a324227b47bef8",
+      "before_sha256": "c1f4d9e20112d48fd4f84250cf179e493f1fb1df94df8619889e5b46a3e9481a",
+      "edits": [
+        {
+          "end_byte": 1288,
+          "kind": "call",
+          "start_byte": 1276
+        }
+      ],
+      "unit": "platforms/cgp/runtime_main.ae"
+    },
+    {
+      "after_sha256": "e0b7212c827747ced91eea9002475768218727bf68e5999c63adb836ed64fe96",
+      "before_sha256": "e0b7212c827747ced91eea9002475768218727bf68e5999c63adb836ed64fe96",
+      "edits": [],
+      "unit": "platforms/cgp/sim_scene.ae"
+    },
+    {
+      "after_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "before_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "edits": [],
+      "unit": "stdlib/text.ae"
+    },
+    {
+      "after_sha256": "79ca85118bf5c284fd6324a5c1508d7763dbd47fb05a33eedf55c3add041d3fc",
+      "before_sha256": "79ca85118bf5c284fd6324a5c1508d7763dbd47fb05a33eedf55c3add041d3fc",
+      "edits": [],
+      "unit": "stdlib/text_ext.ae"
+    }
+  ],
+  "from": "step_lantern",
+  "plan_sha256": "f642f4eb2e1abe1f0cdc9ae088919be5158ef0c07f441bfd93d00d7d69a80b8b",
+  "project_sha256": "5e2e44902f633fb0188f64d63187322a072b7a74f249c65c2a608a79331674bd",
+  "schema": "aether.project-weave-rename-plan/v1",
+  "target": "platforms/cgp/games.ae",
+  "to": "advance_lantern_board"
+}

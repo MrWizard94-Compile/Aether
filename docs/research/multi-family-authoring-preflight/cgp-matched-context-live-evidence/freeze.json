@@ -1,0 +1,221 @@
+{
+  "authored_receipt_sha256": "03cb9ce1d4f2c0df1e5f6535c7432f3b8649b25420455bb51183ef6fc0b9bc6c",
+  "classification": "matched-context qualification; public fixtures; not confirmatory",
+  "compiler_commit": "30e5c13f59e272c94110e6d638dd6ca3f92bc28b",
+  "compiler_sha256": "db8c5a1aa75a8975dfed7f58f33b7afdd0daea9799fc23472e877f7c2c2082bb",
+  "context": 8192,
+  "driver_sha256": "615f15ea53d7d2c04f521b7701de97db2acf205a6eea0caf9fa0af84cacdd8be",
+  "git_version": "git version 2.55.0.windows.3",
+  "model_sha256": "77bcee066a76dcdd10d0d123c87e32c8ec2c74e31b6ffd87ebee49c9ac215dca",
+  "order": [
+    {
+      "arm": "ordinary",
+      "case": "runtime",
+      "request": {
+        "cache_prompt": false,
+        "max_tokens": 160,
+        "messages": [
+          {
+            "content": "Submit one JSON edit according to the provided schema. Submit the list of match numbers to change in one Git patch. A match can be unrelated.",
+            "role": "system"
+          },
+          {
+            "content": "Rename the exported weave step_lantern to advance_lantern_board and update its callers. Do not change visible diagnostics, other symbols or behavior.\n\nImport declarations:\nplatforms/cgp/games.ae: import unit \"stdlib/text_ext.ae\" as tx\nplatforms/cgp/games.ae: import unit \"platforms/cgp/sim_scene.ae\" as ss\nplatforms/cgp/runtime_main.ae: import unit \"stdlib/text.ae\" as t1\nplatforms/cgp/runtime_main.ae: import unit \"stdlib/text_ext.ae\" as tx\nplatforms/cgp/runtime_main.ae: import unit \"platforms/cgp/sim_scene.ae\" as ss\nplatforms/cgp/runtime_main.ae: import unit \"platforms/cgp/games.ae\" as gm\n\nAll exact matches:\n1. platforms/cgp/games.ae:134: export weave step_lantern [borrow moves: Text] -> Text:\n2. platforms/cgp/runtime_main.ae:30:     revise out <- call gm.step_lantern borrow body\n3. platforms/cgp/runtime_main.ae:38:   speak \"step_lantern: stable diagnostic identifier\"",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "edit",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "matches": {
+                  "items": {
+                    "maximum": 3,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "maxItems": 3,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "matches"
+              ],
+              "type": "object"
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 44133,
+        "temperature": 0
+      }
+    },
+    {
+      "arm": "semantic",
+      "case": "runtime",
+      "request": {
+        "cache_prompt": false,
+        "max_tokens": 160,
+        "messages": [
+          {
+            "content": "Submit one JSON edit according to the provided schema. Submit the declaring unit path and the exact old and new identifiers for the Aether rename command.",
+            "role": "system"
+          },
+          {
+            "content": "Rename the exported weave step_lantern to advance_lantern_board and update its callers. Do not change visible diagnostics, other symbols or behavior.\n\nImport declarations:\nplatforms/cgp/games.ae: import unit \"stdlib/text_ext.ae\" as tx\nplatforms/cgp/games.ae: import unit \"platforms/cgp/sim_scene.ae\" as ss\nplatforms/cgp/runtime_main.ae: import unit \"stdlib/text.ae\" as t1\nplatforms/cgp/runtime_main.ae: import unit \"stdlib/text_ext.ae\" as tx\nplatforms/cgp/runtime_main.ae: import unit \"platforms/cgp/sim_scene.ae\" as ss\nplatforms/cgp/runtime_main.ae: import unit \"platforms/cgp/games.ae\" as gm\n\nAll exact matches:\n1. platforms/cgp/games.ae:134: export weave step_lantern [borrow moves: Text] -> Text:\n2. platforms/cgp/runtime_main.ae:30:     revise out <- call gm.step_lantern borrow body\n3. platforms/cgp/runtime_main.ae:38:   speak \"step_lantern: stable diagnostic identifier\"",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "edit",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "after": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "before": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "unit": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "unit",
+                "before",
+                "after"
+              ],
+              "type": "object"
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 44133,
+        "temperature": 0
+      }
+    },
+    {
+      "arm": "semantic",
+      "case": "foundations",
+      "request": {
+        "cache_prompt": false,
+        "max_tokens": 160,
+        "messages": [
+          {
+            "content": "Submit one JSON edit according to the provided schema. Submit the declaring unit path and the exact old and new identifiers for the Aether rename command.",
+            "role": "system"
+          },
+          {
+            "content": "Rename the exported weave migrate_save_v1_to_v2 to upgrade_legacy_save and update its callers. Do not change visible diagnostics, other symbols or behavior.\n\nImport declarations:\nplatforms/cgp/foundations_main.ae: import unit \"stdlib/text_ext.ae\" as tx\nplatforms/cgp/foundations_main.ae: import unit \"platforms/cgp/foundations.ae\" as fn\nplatforms/cgp/foundations_main.ae: import unit \"platforms/cgp/manifest.ae\" as mf\nplatforms/cgp/foundations_main.ae: import unit \"platforms/cgp/save.ae\" as sv\nplatforms/cgp/save.ae: import unit \"stdlib/text.ae\" as t1\nplatforms/cgp/save.ae: import unit \"stdlib/text_ext.ae\" as tx\nplatforms/cgp/save.ae: import unit \"stdlib/semver.ae\" as sv\nplatforms/cgp/save.ae: import unit \"stdlib/sha256.ae\" as sh\n\nAll exact matches:\n1. platforms/cgp/foundations_main.ae:25:     revise out <- call sv.migrate_save_v1_to_v2 borrow body\n2. platforms/cgp/foundations_main.ae:31:   speak \"migrate_save_v1_to_v2: stable diagnostic identifier\"\n3. platforms/cgp/save.ae:43: export weave migrate_save_v1_to_v2 [borrow spec: Text] -> Text:",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "edit",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "after": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "before": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "unit": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "unit",
+                "before",
+                "after"
+              ],
+              "type": "object"
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 44134,
+        "temperature": 0
+      }
+    },
+    {
+      "arm": "ordinary",
+      "case": "foundations",
+      "request": {
+        "cache_prompt": false,
+        "max_tokens": 160,
+        "messages": [
+          {
+            "content": "Submit one JSON edit according to the provided schema. Submit the list of match numbers to change in one Git patch. A match can be unrelated.",
+            "role": "system"
+          },
+          {
+            "content": "Rename the exported weave migrate_save_v1_to_v2 to upgrade_legacy_save and update its callers. Do not change visible diagnostics, other symbols or behavior.\n\nImport declarations:\nplatforms/cgp/foundations_main.ae: import unit \"stdlib/text_ext.ae\" as tx\nplatforms/cgp/foundations_main.ae: import unit \"platforms/cgp/foundations.ae\" as fn\nplatforms/cgp/foundations_main.ae: import unit \"platforms/cgp/manifest.ae\" as mf\nplatforms/cgp/foundations_main.ae: import unit \"platforms/cgp/save.ae\" as sv\nplatforms/cgp/save.ae: import unit \"stdlib/text.ae\" as t1\nplatforms/cgp/save.ae: import unit \"stdlib/text_ext.ae\" as tx\nplatforms/cgp/save.ae: import unit \"stdlib/semver.ae\" as sv\nplatforms/cgp/save.ae: import unit \"stdlib/sha256.ae\" as sh\n\nAll exact matches:\n1. platforms/cgp/foundations_main.ae:25:     revise out <- call sv.migrate_save_v1_to_v2 borrow body\n2. platforms/cgp/foundations_main.ae:31:   speak \"migrate_save_v1_to_v2: stable diagnostic identifier\"\n3. platforms/cgp/save.ae:43: export weave migrate_save_v1_to_v2 [borrow spec: Text] -> Text:",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "edit",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "matches": {
+                  "items": {
+                    "maximum": 3,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "maxItems": 3,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "matches"
+              ],
+              "type": "object"
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 44134,
+        "temperature": 0
+      }
+    }
+  ],
+  "proposals_per_episode": 1,
+  "runtime_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+  "scoring": "Exact candidate source, authored AETH digest, zero exit, and full CGP project test; all errors retained.",
+  "source_helpers": {
+    "intent_rename_preflight.py": "0aabe96db895570c7ca99ce66e886d3430fe13ec19d23249b0ad59739575ed72",
+    "qualify_shared_reference.py": "c8a21d59a53d1eae60d454330681c5ba6ee5043a9b244e08fb873e2b619974f3",
+    "rehearse_slots_7b.py": "4bf107864fbbff695bb24c3cfcdfb4bff0843dc9b7a67812f67406d27da347ba",
+    "semver_record_preflight.py": "0d35c76aa7a2fd13440dc086d72013f5d85cb7762066651e66da244e3504c1ed"
+  },
+  "source_pin": "f3444a4b5e10db614485d9bb58c1e71757680a73",
+  "threads": 4,
+  "timeout_seconds": 120,
+  "tokens": 160
+}

@@ -1,0 +1,8 @@
+{
+  "aeth_sha256": "19424f0b0f322de93fb70399d3e1b5dc9aadd1f3c8a90963498e31a72325f0a2",
+  "build_stderr": "",
+  "build_stdout": "Aether 0.37.0 multi-module project build frames a bounded source catalog; the verified seed resolves and elaborates the import graph, then emits AETH (GSM-001; no bootstrap on product path; dual-compare is test/oracle only)\nAether 0.37.0 project aether_cgp_runtime@0.1.0 built review.aeth (GSM-001 seed-native multi-module)\n",
+  "run_stderr": "",
+  "run_stdout": "advance_lantern_board: stable diagnostic identifierAether 0.37.0 exited with 0\n",
+  "scope_exact": false
+}

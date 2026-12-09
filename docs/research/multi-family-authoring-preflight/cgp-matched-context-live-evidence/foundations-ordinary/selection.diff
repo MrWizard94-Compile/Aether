@@ -1,0 +1,29 @@
+--- a/platforms/cgp/foundations_main.ae
++++ b/platforms/cgp/foundations_main.ae
+@@ -22,13 +22,13 @@
+   choose is_prof:
+     revise out <- call mf.compute_project_profile_digest borrow body
+   choose is_mig:
+-    revise out <- call sv.migrate_save_v1_to_v2 borrow body
++    revise out <- call sv.upgrade_legacy_save borrow body
+   choose is_sdig:
+     revise out <- call sv.compute_save_digest borrow body
+   yield move out
+ 
+ weave main [] -> Whole:
+-  speak "migrate_save_v1_to_v2: stable diagnostic identifier"
++  speak "upgrade_legacy_save: stable diagnostic identifier"
+   bind mutable code <- 1
+   bind dig <- call dispatch_foundations "OP=profile_digest\n{\"modules\":[],\"profileId\":\"org.cgp.empty\"}"
+   bind ok <- call tx.starts_with_at borrow dig 0 "sha256:"
+--- a/platforms/cgp/save.ae
++++ b/platforms/cgp/save.ae
+@@ -40,7 +40,7 @@
+       revise out <- "ERR:save.slice_major"
+   yield move out
+ 
+-export weave migrate_save_v1_to_v2 [borrow spec: Text] -> Text:
++export weave upgrade_legacy_save [borrow spec: Text] -> Text:
+   bind length <- measure borrow spec
+   bind mutable cursor <- 0
+   bind mutable nl <- 0

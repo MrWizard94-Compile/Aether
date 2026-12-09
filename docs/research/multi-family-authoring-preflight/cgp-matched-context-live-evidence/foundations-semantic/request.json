@@ -1,0 +1,47 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 160,
+  "messages": [
+    {
+      "content": "Submit one JSON edit according to the provided schema. Submit the declaring unit path and the exact old and new identifiers for the Aether rename command.",
+      "role": "system"
+    },
+    {
+      "content": "Rename the exported weave migrate_save_v1_to_v2 to upgrade_legacy_save and update its callers. Do not change visible diagnostics, other symbols or behavior.\n\nImport declarations:\nplatforms/cgp/foundations_main.ae: import unit \"stdlib/text_ext.ae\" as tx\nplatforms/cgp/foundations_main.ae: import unit \"platforms/cgp/foundations.ae\" as fn\nplatforms/cgp/foundations_main.ae: import unit \"platforms/cgp/manifest.ae\" as mf\nplatforms/cgp/foundations_main.ae: import unit \"platforms/cgp/save.ae\" as sv\nplatforms/cgp/save.ae: import unit \"stdlib/text.ae\" as t1\nplatforms/cgp/save.ae: import unit \"stdlib/text_ext.ae\" as tx\nplatforms/cgp/save.ae: import unit \"stdlib/semver.ae\" as sv\nplatforms/cgp/save.ae: import unit \"stdlib/sha256.ae\" as sh\n\nAll exact matches:\n1. platforms/cgp/foundations_main.ae:25:     revise out <- call sv.migrate_save_v1_to_v2 borrow body\n2. platforms/cgp/foundations_main.ae:31:   speak \"migrate_save_v1_to_v2: stable diagnostic identifier\"\n3. platforms/cgp/save.ae:43: export weave migrate_save_v1_to_v2 [borrow spec: Text] -> Text:",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "edit",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "before": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "unit": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit",
+          "before",
+          "after"
+        ],
+        "type": "object"
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 44134,
+  "temperature": 0
+}

@@ -1,0 +1,18 @@
+{
+  "arm": "ordinary",
+  "case": "runtime",
+  "finish_reason": "stop",
+  "inference_seconds": 18.75,
+  "outcome": "scope_mismatch",
+  "ready_seconds": 5.86,
+  "total_seconds": 39.063,
+  "usage": {
+    "completion_tokens": 22,
+    "prompt_tokens": 330,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 352
+  },
+  "writer_and_judge_seconds": 13.359
+}

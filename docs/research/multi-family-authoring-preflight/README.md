@@ -566,3 +566,51 @@ control now reproduces that planner failure before qualifying a
 disposable variant that binds the literal. This is a product-tooling
 difference, not a model failure. Neither the shipped example nor the
 planner was changed by this calibration, and no model was run.
+
+### Matched-context CGP writer qualification
+
+The [authored fixture check](cgp_matched_context_authored.py) and
+[receipt](cgp-matched-context-authored.json) create two disposable projects
+from the pinned Aether tree: Lantern Yard movement and legacy-save migration.
+For each, the real Git writer and the Aether planner/candidate writer
+produced identical compiled bytes after making exactly two edits. The
+modified candidate passed the existing CGP project test. Replacing all three
+matches also built and ran, but changed a visible diagnostic. This is why
+successful compilation and a zero exit code do not suffice.
+
+The [frozen Granite trial](cgp-matched-context-live-evidence/freeze.json)
+gave both arms the same task, complete numbered matches, and import lines,
+with a single proposal and identical inference budgets. The arm order was
+reversed between projects. The ordinary arm selected match numbers for one
+real Git patch; the semantic arm specified the declaring unit and identifiers
+for Aether's structural writer. All inference stayed on the workstation.
+
+| Project | Writer | Outcome | Tokens | Inference seconds | Elapsed seconds |
+| --- | --- | --- | ---: | ---: | ---: |
+| Lantern Yard | Git | Scope mismatch | 352 | 18.750 | 39.063 |
+| Lantern Yard | Aether | Verified pass | 392 | 31.593 | 119.703 |
+| Save migration | Aether | Invalid proposal | 477 | 39.485 | 46.750 |
+| Save migration | Git | Scope mismatch | 426 | 23.515 | 59.109 |
+
+On Lantern Yard, the model selected all three matches with Git, including
+the diagnostic. With Aether, it submitted the true declaration path and the
+unqualified identifier pair, preserving the diagnostic and passing the
+project tests. On save migration, the semantic proposal named the caller
+file and used the qualified call spelling, so it was rejected before the
+writer. The ordinary proposal over-edited the diagnostic again. A completed
+scope check followed by a project test costs more than rejection before
+editing, so the end-to-end timing column is not an isolated writer comparison.
+
+The [complete archive](cgp-matched-context-live-evidence/) retains all four
+requests, replies, runtime logs, outcomes, and available candidate and judge
+outputs. The [replay](export_cgp_matched_context.py) validates artifacts and
+reconstructs valid proposals without calling a model. Machine-specific paths
+are the only redactions in the export; the manifest records both digests.
+The [runner](run_cgp_matched_context.py) pins the binaries, model, fixture,
+Git version, proposal contract and order before inference.
+
+This establishes a scoped functional distinction on one of two public
+tasks after supplying navigation context. It does not establish a
+productivity advantage, support an end-to-end authoring claim, or measure
+the intelligence of the model. Do not pool these observations with
+navigation pilots or reuse these observed tasks as held-out confirmation.

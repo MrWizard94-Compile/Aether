@@ -1,0 +1,47 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 160,
+  "messages": [
+    {
+      "content": "Submit one JSON edit according to the provided schema. Submit the declaring unit path and the exact old and new identifiers for the Aether rename command.",
+      "role": "system"
+    },
+    {
+      "content": "Rename the exported weave step_lantern to advance_lantern_board and update its callers. Do not change visible diagnostics, other symbols or behavior.\n\nImport declarations:\nplatforms/cgp/games.ae: import unit \"stdlib/text_ext.ae\" as tx\nplatforms/cgp/games.ae: import unit \"platforms/cgp/sim_scene.ae\" as ss\nplatforms/cgp/runtime_main.ae: import unit \"stdlib/text.ae\" as t1\nplatforms/cgp/runtime_main.ae: import unit \"stdlib/text_ext.ae\" as tx\nplatforms/cgp/runtime_main.ae: import unit \"platforms/cgp/sim_scene.ae\" as ss\nplatforms/cgp/runtime_main.ae: import unit \"platforms/cgp/games.ae\" as gm\n\nAll exact matches:\n1. platforms/cgp/games.ae:134: export weave step_lantern [borrow moves: Text] -> Text:\n2. platforms/cgp/runtime_main.ae:30:     revise out <- call gm.step_lantern borrow body\n3. platforms/cgp/runtime_main.ae:38:   speak \"step_lantern: stable diagnostic identifier\"",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "edit",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "before": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "unit": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit",
+          "before",
+          "after"
+        ],
+        "type": "object"
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 44133,
+  "temperature": 0
+}

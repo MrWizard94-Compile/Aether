@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\n  \"unit\": \"platforms/cgp/games.ae\",\n  \"before\": \"step_lantern\",\n  \"after\": \"advance_lantern_board\"\n}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796794093,
+  "id": "chatcmpl-xoPGhQOIhwM71yAHCJMPfmVumLBYYPWe",
+  "model": "<WORKSTATION>\\local-model\\granite-3.3-8b-instruct-Q4_K_M.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 18888.624,
+    "predicted_n": 62,
+    "predicted_per_second": 3.2294570530918505,
+    "predicted_per_token_ms": 309.6495737704918,
+    "prompt_ms": 12700.856,
+    "prompt_n": 330,
+    "prompt_per_second": 25.98250070703896,
+    "prompt_per_token_ms": 38.487442424242424
+  },
+  "usage": {
+    "completion_tokens": 62,
+    "prompt_tokens": 330,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 392
+  }
+}

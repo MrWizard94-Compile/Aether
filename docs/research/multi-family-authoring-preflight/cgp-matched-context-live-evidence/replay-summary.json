@@ -1,0 +1,26 @@
+[
+  {
+    "arm": "ordinary",
+    "case": "runtime",
+    "outcome": "scope_mismatch",
+    "verification": "same edit and grade"
+  },
+  {
+    "arm": "semantic",
+    "case": "runtime",
+    "outcome": "pass",
+    "verification": "same edit and grade"
+  },
+  {
+    "arm": "semantic",
+    "case": "foundations",
+    "outcome": "invalid_action",
+    "verification": "same invalid action"
+  },
+  {
+    "arm": "ordinary",
+    "case": "foundations",
+    "outcome": "scope_mismatch",
+    "verification": "same edit and grade"
+  }
+]

@@ -1,0 +1,41 @@
+[
+  {
+    "candidate_hash": "b308063c54c260988c879d806e7f81deccf789ee29fbd70fa6709ea6c07d5c29",
+    "declaration": "platforms/cgp/games.ae",
+    "exact_matches": 2,
+    "excluded_matches": 1,
+    "original": "step_lantern",
+    "project": "cgp-runtime.project.json",
+    "replacement": "advance_lantern_board",
+    "source_hashes": {
+      "platforms/cgp/games.ae": "9d424a77d7862d561636ceb69ab7e3c685bf97d49a14b15096bcc9f3b8615eb0",
+      "platforms/cgp/runtime_main.ae": "c1f4d9e20112d48fd4f84250cf179e493f1fb1df94df8619889e5b46a3e9481a",
+      "platforms/cgp/sim_scene.ae": "e0b7212c827747ced91eea9002475768218727bf68e5999c63adb836ed64fe96",
+      "stdlib/text.ae": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "stdlib/text_ext.ae": "79ca85118bf5c284fd6324a5c1508d7763dbd47fb05a33eedf55c3add041d3fc"
+    },
+    "test_output": "ok   platforms/cgp/runtime_test.ae\nAether 0.37.0 project aether_cgp_runtime@0.1.0 test: 1 passed; 0 failed\n",
+    "test_stderr": ""
+  },
+  {
+    "candidate_hash": "51f5d810a195457180e697de41300f305c6705f77f7f8d2cb64cfb91ccec1959",
+    "declaration": "platforms/cgp/save.ae",
+    "exact_matches": 2,
+    "excluded_matches": 1,
+    "original": "migrate_save_v1_to_v2",
+    "project": "cgp-foundations.project.json",
+    "replacement": "upgrade_legacy_save",
+    "source_hashes": {
+      "platforms/cgp/foundations.ae": "24e919fb64fb0bc0ba1442e0517d8919ee3233cba8cad65f15fe2669813f9369",
+      "platforms/cgp/foundations_main.ae": "83a70d9ac932ebd7b8a9ce4e404e5281dc8681e3dcfe5cd9eba6f1efa4c6a079",
+      "platforms/cgp/manifest.ae": "bcc2b4a41824863343805a839528d2cddf643a422e947c54d79be49786af602a",
+      "platforms/cgp/save.ae": "f4af6377e23809756024f6140eabc0c2c897437a40ee7ec976c7a88fffce67fe",
+      "stdlib/semver.ae": "ddc8a0bc3d05b94d029e44146545e21bfaf1673ec74bbfda2880f2377efd6494",
+      "stdlib/sha256.ae": "ea83a4cd6bc32c8e786627fc44fa4342f877a77b6eae2060956b604070b76db3",
+      "stdlib/text.ae": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "stdlib/text_ext.ae": "79ca85118bf5c284fd6324a5c1508d7763dbd47fb05a33eedf55c3add041d3fc"
+    },
+    "test_output": "ok   platforms/cgp/foundations_test.ae\nAether 0.37.0 project aether_cgp_foundations@0.1.0 test: 1 passed; 0 failed\n",
+    "test_stderr": ""
+  }
+]

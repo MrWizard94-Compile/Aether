@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\n  \"unit\": \"platforms/cgp/foundations_main.ae\",\n  \"before\": \"sv.migrate_save_v1_to_v2\",\n  \"after\": \"upgrade_legacy_save\"\n}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796794221,
+  "id": "chatcmpl-20ekXWi61AwEke7JZKplm1AYueFryNPE",
+  "model": "<WORKSTATION>\\local-model\\granite-3.3-8b-instruct-Q4_K_M.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 22455.835,
+    "predicted_n": 73,
+    "predicted_per_second": 3.206293598078183,
+    "predicted_per_token_ms": 311.88659722222224,
+    "prompt_ms": 17015.049,
+    "prompt_n": 404,
+    "prompt_per_second": 23.743687132490773,
+    "prompt_per_token_ms": 42.11645792079208
+  },
+  "usage": {
+    "completion_tokens": 73,
+    "prompt_tokens": 404,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 477
+  }
+}
