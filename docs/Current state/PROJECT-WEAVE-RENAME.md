@@ -99,6 +99,27 @@ atomic update of an existing workspace is provided. The original files
 are not locked against concurrent editors; the bundle represents the
 validated snapshot, not a claim about later changes to those files.
 
+## Review an exported weave in one process
+
+`aether project rename-review <project-file> <declaring-unit> <old-name>
+<new-name> --output-new <candidate.json>` is the one-process weave path.
+It emits and flushes one JSON line, with the same plan and digest as
+`rename-plan`. The caller reads and reviews that line, then sends the
+exact lowercase plan SHA-256 on stdin followed by LF (CRLF is accepted).
+Only the first line can approve the request. Close stdin without a
+complete digest to cancel. There is no built-in idle deadline; a
+controller supplying the pipe must impose its own deadline as needed.
+
+The process retains only its own locally compiled original and candidate
+snapshot across review. It does not accept a plan or cache from disk
+and never skips the original/candidate main and declared-test compiles.
+It rechecks the manifest and every source at approval and again just
+before no-replace publication. Without a valid approval and an unchanged
+snapshot it does not publish. As with the separate candidate command,
+the original paths are not locked; output is a disposable bundle, not
+an in-place workspace edit. The separate, replayable commands and
+record-rename commands continue unchanged.
+
 ## Verify a reviewed bundle without extracting it
 
 A separate Python Stage 0 audit accepts a reviewed plan SHA-256 and the

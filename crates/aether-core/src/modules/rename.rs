@@ -321,6 +321,52 @@ impl ProjectCandidate {
 pub type ProjectWeaveRenameCandidate = ProjectCandidate;
 pub type ProjectRecordRenameCandidate = ProjectCandidate;
 
+/// A one-shot review object retaining the exact locally compiled rename.
+///
+/// It cannot be deserialized or mutated by a caller. Approval still requires
+/// the exact displayed digest and rechecks the manifest and original sources.
+pub struct ProjectWeaveRenameReview {
+    project: PathBuf,
+    prepared: PreparedProject,
+}
+
+impl ProjectWeaveRenameReview {
+    pub fn plan(&self) -> &Value {
+        &self.prepared.0
+    }
+
+    pub fn approve(self, expected: &str) -> Result<ProjectWeaveRenameCandidate, ProjectError> {
+        check_rename_digest(expected)?;
+        let (plan, snapshot, candidate, document) = self.prepared;
+        if plan["plan_sha256"].as_str() != Some(expected) {
+            return Err(refuse("stale rename plan; no files were changed"));
+        }
+        snapshot.recheck(&self.project)?;
+        package_candidate(
+            &self.project,
+            "aether.project-weave-rename-candidate/v1",
+            plan,
+            snapshot,
+            candidate,
+            document,
+        )
+    }
+}
+
+/// Resolve, compile and retain a weave rename in one address space.
+/// This does not publish files. The caller must recheck again at publication.
+pub fn prepare_project_weave_rename_review(
+    project: &Path,
+    target: &str,
+    old: &str,
+    new: &str,
+) -> Result<ProjectWeaveRenameReview, ProjectError> {
+    // Anchor the input without canonicalizing away a path that can itself drift.
+    let project = std::path::absolute(project).map_err(|error| refuse(error.to_string()))?;
+    let prepared = prepare_rename_kind(&project, target, old, new, None, RenameTarget::Weave)?;
+    Ok(ProjectWeaveRenameReview { project, prepared })
+}
+
 /// Prepare a new candidate without modifying the originals or writing anything.
 /// The expected digest is mandatory; no client-supplied edit ranges are applied.
 pub fn prepare_project_weave_rename_candidate(
@@ -462,6 +508,17 @@ pub fn plan_project_record_rename(
 
 type PreparedProject = (Value, SourceSnapshot, Vec<SeedModuleUnit>, ProjectDocument);
 
+fn check_rename_digest(digest: &str) -> Result<(), ProjectError> {
+    if digest.len() != 64
+        || !digest
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        return Err(refuse("expected a lowercase SHA-256 plan digest"));
+    }
+    Ok(())
+}
+
 fn prepare_rename_kind(
     project: &Path,
     target: &str,
@@ -485,13 +542,7 @@ fn prepare_rename_kind(
         return Err(refuse("rename must change the name"));
     }
     if let Some(digest) = expected {
-        if digest.len() != 64
-            || !digest
-                .bytes()
-                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-        {
-            return Err(refuse("expected a lowercase SHA-256 plan digest"));
-        }
+        check_rename_digest(digest)?;
     }
     let (entry, snapshot, document) = load_snapshot(project, true)?;
     let units = &snapshot.units;
