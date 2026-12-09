@@ -545,3 +545,24 @@ discovering an answer, choosing an edit, and successfully applying it;
 a pre-delivered, matched context can isolate the last two without
 claiming an end-to-end gain. Preserve this run rather than retesting the
 same observed slots.
+
+### Version-record refactor control
+
+An [authored control](semver_record_preflight.py) and its
+[receipt](semver-record-preflight.json) exercise an exported
+standard-library record across a closed project. The fixture is derived
+from the shipped crypto/graph example and adds a typed consumer in a
+disposable copy. A Git diff and the product record-rename writer both
+produce the intended 11 edits, the same AETH bytes, and the same
+runtime output. An independent Stage 0 audit reconstructs the artifact
+from four units. A blind replacement builds and exits 0 but changes
+the user-facing text, so the independent scope check rejects it.
+
+Two setup failures preceded the result. The first manifest included the
+unreachable `text_ext` unit, which the closed-project planner correctly
+refused. The second fixture built and ran, but the planner rejected a
+valid inline Text operand just before a `choose` block colon. The
+control now reproduces that planner failure before qualifying a
+disposable variant that binds the literal. This is a product-tooling
+difference, not a model failure. Neither the shipped example nor the
+planner was changed by this calibration, and no model was run.

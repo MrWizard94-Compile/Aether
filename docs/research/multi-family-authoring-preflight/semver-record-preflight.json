@@ -1,0 +1,27 @@
+{
+  "candidate_aeth_sha256": "8ed99aace1c993df8d7c171c9343f125f6e69fb78f930b75673d42f567510ec5",
+  "classification": "authored controls; no inference",
+  "exact_scope_edits": 11,
+  "independent_audit": {
+    "bundle_sha256": "0e448fbfed026b655f72d8bfd49e86ab029156227300ad63d9a2535560424581",
+    "candidate_aeth_sha256": "8ed99aace1c993df8d7c171c9343f125f6e69fb78f930b75673d42f567510ec5",
+    "manifest_sha256": "28e0068a4b507635e74391351fdc0ccb789d6a8ab91ea0a29aff67582d816609",
+    "plan_sha256": "bc7a9f713291886eb20636c3218f566cd4e5ef61fc7da7718f6c6bad87ea3ac3",
+    "schema": "aether.rename-candidate-audit/v1",
+    "units_verified": 4
+  },
+  "input_sha256": {
+    "stdlib/crypto_graph_main.ae": "8d405299c89783f42cf601db0ae6233daf19c1e9ec811b69bfc5f1551742e0c2",
+    "stdlib/graph.ae": "b7094b003d8904e961878f3e188f09d9020386c4b2b249360ebf9a66c0a454ac",
+    "stdlib/semver.ae": "ddc8a0bc3d05b94d029e44146545e21bfaf1673ec74bbfda2880f2377efd6494",
+    "stdlib/sha256.ae": "ea83a4cd6bc32c8e786627fc44fa4342f877a77b6eae2060956b604070b76db3"
+  },
+  "negative_controls": [
+    "initial unreferenced text_ext unit refused AE-RENAME-001",
+    "inline text literal under choose builds and runs but plan rejects AE-RENAME-001"
+  ],
+  "overbroad_stdout": "parsed_version: version record acceptedAether 0.37.0 exited with 0",
+  "plan_sha256": "bc7a9f713291886eb20636c3218f566cd4e5ef61fc7da7718f6c6bad87ea3ac3",
+  "source_commit": "f3444a4b5e10db614485d9bb58c1e71757680a73",
+  "stdout": "semver_ver: version record acceptedAether 0.37.0 exited with 0"
+}
