@@ -107,3 +107,5 @@ See the [local model-port transport calibration](port-transport-2026-12-09/READM
 The [shared navigation follow-up](port-shared-progress-2026-12-09/README.md) records both successful read/report controls and the wrong-unit recoveries.
 
 The [live two-writer calibration](public-two-writer-2026-12-09/README.md) records both real writers and matching behavior for one constrained model-supplied change.
+
+The [behavior and source-target follow-up](public-behavior-target-2026-12-09/README.md) archives both order-balanced local pairs and the rejected pre-inference control setup.

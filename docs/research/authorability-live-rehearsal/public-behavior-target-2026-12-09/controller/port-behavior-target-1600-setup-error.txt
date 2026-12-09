@@ -1,0 +1,6 @@
+Initial setup A, before authenticated runner or model calls:
+  File "port-behavior-target-1600.py", line 100, in <module>
+    assert all(got["scores"].values())==(name=="authored")
+AssertionError
+Shell stopped with run A failed (exit 1).
+The partial negative changed Ops while the authored Pipe operand equaled baseline (20), yielding the same 47 and 31 as the positive. Frozen final A requires 49 (Pipe 22), and both frozen tasks require exact control score vectors.
