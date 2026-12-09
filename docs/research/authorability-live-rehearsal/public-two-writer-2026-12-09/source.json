@@ -1,0 +1,1 @@
+{"Ops":"world core_ops\n\nexport weave delta [value: Whole] -> Whole:\n  yield sum value 22\n","Pipe":"world app_pipe\n\nimport unit \"ops.ae\" from package core as c\n\nexport weave entry [] -> Whole:\n  yield call c.delta 20\n"}
