@@ -1,0 +1,44 @@
+[
+  {
+    "column": 25,
+    "line": 12,
+    "slot": 1,
+    "text": "  bind order <- call gr.topo_sort \"N:b\\nN:a\\nE:b|a\\n\"",
+    "unit": "stdlib/crypto_graph_main.ae"
+  },
+  {
+    "column": 14,
+    "line": 393,
+    "slot": 2,
+    "text": "export weave topo_sort [borrow spec: Text] -> Text:",
+    "unit": "stdlib/graph.ae"
+  },
+  {
+    "column": 22,
+    "line": 74,
+    "slot": 3,
+    "text": "  bind o1 <- call gr.topo_sort \"N:c\\nN:a\\nN:b\\nE:b|a\\nE:c|b\\n\"",
+    "unit": "stdlib/import_crypto_graph_test.ae"
+  },
+  {
+    "column": 22,
+    "line": 75,
+    "slot": 4,
+    "text": "  bind o2 <- call gr.topo_sort \"N:b\\nN:c\\nN:a\\nE:c|b\\nE:b|a\\n\"",
+    "unit": "stdlib/import_crypto_graph_test.ae"
+  },
+  {
+    "column": 22,
+    "line": 76,
+    "slot": 5,
+    "text": "  bind d1 <- call gr.topo_sort \"N:b\\nN:a\\nN:d\\nN:c\\nE:d|b\\nE:d|a\\nE:b|c\\nE:a|c\\n\"",
+    "unit": "stdlib/import_crypto_graph_test.ae"
+  },
+  {
+    "column": 23,
+    "line": 77,
+    "slot": 6,
+    "text": "  bind cyc <- call gr.topo_sort \"N:a\\nN:b\\nE:a|b\\nE:b|a\\n\"",
+    "unit": "stdlib/import_crypto_graph_test.ae"
+  }
+]

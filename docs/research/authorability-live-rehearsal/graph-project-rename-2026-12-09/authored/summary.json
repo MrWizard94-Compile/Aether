@@ -1,0 +1,21 @@
+{
+  "published_baseline": "046acab0cb161dbc703ec2d9414bb1c63913f5e8",
+  "plan": "04c9c13273858e2e9bf4b8242d25c4426b9f100c893c76c9cb907851427b4f05",
+  "authored_only": true,
+  "matched_real_writers": {
+    "artifact": "210f3e9275073b48d13d385aabc5c6d979a6f6fa8a674213773bed0adeae8728",
+    "stdout": "d61669cfdce0cbaf411cfccb294d0a3220a33059b11c92f1a9b10365501997d2"
+  },
+  "changed_units": [
+    "stdlib/crypto_graph_main.ae",
+    "stdlib/graph.ae",
+    "stdlib/import_crypto_graph_test.ae"
+  ],
+  "hit_count": 6,
+  "partial_exit": 1,
+  "partial_diagnostic": [
+    "AE-PROJECT-004",
+    "AE-SEED-017"
+  ],
+  "reconciliation": "No rerun: exact affected unit control and stable error codes verified from original receipts. Earlier wrapper expected original symbol in compiler diagnostic."
+}

@@ -109,3 +109,5 @@ The [shared navigation follow-up](port-shared-progress-2026-12-09/README.md) rec
 The [live two-writer calibration](public-two-writer-2026-12-09/README.md) records both real writers and matching behavior for one constrained model-supplied change.
 
 The [behavior and source-target follow-up](public-behavior-target-2026-12-09/README.md) archives both order-balanced local pairs and the rejected pre-inference control setup.
+
+The [graph-project rename trial](graph-project-rename-2026-12-09/README.md) contrasts real text occurrences and a compiler-bound semantic plan on a shipped project.
