@@ -1,0 +1,20 @@
+{
+  "baseline_aeth_sha256": "0d530ab844a32ca9777550a75a1055b36c416ffb0563eef2613f415f03cb6da9",
+  "candidate_aeth_sha256": "436b3de197e31bcd1f8a9e79c68ac6030901828b82b10f7605984820b8243ce7",
+  "classification": "product regression; no model",
+  "exact_scope_edits": 11,
+  "fixture_commit": "f3444a4b5e10db614485d9bb58c1e71757680a73",
+  "independent_audit": {
+    "bundle_sha256": "6fb0c4907d83a81c1433e86e5f9f8a354c58f28ee3181b77be89e7291147e119",
+    "candidate_aeth_sha256": "436b3de197e31bcd1f8a9e79c68ac6030901828b82b10f7605984820b8243ce7",
+    "manifest_sha256": "28e0068a4b507635e74391351fdc0ccb789d6a8ab91ea0a29aff67582d816609",
+    "plan_sha256": "335b39c4b6f40297b9d2af6386bc12635f91d910c21486e0a347ccaed5243c53",
+    "schema": "aether.rename-candidate-audit/v1",
+    "units_verified": 4
+  },
+  "new_cli_sha256": "db8c5a1aa75a8975dfed7f58f33b7afdd0daea9799fc23472e877f7c2c2082bb",
+  "old_cli_sha256": "4ff4a43573160cb4a59dad53670ef2a1ae9d2243b395abfd1aaed67415e29327",
+  "old_planner": "AE-RENAME-001",
+  "plan_sha256": "335b39c4b6f40297b9d2af6386bc12635f91d910c21486e0a347ccaed5243c53",
+  "stdout": "semver_ver: version record acceptedAether 0.37.0 exited with 0"
+}

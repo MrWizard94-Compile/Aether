@@ -48,6 +48,19 @@ struct Edit {
     kind: &'static str,
 }
 
+/// Tokenize the body without its exterior conditional block delimiter.
+///
+/// This mirrors the choose/while expression boundary in the parser. Only
+/// a final delimiter is removed; raw line offsets and quoted bytes stay put.
+fn rename_body_fragment(line: &str) -> &str {
+    let command = line.trim_start_matches(' ');
+    if command.starts_with("choose ") || command.starts_with("while ") {
+        line.strip_suffix(':').unwrap_or(line)
+    } else {
+        line
+    }
+}
+
 fn spans(
     unit: &SeedModuleUnit,
     target: &str,
@@ -75,7 +88,7 @@ fn spans(
         // Only body-level call expressions are admitted. Quoted Aether Text
         // is one token; offsets remain relative to the raw UTF-8 bytes.
         if line.starts_with(' ') {
-            let tokens = tokenize_fragment(line, Span::new(index + 1, 1))
+            let tokens = tokenize_fragment(rename_body_fragment(line), Span::new(index + 1, 1))
                 .map_err(|error| refuse(format!("{}: {error}", unit.key)))?;
             let mut end = 0;
             let mut after_call = false;
@@ -206,7 +219,7 @@ fn record_spans(
                 part_start += part.len();
             });
         } else if line.starts_with(' ') && !line.trim_start().starts_with('#') {
-            let tokens = tokenize_fragment(line, Span::new(index + 1, 1))
+            let tokens = tokenize_fragment(rename_body_fragment(line), Span::new(index + 1, 1))
                 .map_err(|error| refuse(format!("{}: {error}", unit.key)))?;
             let mut end = 0usize;
             let mut after_make = false;
@@ -891,6 +904,47 @@ mod tests {
         assert_eq!(updates.len(), 2);
         assert_eq!(updates[0].kind, "declaration");
         assert_eq!(updates[1].kind, "call");
+    }
+
+    #[test]
+    fn rename_scanners_preserve_inline_text_before_block_colons() {
+        let unit = SeedModuleUnit {
+            key: "main.ae".to_owned(),
+            role: ProjectUnitRole::Main,
+            source: concat!(
+                "world app\r\n",
+                "weave main [] -> Whole:\r\n",
+                "  choose same \"café call lib.probe\" \"café call lib.probe\":\r\n",
+                "    bind item <- make lib.card 7\r\n",
+                "    yield call lib.probe\r\n",
+                "  while same \"make lib.card:\" \"make lib.card:\":\r\n",
+                "    yield 1\r\n",
+                "  yield 0\r\n",
+            )
+            .to_owned(),
+        };
+        let aliases = BTreeSet::from(["lib"]);
+        for (edits, name, kind) in [
+            (spans(&unit, "lib.ae", "probe", &aliases), "probe", "call"),
+            (
+                record_spans(&unit, "lib.ae", "card", &aliases),
+                "card",
+                "make",
+            ),
+        ] {
+            let edits = edits.expect("valid block delimiter is outside the quoted expression");
+            assert_eq!(edits.len(), 1);
+            let edit = &edits[0];
+            assert_eq!(edit.kind, kind);
+            assert_eq!(&unit.source[edit.start_byte..edit.end_byte], name);
+            assert!(unit.source[..edit.start_byte].ends_with(&format!("{kind} lib.")));
+        }
+        let invalid = SeedModuleUnit {
+            source: "  speak \"test\":\n".to_owned(),
+            ..unit
+        };
+        assert!(spans(&invalid, "lib.ae", "probe", &aliases).is_err());
+        assert!(record_spans(&invalid, "lib.ae", "card", &aliases).is_err());
     }
 
     #[test]

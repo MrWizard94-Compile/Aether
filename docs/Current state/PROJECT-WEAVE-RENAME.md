@@ -24,6 +24,28 @@ in the target unit. For exported records, exact UTF-8 byte spans cover the `expo
 outside the project are not searched. Both sides must build, but a build
 does not alone prove behavioral equivalence. The acceptance test also
 applies the reported spans in a disposable copy and executes the result.
+## Quoted text in conditional heads
+
+The weave and record scanners treat the final block colon in a valid
+`choose` or `while` head as a delimiter, not part of the expression.
+Text bytes, colons inside Text, and exact source offsets remain unchanged.
+The compiled project still determines whether the source is valid.
+
+The [authored regression replay](../research/multi-family-authoring-preflight/semver-inline-regression.json)
+records a shipped-stdlib-derived project that the old compiler could
+run but its rename planner rejected with `AE-RENAME-001`. The fixed
+planner and writer match all 11 expected edits in four audited units
+and preserve program output. This was not a model trial.
+
+From the repository root, use a pre-fix CLI built from the receipt's
+fixture revision and a CLI with the fix, writing to a new result path:
+
+    python -B docs/research/multi-family-authoring-preflight/semver_inline_regression.py . OLD_AETHER NEW_AETHER NEW_RECEIPT.json
+
+The report records the actual binary hashes; locally rebuilt binaries
+may have different hashes. The source and bytecode checks are independent
+of those binary hashes.
+
 ## Prepare a disposable candidate
 
 Pass the exact reviewed plan digest to write one new bundle:
