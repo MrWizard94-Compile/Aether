@@ -75,3 +75,35 @@ including failed preflights, never just successful trials.
   confirmatory inference. Publish the full authorized evidence and an
   independent reproduction receipt afterwards. Source validation and GitHub
   CI validate tooling and archive integrity, not the measured effect.
+
+## Intake preview for disjoint waves
+
+The [two-arm inventory preview](../../tools/authorability_heldout_intake.py)
+is an offline check before sealed registration. It is separate from the
+four-arm Rust/Aether mechanics allocator. It holds exact source, judge,
+weights and pair seed fixed across a task's two arms; it balances which
+arm goes first within every family/block/wave cell. Task rows can be
+submitted in any order without changing the preview.
+
+Pass a UTF-8 JSON object with schema `aether.authorability-heldout-intake/v1`.
+Provide a prospectively chosen `allocation_seed_sha256`, the
+`power_design_sha256` of the separate analysis plan, and distinct
+`model_weights_sha256` entries for `primary` and `replication`.
+`clusters_per_cell` is an even count drawn from the power design, not
+selected by this tool. `calibration` enumerates prior cluster/source pairs.
+Each `tasks` row names a task, cluster, application, family, wave, block and
+exposure, and pins the source snapshot, sealed judge bundle and provenance
+record. Only `withheld_attested` records qualify for the preview. The schema
+and refusal tests give the exact field names and allowed values.
+
+This rejects explicitly reused cluster identifiers and byte-identical source
+snapshots across calibration and both waves, together with duplicate task
+identities and judge bundles. These are minimum mechanical checks: a human
+review must confirm real cluster independence, withheld exposure, equivalent
+judging across arms, appropriate power and integrity of the attested assets.
+A fabricated hash or renamed sibling task cannot make a valid corpus. A
+preview does not authorize model calls, certify sample size, or measure an
+effect. This submission includes synthetic validator tests only.
+
+    python -B tools/authorability_heldout_intake.py PROPOSED_INTAKE.json
+    python -B tools/test-authorability-heldout-intake.py
