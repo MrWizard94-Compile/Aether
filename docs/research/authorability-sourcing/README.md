@@ -64,6 +64,16 @@ oracle. Valid alternatives passed and wrong, unchanged, and collateral
 candidates failed. This does not qualify physical storage I/O or
 multi-package authoring, establish cluster independence, or admit a task.
 
+The [private cross-package attestation](private-cross-package-01-attestation.json)
+rehearses a coordinated change in two libraries of the shipped Ledger
+workspace. For two authored alternatives, the ordinary writer and bounded
+workspace editor agreed byte-for-byte on both source files and on all three
+package main artifacts. A separate pure judge package checked replayed
+behavior without writer identity in the candidate packet. It rejected three
+wrong behaviors, an unchanged candidate, and a collateral change.
+The Ledger family has prior public exposure: this checks the workflow only
+and cannot supply an independent held-out cluster. No model was called.
+
 The four public CGP calibrations ran an average of about 66 seconds end to
 end. At that *short calibration* profile, 512 episodes would be about
 9.4 serial hours per wave, before setup, workload variation or reruns

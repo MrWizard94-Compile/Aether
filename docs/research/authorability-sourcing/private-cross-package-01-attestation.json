@@ -1,0 +1,25 @@
+{
+  "approved_algorithmic_claim": null,
+  "approved_holdout_tasks": 0,
+  "authored_control_counts": {
+    "assertions_in_private_oracle": 30,
+    "baseline_no_change_rejected": 1,
+    "behavioral_negatives_rejected": 3,
+    "collateral_rejected": 1,
+    "positive_implementations": 2,
+    "positive_passes": 4,
+    "writer_arms": 2
+  },
+  "classification": "authored_preflight_not_model_not_registered",
+  "initial_count_report_sha256": "bc8fcea6419a68f2a590562f0f0aa013604fdc63161f05704eb4eaf0f2755e1d",
+  "opaque_source_ticket": "local-cross-package-01",
+  "private_archive_files": 433,
+  "private_archive_sha256": "4aa81b7b090faee2655846f8dcb075ae58bf135e151499fa0f5bc4c8fcb846d1",
+  "private_oracle_sha256": "f4016849dafc85c3d19511c309a9ea50fd71a407da6838597434e632e5f776f6",
+  "private_prompt_sha256": "6a6b42d507ae5c8ff1a7feab117c5ec710549fadfc9edb641912851b3e1b3c58",
+  "qualification_receipt_sha256": "0c95409342861bbcb4fdb0579ad4c8bc01a6d680cbb29892958bce214ca2d373",
+  "schema": "aether.authorability-private-source-attestation/v1",
+  "scope_limit": "Prior public Ledger family is a rehearsal, not a disjoint held-out task. Private scoring used a separate pure test package but not a process isolation proof.",
+  "source_commit": "046acab0cb161dbc703ec2d9414bb1c63913f5e8",
+  "source_family": "cross_package"
+}
