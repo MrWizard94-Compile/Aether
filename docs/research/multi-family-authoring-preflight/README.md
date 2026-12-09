@@ -494,3 +494,22 @@ rejection. The policy is fixed before running: both slots must report
 grounded source to clear the interface prerequisite. No result here can
 be pooled with authoring trials or used as evidence that semantic edits
 beat ordinary text edits.
+
+#### Read-only qualification result
+
+The [complete replayed archive](source-navigation-live-evidence/) shows
+that Granite called submit on its first action in both slots, before any
+list or read. Both answers copied the search phrase without the rest of
+the line and gave the wrong line number: 10 instead of 6 for the
+compile-time binding and 12 instead of 9 for the record field. These were
+scored incorrect, not counted as navigation attempts that reached a
+valid reader. The slots used 159 and 154 tokens and lasted 20.672 and
+20.750 seconds, respectively. Both raw responses and both logs were kept.
+
+The qualification did not clear its predefined bar. Numeric identifiers
+and a clearer instruction did not suffice in either task. A distinct
+follow-up should test an interface that exposes submit only after source
+has been retrieved, symmetrically for both eventual edit workflows. It
+must still score whether the model selected the right unit, window, and
+answer. Do not rerun these slots, count a forced correct read, or treat
+either result as measuring edit productivity.

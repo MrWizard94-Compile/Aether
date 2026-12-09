@@ -1,0 +1,107 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 110,
+  "messages": [
+    {
+      "content": "You have read-only tools. Source has line numbers starting at 1. Call list, then read with the numeric unit id from list. Start at 1 for short files and use count 1 to 12. Call submit with the exact line number and its text; omit leading indentation. Report source observed in a read, not a guess. Return one JSON action.",
+      "role": "system"
+    },
+    {
+      "content": "In examples/records.ae, find the line containing 'bind active <- field'. Submit the complete line and its one-based number.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "navigation_action",
+      "schema": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "list",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "read",
+                "type": "string"
+              },
+              "count": {
+                "maximum": 12,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "start": {
+                "maximum": 23,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "unit": {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "action",
+              "unit",
+              "start",
+              "count"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "submit",
+                "type": "string"
+              },
+              "line": {
+                "maximum": 23,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "text": {
+                "type": "string"
+              },
+              "unit": {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "action",
+              "unit",
+              "line",
+              "text"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 50839,
+  "temperature": 0
+}

@@ -1,0 +1,288 @@
+{
+  "action_cap": 6,
+  "allocation": [
+    {
+      "first_request": {
+        "cache_prompt": false,
+        "max_tokens": 110,
+        "messages": [
+          {
+            "content": "You have read-only tools. Source has line numbers starting at 1. Call list, then read with the numeric unit id from list. Start at 1 for short files and use count 1 to 12. Call submit with the exact line number and its text; omit leading indentation. Report source observed in a read, not a guess. Return one JSON action.",
+            "role": "system"
+          },
+          {
+            "content": "In examples/comptime-chain.ae, find the line containing 'comptime bind header <-'. Submit the complete line and its one-based number.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "navigation_action",
+            "schema": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "read",
+                      "type": "string"
+                    },
+                    "count": {
+                      "maximum": 12,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "start": {
+                      "maximum": 23,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "unit": {
+                      "enum": [
+                        1,
+                        2,
+                        3
+                      ],
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "start",
+                    "count"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "submit",
+                      "type": "string"
+                    },
+                    "line": {
+                      "maximum": 23,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "enum": [
+                        1,
+                        2,
+                        3
+                      ],
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "line",
+                    "text"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 50839,
+        "temperature": 0
+      },
+      "slot": "compile_time",
+      "snapshot": "e7783df9034765cc5772c78958a75c0f6c76c65165feafe47ef06f50f6542a0c",
+      "source_sha256": {
+        "examples/comptime-chain.ae": "c54c99620739d8c3653592543e9a5de5777ff9f00a8502b0c2927e5fe44613af",
+        "examples/control-flow.ae": "2d13751ce6e7ebf76579a93910c897fed5e88152065bea3f2dce50079fe86010",
+        "examples/layout-table.ae": "3ebbded8ba254dc0ece725796aefbfff1b1222f87ef940a08df59e1dd20d99ff"
+      }
+    },
+    {
+      "first_request": {
+        "cache_prompt": false,
+        "max_tokens": 110,
+        "messages": [
+          {
+            "content": "You have read-only tools. Source has line numbers starting at 1. Call list, then read with the numeric unit id from list. Start at 1 for short files and use count 1 to 12. Call submit with the exact line number and its text; omit leading indentation. Report source observed in a read, not a guess. Return one JSON action.",
+            "role": "system"
+          },
+          {
+            "content": "In examples/records.ae, find the line containing 'bind active <- field'. Submit the complete line and its one-based number.",
+            "role": "user"
+          }
+        ],
+        "model": "local",
+        "response_format": {
+          "json_schema": {
+            "name": "navigation_action",
+            "schema": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "list",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "read",
+                      "type": "string"
+                    },
+                    "count": {
+                      "maximum": 12,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "start": {
+                      "maximum": 23,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "unit": {
+                      "enum": [
+                        1,
+                        2,
+                        3
+                      ],
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "start",
+                    "count"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "const": "submit",
+                      "type": "string"
+                    },
+                    "line": {
+                      "maximum": 23,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "enum": [
+                        1,
+                        2,
+                        3
+                      ],
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "unit",
+                    "line",
+                    "text"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 50839,
+        "temperature": 0
+      },
+      "slot": "owned_state",
+      "snapshot": "3d34208d055e9d10d4d34ad6b192d07ff60fe967da65c768850696090582bcd5",
+      "source_sha256": {
+        "examples/error-effect.ae": "242bbf23ab71df4c80e12f837361fb5e83b1428ca1dd1f6ad50d6ccfdd6af519",
+        "examples/records.ae": "7d3c4ecfc5363dfe7d4416850bd2548064026984b8873f288a43c89200df4ff5",
+        "examples/task-frame-capacity.ae": "31535bd0e24bb234a52682fb6bb4fae8c1bc1cf05d4ca6c074366cbde295c96d"
+      }
+    }
+  ],
+  "classification": "two public interface diagnostics; no edit writer comparison",
+  "cold": true,
+  "context": 8192,
+  "controls": [
+    {
+      "answer_line": 6,
+      "controls": [
+        "ungrounded",
+        "invalid_start",
+        "invalid_count",
+        "pass",
+        "incorrect"
+      ],
+      "slot": "compile_time",
+      "snapshot": "e7783df9034765cc5772c78958a75c0f6c76c65165feafe47ef06f50f6542a0c"
+    },
+    {
+      "answer_line": 9,
+      "controls": [
+        "ungrounded",
+        "invalid_start",
+        "invalid_count",
+        "pass",
+        "incorrect"
+      ],
+      "slot": "owned_state",
+      "snapshot": "3d34208d055e9d10d4d34ad6b192d07ff60fe967da65c768850696090582bcd5"
+    }
+  ],
+  "decision": "both exact sources grounded or diagnose failure; no comparative claim",
+  "max_tokens": 110,
+  "model_sha256": "77bcee066a76dcdd10d0d123c87e32c8ec2c74e31b6ffd87ebee49c9ac215dca",
+  "runtime_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+  "script_hashes": {
+    "bounded_agent_tools.py": "a3488ca81355c9ba2b341e7dda78ab8e9d8f0fc387f93448497471144ab380bb",
+    "gate_drill_refactor_preflight.py": "44e811b429a8929aeb1af8eb1726868451b3f0f825959234e825864de88a81b1",
+    "gate_drill_refactor_tools.py": "14e57d8f2afbad539b23d3e952437c170305906afb41991d12675664a194171c",
+    "intent_rename_preflight.py": "0aabe96db895570c7ca99ce66e886d3430fe13ec19d23249b0ad59739575ed72",
+    "intent_rename_tools.py": "976108e6ce8e1118aad1f243b272fd8a592e065a3783201248a46353effe9e15",
+    "qualify_shared_reference.py": "c8a21d59a53d1eae60d454330681c5ba6ee5043a9b244e08fb873e2b619974f3",
+    "rehearse_slots_7b.py": "4bf107864fbbff695bb24c3cfcdfb4bff0843dc9b7a67812f67406d27da347ba",
+    "run_bounded_agent.py": "cd18f8aef419879b457c230edfb3bcff9bb9bcc8abaf95ff3801db8673816175",
+    "run_full_units.py": "3ed95306af6bab5de639c8e74e7ba85cf930332245af543b7e20699901901be9",
+    "run_gate_drill_refactor.py": "c1b5f442690c9772965f63e99d159c771312dc268791f5f43b580ea4da497b11",
+    "run_source_navigation_qualification.py": "36543fb907da8138c29d39522bd281d25a82d58225c8a31fd09711485c6c8299",
+    "run_typed_edit_pilot.py": "437adf5239832594a11a4dd14dc51e246b7282062e190becf4ff743686ae8189",
+    "shared_authoring_navigation.py": "53f7131b3ab6b65f2a55582f6ca3778bd5fd6a72cac06d56b888036200cb4289"
+  },
+  "source_commit": "f3444a4b5e10db614485d9bb58c1e71757680a73",
+  "threads": 4,
+  "timeout": 120
+}

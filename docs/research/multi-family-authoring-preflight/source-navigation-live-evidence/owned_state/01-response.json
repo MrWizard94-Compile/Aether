@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\n  \"action\": \"submit\",\n  \"unit\": 1,\n  \"line\": 12,\n  \"text\": \"bind active <- field\"\n}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796785604,
+  "id": "chatcmpl-8xNXm01uB52euF6wQtnS1vUGwxzNf5Sw",
+  "model": "<WORKSTATION>\\local-model\\granite-3.3-8b-instruct-Q4_K_M.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 9657.315,
+    "predicted_n": 36,
+    "predicted_per_second": 3.624195752131933,
+    "predicted_per_token_ms": 275.9232857142857,
+    "prompt_ms": 4503.967,
+    "prompt_n": 118,
+    "prompt_per_second": 26.19912623693735,
+    "prompt_per_token_ms": 38.169211864406776
+  },
+  "usage": {
+    "completion_tokens": 36,
+    "prompt_tokens": 118,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 154
+  }
+}

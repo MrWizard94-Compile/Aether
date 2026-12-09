@@ -1,0 +1,19 @@
+{
+  "elapsed_seconds": 20.75,
+  "outcome": "incorrect",
+  "slot": "owned_state",
+  "turns": [
+    {
+      "inference_seconds": 14.172,
+      "step": 1,
+      "usage": {
+        "completion_tokens": 36,
+        "prompt_tokens": 118,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 154
+      }
+    }
+  ]
+}

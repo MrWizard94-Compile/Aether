@@ -1,0 +1,19 @@
+{
+  "elapsed_seconds": 20.672,
+  "outcome": "incorrect",
+  "slot": "compile_time",
+  "turns": [
+    {
+      "inference_seconds": 13.937,
+      "step": 1,
+      "usage": {
+        "completion_tokens": 37,
+        "prompt_tokens": 122,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 159
+      }
+    }
+  ]
+}
