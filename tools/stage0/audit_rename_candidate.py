@@ -56,7 +56,8 @@ def audit(raw, *, expected_bundle, expected_plan, seed, text_input_output=False,
             "candidate does not match frozen bundle SHA-256")
     doc = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
     object_keys(doc, ("schema", "plan_sha256", "original_project_sha256",
-                      "candidate_aeth_sha256", "manifest_sha256", "manifest", "files"), "candidate object")
+                      "candidate_aeth_sha256", "manifest_sha256", "manifest", "files"),
+                "candidate object", ("test_entries",))
     require(doc["schema"] in ("aether.project-weave-rename-candidate/v1",
                               "aether.project-record-rename-candidate/v1",
                               "aether.project-transaction-candidate/v1"),
@@ -84,13 +85,27 @@ def audit(raw, *, expected_bundle, expected_plan, seed, text_input_output=False,
         require(isinstance(path, str) and len(path) <= 240 and UNIT_PATH.fullmatch(path)
                 and not ({".", ".."} & set(path.split("/"))) and path.lower() not in seen,
                 "invalid or duplicate unit path")
-        require(role in ("main", "lib"), "unsupported unit role")
+        require(role in ("main", "lib", "test"), "unsupported unit role")
         if role == "main":
             require(entry is None, "multiple main units")
             entry = path
         seen.add(path.lower())
         roles[path] = role
     require(entry is not None, "missing main unit")
+    test_units = sorted(path for path, role in roles.items() if role == "test")
+    require(len(test_units) <= 8, "test entry budget exceeded")
+    tests = doc.get("test_entries")
+    if test_units:
+        require(doc["schema"] != "aether.project-transaction-candidate/v1",
+                "project transactions do not cover test entries")
+        require(isinstance(tests, list) and len(tests) == len(test_units),
+                "missing or extra test entry digests")
+        for row, path in zip(tests, test_units):
+            object_keys(row, ("unit", "candidate_aeth_sha256"), "test entry")
+            require(row["unit"] == path and is_digest(row["candidate_aeth_sha256"]),
+                    "invalid test entry identity or digest")
+    else:
+        require("test_entries" not in doc, "unexpected test entry digests")
     sources = {}
     manifest_units = []
     total = 0
@@ -118,15 +133,27 @@ def audit(raw, *, expected_bundle, expected_plan, seed, text_input_output=False,
             require(isinstance(path, str) and path not in locked and path in sources
                     and sources[path] == item["sha256"], "lock unit mismatch")
             locked[path] = item["sha256"]
-    wire = f"aether.seed-modules/v1\nentry {entry}\npackages 0\nunits {len(units)}\n"
-    wire += "".join(f"unit {path} {role} {len(source)}\n" for path, role, source in manifest_units)
-    wire += "source\n" + "".join(source for _, _, source in manifest_units)
-    artifact = forge(seed, wire.encode("utf-8"), modules=True,
-                     text_input_output=text_input_output, record_values_output=record_values_output)
+    catalog = f"packages 0\nunits {len(units)}\n"
+    catalog += "".join(f"unit {path} {role} {len(source)}\n" for path, role, source in manifest_units)
+    catalog += "source\n" + "".join(source for _, _, source in manifest_units)
+
+    def build(selected):
+        wire = f"aether.seed-modules/v1\nentry {selected}\n" + catalog
+        return forge(seed, wire.encode("utf-8"), modules=True,
+                     text_input_output=text_input_output,
+                     record_values_output=record_values_output)
+
+    artifact = build(entry)
     require(digest(artifact) == doc["candidate_aeth_sha256"], "independent artifact digest does not match")
-    return {"schema": "aether.rename-candidate-audit/v1", "bundle_sha256": expected_bundle,
-            "plan_sha256": expected_plan, "manifest_sha256": doc["manifest_sha256"],
-            "candidate_aeth_sha256": doc["candidate_aeth_sha256"], "units_verified": len(units)}, artifact
+    report = {"schema": "aether.rename-candidate-audit/v1", "bundle_sha256": expected_bundle,
+              "plan_sha256": expected_plan, "manifest_sha256": doc["manifest_sha256"],
+              "candidate_aeth_sha256": doc["candidate_aeth_sha256"], "units_verified": len(units)}
+    if test_units:
+        for row in tests:
+            require(digest(build(row["unit"])) == row["candidate_aeth_sha256"],
+                    "independent test artifact digest does not match")
+        report["test_entries"] = tests
+    return report, artifact
 
 
 def main():

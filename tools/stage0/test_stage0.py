@@ -1076,6 +1076,75 @@ weave main [] -> Whole:
                         with self.assertRaisesRegex(ValueError, "lock unit"):
                             audit(wrong, expected_bundle=digest(wrong), expected_plan=plan_pin, seed=SEED.read_bytes())
 
+    def test_rename_audit_rebuilds_manifest_test_entries_and_refuses_bad_pins(self):
+        from audit_rename_candidate import audit, digest
+
+        units = [
+            ("entry.ae", "main", "world entry\n\nweave main [] -> Whole:\n  yield 0\n"),
+            ("exports.ae", "lib", "world utility\n\nexport weave inspect_value [] -> Whole:\n  yield 9\n"),
+            ("test.ae", "test", "world test_unit\n\nimport unit \"exports.ae\" as util\n\n"
+             "weave main [] -> Whole:\n  yield call util.inspect_value\n"),
+        ]
+        seed = SEED.read_bytes()
+        catalog = "packages 0\nunits 3\n"
+        catalog += "".join(f"unit {path} {role} {len(source)}\n" for path, role, source in units)
+        catalog += "source\n" + "".join(source for _, _, source in units)
+
+        def artifact(entry):
+            wire = f"aether.seed-modules/v1\nentry {entry}\n" + catalog
+            return forge(seed, wire.encode(), modules=True)
+
+        main, test = artifact("entry.ae"), artifact("test.ae")
+        self.assertEqual(run_primitive(main), (0, b""))
+        self.assertEqual(run_primitive(test), (9, b""))
+        manifest = json.dumps({
+            "schema": "aether.project/v1", "name": "test_rename", "version": "0.1.0",
+            "units": [{"path": path, "role": role} for path, role, _ in units],
+        })
+        plan = "3" * 64
+        bundle = {
+            "schema": "aether.project-weave-rename-candidate/v1",
+            "plan_sha256": plan, "original_project_sha256": digest(manifest.encode()),
+            "candidate_aeth_sha256": digest(main),
+            "manifest": manifest, "manifest_sha256": digest(manifest.encode()),
+            "files": [{"unit": path, "sha256": digest(source.encode()), "source": source}
+                      for path, _, source in units],
+            "test_entries": [{"unit": "test.ae", "candidate_aeth_sha256": digest(test)}],
+        }
+
+        def report(doc):
+            raw = json.dumps(doc).encode()
+            return audit(raw, expected_bundle=digest(raw), expected_plan=plan, seed=seed)[0]
+
+        self.assertEqual(report(bundle)["test_entries"], bundle["test_entries"])
+        if os.environ.get("AETHER_STAGE0_REFERENCE"):
+            cli = str(Path(os.environ["AETHER_STAGE0_REFERENCE"]).resolve(strict=True))
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory)
+                (path / "aether.project.json").write_bytes(manifest.encode())
+                for unit, _, source in units:
+                    (path / unit).write_bytes(source.replace("inspect_value", "check_legacy").encode())
+                args = ["aether.project.json", "exports.ae", "check_legacy", "inspect_value"]
+                preview = subprocess.run([cli, "project", "rename-plan", *args], cwd=path,
+                                         check=True, capture_output=True, timeout=60)
+                pin = json.loads(preview.stdout)["plan_sha256"]
+                subprocess.run([cli, "project", "rename-candidate", *args,
+                                "--expect-plan-sha256", pin, "--output-new", "candidate.json"],
+                               cwd=path, check=True, capture_output=True, timeout=60)
+                raw = (path / "candidate.json").read_bytes()
+                product, product_main = audit(raw, expected_bundle=digest(raw), expected_plan=pin, seed=seed)
+                self.assertEqual(product_main, main)
+                self.assertEqual(product["test_entries"], bundle["test_entries"])
+        without_tests = {key: val for key, val in bundle.items() if key != "test_entries"}
+        with self.assertRaisesRegex(ValueError, "missing or extra test entry digests"):
+            report(without_tests)
+        for row, error in [
+            ({"unit": "entry.ae", "candidate_aeth_sha256": digest(test)}, "entry identity"),
+            ({"unit": "test.ae", "candidate_aeth_sha256": digest(main)}, "independent test artifact"),
+        ]:
+            with self.assertRaisesRegex(ValueError, error):
+                report({**bundle, "test_entries": [row]})
+
     def test_record_rename_audit_opt_in_and_default_refusal(self):
         from audit_rename_candidate import audit, digest
 

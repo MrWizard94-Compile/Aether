@@ -17,13 +17,39 @@ memory through the product seed. Every unit is re-read before emitting the
 plan. Re-run the same command with `--expect-plan-sha256 <digest>` to refuse
 a stale plan. The command never writes an artifact or edits a source file.
 
-This pilot admits one closed project import graph with up to 32 units,
-no test entry, and ordinary exported weaves or exported records (`rename-record-plan` / `rename-record-candidate`). It rejects cross-package
+This pilot admits one closed project with up to 32 units, including up to
+8 test entries, and ordinary exported weaves or exported records (`rename-record-plan` / `rename-record-candidate`). It rejects cross-package
 imports, tasks, top-level comptime, and names already declared or imported
 in the target unit. For exported records, exact UTF-8 byte spans cover the `export record` declaration, top-level parameter (`: `) and return (`-> `) annotations, and body `make` sites outside quoted Text and comments, emitting `aether.project-record-rename-plan/v1` and `aether.project-record-rename-candidate/v1` (see [ADR-135](../historical%20docs/ADR-135-project-record-rename-and-stage0-record-audit.md)). Only manifest units are read; downstream consumers
 outside the project are not searched. Both sides must build, but a build
 does not alone prove behavioral equivalence. The acceptance test also
 applies the reported spans in a disposable copy and executes the result.
+## Projects with tests
+
+All declared modules must be reachable from the main entry or a declared
+test entry. Test units participate in the same rename, and test-only libraries
+are checked as part of that closed graph. The product compiler builds the
+main and every declared test before and after the rename. It does not run
+tests or grant capabilities while planning or preparing a candidate. Use
+\`aether project test\` on a materialized candidate for behavioral testing.
+
+For test-bearing projects the plan includes a sorted \`test_entries\` list
+binding each unit's before/after AETH digests. The candidate and Stage 0 audit
+carry candidate test digests, verified by rebuilding each corresponding
+entry. No-test plans and bundles omit the field and retain their existing
+format and digest behavior. General \`project transaction\` remains main-only.
+
+The earlier [JSON scalar calibration](../research/authorability-sourcing/json-scalar/README.md)
+used a pinned build that refused test manifests. That archived failure
+is not a behavior report for the updated planner.
+
+The [updated CLI regression](../research/authorability-sourcing/json-scalar/test-role-regression-receipt.json)
+uses the shipped JSON project plus a test that calls the renamed export.
+It validates four exact edits and two passing tests. Existing no-test plans
+and bundles were byte-identical under both CLI builds. To reproduce, run
+the [replay script](../research/authorability-sourcing/json-scalar/json_scalar_test_role_regression.py)
+with repository, old executable, new executable, and new receipt path.
+
 ## Quoted text in conditional heads
 
 The weave and record scanners treat the final block colon in a valid

@@ -1,0 +1,33 @@
+{
+  "candidate_aeth_sha256": "9ffef1bdc1c79a0819a45459b48232691f2db7c30112031e61fd1f4dceee9eb9",
+  "classification": "authored_product_regression_no_model",
+  "fixture_units_sha256": {
+    "stdlib/import_json_test.ae": "9d04f0b88840d0e0303da873bcce50bd63db7334116fc643c50878eb329e73ec",
+    "stdlib/json.ae": "4117ce9ad289916ac923cb9f07de28d9acd4979d36b89af8e114ab91c49f9c25",
+    "stdlib/json_canon.ae": "e88ab510b123a0b471c3f50924d900a8eb2a0fa16ce14f43c883a7251cf53055",
+    "stdlib/json_scan.ae": "a71707ffb877b19568247bcb0e24a9c4ddbde1371b6eb226d0c7874f45b26401",
+    "stdlib/layer2_main.ae": "167f21d7b391fceb11d7374fbc3aad978cec007f7ffd1f1645cc99b94a39113d",
+    "stdlib/test_scalar_rename.ae": "fd8e9b8c7efa9f7e855ea07416e3650da23a8be1d9d5fa7028fb97fd2a6327ce",
+    "stdlib/text_ext.ae": "79ca85118bf5c284fd6324a5c1508d7763dbd47fb05a33eedf55c3add041d3fc"
+  },
+  "legacy_no_test_bundle_sha256": "a250e5b860128a7edf5fb6a185aa27f24ab7bc3956fa22fc8612206b6bdb80e5",
+  "legacy_no_test_plan_sha256": "6681a32eab3566c0927f06394814b986d905202b92ebe57d5a44e922368a4aa4",
+  "legacy_refusal": "Aether failed: Aether 0.37.0 project error [AE-RENAME-001]: rename supports one closed project, at most 32 units and no test entry\nrun 'aether --help' for usage\n",
+  "new_cli_sha256": "4aee48221065aac67318a17ba0a41a5bf522c4164f6cc840d18338b26f8f6643",
+  "old_cli_sha256": "db8c5a1aa75a8975dfed7f58f33b7afdd0daea9799fc23472e877f7c2c2082bb",
+  "plan_sha256": "087120f7a8b0f602f873052ec1292be3dceab2ad23d3a7f015d8edf2df627938",
+  "scoped_edits": 4,
+  "test_entries": [
+    {
+      "baseline_aeth_sha256": "4eaac6e2d35cab697a304d71802fabf5d32f389d3091aff25f142443ea7d4805",
+      "candidate_aeth_sha256": "f4a10b47f87782520f60135e79b6cad5e85830ffcefa01f785bb896eb5ede30b",
+      "unit": "stdlib/import_json_test.ae"
+    },
+    {
+      "baseline_aeth_sha256": "5f8f32c49560e7a2c91d27ee8d0fa4eeb14d365ec7a4197d98a79dcb912b743e",
+      "candidate_aeth_sha256": "90d2e3cf4ef61de1acd178e730163da077c68e7a4be9807403114bc4ac92b337",
+      "unit": "stdlib/test_scalar_rename.ae"
+    }
+  ],
+  "test_stdout": "ok   stdlib/import_json_test.ae\nok   stdlib/test_scalar_rename.ae\nAether 0.37.0 project aether_stdlib_layer2@0.1.0 test: 2 passed; 0 failed\n"
+}

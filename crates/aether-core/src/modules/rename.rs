@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 const MAX_FILE_BYTES: usize = 128 * 1024;
 const MAX_SOURCE_BYTES: usize = 1024 * 1024;
 const MAX_UNITS: usize = 32;
+const MAX_TEST_ENTRIES: usize = 8;
 const MAX_EDITS: usize = 4096;
 
 fn refuse(message: impl Into<String>) -> ProjectError {
@@ -254,6 +255,22 @@ fn build(entry: &str, units: &[SeedModuleUnit], label: &str) -> Result<String, P
     Ok(sha256_hex(&bytes))
 }
 
+fn build_test_entries(
+    units: &[SeedModuleUnit],
+    label: &str,
+) -> Result<BTreeMap<String, String>, ProjectError> {
+    units
+        .iter()
+        .filter(|unit| unit.role == ProjectUnitRole::Test)
+        .map(|unit| {
+            // Use the same full manifest catalog and selected entry as project test,
+            // but compile only. Never run guest code or create host grants here.
+            build(&unit.key, units, &format!("{label} test {}", unit.key))
+                .map(|digest| (unit.key.clone(), digest))
+        })
+        .collect()
+}
+
 struct SourceSnapshot {
     manifest: Vec<u8>,
     units: Vec<SeedModuleUnit>,
@@ -389,7 +406,7 @@ fn package_candidate(
             })
         })
         .collect();
-    let bundle = json!({
+    let mut bundle = json!({
         "schema": schema,
         "plan_sha256": plan["plan_sha256"],
         "original_project_sha256": plan["project_sha256"],
@@ -397,8 +414,15 @@ fn package_candidate(
         "manifest_sha256": sha256_hex(manifest.as_bytes()),
         "manifest": manifest,
         "files": files,
-    })
-    .to_string();
+    });
+    if let Some(tests) = plan.get("test_entries") {
+        bundle["test_entries"] = Value::Array(
+            tests.as_array().expect("internal test entry list").iter().map(|test| {
+                json!({"unit": test["unit"], "candidate_aeth_sha256": test["candidate_aeth_sha256"]})
+            }).collect(),
+        );
+    }
+    let bundle = bundle.to_string();
     if bundle.len() > 12 * 1024 * 1024 {
         return Err(refuse("serialized rename candidate exceeds bundle limit"));
     }
@@ -469,7 +493,7 @@ fn prepare_rename_kind(
             return Err(refuse("expected a lowercase SHA-256 plan digest"));
         }
     }
-    let (entry, snapshot, document) = load_snapshot(project)?;
+    let (entry, snapshot, document) = load_snapshot(project, true)?;
     let units = &snapshot.units;
     let modules = closed_modules(&entry, units)?;
     let owner = modules
@@ -498,6 +522,7 @@ fn prepare_rename_kind(
         return Err(refuse("name collision in the declaring unit"));
     }
     let baseline = build(&entry, units, "original")?;
+    let baseline_tests = build_test_entries(units, "original")?;
     let mut candidate = units.to_vec();
     let mut files = Vec::new();
     let mut declarations = 0;
@@ -535,6 +560,7 @@ fn prepare_rename_kind(
         return Err(refuse("expected exactly one exported declaration span"));
     }
     let renamed = build(&entry, &candidate, "renamed")?;
+    let renamed_tests = build_test_entries(&candidate, "renamed")?;
     snapshot.recheck(project)?;
     let schema = match kind {
         RenameTarget::Weave => "aether.project-weave-rename-plan/v1",
@@ -546,6 +572,17 @@ fn prepare_rename_kind(
         "target": target, "from": old, "to": new, "baseline_aeth_sha256": baseline,
         "candidate_aeth_sha256": renamed, "files": files,
     });
+    if !baseline_tests.is_empty() {
+        report["test_entries"] = Value::Array(
+            baseline_tests
+                .into_iter()
+                .map(|(unit, original)| {
+                    json!({"baseline_aeth_sha256": original,
+                       "candidate_aeth_sha256": renamed_tests[&unit], "unit": unit})
+                })
+                .collect(),
+        );
+    }
     let digest = sha256_hex(report.to_string().as_bytes());
     if expected.is_some_and(|expected| expected != digest) {
         return Err(refuse("stale rename plan; no files were changed"));
@@ -556,20 +593,22 @@ fn prepare_rename_kind(
 
 fn load_snapshot(
     project: &Path,
+    allow_test_entries: bool,
 ) -> Result<(String, SourceSnapshot, ProjectDocument), ProjectError> {
     let signature = read_bounded(project)?;
     let document = parse_project_document(
         std::str::from_utf8(&signature).map_err(|_| refuse("project manifest is not UTF-8"))?,
     )?;
-    if document.units.len() > MAX_UNITS
-        || document
-            .units
-            .iter()
-            .any(|unit| unit.role == ProjectUnitRole::Test)
-    {
-        return Err(refuse(
-            "rename supports one closed project, at most 32 units and no test entry",
-        ));
+    let test_count = document
+        .units
+        .iter()
+        .filter(|unit| unit.role == ProjectUnitRole::Test)
+        .count();
+    if document.units.len() > MAX_UNITS || test_count > MAX_TEST_ENTRIES {
+        return Err(refuse("closed project exceeds 32 units or 8 test entries"));
+    }
+    if test_count != 0 && !allow_test_entries {
+        return Err(refuse("project transactions do not cover test entries"));
     }
     let root = project_root(project);
     let entry = document
@@ -646,9 +685,16 @@ fn closed_modules(
         }
         modules.insert(unit.key.clone(), parsed);
     }
-    if closed_cone(entry, &modules)?.len() != units.len() {
+    let mut reached: BTreeSet<_> = closed_cone(entry, &modules)?.into_iter().collect();
+    for test in units
+        .iter()
+        .filter(|unit| unit.role == ProjectUnitRole::Test)
+    {
+        reached.extend(closed_cone(&test.key, &modules)?);
+    }
+    if reached.len() != units.len() {
         return Err(refuse(
-            "all declared units must be in the validated main import graph",
+            "all declared units must be in the validated main or test import graphs",
         ));
     }
     Ok(modules)
@@ -748,7 +794,7 @@ fn prepare_transaction(
         return Err(refuse("unsupported transaction change count"));
     }
     let mut remaining_edits = MAX_EDITS;
-    let (entry, snapshot, document) = load_snapshot(project)?;
+    let (entry, snapshot, document) = load_snapshot(project, false)?;
     let project_digest = sha256_hex(&snapshot.manifest);
     if req.expected_project_sha256 != project_digest {
         return Err(refuse("transaction manifest pin is stale"));
@@ -945,6 +991,84 @@ mod tests {
         };
         assert!(spans(&invalid, "lib.ae", "probe", &aliases).is_err());
         assert!(record_spans(&invalid, "lib.ae", "card", &aliases).is_err());
+    }
+
+    #[test]
+    fn rename_covers_test_only_imports_and_pins_compiled_test_entries() {
+        let unique = format!(
+            "aether-rename-test-entry-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        );
+        let root = std::env::temp_dir().join(unique);
+        std::fs::create_dir(&root).unwrap();
+        let project = root.join("aether.project.json");
+        let units = [
+            ("entry.ae", "main", "world entry\n\nweave main [] -> Whole:\n  yield 0\n"),
+            ("exports.ae", "lib", "world utility\n\nexport weave check_legacy [] -> Whole:\n  yield 9\n"),
+            ("test.ae", "test", "world regression\n\nimport unit \"exports.ae\" as util\n\nweave main [] -> Whole:\n  speak \"util.check_legacy must remain Text\"\n  yield call util.check_legacy\n"),
+        ];
+        let manifest = json!({
+            "schema": "aether.project/v1",
+            "name": "rename_test_entry",
+            "version": "0.1.0",
+            "units": units.map(|(path, role, _)| json!({"path": path, "role": role})),
+        });
+        std::fs::write(&project, manifest.to_string()).unwrap();
+        for (path, _, source) in units {
+            std::fs::write(root.join(path), source).unwrap();
+        }
+        let args = ("exports.ae", "check_legacy", "inspect_value");
+        let plan = plan_project_weave_rename(&project, args.0, args.1, args.2, None).unwrap();
+        assert_eq!(plan["test_entries"].as_array().unwrap().len(), 1);
+        assert_eq!(plan["test_entries"][0]["unit"], "test.ae");
+        assert_ne!(
+            plan["test_entries"][0]["baseline_aeth_sha256"],
+            plan["test_entries"][0]["candidate_aeth_sha256"]
+        );
+        // The only renamed weave is reachable from the test; main is untouched.
+        assert_eq!(plan["baseline_aeth_sha256"], plan["candidate_aeth_sha256"]);
+        let plan_digest = plan["plan_sha256"].as_str().unwrap();
+        let candidate =
+            prepare_project_weave_rename_candidate(&project, args.0, args.1, args.2, plan_digest)
+                .unwrap();
+        let bundle: Value = serde_json::from_str(&candidate.bundle).unwrap();
+        assert_eq!(bundle["manifest"], manifest.to_string());
+        assert_eq!(
+            bundle["test_entries"][0]["candidate_aeth_sha256"],
+            plan["test_entries"][0]["candidate_aeth_sha256"]
+        );
+        let test_source = bundle["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["unit"] == "test.ae")
+            .unwrap()["source"]
+            .as_str()
+            .unwrap();
+        assert!(test_source.contains("yield call util.inspect_value"));
+        assert!(test_source.contains("\"util.check_legacy must remain Text\""));
+        assert_eq!(
+            std::fs::read_to_string(root.join("test.ae")).unwrap(),
+            units[2].2
+        );
+        let document = parse_project_document(&manifest.to_string()).unwrap();
+        let original = super::super::compile_project_entry(&root, &document, "test.ae").unwrap();
+        assert_eq!(
+            plan["test_entries"][0]["baseline_aeth_sha256"],
+            sha256_hex(&original)
+        );
+        assert_eq!(crate::run_bytecode(&original).unwrap().exit_code, 9);
+
+        // A test-unit source revision invalidates a candidate plan, even with unchanged main.
+        std::fs::write(root.join("test.ae"), format!("{}\n", units[2].2)).unwrap();
+        let err = plan_project_weave_rename(&project, args.0, args.1, args.2, Some(plan_digest))
+            .unwrap_err();
+        assert!(err.message.contains("stale rename plan"));
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
