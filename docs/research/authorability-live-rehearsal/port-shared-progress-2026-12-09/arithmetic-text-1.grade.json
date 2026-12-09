@@ -1,0 +1,7 @@
+{
+  "status": "passed",
+  "observed_source": {
+    "line": 4,
+    "text": "  yield sum value 22"
+  }
+}

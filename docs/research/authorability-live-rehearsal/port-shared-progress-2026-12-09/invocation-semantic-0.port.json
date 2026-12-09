@@ -1,0 +1,1 @@
+{"lines":[{"line":1,"text":"world core_ops"},{"line":2,"text":""},{"line":3,"text":"export weave delta [value: Whole] -> Whole:"},{"line":4,"text":"  yield sum value 22"},{"line":5,"text":""}],"unit":"Ops"}

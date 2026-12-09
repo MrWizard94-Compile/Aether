@@ -1,0 +1,178 @@
+{
+  "results": {
+    "arithmetic": {
+      "text": {
+        "state": "passed",
+        "chosen": [
+          "Ops"
+        ],
+        "observed": true,
+        "receipts": [
+          {
+            "status": 200,
+            "elapsed_ns": 12704000000,
+            "usage": {
+              "completion_tokens": 38,
+              "prompt_tokens": 106,
+              "total_tokens": 144,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "finish": "stop"
+          },
+          {
+            "status": 200,
+            "elapsed_ns": 14734000000,
+            "usage": {
+              "completion_tokens": 30,
+              "prompt_tokens": 228,
+              "total_tokens": 258,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "finish": "stop"
+          }
+        ]
+      },
+      "semantic": {
+        "state": "passed",
+        "chosen": [
+          "Ops"
+        ],
+        "observed": true,
+        "receipts": [
+          {
+            "status": 200,
+            "elapsed_ns": 13187000000,
+            "usage": {
+              "completion_tokens": 38,
+              "prompt_tokens": 106,
+              "total_tokens": 144,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "finish": "stop"
+          },
+          {
+            "status": 200,
+            "elapsed_ns": 16672000000,
+            "usage": {
+              "completion_tokens": 30,
+              "prompt_tokens": 228,
+              "total_tokens": 258,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "finish": "stop"
+          }
+        ]
+      }
+    },
+    "invocation": {
+      "semantic": {
+        "state": "passed",
+        "chosen": [
+          "Ops",
+          "Pipe"
+        ],
+        "observed": true,
+        "receipts": [
+          {
+            "status": 200,
+            "elapsed_ns": 13281000000,
+            "usage": {
+              "completion_tokens": 38,
+              "prompt_tokens": 108,
+              "total_tokens": 146,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "finish": "stop"
+          },
+          {
+            "status": 200,
+            "elapsed_ns": 17094000000,
+            "usage": {
+              "completion_tokens": 33,
+              "prompt_tokens": 229,
+              "total_tokens": 262,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "finish": "stop"
+          },
+          {
+            "status": 200,
+            "elapsed_ns": 20844000000,
+            "usage": {
+              "completion_tokens": 32,
+              "prompt_tokens": 375,
+              "total_tokens": 407,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "finish": "stop"
+          }
+        ]
+      },
+      "text": {
+        "state": "passed",
+        "chosen": [
+          "Ops",
+          "Pipe"
+        ],
+        "observed": true,
+        "receipts": [
+          {
+            "status": 200,
+            "elapsed_ns": 12281000000,
+            "usage": {
+              "completion_tokens": 38,
+              "prompt_tokens": 108,
+              "total_tokens": 146,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "finish": "stop"
+          },
+          {
+            "status": 200,
+            "elapsed_ns": 15062000000,
+            "usage": {
+              "completion_tokens": 33,
+              "prompt_tokens": 229,
+              "total_tokens": 262,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "finish": "stop"
+          },
+          {
+            "status": 200,
+            "elapsed_ns": 20797000000,
+            "usage": {
+              "completion_tokens": 32,
+              "prompt_tokens": 375,
+              "total_tokens": 407,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "finish": "stop"
+          }
+        ]
+      }
+    }
+  },
+  "server_exit": 1,
+  "scope": "public shared navigation only"
+}

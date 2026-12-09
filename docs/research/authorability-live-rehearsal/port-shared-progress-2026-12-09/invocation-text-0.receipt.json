@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "elapsed_ns": 12281000000,
+  "usage": {
+    "completion_tokens": 38,
+    "prompt_tokens": 108,
+    "total_tokens": 146,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "finish": "stop"
+}

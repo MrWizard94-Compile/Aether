@@ -103,3 +103,5 @@ and public files and redacts only workstation paths. See the
 and the [prospective claim gates](../AUTHORABILITY-CLAIM-GATES.md).
 
 See the [local model-port transport calibration](port-transport-2026-12-09/README.md) for the complete December 9 paired trace.
+
+The [shared navigation follow-up](port-shared-progress-2026-12-09/README.md) records both successful read/report controls and the wrong-unit recoveries.

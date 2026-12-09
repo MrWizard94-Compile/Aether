@@ -1,0 +1,19 @@
+{
+  "args": [
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "56101",
+    "--parallel",
+    "1",
+    "-ngl",
+    "0",
+    "-t",
+    "4",
+    "-c",
+    "4096",
+    "--alias",
+    "local"
+  ],
+  "local_auth": "ephemeral key file; intentionally not logged"
+}
