@@ -1,0 +1,15 @@
+{
+  "arm": "text",
+  "finish_reason": "stop",
+  "http_status": 200,
+  "reply_elapsed_ns": 39360000000,
+  "state": "transport_or_format_failure",
+  "usage": {
+    "completion_tokens": 39,
+    "prompt_tokens": 864,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 903
+  }
+}

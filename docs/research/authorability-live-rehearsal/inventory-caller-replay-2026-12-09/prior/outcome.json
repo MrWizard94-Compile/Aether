@@ -1,0 +1,47 @@
+{
+  "results": {
+    "semantic": {
+      "arm": "semantic",
+      "artifact_sha256": "61e6ce9adbbe165914a1504b003ec3827e827fc419df78f5a88edc9fd3142870",
+      "direct_helper_failed": 0,
+      "elapsed_ns": 48843000000,
+      "finish_reason": "stop",
+      "http_status": 200,
+      "judge_elapsed_ns": 2734000000,
+      "reply_elapsed_ns": 44656000000,
+      "state": "wrong",
+      "usage": {
+        "completion_tokens": 39,
+        "prompt_tokens": 948,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 987
+      },
+      "writer_elapsed_ns": 1437000000,
+      "wrong_app_cases": 90
+    },
+    "text": {
+      "arm": "text",
+      "artifact_sha256": "61e6ce9adbbe165914a1504b003ec3827e827fc419df78f5a88edc9fd3142870",
+      "direct_helper_failed": 0,
+      "elapsed_ns": 45407000000,
+      "finish_reason": "stop",
+      "http_status": 200,
+      "judge_elapsed_ns": 2766000000,
+      "reply_elapsed_ns": 42547000000,
+      "state": "wrong",
+      "usage": {
+        "completion_tokens": 39,
+        "prompt_tokens": 864,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 903
+      },
+      "writer_elapsed_ns": 94000000,
+      "wrong_app_cases": 90
+    }
+  },
+  "runner_exit": 1
+}

@@ -1,0 +1,21 @@
+{
+  "arm": "semantic",
+  "artifact_sha256": "61e6ce9adbbe165914a1504b003ec3827e827fc419df78f5a88edc9fd3142870",
+  "direct_helper_failed": 0,
+  "elapsed_ns": 51141000000,
+  "finish_reason": "stop",
+  "http_status": 200,
+  "judge_elapsed_ns": 2859000000,
+  "reply_elapsed_ns": 46906000000,
+  "state": "wrong",
+  "usage": {
+    "completion_tokens": 39,
+    "prompt_tokens": 1024,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1063
+  },
+  "writer_elapsed_ns": 1360000000,
+  "wrong_app_cases": 90
+}

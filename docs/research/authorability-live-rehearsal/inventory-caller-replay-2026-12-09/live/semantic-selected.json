@@ -1,0 +1,4 @@
+{
+  "app_statement": "yield call stock.total left right",
+  "stock_statement": "revise result <- difference left right"
+}

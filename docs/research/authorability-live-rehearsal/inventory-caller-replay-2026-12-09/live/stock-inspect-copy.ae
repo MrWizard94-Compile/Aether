@@ -1,0 +1,24 @@
+world stock
+
+export weave quantity [borrow input: Text, index: Whole] -> Whole:
+  bind length <- measure borrow input
+  bind middle <- glyph borrow input 1
+  bind code <- glyph borrow input index
+  bind mutable value <- -1
+  choose same length 3:
+    choose same middle 32:
+      choose less 47 code:
+        choose less code 58:
+          revise value <- difference code 48
+  yield value
+
+export weave total [left: Whole, right: Whole] -> Whole:
+  bind mutable result <- -6
+  choose less -1 left:
+    choose less -1 right:
+      revise result <- sum left right
+  yield result
+
+
+weave main [] -> Whole:
+  yield 0

@@ -1,0 +1,22 @@
+{
+  "authored_controls_sha256": "c2c725487b06f7b2fc8c4d112c0b9c1619091a47285b23779d268a50f3637494",
+  "caller_cli_sha256": "d225cb3f06562766ad514825c013e322b449a4a74de5f14bddd0289665e9cfaf",
+  "general_claim": false,
+  "no_repairs": true,
+  "oracle": "independent restricted execution + product byte equality, same scorer for both candidate modes",
+  "order": [
+    "text",
+    "semantic"
+  ],
+  "pins": {
+    "aether": "fa3865ae46e30e82257085b2c0782c615545e434c840e40da2cd29025031738f",
+    "llama": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+    "weights": "77bcee066a76dcdd10d0d123c87e32c8ec2c74e31b6ffd87ebee49c9ac215dca"
+  },
+  "public_replay": true,
+  "request_sha256": {
+    "semantic": "57abff695d2c7c59130f2403722148a4c497b9f74a67e6cb0b4c29d0b5ea64ef",
+    "text": "fdd6710f17faba5f95e288b60ee9667fbecce64634fa8d84640c87f69a63d72b"
+  },
+  "timing": "model request through judge, separate durations in receipts; no fixture setup / runner startup"
+}
