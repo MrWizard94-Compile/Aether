@@ -1,0 +1,49 @@
+{
+  "all_matches": {
+    "runtime": {
+      "artifact_sha256": "39e4776fcef389ea42ba16168f8b8e824960e8979ffdf28fbc96c092b6c7e03b",
+      "test_output": null
+    },
+    "scope_rejected": true
+  },
+  "baseline": {
+    "artifact_sha256": "515d3b11cc3b66004298492523b12bc707096a0f7b0573a2b56a0be67ebf6d17",
+    "test_output": "ok   stdlib/import_json_test.ae\nAether 0.37.0 project aether_stdlib_layer2@0.1.0 test: 1 passed; 0 failed\n"
+  },
+  "classification": "public-authored-calibration-only",
+  "cli_sha256": "db8c5a1aa75a8975dfed7f58f33b7afdd0daea9799fc23472e877f7c2c2082bb",
+  "fixture_sha256": {
+    "stdlib/import_json_test.ae": "9d04f0b88840d0e0303da873bcce50bd63db7334116fc643c50878eb329e73ec",
+    "stdlib/json.ae": "4117ce9ad289916ac923cb9f07de28d9acd4979d36b89af8e114ab91c49f9c25",
+    "stdlib/json_canon.ae": "e88ab510b123a0b471c3f50924d900a8eb2a0fa16ce14f43c883a7251cf53055",
+    "stdlib/json_scan.ae": "a71707ffb877b19568247bcb0e24a9c4ddbde1371b6eb226d0c7874f45b26401",
+    "stdlib/layer2_main.ae": "715b1a0c23abc653d77009eaf077c888592e62a3b33bfbc0b6f41e55425874dc",
+    "stdlib/text_ext.ae": "79ca85118bf5c284fd6324a5c1508d7763dbd47fb05a33eedf55c3add041d3fc"
+  },
+  "full_manifest_semantic_setup_refusal": {
+    "exit": 1,
+    "stderr": "Aether failed: Aether 0.37.0 project error [AE-RENAME-001]: rename supports one closed project, at most 32 units and no test entry\nrun 'aether --help' for usage\n",
+    "stdout": ""
+  },
+  "git": {
+    "artifact_sha256": "32268247e4915a6617c47aeb8dd48d51fc2b0b4d40b5024b162bd9dd59e078c0",
+    "test_output": "ok   stdlib/import_json_test.ae\nAether 0.37.0 project aether_stdlib_layer2@0.1.0 test: 1 passed; 0 failed\n"
+  },
+  "missing_caller": {
+    "artifact_exists": false,
+    "exit": 1,
+    "stderr": "Aether failed: Aether 0.37.0 project error [AE-PROJECT-004]: seed module project compile failed: Aether error at line 1, column 1: AE-SEED-017: product seed path failed (Aether artifact error at byte 0: artifact is shorter than its header). Full diagnostics: aether check <source>\nAETHER_SEED_ERROR:{\"schema\":\"aether.seed-error/v1\",\"code\":\"AE-SEED-017\",\"message\":\"seed module graph rejected\",\"line\":1,\"column\":1,\"origin\":\"seed-speak\"}\nrun 'aether --help' for usage\n",
+    "stdout": ""
+  },
+  "plan_sha256": "253f7ea31bcc98f68591013a12ad947b05ef72e511bb59a36c9c97f062ea10aa",
+  "recovery": "Rename on disposable no-test manifest, restore unchanged test role for validation.",
+  "scope": {
+    "diagnostic_exclusions": 1,
+    "semantic_edits": 3
+  },
+  "semantic": {
+    "artifact_sha256": "32268247e4915a6617c47aeb8dd48d51fc2b0b4d40b5024b162bd9dd59e078c0",
+    "test_output": "ok   stdlib/import_json_test.ae\nAether 0.37.0 project aether_stdlib_layer2@0.1.0 test: 1 passed; 0 failed\n"
+  },
+  "source_commit": "d7413555d64493d0432a169b64dd6baf9b740648"
+}

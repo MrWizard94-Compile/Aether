@@ -28,6 +28,11 @@ cluster, seed and task budget within each pair. If a writer lacks authority
 for a shape, retain and disclose that preflight failure rather than silently
 routing it through the other workflow.
 
+The [public JSON scalar calibration](json-scalar/README.md) verifies
+cross-module API refactoring on disposable copies and records why the
+as-shipped test-bearing manifest is not eligible for semantic rename.
+It adds no held-out tasks.
+
 The four public CGP calibrations ran an average of about 66 seconds end to
 end. At that *short calibration* profile, 512 episodes would be about
 9.4 serial hours per wave, before setup, workload variation or reruns

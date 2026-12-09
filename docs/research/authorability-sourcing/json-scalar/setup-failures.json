@@ -1,0 +1,89 @@
+[
+  {
+    "attempt": 1,
+    "classification": "authored_setup_failure",
+    "raw_stderr_sha256": "045ea210aa90406d191c6045a62a70c9a1915c564d8dc4b574dedc14fd3c1b3e",
+    "redactions": 5,
+    "script_sha256": "82eeb61e5e9d7ab878c9c010fd812db35e90f39b33f9ae43b27daf6f504bb017",
+    "source_rollback": [
+      {
+        "end": 80,
+        "lines": [],
+        "start": 75
+      },
+      {
+        "end": 83,
+        "lines": [],
+        "start": 81
+      },
+      {
+        "end": 88,
+        "lines": [
+          "    original_result = exercise(base, stable)\n"
+        ],
+        "start": 87
+      },
+      {
+        "end": 100,
+        "lines": [
+          "    args = MANIFEST, DECL, \"skip_scalar_end\", NEW\n"
+        ],
+        "start": 100
+      },
+      {
+        "end": 111,
+        "lines": [
+          "    check(actual == wanted, \"semantic writer differs from independent intended edits\")\n"
+        ],
+        "start": 105
+      },
+      {
+        "end": 125,
+        "lines": [],
+        "start": 123
+      }
+    ],
+    "stderr": "Traceback (most recent call last):\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900.py\", line 137, in <module>\n    main()\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900.py\", line 130, in main\n    report = attempt(a.repo.resolve(), a.aether.resolve(), Path(scratch))\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900.py\", line 95, in attempt\n    plan = json.loads(cli(base, aether, \"project\", \"rename-plan\", *args)[1])\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900.py\", line 34, in cli\n    check(p.returncode == status, f\"{args[1:]}: {p.returncode}\\n{out}{err}\")\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900.py\", line 22, in check\n    raise ValueError(message)\nValueError: ('project', 'rename-plan', 'stdlib-layer2.project.json', 'stdlib/json_scan.ae', 'skip_scalar_end', 'scan_scalar_boundary'): 1\nAether failed: Aether 0.37.0 project error [AE-RENAME-001]: rename supports one closed project, at most 32 units and no test entry\nrun 'aether --help' for usage\n\n"
+  },
+  {
+    "attempt": 2,
+    "classification": "authored_setup_failure",
+    "raw_stderr_sha256": "867245ac701bf51112f4f555753d31e38aec993d0306f0ab8bfe6413eb23c2ea",
+    "redactions": 6,
+    "script_sha256": "7ff6f68993edee303570a84b16a7885ab79a353b6b3a92e9ab12a12c0004938b",
+    "source_rollback": [
+      {
+        "end": 88,
+        "lines": [
+          "    original_result = exercise(base, stable)\n"
+        ],
+        "start": 87
+      },
+      {
+        "end": 111,
+        "lines": [
+          "    check(actual == wanted, \"semantic writer differs from independent intended edits\")\n"
+        ],
+        "start": 105
+      }
+    ],
+    "stderr": "Traceback (most recent call last):\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900b.py\", line 145, in <module>\n    main()\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900b.py\", line 138, in main\n    report = attempt(a.repo.resolve(), a.aether.resolve(), Path(scratch))\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900b.py\", line 88, in attempt\n    original_result = exercise(base, stable)\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900b.py\", line 73, in exercise\n    tests = cli(base, aether, \"project\", \"test\", MANIFEST)[1] if run_tests else None\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900b.py\", line 34, in cli\n    check(p.returncode == status, f\"{args[1:]}: {p.returncode}\\n{out}{err}\")\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900b.py\", line 22, in check\n    raise ValueError(message)\nValueError: ('project', 'test', 'stdlib-layer2.project.json'): 1\nAether failed: Aether 0.37.0 project error [AE-PROJECT-001]: project test requires at least one unit with role test\nrun 'aether --help' for usage\n\n"
+  },
+  {
+    "attempt": 3,
+    "classification": "authored_setup_failure",
+    "raw_stderr_sha256": "4e8cd6ec361315e8c9223ed160a24fa80aff223245cbf39862e2addd435ded78",
+    "redactions": 4,
+    "script_sha256": "32e987147e726099bd8df622844028b9fe7f5bdf35ac3423b11a044fec15fbec",
+    "source_rollback": [
+      {
+        "end": 111,
+        "lines": [
+          "    check(actual == wanted, \"semantic writer differs from independent intended edits\")\n"
+        ],
+        "start": 105
+      }
+    ],
+    "stderr": "Traceback (most recent call last):\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900c.py\", line 145, in <module>\n    main()\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900c.py\", line 138, in main\n    report = attempt(a.repo.resolve(), a.aether.resolve(), Path(scratch))\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900c.py\", line 106, in attempt\n    check(actual == wanted, \"semantic writer differs from independent intended edits\")\n  File \"<AUTHORED_ROOT>/json-scalar-preflight-0900c.py\", line 22, in check\n    raise ValueError(message)\nValueError: semantic writer differs from independent intended edits\n"
+  }
+]
