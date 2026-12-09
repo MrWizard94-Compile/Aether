@@ -1,0 +1,26 @@
+{
+  "approved_algorithmic_claim": null,
+  "approved_holdout_tasks": 0,
+  "authored_control_counts": {
+    "assertions_in_private_oracle": 30,
+    "baseline_no_change_rejected": 1,
+    "behavioral_negatives_rejected": 2,
+    "collateral_rejected": 1,
+    "positive_implementations": 2,
+    "positive_passes": 4,
+    "writer_arms": 2
+  },
+  "classification": "authored_preflight_not_model_not_registered",
+  "first_fixture_generation_error_sha256": "2f80af872347bbf39c3ae41f8e744b54af7f13cec35d72139c3aecdc78bcd483",
+  "opaque_source_ticket": "local-state-01",
+  "private_archive_files": 101,
+  "private_archive_sha256": "e5b6563ab9ae242f3317d5a9c6f123a9b6cbe2ec29af4b39c656bab55ffe60f0",
+  "private_prompt_sha256": "01f8e8a05126dbae7a54f90860e3337143d3d3f6dac56e53c92ce0cfada1c6a8",
+  "private_recipe_sha256": "b76e75c8cb19df1646104d9d1c6880432ae338415542fa12da87fb326f5405d6",
+  "qualification_receipt_sha256": "8bb6113b2eb4ebf29336b9dc9aec4fc17a0698941908707e43c39d8c78d48148",
+  "schema": "aether.authorability-private-source-attestation/v1",
+  "scope_limit": "Pure versioned replay/projection only. Separate unmodified project baseline; matched closed editor overlay; no real I/O or multi-package acceptance.",
+  "source_commit": "cc7e6478475a6bced4fa3eadacf6b264429e3aac",
+  "source_family": "state_persistence",
+  "writer_manifest_sha256": "6c1d3ae678ff76f5f19674382b420817e8c26450d6b29a262728834dbff88d76"
+}

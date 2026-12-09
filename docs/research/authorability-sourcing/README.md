@@ -55,6 +55,15 @@ behavior and collateral negatives, and the missing-API baseline. The
 public attestation contains hashes and outcome counts, not the private
 task, source solutions, or hidden cases.
 
+The [private state-source attestation](private-state-01-attestation.json)
+qualifies a versioned replay and projection change in a different source
+component. The candidate source came from an exact published lock. Both
+writers used the same bounded editor overlay, then the judge restored
+the original project entry and public tests and added a private replay
+oracle. Valid alternatives passed and wrong, unchanged, and collateral
+candidates failed. This does not qualify physical storage I/O or
+multi-package authoring, establish cluster independence, or admit a task.
+
 The four public CGP calibrations ran an average of about 66 seconds end to
 end. At that *short calibration* profile, 512 episodes would be about
 9.4 serial hours per wave, before setup, workload variation or reruns
