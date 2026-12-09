@@ -1,0 +1,18 @@
+{
+  "changes": [
+    {
+      "edits": [
+        {
+          "after": "      revise result <- difference left right",
+          "before": "      revise result <- sum left right",
+          "end_byte": 561,
+          "start_byte": 524
+        }
+      ],
+      "expected_unit_sha256": "d1e7c8569459ecdeb5ce2f05c56c7194c58b10e443a7698ed95a45792237c536",
+      "unit": "showcases/arena_inventory/stock.ae"
+    }
+  ],
+  "expected_project_sha256": "f6af03765138f4e53c45e5f16b928b3dc41e86feb62c496243c82a02c565b450",
+  "schema": "aether.project-transaction/v2"
+}

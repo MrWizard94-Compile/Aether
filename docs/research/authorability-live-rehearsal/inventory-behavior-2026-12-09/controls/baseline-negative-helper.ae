@@ -1,0 +1,37 @@
+world helper_probe
+
+import unit "showcases/arena_inventory/stock.ae" as stock
+
+weave main [] -> Whole:
+  bind mutable failures <- 0
+  bind case_1 <- call stock.total 9 2
+  choose less case_1 7:
+    revise failures <- sum failures 1
+  choose less 7 case_1:
+    revise failures <- sum failures 1
+  bind case_2 <- call stock.total 2 9
+  choose less case_2 -7:
+    revise failures <- sum failures 1
+  choose less -7 case_2:
+    revise failures <- sum failures 1
+  bind case_3 <- call stock.total 3 3
+  choose less case_3 0:
+    revise failures <- sum failures 1
+  choose less 0 case_3:
+    revise failures <- sum failures 1
+  bind case_4 <- call stock.total 0 9
+  choose less case_4 -9:
+    revise failures <- sum failures 1
+  choose less -9 case_4:
+    revise failures <- sum failures 1
+  bind case_5 <- call stock.total -1 4
+  choose less case_5 -6:
+    revise failures <- sum failures 1
+  choose less -6 case_5:
+    revise failures <- sum failures 1
+  bind case_6 <- call stock.total 3 -1
+  choose less case_6 -6:
+    revise failures <- sum failures 1
+  choose less -6 case_6:
+    revise failures <- sum failures 1
+  yield failures

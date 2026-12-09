@@ -1,0 +1,22 @@
+[
+  {
+    "inference": false,
+    "outcome": "initial inspector flag was in the wrong position; helper compiler rejected differ with compile+40874 unpack16: byte index outside permitted range",
+    "setup": 1
+  },
+  {
+    "inference": false,
+    "outcome": "Python SyntaxError in generated harness before execution: unexpected character after line continuation character",
+    "setup": 2
+  },
+  {
+    "inference": false,
+    "outcome": "corrected CLI flag; direct stock inspection refused missing top-level main, direct app inspection refused raw import; helper seed refused yield inside canonical truth branch (AE-SEED-013)",
+    "setup": 3
+  },
+  {
+    "inference": false,
+    "outcome": "retained direct stock/app inspector refusals; used standalone stock copy with synthetic main for real typed inspection; helper uses revised mutable failure count; all authored and negative controls complete",
+    "setup": 4
+  }
+]

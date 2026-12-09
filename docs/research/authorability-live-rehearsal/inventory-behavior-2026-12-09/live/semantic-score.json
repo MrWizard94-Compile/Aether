@@ -1,0 +1,645 @@
+{
+  "app": [
+    {
+      "actual": 0,
+      "expected": 0,
+      "input_hex": "302030",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -1,
+      "expected": 1,
+      "input_hex": "302031",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -2,
+      "expected": 2,
+      "input_hex": "302032",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -3,
+      "expected": 3,
+      "input_hex": "302033",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -4,
+      "expected": 4,
+      "input_hex": "302034",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -5,
+      "expected": 5,
+      "input_hex": "302035",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -6,
+      "expected": 6,
+      "input_hex": "302036",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -7,
+      "expected": 7,
+      "input_hex": "302037",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -8,
+      "expected": 8,
+      "input_hex": "302038",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -9,
+      "expected": 9,
+      "input_hex": "302039",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 1,
+      "expected": -1,
+      "input_hex": "312030",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "input_hex": "312031",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -1,
+      "expected": 1,
+      "input_hex": "312032",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -2,
+      "expected": 2,
+      "input_hex": "312033",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -3,
+      "expected": 3,
+      "input_hex": "312034",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -4,
+      "expected": 4,
+      "input_hex": "312035",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -5,
+      "expected": 5,
+      "input_hex": "312036",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -6,
+      "expected": 6,
+      "input_hex": "312037",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -7,
+      "expected": 7,
+      "input_hex": "312038",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -8,
+      "expected": 8,
+      "input_hex": "312039",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 2,
+      "expected": -2,
+      "input_hex": "322030",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 1,
+      "expected": -1,
+      "input_hex": "322031",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "input_hex": "322032",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -1,
+      "expected": 1,
+      "input_hex": "322033",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -2,
+      "expected": 2,
+      "input_hex": "322034",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -3,
+      "expected": 3,
+      "input_hex": "322035",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -4,
+      "expected": 4,
+      "input_hex": "322036",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -5,
+      "expected": 5,
+      "input_hex": "322037",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -6,
+      "expected": 6,
+      "input_hex": "322038",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -7,
+      "expected": 7,
+      "input_hex": "322039",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 3,
+      "expected": -3,
+      "input_hex": "332030",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 2,
+      "expected": -2,
+      "input_hex": "332031",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 1,
+      "expected": -1,
+      "input_hex": "332032",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "input_hex": "332033",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -1,
+      "expected": 1,
+      "input_hex": "332034",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -2,
+      "expected": 2,
+      "input_hex": "332035",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -3,
+      "expected": 3,
+      "input_hex": "332036",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -4,
+      "expected": 4,
+      "input_hex": "332037",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -5,
+      "expected": 5,
+      "input_hex": "332038",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -6,
+      "expected": 6,
+      "input_hex": "332039",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 4,
+      "expected": -4,
+      "input_hex": "342030",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 3,
+      "expected": -3,
+      "input_hex": "342031",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 2,
+      "expected": -2,
+      "input_hex": "342032",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 1,
+      "expected": -1,
+      "input_hex": "342033",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "input_hex": "342034",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -1,
+      "expected": 1,
+      "input_hex": "342035",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -2,
+      "expected": 2,
+      "input_hex": "342036",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -3,
+      "expected": 3,
+      "input_hex": "342037",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -4,
+      "expected": 4,
+      "input_hex": "342038",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -5,
+      "expected": 5,
+      "input_hex": "342039",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 5,
+      "expected": -5,
+      "input_hex": "352030",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 4,
+      "expected": -4,
+      "input_hex": "352031",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 3,
+      "expected": -3,
+      "input_hex": "352032",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 2,
+      "expected": -2,
+      "input_hex": "352033",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 1,
+      "expected": -1,
+      "input_hex": "352034",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "input_hex": "352035",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -1,
+      "expected": 1,
+      "input_hex": "352036",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -2,
+      "expected": 2,
+      "input_hex": "352037",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -3,
+      "expected": 3,
+      "input_hex": "352038",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -4,
+      "expected": 4,
+      "input_hex": "352039",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 6,
+      "expected": -6,
+      "input_hex": "362030",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 5,
+      "expected": -5,
+      "input_hex": "362031",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 4,
+      "expected": -4,
+      "input_hex": "362032",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 3,
+      "expected": -3,
+      "input_hex": "362033",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 2,
+      "expected": -2,
+      "input_hex": "362034",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 1,
+      "expected": -1,
+      "input_hex": "362035",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "input_hex": "362036",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -1,
+      "expected": 1,
+      "input_hex": "362037",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -2,
+      "expected": 2,
+      "input_hex": "362038",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -3,
+      "expected": 3,
+      "input_hex": "362039",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 7,
+      "expected": -7,
+      "input_hex": "372030",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 6,
+      "expected": -6,
+      "input_hex": "372031",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 5,
+      "expected": -5,
+      "input_hex": "372032",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 4,
+      "expected": -4,
+      "input_hex": "372033",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 3,
+      "expected": -3,
+      "input_hex": "372034",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 2,
+      "expected": -2,
+      "input_hex": "372035",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 1,
+      "expected": -1,
+      "input_hex": "372036",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "input_hex": "372037",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -1,
+      "expected": 1,
+      "input_hex": "372038",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -2,
+      "expected": 2,
+      "input_hex": "372039",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 8,
+      "expected": -8,
+      "input_hex": "382030",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 7,
+      "expected": -7,
+      "input_hex": "382031",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 6,
+      "expected": -6,
+      "input_hex": "382032",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 5,
+      "expected": -5,
+      "input_hex": "382033",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 4,
+      "expected": -4,
+      "input_hex": "382034",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 3,
+      "expected": -3,
+      "input_hex": "382035",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 2,
+      "expected": -2,
+      "input_hex": "382036",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 1,
+      "expected": -1,
+      "input_hex": "382037",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "input_hex": "382038",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -1,
+      "expected": 1,
+      "input_hex": "382039",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 9,
+      "expected": -9,
+      "input_hex": "392030",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 8,
+      "expected": -8,
+      "input_hex": "392031",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 7,
+      "expected": -7,
+      "input_hex": "392032",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 6,
+      "expected": -6,
+      "input_hex": "392033",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 5,
+      "expected": -5,
+      "input_hex": "392034",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 4,
+      "expected": -4,
+      "input_hex": "392035",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 3,
+      "expected": -3,
+      "input_hex": "392036",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 2,
+      "expected": -2,
+      "input_hex": "392037",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 1,
+      "expected": -1,
+      "input_hex": "392038",
+      "stdout_hex": ""
+    },
+    {
+      "actual": 0,
+      "expected": 0,
+      "input_hex": "392039",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -6,
+      "expected": -6,
+      "input_hex": "",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -6,
+      "expected": -6,
+      "input_hex": "37",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -6,
+      "expected": -6,
+      "input_hex": "377835",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -6,
+      "expected": -6,
+      "input_hex": "3720350a",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -6,
+      "expected": -6,
+      "input_hex": "372078",
+      "stdout_hex": ""
+    },
+    {
+      "actual": -6,
+      "expected": -6,
+      "input_hex": "31302035",
+      "stdout_hex": ""
+    }
+  ],
+  "app_aeth_sha256": "61e6ce9adbbe165914a1504b003ec3827e827fc419df78f5a88edc9fd3142870",
+  "elapsed_ns": 2734000000,
+  "helper_exit": 0,
+  "helper_sha256": "6284211fa55acd4b3813da9fc8c6d8628cdcbb59a422258316b6846b83c808f3",
+  "pass": false
+}

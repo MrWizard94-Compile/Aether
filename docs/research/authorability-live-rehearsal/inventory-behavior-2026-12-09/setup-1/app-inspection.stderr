@@ -1,0 +1,2 @@
+Aether failed: AE-INSPECT-001: inspect-statement requires --bootstrap <source-file> --weave <name> --line <canonical-statement>
+run 'aether --help' for usage

@@ -1,0 +1,2 @@
+Aether 0.37.0 multi-module project build frames a bounded source catalog; the verified seed resolves and elaborates the import graph, then emits AETH (GSM-001; no bootstrap on product path; dual-compare is test/oracle only)
+Aether 0.37.0 project arena_inventory@0.1.0 built <LOCAL_WORKSPACE>\inventory-behavior-model-1900\semantic.aeth (GSM-001 seed-native multi-module)

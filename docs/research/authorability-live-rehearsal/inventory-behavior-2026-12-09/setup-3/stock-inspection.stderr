@@ -1,0 +1,3 @@
+Aether failed: Aether error [AE-SEED-004] at line 1, column 1: AE-SEED-004: product seed path failed (Aether artifact error at byte 0: artifact is shorter than its header). Full diagnostics: aether check <source>
+AETHER_SEED_ERROR:{"schema":"aether.seed-error/v1","code":"AE-SEED-004","message":"missing top-level main weave","line":1,"column":1,"origin":"seed-speak"}
+run 'aether --help' for usage

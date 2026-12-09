@@ -1,0 +1,20 @@
+{
+  "app_aeth_sha256": "c731a461ed39231dc86691d8e1a45f2faed82ee37a34d13d5625eba5d7195afb",
+  "app_cases": 106,
+  "both_writers_pass": true,
+  "helper_cases": 6,
+  "negative_results": {
+    "app-only": {
+      "app_fail": 90,
+      "helper_exit": 4
+    },
+    "baseline": {
+      "app_fail": 90,
+      "helper_exit": 4
+    },
+    "stock-only": {
+      "app_fail": 90,
+      "helper_exit": 0
+    }
+  }
+}
