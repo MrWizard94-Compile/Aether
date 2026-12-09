@@ -1,11 +1,12 @@
 # Aether Constitution pin: v7.16.0
 
-The pinned dependency is the v7.16.0 source at [76600fa](https://github.com/MrWizard94-Compile/Agents-Constitution/commit/76600fac5b98f0b4a7e6bd58c1aef856a1e79886).
+Historical evidence: the locally prepared update pinned the v7.16.0 source at [76600fa](https://github.com/MrWizard94-Compile/Agents-Constitution/commit/76600fac5b98f0b4a7e6bd58c1aef856a1e79886).
 The version declared by that exact source, all 25 binding file hashes, and the
 [canonical main push](https://github.com/MrWizard94-Compile/Agents-Constitution/actions/runs/48360702769)
 were independently verified. All five jobs passed across Windows and Ubuntu.
 The verifier SHA-256 is unchanged. This is a project dependency refresh, not
-a canonical Constitution amendment or proof that Aether's new CI has passed.
+a canonical Constitution amendment or proof that Aether CI passed. This pin
+proposal was superseded before staging by the v7.17.0 refresh.
 
 Review focus: compatibility fixtures must isolate each compatibility axis,
 cross-owner byte contracts need an explicit reviewed record, and GitHub CI

@@ -1,6 +1,6 @@
 # Aether Constitution pin refresh
 
-Aether's next checkout and CI use accepted WPAI Constitution v7.11.0 at
+Historical evidence: this staging batch pinned WPAI Constitution v7.11.0 at
 [commit 99d4677](https://github.com/MrWizard94-Compile/Agents-Constitution/commit/99d46778fa4665b152509bf87d671bf9e2e059eb).
 Its [canonical push checks](https://github.com/MrWizard94-Compile/Agents-Constitution/actions/runs/48356078447)
 passed on Windows and Ubuntu. The 25 binding files were checked against the
