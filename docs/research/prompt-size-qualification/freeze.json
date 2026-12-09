@@ -1,0 +1,28 @@
+{
+  "cap_output_tokens": 64,
+  "expected": {
+    "binding": "adjustment",
+    "callee": "tx.parse_ascii_integer_or",
+    "fallback": "99"
+  },
+  "order": [
+    "short-a",
+    "full-a",
+    "full-b",
+    "short-b"
+  ],
+  "pins": {
+    "runner": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+    "weights": "77bcee066a76dcdd10d0d123c87e32c8ec2c74e31b6ffd87ebee49c9ac215dca"
+  },
+  "prior_prompt_sha256": "c846b047616dc2646baf610839e41d49f5eed0d3312b43bcfca7c99a6afc509f",
+  "purpose": "unscored local transport/latency qualification, publicly exposed source",
+  "reply_socket_deadline_s": 160,
+  "request_sha256": {
+    "full-a": "4141a3736831c64ee9d3239cac00b6a35b01cdd66b4258a00bc91636c448dedb",
+    "full-b": "4141a3736831c64ee9d3239cac00b6a35b01cdd66b4258a00bc91636c448dedb",
+    "short-a": "0784afb23f4a5291f98e6354c460846ba14f7ca5462db65b76d8182dea558aaa",
+    "short-b": "0784afb23f4a5291f98e6354c460846ba14f7ca5462db65b76d8182dea558aaa"
+  },
+  "retries": 0
+}

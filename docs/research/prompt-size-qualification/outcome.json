@@ -1,0 +1,105 @@
+{
+  "results": {
+    "full-a": {
+      "elapsed_ns": 73453000000,
+      "name": "full-a",
+      "state": "pass",
+      "status": 200,
+      "timings": {
+        "cache_n": 0,
+        "predicted_ms": 10857.653,
+        "predicted_n": 35,
+        "predicted_per_second": 3.1314318112763413,
+        "predicted_per_token_ms": 319.34273529411763,
+        "prompt_ms": 62599.721,
+        "prompt_n": 1709,
+        "prompt_per_second": 27.300441163308065,
+        "prompt_per_token_ms": 36.62944470450556
+      },
+      "usage": {
+        "completion_tokens": 35,
+        "prompt_tokens": 1709,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 1744
+      }
+    },
+    "full-b": {
+      "elapsed_ns": 74750000000,
+      "name": "full-b",
+      "state": "pass",
+      "status": 200,
+      "timings": {
+        "cache_n": 0,
+        "predicted_ms": 11007.334,
+        "predicted_n": 35,
+        "predicted_per_second": 3.088849670592352,
+        "predicted_per_token_ms": 323.74511764705886,
+        "prompt_ms": 63726.241,
+        "prompt_n": 1709,
+        "prompt_per_second": 26.817837882513736,
+        "prompt_per_token_ms": 37.28861380924517
+      },
+      "usage": {
+        "completion_tokens": 35,
+        "prompt_tokens": 1709,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 1744
+      }
+    },
+    "short-a": {
+      "elapsed_ns": 13844000000,
+      "name": "short-a",
+      "state": "pass",
+      "status": 200,
+      "timings": {
+        "cache_n": 0,
+        "predicted_ms": 9126.253,
+        "predicted_n": 35,
+        "predicted_per_second": 3.725515827799207,
+        "predicted_per_token_ms": 268.41920588235297,
+        "prompt_ms": 4719.364,
+        "prompt_n": 139,
+        "prompt_per_second": 29.45312122565668,
+        "prompt_per_token_ms": 33.95225899280575
+      },
+      "usage": {
+        "completion_tokens": 35,
+        "prompt_tokens": 139,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 174
+      }
+    },
+    "short-b": {
+      "elapsed_ns": 14000000000,
+      "name": "short-b",
+      "state": "pass",
+      "status": 200,
+      "timings": {
+        "cache_n": 0,
+        "predicted_ms": 9022.425,
+        "predicted_n": 35,
+        "predicted_per_second": 3.768388210486649,
+        "predicted_per_token_ms": 265.36544117647054,
+        "prompt_ms": 4886.72,
+        "prompt_n": 139,
+        "prompt_per_second": 28.444437168489294,
+        "prompt_per_token_ms": 35.15625899280576
+      },
+      "usage": {
+        "completion_tokens": 35,
+        "prompt_tokens": 139,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 174
+      }
+    }
+  },
+  "runner_exit": 1
+}

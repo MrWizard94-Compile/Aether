@@ -1,0 +1,25 @@
+{
+  "elapsed_ns": 14000000000,
+  "name": "short-b",
+  "state": "pass",
+  "status": 200,
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 9022.425,
+    "predicted_n": 35,
+    "predicted_per_second": 3.768388210486649,
+    "predicted_per_token_ms": 265.36544117647054,
+    "prompt_ms": 4886.72,
+    "prompt_n": 139,
+    "prompt_per_second": 28.444437168489294,
+    "prompt_per_token_ms": 35.15625899280576
+  },
+  "usage": {
+    "completion_tokens": 35,
+    "prompt_tokens": 139,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 174
+  }
+}

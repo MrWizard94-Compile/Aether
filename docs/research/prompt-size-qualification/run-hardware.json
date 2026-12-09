@@ -1,0 +1,15 @@
+{
+  "cpu": {
+    "Name": "Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz",
+    "NumberOfCores": 8,
+    "NumberOfLogicalProcessors": 8
+  },
+  "os": {
+    "Caption": "Microsoft Windows 11 Home",
+    "BuildNumber": "26300"
+  },
+  "engine_threads": 4,
+  "gpu_layers": 0,
+  "runtime": "llama-server",
+  "context_limit": 4096
+}
