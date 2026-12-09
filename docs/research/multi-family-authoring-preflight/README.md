@@ -401,3 +401,23 @@ in the [local model runner](run_intent_rename_pilot.py) instruction. It uses
 one fixed pair with the earlier Qwen model, binds the same task/snapshot and
 budget, and records every response. This is a new public calibration, not
 an independently replicated or general performance result.
+
+#### Application rename pilot result
+
+The [complete two-slot archive](intent-rename-pilot-evidence/) records
+18 model replies, both runtime logs, and exact action replay. Neither arm
+saved a candidate. In both arms the model inferred a nonexistent
+`parse_quantity` symbol from the phrase “quantity parser.” The semantic
+arm repeatedly supplied a placeholder path and never reached an actual
+compiler rename. The ordinary arm repeatedly searched for nonexistent
+names and never selected target occurrences. The request budget was
+reached in both arms. The semantic episode used 3,934 tokens and 171.547
+seconds; the ordinary episode used 3,507 tokens and 149.578 seconds.
+These are times for unsuccessful sessions, not productivity evidence.
+
+The authored controls still verify both real writers. The model result
+exposes a separate symbol-grounding failure, not a result about relative
+writer quality. A fresh task should quote the exact old identifier and
+give both arms the same no-hit recovery help, while still requiring
+discovery of the declaring file. Do not repair the old prompt and count
+a retry as an independent trial.

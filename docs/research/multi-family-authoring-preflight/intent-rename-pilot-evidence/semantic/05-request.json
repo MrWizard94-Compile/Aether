@@ -1,0 +1,166 @@
+{
+  "cache_prompt": false,
+  "max_tokens": 180,
+  "messages": [
+    {
+      "content": "Issue one JSON action at a time, matching the tool schema. list returns units. read takes a unit path, a 1-based start line and count up to 12. search takes a symbol, and returns numbered occurrences with units and source lines. public_check runs the visible behavior smoke test; it does not judge rename scope. finish ends the episode. Each candidate replaces any previous candidate and starts from the original snapshot. rename takes the declaring unit path, the old identifier as before, and the requested identifier as after. The Aether compiler resolves and validates the project rename before returning a candidate.",
+      "role": "system"
+    },
+    {
+      "content": "Rename the stock library's exported quantity parser to parse_slot_quantity. Update all callers bound to that export and preserve everything else, including the audit library's separate export with the same short name. Preserve runtime behavior.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"rename\",\n  \"unit\": \"path/to/stock/library\",\n  \"before\": \"parse_quantity\",\n  \"after\": \"parse_slot_quantity\"\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"status\":\"invalid_rename_intent\"}\nGive the next action.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"read\",\n  \"unit\": \"path/to/stock/library\",\n  \"start\": 1,\n  \"count\": 12\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"status\":\"invalid_action\"}\nGive the next action.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"search\",\n  \"symbol\": \"parse_quantity\"\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"matches\":[],\"status\":\"ok\",\"truncated\":false}\nGive the next action.",
+      "role": "user"
+    },
+    {
+      "content": "{\n  \"action\": \"rename\",\n  \"unit\": \"path/to/stock/library\",\n  \"before\": \"parse_quantity\",\n  \"after\": \"parse_slot_quantity\"\n}",
+      "role": "assistant"
+    },
+    {
+      "content": "Tool response: {\"status\":\"invalid_rename_intent\"}\nGive the next action.",
+      "role": "user"
+    }
+  ],
+  "model": "local",
+  "response_format": {
+    "json_schema": {
+      "name": "rename_action",
+      "schema": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "list",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "read",
+                "type": "string"
+              },
+              "count": {
+                "type": "integer"
+              },
+              "start": {
+                "type": "integer"
+              },
+              "unit": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "unit",
+              "start",
+              "count"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "search",
+                "type": "string"
+              },
+              "symbol": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "symbol"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "public_check",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "finish",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "rename",
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "unit",
+              "before",
+              "after"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "strict": true
+    },
+    "type": "json_schema"
+  },
+  "seed": 15023,
+  "temperature": 0
+}

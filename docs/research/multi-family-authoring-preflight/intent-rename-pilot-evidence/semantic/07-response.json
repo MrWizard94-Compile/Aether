@@ -1,0 +1,36 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "{\n  \"action\": \"rename\",\n  \"unit\": \"path/to/stock/library\",\n  \"before\": \"parse_quantity\",\n  \"after\": \"parse_slot_quantity\"\n}",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796780362,
+  "id": "chatcmpl-0HnQs19VWQRRJzC3g7NIu7WMX9LtuREP",
+  "model": "<WORKSTATION>\\local-model\\qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+  "object": "chat.completion",
+  "system_fingerprint": "b13075-c0bdc415b",
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 7157.238,
+    "predicted_n": 38,
+    "predicted_per_second": 5.169591957120889,
+    "predicted_per_token_ms": 193.43886486486488,
+    "prompt_ms": 15741.17,
+    "prompt_n": 514,
+    "prompt_per_second": 32.653227174346,
+    "prompt_per_token_ms": 30.624844357976652
+  },
+  "usage": {
+    "completion_tokens": 38,
+    "prompt_tokens": 514,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 552
+  }
+}
