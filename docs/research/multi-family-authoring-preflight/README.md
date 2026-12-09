@@ -480,3 +480,17 @@ empty units, and response size independently of either writer. A handle
 is bound to the exact immutable source snapshot, so a previous allocation
 cannot silently select a different file in a new snapshot. This is an
 offline tool control only. It has not yet been offered to the models.
+
+### Read-only navigation qualification
+
+A [separate local qualification](run_source_navigation_qualification.py)
+uses unmodified Git-pinned examples for compile-time arithmetic and record
+ownership. Both slots have the same read-only action schema, numbered
+unit choices, and bounded reads. No writer is available. A correct answer
+must have been seen at the exact path and line in a tool result; a lucky
+guess still fails. The authored controls for both slots verify this,
+field-specific errors for start and count, correct reads, and wrong-line
+rejection. The policy is fixed before running: both slots must report
+grounded source to clear the interface prerequisite. No result here can
+be pooled with authoring trials or used as evidence that semantic edits
+beat ordinary text edits.
