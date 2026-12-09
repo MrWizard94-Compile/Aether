@@ -54,6 +54,19 @@ judge timeouts distinct from assignments that never reached the judge.
 This is descriptive reconciliation, not a study seal or attribution of
 runtime failures to either workflow.
 
+An offline [model-facing port](../../tools/authorability_model_port.py) checks
+the shared navigation and submission boundary before an actual runner is
+attached. Both workflows read the same pre-admitted in-memory unit map.
+Requests name unit IDs, not paths. The port has no scorer, outcome mapping,
+file access, process execution, writer, or model client. It accepts one
+arm-specific candidate for external validation; receipt does not mean the
+candidate compiled or passed. [Synthetic controls](../../tools/test-authorability-model-port.py)
+cover equal navigation, denial of access to a colocated synthetic oracle,
+invalid requests consuming a call, size limits, and no cross-arm fallback.
+This is not OS isolation or a live sealed study: the integration must keep
+oracle assets out of the runner's input, connect typed inspect and the real
+writers, account for budgets and retries, and test the full channel.
+
 ## Decision and stop rules
 
 - Primary endpoint: paired absolute difference in final verified pass rates.

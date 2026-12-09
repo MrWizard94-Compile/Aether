@@ -141,6 +141,8 @@ jobs:
           python -B tools/preregister-authorability.py --self-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -B tools/test-analyze-authorability.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tools/test-authorability-model-port.py
 
       - name: Validate bounded source navigation
         run: python -B tools/test-source-route.py
