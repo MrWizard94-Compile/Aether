@@ -60,9 +60,11 @@ for a shape, retain and disclose that preflight failure rather than silently
 routing it through the other workflow.
 
 The [public JSON scalar calibration](json-scalar/README.md) verifies
-cross-module API refactoring on disposable copies and records why the
-as-shipped test-bearing manifest is not eligible for semantic rename.
-It adds no held-out tasks.
+cross-module API refactoring on disposable copies and preserves the original
+CLI's refusal of test-bearing manifests. The later
+[test-role regression](json-scalar/test-role-regression-receipt.json)
+verified a semantic rename with both test entries intact, including a
+test-only caller. Neither result adds held-out tasks.
 
 The [offline blind judge rehearsal](BLIND-JUDGE.md) checks closed Aether projects
 from opaque submissions. It retains private logs and is not connected to live trials.

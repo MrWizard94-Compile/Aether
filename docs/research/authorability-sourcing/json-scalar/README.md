@@ -12,16 +12,21 @@ a diagnostic, and a candidate missing the cross-module caller cannot build.
 The [receipt](fixture-receipt.json) records the actual Git and Aether
 candidate hashes and answers in the complete original validation manifest.
 
-The semantic writer refuses an input manifest with even one test entry
-(`AE-RENAME-001`). This was a real product restriction, not a model
-failure. The recovery runs semantic analysis on a disposable manifest
-without the test role, verifies the excluded test does not contain a
-required change, then reattaches it unchanged for the original full suite.
-This workaround does not support tasks that must change test-side
-references, cannot qualify the as-shipped workflow, and must not silently
-be used in a held-out arm. Future support needs a bounded all-entry
-snapshot and per-entry verified build results; it must not execute
-project code or grant host capabilities at plan time.
+The CLI used in the original calibration refused a manifest with any
+test entry (`AE-RENAME-001`). This was a product restriction, not a model
+failure. The original recovery used a disposable manifest without the
+test role, verified the excluded test needed no edit, then reattached it
+unchanged for the full suite. That workaround cannot qualify tasks that
+require test-side edits and must not silently be used in a held-out arm.
+
+The later [product regression](test-role-regression-receipt.json) kept both test
+entries in the manifest, included a required edit to a test-only caller,
+and passed both tests after materializing the candidate. The
+[current rename contract](../../../Current%20state/PROJECT-WEAVE-RENAME.md) binds
+test entry builds to the plan without executing tests or granting host
+capabilities during planning. The original result and its failure records
+are unchanged. The later regression is authored validation, not a model
+run, a held-out qualification, or evidence of productivity.
 
 The [setup failures](setup-failures.json) retain the actual three failure
 traces, only redacting the workstation prefix. Each script is recoverable
