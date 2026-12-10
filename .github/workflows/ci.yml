@@ -145,6 +145,8 @@ jobs:
           python -B tools/test-authorability-model-port.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -B docs/research/dispatch-example-calibration/test_verify_archive.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tools/test-authorability-heldout-lineage.py
 
       - name: Validate bounded source navigation
         run: python -B tools/test-source-route.py

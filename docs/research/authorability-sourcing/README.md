@@ -20,6 +20,37 @@ cannot meet the powered sample. The next deliverable is fresh source
 tickets with an independently reviewed specification, permitted edit
 scope, known exposure, dependency lineage, and sealed judge on each.
 
+## Private lineage review before admission
+
+Identical archive hashes catch exact copies, not a renamed or repackaged
+calibration. The [local lineage audit](../../../tools/authorability_heldout_lineage.py)
+adds a separate declaration check. Before assigning arms, a reviewer
+records the task-specific roots of origin and adaptation, using the same
+digests for known siblings even when archive bytes differ. Do not use a
+whole language or common unrelated package as a task-specific root. Include
+every known calibration cluster, including unsuccessful ones. Inspect the
+actual dependency and change history privately before certifying separate
+lineage; this audit cannot discover omitted or fabricated relationships.
+
+Provide a local JSON object with schema
+\`aether.authorability-lineage/v1\` and \`calibration\` and \`candidates\` arrays.
+Both arrays carry \`cluster\`, \`source_sha256\`, and a sorted nonempty
+\`lineage_sha256\` digest list. Candidate rows also carry the exact
+\`judge_sha256\`, three distinct stable IDs (\`source_author\`, \`judge_author\`,
+\`reviewer\`), and a per-candidate \`review_evidence_sha256\` for an independently
+reviewed record. Retain that record privately and verify its actual bytes and
+attribution separately. Each candidate row's canonical UTF-8/ASCII JSON
+(sorted keys, compact separators, final LF) is the provenance blob whose
+SHA-256 appears as \`provenance_sha256\` in intake. The local summary does not
+disclose role IDs, lineage lists, source files, judges, or their contents.
+
+    python -B tools/authorability_heldout_lineage.py PROPOSED_INTAKE.json PRIVATE_LINEAGE.json
+
+A reused declared origin refuses admission review even with new cluster,
+source, and judge digests. This only checks declarations: it neither
+authenticates people or referenced evidence nor proves independence,
+blindness, or permission to run the model.
+
 Before admitting a task, exercise both real writers with an intended
 solution, a behaviorally equivalent permitted solution, missing edits,
 wrong behavior and collateral edits. Keep accepted source and judge
