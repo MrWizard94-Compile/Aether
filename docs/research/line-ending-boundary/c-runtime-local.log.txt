@@ -1,0 +1,12 @@
+Windows x64 native witness (MSVC 19.51.36260, /O2 /std:c11 /W4 /WX)
+
+VM C source SHA-256: 07353d61c2e36bb328239aae52fff0bac4eb21b0a9cbab14338258112dbeef61
+Local VM executable SHA-256: 0763c6fc5e9c33eeaf50670e0bb09ebea69d1f9bda95b1231c9acef1132aa0b6
+Text library LF source SHA-256: bd6bd4097f12c21c050490aaeee588209ef3177cda7535981cb5db953c171d3a
+
+test_cross_unit_text_line_boundary_scalar_parity (__main__.C99VmTests) ... ok
+test_records_utf8_and_platform_modules_and_fail_closed (__main__.C99VmTests) ... ok
+test_seed_two_generation_fixpoint_zero_rust_zero_python (__main__.C99VmTests) ... ok
+
+Ran 3 tests in 17.561s
+OK
