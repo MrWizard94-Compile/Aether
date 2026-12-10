@@ -67,10 +67,11 @@ def save_tag(artifact, *, bind_artifact):
 def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
     tag = save_tag(artifact, bind_artifact=bind_artifact)
     tape = b""
+    undone = b""
     checkpoint = None
     view = read_view(artifact, tape)
     print("Gate Drill | @ runner | P pit | G gate | # wall", file=output)
-    print("Commands: n e s w | undo | save | restore | reset | q", file=output)
+    print("Commands: n e s w | undo | redo | save | restore | reset | q", file=output)
     draw(view, output)
     while True:
         print("> ", end="", file=output, flush=True)
@@ -108,7 +109,7 @@ def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
             except (OSError, TapeFileError, ProfileError) as error:
                 print(f"Restore refused: {error}", file=output)
                 continue
-            tape, view = restored, restored_view
+            tape, view, undone = restored, restored_view, b""
             print("Restored.", file=output)
         elif command == "undo":
             if not tape:
@@ -122,10 +123,25 @@ def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
             except ProfileError as error:
                 print(f"Undo refused: {error}", file=output)
                 continue
-            tape, view = proposed, previous_view
+            tape, view, undone = proposed, previous_view, tape[-1:] + undone
             print("Undid one command.", file=output)
+        elif command == "redo":
+            if not undone:
+                print("Nothing to redo.", file=output)
+                continue
+            proposed = tape + undone[:1]
+            try:
+                next_view = read_view(artifact, proposed)
+                if next_view[0][2] != len(proposed):
+                    raise ProfileError("replayed tick does not match the redo prefix")
+            except ProfileError as error:
+                print(f"Redo refused: {error}", file=output)
+                continue
+            tape, view, undone = proposed, next_view, undone[1:]
+            print("Redid one command.", file=output)
         elif command == "reset":
             tape = b""
+            undone = b""
             view = read_view(artifact, tape)
         elif command in ("n", "e", "s", "w"):
             if len(tape) == MOVE_LIMIT:
@@ -136,7 +152,7 @@ def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
             if next_view[0][2] == view[0][2]:
                 print("No move applied.", file=output)
             else:
-                tape, view = proposed, next_view
+                tape, view, undone = proposed, next_view, b""
         else:
             print("Unknown command.", file=output)
             continue

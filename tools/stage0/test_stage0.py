@@ -978,6 +978,61 @@ weave main [] -> Whole:
             self.assertEqual(reads, [b"", b"e", b"", b"es"])
             self.assertEqual(save.read_bytes(), bound)
 
+    def test_gate_drill_redo_preserves_order_and_drops_history_on_branch(self):
+        from io import StringIO
+        from runpy import run_path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from tape_file import read_tape
+
+        console = run_path(str(HERE.parents[1] / "showcases/gate_drill/play.py"))
+        artifact = console["build"]()
+        play = console["play"]
+
+        def session(commands, **options):
+            output = StringIO()
+            play(artifact, StringIO(commands), output, **options)
+            return output.getvalue()
+
+        with TemporaryDirectory() as td:
+            path = Path(td) / "redo.save"
+            options = {"save_file": path, "bind_artifact": True}
+            output = session("redo\ne\ne\ns\ns\nsave\nundo\nundo\nredo\nredo\nredo\nq\n",
+                             **options)
+            self.assertEqual(output.count("Nothing to redo."), 2)
+            self.assertEqual(output.count("Redid one command."), 2)
+            self.assertEqual(output.count("Win | tick 4 | (3,3)"), 2)
+            self.assertIn("Playing | tick 3 | (3,2)", output)
+            tag = console["save_tag"](artifact, bind_artifact=True)
+            self.assertEqual(read_tape(path, tag=tag, limit=128), b"eess")
+            saved = path.read_bytes()
+            output = session("restore\nundo\nw\nredo\nundo\nreset\nredo\n"
+                             "restore\nundo\nrestore\nredo\nq\n", **options)
+            self.assertIn("Loss | tick 4 | (2,2)", output)
+            self.assertEqual(output.count("Nothing to redo."), 3)
+            self.assertEqual(path.read_bytes(), saved)
+
+        output = session("n\nundo\nrestore\nsave\nredo\nq\n")
+        self.assertIn("No checkpoint.", output)
+        self.assertIn("Redid one command.", output)
+        self.assertEqual(output.count("Playing | tick 1 | (1,1) | wall bump"), 2)
+
+        real = console["read_view"]
+        attempts = []
+
+        def stale_redo(forged, tape):
+            attempts.append(tape)
+            if attempts == [b"", b"e", b"", b"e"]:
+                return real(forged, b"")
+            return real(forged, tape)
+
+        with patch.dict(play.__globals__, {"read_view": stale_redo}):
+            output = session("e\nundo\nredo\nredo\ns\nq\n")
+        self.assertIn("Redo refused: replayed tick does not match the redo prefix", output)
+        self.assertEqual(output.count("Redid one command."), 1)
+        self.assertIn("Loss | tick 2 | (2,2)", output)
+        self.assertEqual(attempts, [b"", b"e", b"", b"e", b"e", b"es"])
+
     def test_gate_drill_console_reuses_granted_text_runner(self):
         from io import StringIO
         from runpy import run_path

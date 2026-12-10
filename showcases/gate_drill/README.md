@@ -60,7 +60,7 @@ The console imports `drill_view` and `decode_view` from `showcases/gate_drill/vi
 The guest never grants itself a display, file, or device capability, and
 the existing independent interpreter and command tape remain unchanged. Rebuild an
 older console artifact before passing it to the FRAME1-aware host. Use `undo`,
-`save`, `restore`, `reset`, and `q`.
+`redo`, `save`, `restore`, `reset`, and `q`.
 
 `undo` removes one consumed direction from the current tape and reruns the
 remaining prefix through Aether before changing the display. It can remove
@@ -68,6 +68,12 @@ a wall bump or back out of a win or loss. A direction ignored after a
 terminal outcome was never appended and does not require a separate undo.
 Undoing an empty tape is a no-op. Undo does not rewrite a memory checkpoint
 or a save file; use `save` explicitly to replace one.
+
+`redo` reapplies the most recently undone command by replaying through
+Aether again. Commands are reapplied in their original order. A new accepted
+direction, a successful restore, or reset clears redo history. An ignored
+or refused command does not clear it. Redo history is session-only and is
+not written into v1 or v2 saves.
 
 Without a path, save remembers the tape in this session only. For a
 checkpoint you can restore after exiting, start the console with an explicit
