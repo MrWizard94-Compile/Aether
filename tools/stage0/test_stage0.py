@@ -1033,6 +1033,53 @@ weave main [] -> Whole:
         self.assertIn("Loss | tick 2 | (2,2)", output)
         self.assertEqual(attempts, [b"", b"e", b"", b"e", b"e", b"es"])
 
+    def test_gate_drill_batch_history_applies_only_a_valid_complete_replay(self):
+        from io import StringIO
+        from runpy import run_path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        console = run_path(str(HERE.parents[1] / "showcases/gate_drill/play.py"))
+        artifact = console["build"]()
+        play, real = console["play"], console["read_view"]
+        reads = []
+
+        def once_per_batch(forged, tape):
+            reads.append(tape)
+            if tape == b"n" and reads.count(b"n") == 2:
+                return real(forged, b"")
+            if tape == b"neess" and reads.count(b"neess") == 2:
+                return real(forged, b"nee")
+            return real(forged, tape)
+
+        with TemporaryDirectory() as td:
+            save = Path(td) / "batch.save"
+            def session(commands):
+                output = StringIO()
+                play(artifact, StringIO(commands), output, save_file=save,
+                     bind_artifact=True)
+                return output.getvalue()
+
+            self.assertIn("Win | tick 5", session("n\ne\ne\ns\ns\nsave\nq\n"))
+            saved = save.read_bytes()
+            with patch.dict(play.__globals__, {"read_view": once_per_batch}):
+                out = session("n\ne\ne\ns\ns\nundo 0\nundo +2\nundo 129\n"
+                              "undo 128\nundo 4\nundo 4\nredo 5\nredo 4\n"
+                              "redo 2\nredo 2\nundo 3\nredo 1\nq\n")
+            self.assertEqual(out.count("Usage: undo"), 3)
+            self.assertIn("Undo refused: only 5 available.", out)
+            self.assertIn("Redo refused: only 4 available.", out)
+            self.assertIn("Undo refused: replayed tick does not match the undo prefix", out)
+            self.assertIn("Redo refused: replayed tick does not match the redo prefix", out)
+            self.assertEqual(out.count("Win | tick 5"), 2)
+            self.assertEqual(out.count("Redid 2 commands."), 2)
+            self.assertIn("Playing | tick 1 | (1,1) | wall bump", out)
+            self.assertIn("Playing | tick 3 | (3,1)", out)
+            self.assertEqual(reads, [b"", b"n", b"ne", b"nee", b"nees", b"neess",
+                                     b"n", b"n", b"neess", b"nee", b"neess",
+                                     b"ne", b"nee"])
+            self.assertEqual(save.read_bytes(), saved)
+
     def test_gate_drill_console_reuses_granted_text_runner(self):
         from io import StringIO
         from runpy import run_path

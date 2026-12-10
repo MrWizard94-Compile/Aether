@@ -71,7 +71,7 @@ def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
     checkpoint = None
     view = read_view(artifact, tape)
     print("Gate Drill | @ runner | P pit | G gate | # wall", file=output)
-    print("Commands: n e s w | undo | redo | save | restore | reset | q", file=output)
+    print("Commands: n e s w | undo [N] | redo [N] | save | restore | reset | q", file=output)
     draw(view, output)
     while True:
         print("> ", end="", file=output, flush=True)
@@ -82,6 +82,16 @@ def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
             print("Command too long; session ended.", file=output)
             return
         command = line.strip().lower()
+        words = command.split()
+        count = 1
+        if len(words) > 1 and words[0] in ("undo", "redo"):
+            if len(words) != 2 or re.fullmatch(r"[1-9][0-9]{0,2}", words[1]) is None:
+                print(f"Usage: {words[0]} [1-{MOVE_LIMIT}].", file=output)
+                continue
+            command, count = words[0], int(words[1])
+            if count > MOVE_LIMIT:
+                print(f"Usage: {command} [1-{MOVE_LIMIT}].", file=output)
+                continue
         if command == "q":
             return
         if command == "save":
@@ -115,7 +125,10 @@ def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
             if not tape:
                 print("Nothing to undo.", file=output)
                 continue
-            proposed = tape[:-1]
+            if count > len(tape):
+                print(f"Undo refused: only {len(tape)} available.", file=output)
+                continue
+            proposed = tape[:-count]
             try:
                 previous_view = read_view(artifact, proposed)
                 if previous_view[0][2] != len(proposed):
@@ -123,13 +136,16 @@ def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
             except ProfileError as error:
                 print(f"Undo refused: {error}", file=output)
                 continue
-            tape, view, undone = proposed, previous_view, tape[-1:] + undone
-            print("Undid one command.", file=output)
+            tape, view, undone = proposed, previous_view, tape[-count:] + undone
+            print("Undid one command." if count == 1 else f"Undid {count} commands.", file=output)
         elif command == "redo":
             if not undone:
                 print("Nothing to redo.", file=output)
                 continue
-            proposed = tape + undone[:1]
+            if count > len(undone):
+                print(f"Redo refused: only {len(undone)} available.", file=output)
+                continue
+            proposed = tape + undone[:count]
             try:
                 next_view = read_view(artifact, proposed)
                 if next_view[0][2] != len(proposed):
@@ -137,8 +153,8 @@ def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
             except ProfileError as error:
                 print(f"Redo refused: {error}", file=output)
                 continue
-            tape, view, undone = proposed, next_view, undone[1:]
-            print("Redid one command.", file=output)
+            tape, view, undone = proposed, next_view, undone[count:]
+            print("Redid one command." if count == 1 else f"Redid {count} commands.", file=output)
         elif command == "reset":
             tape = b""
             undone = b""

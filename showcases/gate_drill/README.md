@@ -73,7 +73,11 @@ or a save file; use `save` explicitly to replace one.
 Aether again. Commands are reapplied in their original order. A new accepted
 direction, a successful restore, or reset clears redo history. An ignored
 or refused command does not clear it. Redo history is session-only and is
-not written into v1 or v2 saves.
+not written into v1 or v2 saves. Use `undo N` or `redo N` for several
+consumed directions at once, with an ASCII decimal count from 1 to 128.
+If fewer directions are available, or the replay refuses the result,
+nothing changes. A successful batch draws only the final board, in the
+same state as executing the constituent commands one at a time.
 
 Without a path, save remembers the tape in this session only. For a
 checkpoint you can restore after exiting, start the console with an explicit
