@@ -1080,6 +1080,46 @@ weave main [] -> Whole:
                                      b"ne", b"nee"])
             self.assertEqual(save.read_bytes(), saved)
 
+    def test_gate_drill_route_is_atomic_and_preserves_checkpoint(self):
+        from io import StringIO
+        from runpy import run_path
+        from tempfile import TemporaryDirectory
+
+        console = run_path(str(HERE.parents[1] / "showcases/gate_drill/play.py"))
+        artifact = console["build"]()
+        play = console["play"]
+
+        def session(commands, **options):
+            out = StringIO()
+            play(artifact, StringIO(commands), out, **options)
+            return out.getvalue()
+
+        with TemporaryDirectory() as td:
+            save = Path(td) / "route.save"
+            options = {"save_file": save, "bind_artifact": True}
+            self.assertIn("Saved to file.", session("e\nsave\nq\n", **options))
+            before = save.read_bytes()
+            out = session("restore\nundo\nroute esw\nroute e x\nredo\n"
+                          "route ESS\nroute n\nundo 3\nredo 3\nrestore\nq\n", **options)
+            self.assertEqual(out.count("Route refused: replay did not consume every route command"), 2)
+            self.assertIn("Usage: route DIRECTIONS", out)
+            self.assertIn("Redid one command.", out)  # Refusals did not discard redo.
+            self.assertIn("Applied route (3 commands).", out)
+            self.assertEqual(out.count("Win | tick 4 | (3,3)"), 2)
+            self.assertEqual(out.count("Restored."), 2)
+            self.assertEqual(save.read_bytes(), before)
+
+        out = session("n\nundo\nroute s\nredo\nq\n")
+        self.assertIn("Applied route (1 command).", out)
+        self.assertIn("Nothing to redo.", out)
+        self.assertIn("Playing | tick 1 | (1,2)", out)
+
+        out = session(f"route {'n'*56}\nroute {'n'*56}\nroute {'n'*17}\nroute {'n'*16}\nq\n")
+        self.assertEqual(out.count("Applied route (56 commands)."), 2)
+        self.assertIn("Route refused: only 16 tape slots available.", out)
+        self.assertIn("Applied route (16 commands).", out)
+        self.assertIn("Playing | tick 128 | (1,1) | wall bump", out)
+
     def test_gate_drill_console_reuses_granted_text_runner(self):
         from io import StringIO
         from runpy import run_path

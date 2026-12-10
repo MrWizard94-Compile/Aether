@@ -79,6 +79,13 @@ If fewer directions are available, or the replay refuses the result,
 nothing changes. A successful batch draws only the final board, in the
 same state as executing the constituent commands one at a time.
 
+To apply a route at once, type `route eess` (up to 56 direction letters).
+The runner replays the proposed tape once and draws only the result.
+A wall bump counts as a consumed command; a route that overruns the tape
+or ends with any direction after a win or loss changes nothing, including
+redo and the saved checkpoint. A successful route behaves like new input,
+so it clears redo. Each direction remains independently undoable.
+
 Without a path, save remembers the tape in this session only. For a
 checkpoint you can restore after exiting, start the console with an explicit
 path in an existing directory:

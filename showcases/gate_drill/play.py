@@ -71,7 +71,7 @@ def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
     checkpoint = None
     view = read_view(artifact, tape)
     print("Gate Drill | @ runner | P pit | G gate | # wall", file=output)
-    print("Commands: n e s w | undo [N] | redo [N] | save | restore | reset | q", file=output)
+    print("Commands: n e s w | route DIRECTIONS | undo [N] | redo [N] | save | restore | reset | q", file=output)
     draw(view, output)
     while True:
         print("> ", end="", file=output, flush=True)
@@ -159,6 +159,25 @@ def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
             tape = b""
             undone = b""
             view = read_view(artifact, tape)
+        elif words and words[0] == "route":
+            if len(words) != 2 or re.fullmatch(r"[nesw]{1,56}", words[1]) is None:
+                print("Usage: route DIRECTIONS (1-56 letters: n e s w).", file=output)
+                continue
+            directions = words[1].encode("ascii")
+            proposed = tape + directions
+            if len(proposed) > MOVE_LIMIT:
+                print(f"Route refused: only {MOVE_LIMIT - len(tape)} tape slots available.", file=output)
+                continue
+            try:
+                next_view = read_view(artifact, proposed)
+                if next_view[0][2] != len(proposed):
+                    raise ProfileError("replay did not consume every route command")
+            except ProfileError as error:
+                print(f"Route refused: {error}", file=output)
+                continue
+            tape, view, undone = proposed, next_view, b""
+            unit = "command" if len(directions) == 1 else "commands"
+            print(f"Applied route ({len(directions)} {unit}).", file=output)
         elif command in ("n", "e", "s", "w"):
             if len(tape) == MOVE_LIMIT:
                 print("Move limit reached for this tape. Undo, reset or restore.", file=output)
