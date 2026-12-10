@@ -1120,6 +1120,44 @@ weave main [] -> Whole:
         self.assertIn("Applied route (16 commands).", out)
         self.assertIn("Playing | tick 128 | (1,1) | wall bump", out)
 
+    def test_gate_drill_preview_shows_candidate_without_changing_live_replay(self):
+        from io import StringIO
+        from runpy import run_path
+        from tempfile import TemporaryDirectory
+
+        console = run_path(str(HERE.parents[1] / "showcases/gate_drill/play.py"))
+        artifact = console["build"]()
+
+        def session(commands, save):
+            output = StringIO()
+            console["play"](artifact, StringIO(commands), output, save_file=save, bind_artifact=True)
+            return output.getvalue()
+
+        with TemporaryDirectory() as td:
+            save = Path(td) / "preview.save"
+            self.assertIn("Saved to file.", session("e\nsave\nq\n", save))
+            saved = save.read_bytes()
+            out = session("restore\nundo\npreview EESS\npreview eessw\npreview e w\n"
+                          "redo\npreview s\nundo\nrestore\nq\n", save)
+            self.assertEqual(out.count("Preview only; no commands applied."), 2)
+            self.assertIn("Win | tick 4 | (3,3)", out)
+            self.assertIn("Loss | tick 2 | (2,2)", out)
+            self.assertIn("Preview refused: replay did not consume every route command", out)
+            self.assertIn("Usage: preview DIRECTIONS", out)
+            self.assertIn("Redid one command.", out)
+            self.assertEqual(out.count("Playing | tick 1 | (2,1)"), 3)
+            self.assertEqual(out.count("Playing | tick 0 | (1,1)"), 3)
+            self.assertEqual(save.read_bytes(), saved)
+
+            out = session(f"preview {'n' * 56}\nn\n"
+                          f"route {'n' * 56}\nroute {'n' * 56}\npreview {'n' * 16}\n"
+                          "s\nq\n", save)
+            self.assertIn("Playing | tick 56 | (1,1) | wall bump", out)
+            self.assertIn("Playing | tick 1 | (1,1) | wall bump", out)
+            self.assertIn("Preview refused: only 15 tape slots available.", out)
+            self.assertIn("Playing | tick 114 | (1,2)", out)
+            self.assertEqual(save.read_bytes(), saved)
+
     def test_gate_drill_console_reuses_granted_text_runner(self):
         from io import StringIO
         from runpy import run_path

@@ -86,6 +86,11 @@ or ends with any direction after a win or loss changes nothing, including
 redo and the saved checkpoint. A successful route behaves like new input,
 so it clears redo. Each direction remains independently undoable.
 
+Use `preview eess` to see the resulting board and outcome before committing
+the route. The same bounds and complete-replay check apply. A preview keeps
+current play, undo/redo history, and the saved checkpoint unchanged; the next
+command still starts from the live board, not the preview.
+
 Without a path, save remembers the tape in this session only. For a
 checkpoint you can restore after exiting, start the console with an explicit
 path in an existing directory:
