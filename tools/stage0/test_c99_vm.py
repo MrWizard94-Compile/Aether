@@ -207,6 +207,41 @@ class C99VmTests(unittest.TestCase):
                     self.assertEqual(python_run(compiled)[0], int(control))
 
 
+    def test_cross_unit_signed_clamp_parity(self) -> None:
+        from forge_primitive import forge as python_forge
+        from run_primitive import run as python_run
+
+        vm = self._vm()
+        seed = SEED_PATH.read_bytes()
+        library = (ROOT / "stdlib" / "whole.ae").read_text(encoding="utf-8")
+        test = (ROOT / "stdlib" / "import_whole_test.ae").read_text(encoding="utf-8")
+        self.assertEqual(library.count("revise result <- fallback"), 1)
+        negative = library.replace("revise result <- fallback", "revise result <- lower")
+
+        with tempfile.TemporaryDirectory(prefix="aether-c99-clamp-") as td:
+            root = Path(td)
+            path = root / "test.catalog"
+            artifact = root / "output.aeth"
+            for unit, expected in ((library, 0), (negative, 4)):
+                with self.subTest(wrong_fallback=bool(expected)):
+                    header = "aether.seed-modules/v1\nentry main.ae\npackages 0\nunits 2\n"
+                    header += f"unit main.ae main {len(test)}\nunit whole.ae lib {len(unit)}\nsource\n"
+                    catalog = (header + test + unit).encode("utf-8")
+                    path.write_bytes(catalog)
+                    subprocess.run(
+                        [str(vm), "forge", str(SEED_PATH), str(path), str(artifact), "--modules"],
+                        check=True, capture_output=True, timeout=60,
+                    )
+                    compiled = artifact.read_bytes()
+                    self.assertEqual(compiled, python_forge(seed, catalog, modules=True))
+                    result = subprocess.run(
+                        [str(vm), "run", str(artifact)], check=True, capture_output=True, text=True, timeout=30,
+                    )
+                    self.assertEqual(result.stdout.strip(), str(expected))
+                    self.assertEqual(python_run(compiled)[0], expected)
+
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--vm", type=Path, default=None)

@@ -9,6 +9,8 @@ weave main [] -> Whole:
     revise code <- 0
   bind failures <- call check_bounds
   revise code <- sum code failures
+  bind clamp_failures <- call check_clamp
+  revise code <- sum code clamp_failures
   yield code
 
 weave check_bounds [] -> Whole:
@@ -62,5 +64,84 @@ weave check_bounds [] -> Whole:
   choose less edge_hi 1:
     revise failures <- sum failures 1
   choose less 1 edge_hi:
+    revise failures <- sum failures 1
+  yield failures
+
+weave check_clamp [] -> Whole:
+  bind mutable failures <- 0
+  bind clamped_0 <- call wh.clamp_or -11 -10 10 77
+  choose same clamped_0 -10:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_1 <- call wh.clamp_or -10 -10 10 77
+  choose same clamped_1 -10:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_2 <- call wh.clamp_or 0 -10 10 77
+  choose same clamped_2 0:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_3 <- call wh.clamp_or 10 -10 10 77
+  choose same clamped_3 10:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_4 <- call wh.clamp_or 11 -10 10 77
+  choose same clamped_4 10:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_5 <- call wh.clamp_or 0 10 -10 77
+  choose same clamped_5 77:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_6 <- call wh.clamp_or -100 10 -10 -77
+  choose same clamped_6 -77:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_7 <- call wh.clamp_or 100 10 -10 88
+  choose same clamped_7 88:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_8 <- call wh.clamp_or -2 3 3 0
+  choose same clamped_8 3:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_9 <- call wh.clamp_or 5 3 3 0
+  choose same clamped_9 3:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_10 <- call wh.clamp_or -9223372036854775808 -9223372036854775808 9223372036854775807 0
+  choose same clamped_10 -9223372036854775808:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_11 <- call wh.clamp_or 9223372036854775807 -9223372036854775808 9223372036854775807 0
+  choose same clamped_11 9223372036854775807:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_12 <- call wh.clamp_or -9223372036854775808 0 9223372036854775807 0
+  choose same clamped_12 0:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_13 <- call wh.clamp_or 9223372036854775807 -9223372036854775808 -1 0
+  choose same clamped_13 -1:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind clamped_14 <- call wh.clamp_or 0 9223372036854775807 -9223372036854775808 -9223372036854775808
+  choose same clamped_14 -9223372036854775808:
+    revise failures <- failures
+  otherwise:
     revise failures <- sum failures 1
   yield failures

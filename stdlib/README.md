@@ -13,6 +13,20 @@ The [signed level example](level-adjustment.ae) uses this helper before
 parsing. [Cross-unit controls](import_integer_test.ae) check the boundaries
 and reject implementations that remove more than one ending.
 
+## Signed Whole bounds
+
+`whole.clamp_or(value, lower, upper, fallback)` returns the nearest
+endpoint for values outside a valid inclusive interval and leaves
+in-range values unchanged. A single-point interval always returns that
+point; reversed endpoints always return the caller's explicit fallback.
+The helper only compares and selects Whole values, so it also accepts
+the minimum and maximum signed Whole without an intermediate overflow.
+It does not silently swap bounds, and the fallback need not be in range.
+
+[Cross-unit controls](import_whole_test.ae) cover endpoints, reversed
+bounds, singletons and min/max arithmetic boundaries.
+
+
 ## Event streams
 
 The [event stream module](event_stream.ae) treats a stream as up to 128

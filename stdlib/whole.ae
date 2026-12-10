@@ -45,3 +45,15 @@ export weave within_inclusive [value: Whole, lower: Whole, upper: Whole] -> Whol
   choose less upper value:
     revise inside <- 0
   yield inside
+
+export weave clamp_or [value: Whole, lower: Whole, upper: Whole, fallback: Whole] -> Whole:
+  bind mutable result <- value
+  choose less upper lower:
+    revise result <- fallback
+  otherwise:
+    choose less value lower:
+      revise result <- lower
+    otherwise:
+      choose less upper value:
+        revise result <- upper
+  yield result
