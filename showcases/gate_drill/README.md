@@ -50,6 +50,28 @@ processes. Python prepares the catalog and provides the reference comparison;
 this is not a standalone project-manifest CLI. The same C99 profile refuses
 the interactive console's host weave and does not publish an artifact.
 
+
+## Opt-in route view for caller-owned hosts
+
+`gate-drill-view.project.json` exposes the pure `route_view(Text) -> Text`
+export. It uses the same board, replay and typed view modules as the terminal,
+without a guest file, device, or display grant. It does not replace the terminal
+project or change the artifact identity used by version-2 saves.
+
+Call with zero to 128 lowercase direction letters (`nesw`); prefix with `@`
+to also request the 25-tile `FRAME1` line. The result is either
+`DVIEW1 OK\n` followed by the terminal's usual state and optional frame lines,
+or exactly `DVIEW1 REFUSED\n`. A terminal state may consume fewer moves than
+requested, just as in raw console replay; a host committing a whole route must
+check that the returned tick equals the tape length. Invalid UTF-8 is a host
+input error, not a guest refusal. Hosts should bound requests to 129 bytes,
+accept only the specified response shape, and treat transport errors separately.
+
+The standalone C99 `forge` and `call` commands accept this module catalog and
+export; `call` reads an explicitly named caller-side input file. Python still
+prepares the catalog for the native regression test. This is a pure view API,
+not a new interactive console or an alternate save-file reader.
+
 ## Play in a terminal
 
 From the repository root, with Python 3.10 or newer:

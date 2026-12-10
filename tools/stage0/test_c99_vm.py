@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from hashlib import sha256
+import itertools
 import os
 from pathlib import Path
 import subprocess
@@ -285,6 +286,64 @@ class C99VmTests(unittest.TestCase):
             self.assertEqual(rejected.returncode, 1)
             self.assertIn("only total guest weaves are supported", rejected.stderr)
             self.assertFalse(interactive.exists())
+
+
+    def test_gate_drill_pure_route_view_matches_console(self) -> None:
+        from aeth11 import ProfileError
+        from forge_primitive import forge as python_forge
+        from run_text_input import run as console_run
+
+        vm = self._vm()
+        env = {**os.environ, "PATH": ""}
+        seed = SEED_PATH.read_bytes()
+        _, console, _, _ = build_project_catalog(ROOT / "gate-drill-console.project.json")
+        legacy = python_forge(seed, console, modules=True, text_input_output=True,
+                              record_values_output=True)
+        _, catalog, _, _ = build_project_catalog(ROOT / "gate-drill-view.project.json")
+        valid = [bytes(p) for size in range(5) for p in itertools.product(b"nesw", repeat=size)]
+        probes = valid + [b"n" * n for n in (127, 128, 129)] + [
+            b"eessn", b"esn", b"N", b"e w", b"\r", b"\n", b"\x00", b"n\x00e",
+            b"\xc3\xa9", b"e\xc3\xa9", b"\xff", b"\xed\xa0\x80",
+        ]
+        with tempfile.TemporaryDirectory(prefix="aether-c99-route-view-") as td:
+            tmp = Path(td)
+            catalog_path = tmp / "input.catalog"
+            catalog_path.write_bytes(catalog)
+            artifact = tmp / "view.aeth"
+            subprocess.run(
+                [str(vm), "forge", str(SEED_PATH), str(catalog_path), str(artifact), "--modules"],
+                check=True, capture_output=True, timeout=60, env=env,
+            )
+            self.assertEqual(artifact.read_bytes(),
+                             python_forge(seed, catalog, modules=True, record_values_output=True))
+            request = tmp / "route.txt"
+            for prefix in (b"", b"@"):
+                for raw in probes:
+                    data = prefix + raw
+                    with self.subTest(route=data):
+                        request.write_bytes(data)
+                        result = subprocess.run(
+                            [str(vm), "call", str(artifact), "route_view", str(request)],
+                            capture_output=True, timeout=10, env=env,
+                        )
+                        if raw in (b"\xff", b"\xed\xa0\x80"):
+                            with self.assertRaisesRegex(ProfileError, "invalid UTF-8"):
+                                console_run(legacy, object_name="commands", data=data,
+                                            record_values=True)
+                            self.assertEqual(result.returncode, 1)
+                            self.assertEqual(result.stdout, b"")
+                            continue
+                        status, payload = console_run(legacy, object_name="commands", data=data,
+                                                      record_values=True)
+                        self.assertIn(status, (0, 1))
+                        if status == 0:
+                            expected = b"DVIEW1 OK\n" + payload
+                        else:
+                            self.assertEqual(payload, b"")
+                            expected = b"DVIEW1 REFUSED\n"
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(result.stderr, b"")
+                        self.assertEqual(result.stdout.replace(b"\r\n", b"\n"), expected)
 
 
 def main() -> int:

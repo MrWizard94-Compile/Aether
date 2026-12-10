@@ -1,0 +1,83 @@
+world gate_drill_route_view
+
+import unit "showcases/gate_drill/rules.ae" as drill
+import unit "stdlib/event_stream.ae" as stream
+import unit "showcases/gate_drill/view.ae" as codec
+
+weave view_ready [borrow view: codec.drill_view] -> Truth:
+  yield field borrow view present
+
+weave direction [value: Whole] -> Whole:
+  bind mutable move_code <- 0
+  choose same value 110:
+    revise move_code <- 1
+  choose same value 101:
+    revise move_code <- 2
+  choose same value 115:
+    revise move_code <- 3
+  choose same value 119:
+    revise move_code <- 4
+  yield move_code
+
+export weave route_view [borrow command: Text] -> Text:
+  bind size <- measure borrow command
+  bind marker <- glyph borrow command 0
+  bind want_frame <- same marker 64
+  bind mutable first <- 0
+  choose want_frame:
+    revise first <- 1
+  bind length <- difference size first
+  bind mutable frames <- bytes ""
+  bind mutable offset <- first
+  bind mutable value <- 0
+  bind mutable move_code <- 0
+  bind mutable accepted <- dim
+  choose less length 129:
+    revise accepted <- bright
+    while less offset size:
+      revise value <- glyph borrow command offset
+      revise move_code <- call direction value
+      choose same move_code 0:
+        revise accepted <- dim
+      choose accepted:
+        revise frames <- call stream.append_or_empty borrow frames move_code 0
+      revise offset <- sum offset 1
+  bind start <- call drill.start
+  bind mutable snapshot <- bytes ""
+  choose accepted:
+    revise snapshot <- call drill.replay borrow frames 0 borrow start
+  bind view <- call codec.decode_view borrow snapshot
+  bind present <- call view_ready borrow view
+  bind mutable line <- "DVIEW1 REFUSED\n"
+  bind mutable frame <- ""
+  bind x <- field borrow view x
+  bind y <- field borrow view y
+  bind tick <- field borrow view tick
+  bind phase <- field borrow view phase
+  bind bump <- field borrow view bump
+  bind value_x <- render x
+  bind value_y <- render y
+  bind value_tick <- render tick
+  bind value_phase <- render phase
+  bind value_bump <- render bump
+  choose present:
+    revise line <- "DVIEW1 OK\n"
+    revise line <- join borrow line borrow value_x
+    revise line <- join borrow line " "
+    revise line <- join borrow line borrow value_y
+    revise line <- join borrow line " "
+    revise line <- join borrow line borrow value_tick
+    revise line <- join borrow line " "
+    revise line <- join borrow line borrow value_phase
+    revise line <- join borrow line " "
+    revise line <- join borrow line borrow value_bump
+    revise line <- join borrow line "\n"
+    choose want_frame:
+      revise frame <- call drill.display x y
+      revise line <- join borrow line "FRAME1 "
+      revise line <- join borrow line borrow frame
+      revise line <- join borrow line "\n"
+  yield move line
+
+weave main [] -> Whole:
+  yield 0

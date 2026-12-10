@@ -1,0 +1,27 @@
+{
+  "schema": "aether.project/v1",
+  "name": "gate_drill_route_view",
+  "version": "0.1.0",
+  "units": [
+    {
+      "path": "showcases/gate_drill/route_view.ae",
+      "role": "main"
+    },
+    {
+      "path": "showcases/gate_drill/rules.ae",
+      "role": "lib"
+    },
+    {
+      "path": "stdlib/event_stream.ae",
+      "role": "lib"
+    },
+    {
+      "path": "showcases/gate_drill/content_v1.ae",
+      "role": "lib"
+    },
+    {
+      "path": "showcases/gate_drill/view.ae",
+      "role": "lib"
+    }
+  ]
+}
