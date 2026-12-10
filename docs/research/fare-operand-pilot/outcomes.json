@@ -1,0 +1,28 @@
+{
+  "results": {
+    "semantic": {
+      "completion_tokens": 59,
+      "elapsed_ns": 43438000000,
+      "helper_tests": 35,
+      "outcome": "wrong",
+      "prompt_tokens": 579,
+      "sha256": "0f91598c519a814efefe3a08de36c658c52c5e2f7aaea0746393ca6fd9f6e6cc",
+      "tests": 90,
+      "wrong_app": 65,
+      "wrong_helper": 30
+    },
+    "text": {
+      "completion_tokens": 61,
+      "elapsed_ns": 39078000000,
+      "helper_tests": 35,
+      "outcome": "wrong",
+      "prompt_tokens": 515,
+      "sha256": "beece6f1789459274511a97ce0365d1a8b286c4442ce053a2c8bff23472e22f8",
+      "tests": 90,
+      "wrong_app": 65,
+      "wrong_helper": 35
+    }
+  },
+  "runner_exit": 1,
+  "status": "public qualification; not a holdout"
+}

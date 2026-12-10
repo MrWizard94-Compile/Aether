@@ -1,0 +1,21 @@
+{
+  "status": "prospective public calibration only; not held out",
+  "task": "A delivery quote should add twice its caller-supplied base fee to miles. Change the app's base fee from 4 to 6. Preserve its existing signed input, allowed distance, and zero for invalid distance. Edit only the fare call and the library's final yield. The library must work for other callers' base fees too.",
+  "order": [
+    "semantic",
+    "text"
+  ],
+  "seed": 503871,
+  "limits": {
+    "cpu_threads": 4,
+    "prompt_admission_cap_tokens_each": 960,
+    "completion_cap_tokens_each": 128,
+    "request_communication_deadline_seconds": 150,
+    "cache_prompt": false,
+    "calls_per_arm": 1,
+    "retries_per_arm": 0
+  },
+  "weights_sha256": "77bcee066a76dcdd10d0d123c87e32c8ec2c74e31b6ffd87ebee49c9ac215dca",
+  "runner_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe",
+  "success": "The exact same codec and edit slots in each arm, one unassisted response; both app and direct helper cases pass; actual compiler and independent stage-0 artifact agree."
+}

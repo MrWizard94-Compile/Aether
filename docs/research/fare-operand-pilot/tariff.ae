@@ -1,0 +1,7 @@
+world tariff
+
+export weave quote [miles: Whole, base: Whole] -> Whole:
+  bind doubled <- sum base base
+  bind legacy <- sum miles base
+  bind total <- sum miles doubled
+  yield legacy

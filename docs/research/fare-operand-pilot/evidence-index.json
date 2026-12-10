@@ -1,0 +1,2215 @@
+{
+  "files": [
+    {
+      "exact": true,
+      "original_sha256": "c520bcace61b91d3d4ab66ce631af2befdd8a9ad95518e8993841d57eba84f9d",
+      "path": "fare-0030-controls1/authored-value-structured.json",
+      "stored_sha256": "c520bcace61b91d3d4ab66ce631af2befdd8a9ad95518e8993841d57eba84f9d"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls1/authored-value-text/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "b50a1932ca99914f059cd3ba22d76e6dc4f8656d2ac0a21aa41a088737dc2169",
+      "path": "fare-0030-controls1/authored-value-text/main.ae",
+      "stored_sha256": "b50a1932ca99914f059cd3ba22d76e6dc4f8656d2ac0a21aa41a088737dc2169"
+    },
+    {
+      "exact": true,
+      "original_sha256": "3297f3bb94f18c209d9d93c35ce68915a69e3e5e49171527f18a1dee7e692fb1",
+      "path": "fare-0030-controls1/authored-value-text/tariff.ae",
+      "stored_sha256": "3297f3bb94f18c209d9d93c35ce68915a69e3e5e49171527f18a1dee7e692fb1"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls1/authored-value-text/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "933e2c442b113cea8b71a9f7d7399bbb6ce7b29b5a41b01ee1e5efcf1330f203",
+      "path": "fare-0030-controls1/authored-value-text-build.receipt.json",
+      "stored_sha256": "933e2c442b113cea8b71a9f7d7399bbb6ce7b29b5a41b01ee1e5efcf1330f203"
+    },
+    {
+      "exact": true,
+      "original_sha256": "56a5baeba407757ea51ec65e3c1ead1b954c4088649b0f16a8bcdd07132520ac",
+      "path": "fare-0030-controls1/authored-value-text-build.stderr",
+      "stored_sha256": "56a5baeba407757ea51ec65e3c1ead1b954c4088649b0f16a8bcdd07132520ac"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls1/authored-value-text-build.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-controls1/authored-value-text-check.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls1/authored-value-text-check.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls1/authored-value-text-check.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-controls1/authored-value-text-write.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls1/authored-value-text-write.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls1/authored-value-text-write.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "f2c2fa215b2fc485403f93053e7b3ce4bcaf05dad5518467c0ec2b7713a7ef24",
+      "path": "fare-0030-controls1/authored-value-text.diff",
+      "stored_sha256": "f2c2fa215b2fc485403f93053e7b3ce4bcaf05dad5518467c0ec2b7713a7ef24"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls1/base/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "3c69c2ced184e65e8db0e2d07aad3a1355d3543e6037f7e6bafb2e665b7ff53d",
+      "path": "fare-0030-controls1/base/main.ae",
+      "stored_sha256": "3c69c2ced184e65e8db0e2d07aad3a1355d3543e6037f7e6bafb2e665b7ff53d"
+    },
+    {
+      "exact": true,
+      "original_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580",
+      "path": "fare-0030-controls1/base/tariff.ae",
+      "stored_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls1/base/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": false,
+      "original_sha256": "ebaa49f34e7a0fe7ccccce9d3c4782a90b06cb22dcacf76d46e63cf072369605",
+      "path": "fare-0030-controls1/launch.stderr.txt",
+      "stored_sha256": "3e6bd91c0dd63e25e33853a7028f300b814d833cc60a2c2e758c8c9342bc52bb"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls1/launch.stdout.txt",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "0face172f78013a7bceced600c29dfe1ec6a0ad1996bf0ca6e16d0864517e8bc",
+      "path": "fare-0030-controls1/offline-freeze.json",
+      "stored_sha256": "0face172f78013a7bceced600c29dfe1ec6a0ad1996bf0ca6e16d0864517e8bc"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-controls1/source-seed.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls1/source-seed.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51",
+      "path": "fare-0030-controls1/source-seed.stdout",
+      "stored_sha256": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-controls1/source-text.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls1/source-text.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls1/source-text.stdout",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": false,
+      "original_sha256": "ebaa49f34e7a0fe7ccccce9d3c4782a90b06cb22dcacf76d46e63cf072369605",
+      "path": "fare-0030-controls1.stderr",
+      "stored_sha256": "3e6bd91c0dd63e25e33853a7028f300b814d833cc60a2c2e758c8c9342bc52bb"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls1.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c520bcace61b91d3d4ab66ce631af2befdd8a9ad95518e8993841d57eba84f9d",
+      "path": "fare-0030-controls2/authored-value-structured.json",
+      "stored_sha256": "c520bcace61b91d3d4ab66ce631af2befdd8a9ad95518e8993841d57eba84f9d"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls2/authored-value-text/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "bc00a038363d6b0f88aa0ccaf0b59fd98642778b0097b074288b95da993e3d69",
+      "path": "fare-0030-controls2/authored-value-text/main.ae",
+      "stored_sha256": "bc00a038363d6b0f88aa0ccaf0b59fd98642778b0097b074288b95da993e3d69"
+    },
+    {
+      "exact": true,
+      "original_sha256": "3297f3bb94f18c209d9d93c35ce68915a69e3e5e49171527f18a1dee7e692fb1",
+      "path": "fare-0030-controls2/authored-value-text/tariff.ae",
+      "stored_sha256": "3297f3bb94f18c209d9d93c35ce68915a69e3e5e49171527f18a1dee7e692fb1"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls2/authored-value-text/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "2501b44874f1126cf1fe9c4f58f9f10927b0a2fc39067451481cca9554e5be6d",
+      "path": "fare-0030-controls2/authored-value-text-build.receipt.json",
+      "stored_sha256": "2501b44874f1126cf1fe9c4f58f9f10927b0a2fc39067451481cca9554e5be6d"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls2/authored-value-text-build.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": false,
+      "original_sha256": "26da42768873f670707d426b94ccd8ee23c50c29518b7707d438af6c937b0019",
+      "path": "fare-0030-controls2/authored-value-text-build.stdout",
+      "stored_sha256": "d5a51b65eacb7d8c643d098db602ae116b13bf05d38a3a70eeeb4692945d7029"
+    },
+    {
+      "exact": true,
+      "original_sha256": "9605a8e1dd7a32a5edec8860f60859c42aee8d1bb93fda9d2c7beb25dfb69e43",
+      "path": "fare-0030-controls2/authored-value-text-check.receipt.json",
+      "stored_sha256": "9605a8e1dd7a32a5edec8860f60859c42aee8d1bb93fda9d2c7beb25dfb69e43"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls2/authored-value-text-check.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls2/authored-value-text-check.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4f203242f0a090ae81413f15cd1ab110be6d035fd6dc3fe62ce4e703f6bdb3eb",
+      "path": "fare-0030-controls2/authored-value-text-write.receipt.json",
+      "stored_sha256": "4f203242f0a090ae81413f15cd1ab110be6d035fd6dc3fe62ce4e703f6bdb3eb"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls2/authored-value-text-write.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls2/authored-value-text-write.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "add8bcf752d45630091318a4185f32a4d7bb6c3d93558ea403b206bf60630cf3",
+      "path": "fare-0030-controls2/authored-value-text.aeth",
+      "stored_sha256": "add8bcf752d45630091318a4185f32a4d7bb6c3d93558ea403b206bf60630cf3"
+    },
+    {
+      "exact": true,
+      "original_sha256": "d61eb1c49ec1d3d97ec6209d10ae5e97004ad27f5268ae85a505a25ecefc4bb7",
+      "path": "fare-0030-controls2/authored-value-text.diff",
+      "stored_sha256": "d61eb1c49ec1d3d97ec6209d10ae5e97004ad27f5268ae85a505a25ecefc4bb7"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls2/base/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c089cd603b30db58e53e344cdf09af0a320e5cdd88be439d4a8c51ce1e495adb",
+      "path": "fare-0030-controls2/base/main.ae",
+      "stored_sha256": "c089cd603b30db58e53e344cdf09af0a320e5cdd88be439d4a8c51ce1e495adb"
+    },
+    {
+      "exact": true,
+      "original_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580",
+      "path": "fare-0030-controls2/base/tariff.ae",
+      "stored_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls2/base/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": false,
+      "original_sha256": "298faef68a78979dea2c3237f0c183179478e504310811587ef8ec5c78f2bb57",
+      "path": "fare-0030-controls2/launch.stderr.txt",
+      "stored_sha256": "b5bea4b0593d33fe45cf7642ca94bbe3f1e86e1974bb36887d5a5288ad4fa276"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls2/launch.stdout.txt",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "d8dc78ac712e8453276ae5cc41f3be2f3689c8371904669971bf0c8754609cbc",
+      "path": "fare-0030-controls2/offline-freeze.json",
+      "stored_sha256": "d8dc78ac712e8453276ae5cc41f3be2f3689c8371904669971bf0c8754609cbc"
+    },
+    {
+      "exact": true,
+      "original_sha256": "b4ee955f6bb825b44a933f649fbb7c3029a91dfebd75a908c8cbbea7843b4f7a",
+      "path": "fare-0030-controls2/preflight.py",
+      "stored_sha256": "b4ee955f6bb825b44a933f649fbb7c3029a91dfebd75a908c8cbbea7843b4f7a"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-controls2/source-seed.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls2/source-seed.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51",
+      "path": "fare-0030-controls2/source-seed.stdout",
+      "stored_sha256": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4f203242f0a090ae81413f15cd1ab110be6d035fd6dc3fe62ce4e703f6bdb3eb",
+      "path": "fare-0030-controls2/source-text.receipt.json",
+      "stored_sha256": "4f203242f0a090ae81413f15cd1ab110be6d035fd6dc3fe62ce4e703f6bdb3eb"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls2/source-text.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls2/source-text.stdout",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": false,
+      "original_sha256": "298faef68a78979dea2c3237f0c183179478e504310811587ef8ec5c78f2bb57",
+      "path": "fare-0030-controls2.stderr",
+      "stored_sha256": "b5bea4b0593d33fe45cf7642ca94bbe3f1e86e1974bb36887d5a5288ad4fa276"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls2.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls3/authored-sum-semantic/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2",
+      "path": "fare-0030-controls3/authored-sum-semantic/main.ae",
+      "stored_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e798d5faab757857e80481df93938ac180c411e8c1e2901c5fcfeba6f9c24eda",
+      "path": "fare-0030-controls3/authored-sum-semantic/tariff.ae",
+      "stored_sha256": "e798d5faab757857e80481df93938ac180c411e8c1e2901c5fcfeba6f9c24eda"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls3/authored-sum-semantic/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "8b3b9eecbecc4d9a65def9d299cbd599d1f57421bdcab7645c677cc974ef62d0",
+      "path": "fare-0030-controls3/authored-sum-semantic-build.receipt.json",
+      "stored_sha256": "8b3b9eecbecc4d9a65def9d299cbd599d1f57421bdcab7645c677cc974ef62d0"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-sum-semantic-build.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": false,
+      "original_sha256": "c7b1f95e3a05a3c87a37072ec8560457f0b094b2119b3c52bb1d5e16eeba6279",
+      "path": "fare-0030-controls3/authored-sum-semantic-build.stdout",
+      "stored_sha256": "3665f49322f5088e83177dabaa07773352f588d42d4e394b1672b4ed2aa74219"
+    },
+    {
+      "exact": true,
+      "original_sha256": "d3da54ea7858e76e6b51af282838249dff0b6bf02390754893b8d6b51a9b8e78",
+      "path": "fare-0030-controls3/authored-sum-semantic-bundle.json",
+      "stored_sha256": "d3da54ea7858e76e6b51af282838249dff0b6bf02390754893b8d6b51a9b8e78"
+    },
+    {
+      "exact": true,
+      "original_sha256": "31b3a3fc9a87322b2a809590af844485e67a5517f6bf53381efc288a9d062255",
+      "path": "fare-0030-controls3/authored-sum-semantic-bundle.receipt.json",
+      "stored_sha256": "31b3a3fc9a87322b2a809590af844485e67a5517f6bf53381efc288a9d062255"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-sum-semantic-bundle.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-sum-semantic-bundle.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "ef95ec929c8a33e0bd7167e4130edca5acdc9ded7a125a53f72c7a4d00c6628f",
+      "path": "fare-0030-controls3/authored-sum-semantic-grade.json",
+      "stored_sha256": "ef95ec929c8a33e0bd7167e4130edca5acdc9ded7a125a53f72c7a4d00c6628f"
+    },
+    {
+      "exact": true,
+      "original_sha256": "04497bc8890f5a38045f62a0fde63ac527a825a9cbec03f153d1abcdbbd64111",
+      "path": "fare-0030-controls3/authored-sum-semantic-plan.receipt.json",
+      "stored_sha256": "04497bc8890f5a38045f62a0fde63ac527a825a9cbec03f153d1abcdbbd64111"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-sum-semantic-plan.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "6768d2a9e4748a51307981f4e10892bc188d788fb2aae49bc67606660a53328e",
+      "path": "fare-0030-controls3/authored-sum-semantic-plan.stdout",
+      "stored_sha256": "6768d2a9e4748a51307981f4e10892bc188d788fb2aae49bc67606660a53328e"
+    },
+    {
+      "exact": true,
+      "original_sha256": "181e20cb348c03432d3b5e1aecc08ecf2fbbe059a292412e295781c7ab28e72a",
+      "path": "fare-0030-controls3/authored-sum-semantic-request.json",
+      "stored_sha256": "181e20cb348c03432d3b5e1aecc08ecf2fbbe059a292412e295781c7ab28e72a"
+    },
+    {
+      "exact": true,
+      "original_sha256": "dc97338d21a00be4de01f41836546533e8653790bf24be5672652daca3e8b9b0",
+      "path": "fare-0030-controls3/authored-sum-semantic.aeth",
+      "stored_sha256": "dc97338d21a00be4de01f41836546533e8653790bf24be5672652daca3e8b9b0"
+    },
+    {
+      "exact": true,
+      "original_sha256": "faabe7b5c1b4fa4f5704ced11ea8e06aa0e92f852a72a6c85dd86fd828c767c7",
+      "path": "fare-0030-controls3/authored-sum-structured.json",
+      "stored_sha256": "faabe7b5c1b4fa4f5704ced11ea8e06aa0e92f852a72a6c85dd86fd828c767c7"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls3/authored-sum-text/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2",
+      "path": "fare-0030-controls3/authored-sum-text/main.ae",
+      "stored_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e798d5faab757857e80481df93938ac180c411e8c1e2901c5fcfeba6f9c24eda",
+      "path": "fare-0030-controls3/authored-sum-text/tariff.ae",
+      "stored_sha256": "e798d5faab757857e80481df93938ac180c411e8c1e2901c5fcfeba6f9c24eda"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls3/authored-sum-text/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "8b3b9eecbecc4d9a65def9d299cbd599d1f57421bdcab7645c677cc974ef62d0",
+      "path": "fare-0030-controls3/authored-sum-text-build.receipt.json",
+      "stored_sha256": "8b3b9eecbecc4d9a65def9d299cbd599d1f57421bdcab7645c677cc974ef62d0"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-sum-text-build.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": false,
+      "original_sha256": "c0a15b7814be133be6c32087eba49f932310a860b014b2c50b9288ec5b3342b0",
+      "path": "fare-0030-controls3/authored-sum-text-build.stdout",
+      "stored_sha256": "3689a468847414cdf8e20a075577ecc4cfa2dd5402a460264f8642c2ee3069c0"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-controls3/authored-sum-text-check.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-sum-text-check.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-sum-text-check.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "ef95ec929c8a33e0bd7167e4130edca5acdc9ded7a125a53f72c7a4d00c6628f",
+      "path": "fare-0030-controls3/authored-sum-text-grade.json",
+      "stored_sha256": "ef95ec929c8a33e0bd7167e4130edca5acdc9ded7a125a53f72c7a4d00c6628f"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-controls3/authored-sum-text-write.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-sum-text-write.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-sum-text-write.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "dc97338d21a00be4de01f41836546533e8653790bf24be5672652daca3e8b9b0",
+      "path": "fare-0030-controls3/authored-sum-text.aeth",
+      "stored_sha256": "dc97338d21a00be4de01f41836546533e8653790bf24be5672652daca3e8b9b0"
+    },
+    {
+      "exact": true,
+      "original_sha256": "644a9d2dd0ce43fbaf6eab82e16c32508f65908a8d7b0250b6daa3e962b7299f",
+      "path": "fare-0030-controls3/authored-sum-text.diff",
+      "stored_sha256": "644a9d2dd0ce43fbaf6eab82e16c32508f65908a8d7b0250b6daa3e962b7299f"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls3/authored-value-semantic/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2",
+      "path": "fare-0030-controls3/authored-value-semantic/main.ae",
+      "stored_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "3297f3bb94f18c209d9d93c35ce68915a69e3e5e49171527f18a1dee7e692fb1",
+      "path": "fare-0030-controls3/authored-value-semantic/tariff.ae",
+      "stored_sha256": "3297f3bb94f18c209d9d93c35ce68915a69e3e5e49171527f18a1dee7e692fb1"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls3/authored-value-semantic/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "a62377b1d221dc18bf3441867843a63f4db9fc109a5c9b8cd23eb363c9bf2db7",
+      "path": "fare-0030-controls3/authored-value-semantic-build.receipt.json",
+      "stored_sha256": "a62377b1d221dc18bf3441867843a63f4db9fc109a5c9b8cd23eb363c9bf2db7"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-value-semantic-build.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": false,
+      "original_sha256": "933062d199f0172205f17879ca3e5a7ad38d6db66179093711595c6b9972193f",
+      "path": "fare-0030-controls3/authored-value-semantic-build.stdout",
+      "stored_sha256": "bca4d30ee5a17009ff8e102d1589be142ae86c4dbc150d9bfbcecb9a9709922c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e59218c3728dc58a887ebd7fdb6b946518c5af5d33e38263ceeaa685b0ad56bc",
+      "path": "fare-0030-controls3/authored-value-semantic-bundle.json",
+      "stored_sha256": "e59218c3728dc58a887ebd7fdb6b946518c5af5d33e38263ceeaa685b0ad56bc"
+    },
+    {
+      "exact": true,
+      "original_sha256": "04497bc8890f5a38045f62a0fde63ac527a825a9cbec03f153d1abcdbbd64111",
+      "path": "fare-0030-controls3/authored-value-semantic-bundle.receipt.json",
+      "stored_sha256": "04497bc8890f5a38045f62a0fde63ac527a825a9cbec03f153d1abcdbbd64111"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-value-semantic-bundle.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-value-semantic-bundle.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "5eb00c880e3a5d22127607cb13de11afee8c8535b6d1d38cbda3e23c3e2e5adf",
+      "path": "fare-0030-controls3/authored-value-semantic-grade.json",
+      "stored_sha256": "5eb00c880e3a5d22127607cb13de11afee8c8535b6d1d38cbda3e23c3e2e5adf"
+    },
+    {
+      "exact": true,
+      "original_sha256": "04497bc8890f5a38045f62a0fde63ac527a825a9cbec03f153d1abcdbbd64111",
+      "path": "fare-0030-controls3/authored-value-semantic-plan.receipt.json",
+      "stored_sha256": "04497bc8890f5a38045f62a0fde63ac527a825a9cbec03f153d1abcdbbd64111"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-value-semantic-plan.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "b0e8baef3ef8d6cf7da3cae0dd1dda1b3a9b235632e33c662557ee6f46bc8387",
+      "path": "fare-0030-controls3/authored-value-semantic-plan.stdout",
+      "stored_sha256": "b0e8baef3ef8d6cf7da3cae0dd1dda1b3a9b235632e33c662557ee6f46bc8387"
+    },
+    {
+      "exact": true,
+      "original_sha256": "21447318e0dd04d1ef365d5259301968353dfa23fe4825d0475119f02e230830",
+      "path": "fare-0030-controls3/authored-value-semantic-request.json",
+      "stored_sha256": "21447318e0dd04d1ef365d5259301968353dfa23fe4825d0475119f02e230830"
+    },
+    {
+      "exact": true,
+      "original_sha256": "10d5fb9553bc23cf10f816da8f53dc518a572e095f1b9854fed6933f41b0ad26",
+      "path": "fare-0030-controls3/authored-value-semantic.aeth",
+      "stored_sha256": "10d5fb9553bc23cf10f816da8f53dc518a572e095f1b9854fed6933f41b0ad26"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c520bcace61b91d3d4ab66ce631af2befdd8a9ad95518e8993841d57eba84f9d",
+      "path": "fare-0030-controls3/authored-value-structured.json",
+      "stored_sha256": "c520bcace61b91d3d4ab66ce631af2befdd8a9ad95518e8993841d57eba84f9d"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls3/authored-value-text/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2",
+      "path": "fare-0030-controls3/authored-value-text/main.ae",
+      "stored_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "3297f3bb94f18c209d9d93c35ce68915a69e3e5e49171527f18a1dee7e692fb1",
+      "path": "fare-0030-controls3/authored-value-text/tariff.ae",
+      "stored_sha256": "3297f3bb94f18c209d9d93c35ce68915a69e3e5e49171527f18a1dee7e692fb1"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls3/authored-value-text/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "7987f53eccf9dfb95f247fd44c1e66bc773ce04a87b670732625777a48d99946",
+      "path": "fare-0030-controls3/authored-value-text-build.receipt.json",
+      "stored_sha256": "7987f53eccf9dfb95f247fd44c1e66bc773ce04a87b670732625777a48d99946"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-value-text-build.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": false,
+      "original_sha256": "fd91cf50878267eec7fff43363fb0b657c79bd8cdbd840760667e2287f5471f7",
+      "path": "fare-0030-controls3/authored-value-text-build.stdout",
+      "stored_sha256": "91091ab6ccf0b401790b63632bbd11019be34c1140cdb4138ffe235985f29315"
+    },
+    {
+      "exact": true,
+      "original_sha256": "6f4af9c9b617b3452e27e2d55ce63b49d3c348be96c614a9a00699ecbb3d19c3",
+      "path": "fare-0030-controls3/authored-value-text-check.receipt.json",
+      "stored_sha256": "6f4af9c9b617b3452e27e2d55ce63b49d3c348be96c614a9a00699ecbb3d19c3"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-value-text-check.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-value-text-check.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "5eb00c880e3a5d22127607cb13de11afee8c8535b6d1d38cbda3e23c3e2e5adf",
+      "path": "fare-0030-controls3/authored-value-text-grade.json",
+      "stored_sha256": "5eb00c880e3a5d22127607cb13de11afee8c8535b6d1d38cbda3e23c3e2e5adf"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-controls3/authored-value-text-write.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-value-text-write.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/authored-value-text-write.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "10d5fb9553bc23cf10f816da8f53dc518a572e095f1b9854fed6933f41b0ad26",
+      "path": "fare-0030-controls3/authored-value-text.aeth",
+      "stored_sha256": "10d5fb9553bc23cf10f816da8f53dc518a572e095f1b9854fed6933f41b0ad26"
+    },
+    {
+      "exact": true,
+      "original_sha256": "be1fb82880ca9db9535740f7f9c23cba49a9d8f35dcb6d0cf70dc03c5c97fd13",
+      "path": "fare-0030-controls3/authored-value-text.diff",
+      "stored_sha256": "be1fb82880ca9db9535740f7f9c23cba49a9d8f35dcb6d0cf70dc03c5c97fd13"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls3/base/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546",
+      "path": "fare-0030-controls3/base/main.ae",
+      "stored_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546"
+    },
+    {
+      "exact": true,
+      "original_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580",
+      "path": "fare-0030-controls3/base/tariff.ae",
+      "stored_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls3/base/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls3/baseline/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546",
+      "path": "fare-0030-controls3/baseline/main.ae",
+      "stored_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546"
+    },
+    {
+      "exact": true,
+      "original_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580",
+      "path": "fare-0030-controls3/baseline/tariff.ae",
+      "stored_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls3/baseline/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "a62377b1d221dc18bf3441867843a63f4db9fc109a5c9b8cd23eb363c9bf2db7",
+      "path": "fare-0030-controls3/baseline-build.receipt.json",
+      "stored_sha256": "a62377b1d221dc18bf3441867843a63f4db9fc109a5c9b8cd23eb363c9bf2db7"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/baseline-build.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": false,
+      "original_sha256": "353e302b1122b06ded4bcd201d2d683c73bd4d91426c3a102d71a1570e45aa8e",
+      "path": "fare-0030-controls3/baseline-build.stdout",
+      "stored_sha256": "6d8beed166e335c6b5646605cf2d68ba12fed1b3205c22d5b9828a9895ddd808"
+    },
+    {
+      "exact": true,
+      "original_sha256": "bb1e04346861519dfed1e83a0499b4fce0bf8b60fa5ad6e4c3e4499ada609c08",
+      "path": "fare-0030-controls3/baseline-grade.json",
+      "stored_sha256": "bb1e04346861519dfed1e83a0499b4fce0bf8b60fa5ad6e4c3e4499ada609c08"
+    },
+    {
+      "exact": true,
+      "original_sha256": "ff1ee055b544cde96e7990063cd6dfedde1832a9f6c9af423e0649f8912fe93e",
+      "path": "fare-0030-controls3/baseline.aeth",
+      "stored_sha256": "ff1ee055b544cde96e7990063cd6dfedde1832a9f6c9af423e0649f8912fe93e"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls3/caller-only/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2",
+      "path": "fare-0030-controls3/caller-only/main.ae",
+      "stored_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580",
+      "path": "fare-0030-controls3/caller-only/tariff.ae",
+      "stored_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls3/caller-only/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "a62377b1d221dc18bf3441867843a63f4db9fc109a5c9b8cd23eb363c9bf2db7",
+      "path": "fare-0030-controls3/caller-only-build.receipt.json",
+      "stored_sha256": "a62377b1d221dc18bf3441867843a63f4db9fc109a5c9b8cd23eb363c9bf2db7"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/caller-only-build.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": false,
+      "original_sha256": "f060ff73c1f9a9d872e30fb09d8eda26abe9864eef2ef4931765b909295c9d04",
+      "path": "fare-0030-controls3/caller-only-build.stdout",
+      "stored_sha256": "cce4f05857ef1fe2457003751ec32d6095bf9a08bdac6d751e0e8b96cab69b00"
+    },
+    {
+      "exact": true,
+      "original_sha256": "f3ce70f18645b69363c1cd458a7613c3383cd69f277e9a93e955e947812db0c5",
+      "path": "fare-0030-controls3/caller-only-grade.json",
+      "stored_sha256": "f3ce70f18645b69363c1cd458a7613c3383cd69f277e9a93e955e947812db0c5"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4430d4297896caef63aa80d16d5016262f93fc36de7b71335185b092d4ac1383",
+      "path": "fare-0030-controls3/caller-only.aeth",
+      "stored_sha256": "4430d4297896caef63aa80d16d5016262f93fc36de7b71335185b092d4ac1383"
+    },
+    {
+      "exact": true,
+      "original_sha256": "cdfc3e979301c2a7b2d79400a60a5a51e495b25b55416d5d81d8a8383ab021a0",
+      "path": "fare-0030-controls3/controls.json",
+      "stored_sha256": "cdfc3e979301c2a7b2d79400a60a5a51e495b25b55416d5d81d8a8383ab021a0"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls3/hardcoded-semantic/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2",
+      "path": "fare-0030-controls3/hardcoded-semantic/main.ae",
+      "stored_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "b1f5c8c3d29786adf34d08f94dd10ec1233953bce0ee790754beca5d48a4571b",
+      "path": "fare-0030-controls3/hardcoded-semantic/tariff.ae",
+      "stored_sha256": "b1f5c8c3d29786adf34d08f94dd10ec1233953bce0ee790754beca5d48a4571b"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls3/hardcoded-semantic/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "8b3b9eecbecc4d9a65def9d299cbd599d1f57421bdcab7645c677cc974ef62d0",
+      "path": "fare-0030-controls3/hardcoded-semantic-build.receipt.json",
+      "stored_sha256": "8b3b9eecbecc4d9a65def9d299cbd599d1f57421bdcab7645c677cc974ef62d0"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/hardcoded-semantic-build.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": false,
+      "original_sha256": "675c04a193ab2e50529ed71603ea4697e2aaf676439f62bd40195300a02cb9e3",
+      "path": "fare-0030-controls3/hardcoded-semantic-build.stdout",
+      "stored_sha256": "32250bfde8738ddfca22f988821cb829a399e966d4143dc0b0605477bd7e3dc8"
+    },
+    {
+      "exact": true,
+      "original_sha256": "a48804f3779f7f7d864e76d11acbc34dcadbb273e7b2e0eb6d4381f4a08468d5",
+      "path": "fare-0030-controls3/hardcoded-semantic-bundle.json",
+      "stored_sha256": "a48804f3779f7f7d864e76d11acbc34dcadbb273e7b2e0eb6d4381f4a08468d5"
+    },
+    {
+      "exact": true,
+      "original_sha256": "6e439b17fb3703fed218e9da9365ba9d29ead508a45b4d73bedc72ca04806944",
+      "path": "fare-0030-controls3/hardcoded-semantic-bundle.receipt.json",
+      "stored_sha256": "6e439b17fb3703fed218e9da9365ba9d29ead508a45b4d73bedc72ca04806944"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/hardcoded-semantic-bundle.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/hardcoded-semantic-bundle.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "65d607287ab36456012e8ef6a7491b162ecefdd6cf90d1442ed18dd2696063e3",
+      "path": "fare-0030-controls3/hardcoded-semantic-grade.json",
+      "stored_sha256": "65d607287ab36456012e8ef6a7491b162ecefdd6cf90d1442ed18dd2696063e3"
+    },
+    {
+      "exact": true,
+      "original_sha256": "befef5be7b1c2adb2479db08ae40cf4e0d2e866e3f30bca4d36a08cd2b852552",
+      "path": "fare-0030-controls3/hardcoded-semantic-plan.receipt.json",
+      "stored_sha256": "befef5be7b1c2adb2479db08ae40cf4e0d2e866e3f30bca4d36a08cd2b852552"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/hardcoded-semantic-plan.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "483bd1d445e4a286f25bf47525f392acb591a8a8d2580f293558a5bb1d7223c3",
+      "path": "fare-0030-controls3/hardcoded-semantic-plan.stdout",
+      "stored_sha256": "483bd1d445e4a286f25bf47525f392acb591a8a8d2580f293558a5bb1d7223c3"
+    },
+    {
+      "exact": true,
+      "original_sha256": "feeee1aad62be6cf9f989bcf857834bb9c54ec2786fe79fb52d0cbf64235e798",
+      "path": "fare-0030-controls3/hardcoded-semantic-request.json",
+      "stored_sha256": "feeee1aad62be6cf9f989bcf857834bb9c54ec2786fe79fb52d0cbf64235e798"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c37e4246090c4bfc5f990bd7e9484440f38f14e9cd0e565470145b783c156f44",
+      "path": "fare-0030-controls3/hardcoded-semantic.aeth",
+      "stored_sha256": "c37e4246090c4bfc5f990bd7e9484440f38f14e9cd0e565470145b783c156f44"
+    },
+    {
+      "exact": true,
+      "original_sha256": "6d4ccb35d25c0f21398f99180b461be0d8e7c11cb8926ac1de9fc964083efeb6",
+      "path": "fare-0030-controls3/hardcoded-structured.json",
+      "stored_sha256": "6d4ccb35d25c0f21398f99180b461be0d8e7c11cb8926ac1de9fc964083efeb6"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls3/hardcoded-text/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2",
+      "path": "fare-0030-controls3/hardcoded-text/main.ae",
+      "stored_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "b1f5c8c3d29786adf34d08f94dd10ec1233953bce0ee790754beca5d48a4571b",
+      "path": "fare-0030-controls3/hardcoded-text/tariff.ae",
+      "stored_sha256": "b1f5c8c3d29786adf34d08f94dd10ec1233953bce0ee790754beca5d48a4571b"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls3/hardcoded-text/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "885f9f49c11d3785d429dc77c5d9c9437fc9f924a62e8c30fa5e381bf0399a02",
+      "path": "fare-0030-controls3/hardcoded-text-build.receipt.json",
+      "stored_sha256": "885f9f49c11d3785d429dc77c5d9c9437fc9f924a62e8c30fa5e381bf0399a02"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/hardcoded-text-build.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": false,
+      "original_sha256": "fd6145037fda0080b50c229000bd7bd2df79db10f50ea3576c1829f8809a79a8",
+      "path": "fare-0030-controls3/hardcoded-text-build.stdout",
+      "stored_sha256": "f9d68bc20adae7fa1e79ad046686f69052b847067fd92557a58b03aa03c261e5"
+    },
+    {
+      "exact": true,
+      "original_sha256": "9605a8e1dd7a32a5edec8860f60859c42aee8d1bb93fda9d2c7beb25dfb69e43",
+      "path": "fare-0030-controls3/hardcoded-text-check.receipt.json",
+      "stored_sha256": "9605a8e1dd7a32a5edec8860f60859c42aee8d1bb93fda9d2c7beb25dfb69e43"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/hardcoded-text-check.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/hardcoded-text-check.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "65d607287ab36456012e8ef6a7491b162ecefdd6cf90d1442ed18dd2696063e3",
+      "path": "fare-0030-controls3/hardcoded-text-grade.json",
+      "stored_sha256": "65d607287ab36456012e8ef6a7491b162ecefdd6cf90d1442ed18dd2696063e3"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-controls3/hardcoded-text-write.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/hardcoded-text-write.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/hardcoded-text-write.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c37e4246090c4bfc5f990bd7e9484440f38f14e9cd0e565470145b783c156f44",
+      "path": "fare-0030-controls3/hardcoded-text.aeth",
+      "stored_sha256": "c37e4246090c4bfc5f990bd7e9484440f38f14e9cd0e565470145b783c156f44"
+    },
+    {
+      "exact": true,
+      "original_sha256": "a51f59fd829ac41743a09968cd7075a85d2d38ec01e6a6fb3ea03aa827253c99",
+      "path": "fare-0030-controls3/hardcoded-text.diff",
+      "stored_sha256": "a51f59fd829ac41743a09968cd7075a85d2d38ec01e6a6fb3ea03aa827253c99"
+    },
+    {
+      "exact": true,
+      "original_sha256": "1f6ae2318d51bb7d4a1526160ee87a60a7f7b5d669b9a10747c3abbe7a6862cf",
+      "path": "fare-0030-controls3/offline-freeze.json",
+      "stored_sha256": "1f6ae2318d51bb7d4a1526160ee87a60a7f7b5d669b9a10747c3abbe7a6862cf"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-controls3/policy-only/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546",
+      "path": "fare-0030-controls3/policy-only/main.ae",
+      "stored_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546"
+    },
+    {
+      "exact": true,
+      "original_sha256": "3297f3bb94f18c209d9d93c35ce68915a69e3e5e49171527f18a1dee7e692fb1",
+      "path": "fare-0030-controls3/policy-only/tariff.ae",
+      "stored_sha256": "3297f3bb94f18c209d9d93c35ce68915a69e3e5e49171527f18a1dee7e692fb1"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls3/policy-only/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "885f9f49c11d3785d429dc77c5d9c9437fc9f924a62e8c30fa5e381bf0399a02",
+      "path": "fare-0030-controls3/policy-only-build.receipt.json",
+      "stored_sha256": "885f9f49c11d3785d429dc77c5d9c9437fc9f924a62e8c30fa5e381bf0399a02"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/policy-only-build.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": false,
+      "original_sha256": "67cdbe5d927d60ee49281ffe3c8030d6c6825eedb47f635724924fd637f0b3d6",
+      "path": "fare-0030-controls3/policy-only-build.stdout",
+      "stored_sha256": "405f7a47364bccfff00f5522b4ddeecc594562a3e6e452f5bc018432c1028cf2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "1a379f56efdb7889720a9661e5274db5238e02487e3dc8b260ea17ec61254316",
+      "path": "fare-0030-controls3/policy-only-grade.json",
+      "stored_sha256": "1a379f56efdb7889720a9661e5274db5238e02487e3dc8b260ea17ec61254316"
+    },
+    {
+      "exact": true,
+      "original_sha256": "2b6a8f92763f589744b6c1c8868dd02b651c919d1ab937705a3f4d420e317763",
+      "path": "fare-0030-controls3/policy-only.aeth",
+      "stored_sha256": "2b6a8f92763f589744b6c1c8868dd02b651c919d1ab937705a3f4d420e317763"
+    },
+    {
+      "exact": true,
+      "original_sha256": "cb54478c3c929549965dadaa5f690416c3fae0bd4c170561dcd9370e9d3e0e63",
+      "path": "fare-0030-controls3/source-seed.receipt.json",
+      "stored_sha256": "cb54478c3c929549965dadaa5f690416c3fae0bd4c170561dcd9370e9d3e0e63"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/source-seed.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51",
+      "path": "fare-0030-controls3/source-seed.stdout",
+      "stored_sha256": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51"
+    },
+    {
+      "exact": true,
+      "original_sha256": "6f4af9c9b617b3452e27e2d55ce63b49d3c348be96c614a9a00699ecbb3d19c3",
+      "path": "fare-0030-controls3/source-text.receipt.json",
+      "stored_sha256": "6f4af9c9b617b3452e27e2d55ce63b49d3c348be96c614a9a00699ecbb3d19c3"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3/source-text.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-controls3/source-text.stdout",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-controls3.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "d22e4b27486d1617ad5e1e139f8181856174cef26a038b972c5ed60d05580108",
+      "path": "fare-0030-controls3.stdout",
+      "stored_sha256": "d22e4b27486d1617ad5e1e139f8181856174cef26a038b972c5ed60d05580108"
+    },
+    {
+      "exact": true,
+      "original_sha256": "9545bdecc03d0c233f8f8745c5d7d4af69e0360bc799eea02f61d8e6bea8ae0a",
+      "path": "fare-0030-freeze-hashes.txt",
+      "stored_sha256": "9545bdecc03d0c233f8f8745c5d7d4af69e0360bc799eea02f61d8e6bea8ae0a"
+    },
+    {
+      "exact": true,
+      "original_sha256": "d567c45b3f14e6e185d0e6c8592a3fd7ad18b36fc42138e4291e281b6be076b7",
+      "path": "fare-0030-inspect-control/18.stderr",
+      "stored_sha256": "d567c45b3f14e6e185d0e6c8592a3fd7ad18b36fc42138e4291e281b6be076b7"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-inspect-control/18.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-inspect-control/19.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "38050afe075a95290a24d6379960e171a276697b3acf4eab9f88765bf4bad0da",
+      "path": "fare-0030-inspect-control/19.stdout",
+      "stored_sha256": "38050afe075a95290a24d6379960e171a276697b3acf4eab9f88765bf4bad0da"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-live1/base/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546",
+      "path": "fare-0030-live1/base/main.ae",
+      "stored_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546"
+    },
+    {
+      "exact": true,
+      "original_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580",
+      "path": "fare-0030-live1/base/tariff.ae",
+      "stored_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-live1/base/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "1f6ae2318d51bb7d4a1526160ee87a60a7f7b5d669b9a10747c3abbe7a6862cf",
+      "path": "fare-0030-live1/offline-freeze.json",
+      "stored_sha256": "1f6ae2318d51bb7d4a1526160ee87a60a7f7b5d669b9a10747c3abbe7a6862cf"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-live1/source-seed.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live1/source-seed.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51",
+      "path": "fare-0030-live1/source-seed.stdout",
+      "stored_sha256": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-live1/source-text.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live1/source-text.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-live1/source-text.stdout",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": false,
+      "original_sha256": "1c4b59296c5f38c4c40793544c76aa7a972debd915daecb92bef443af0809245",
+      "path": "fare-0030-live1.stderr",
+      "stored_sha256": "3e1c4cb4c064f5db7ab8e4d9f5d4a39745478542d1efd7c0176da7357a73e284"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live1.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "d381bedb92c956193ca84f8f9e794fd5cfc15bb736681008bd7670f6e2f5f6e0",
+      "path": "fare-0030-live2/auth-negative-wire.json",
+      "stored_sha256": "d381bedb92c956193ca84f8f9e794fd5cfc15bb736681008bd7670f6e2f5f6e0"
+    },
+    {
+      "exact": true,
+      "original_sha256": "9956a1bd32a70211ff9f3c2e1af8a868de778deffa0689020fe5bea61027c713",
+      "path": "fare-0030-live2/auth-negative.http",
+      "stored_sha256": "9956a1bd32a70211ff9f3c2e1af8a868de778deffa0689020fe5bea61027c713"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-live2/base/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546",
+      "path": "fare-0030-live2/base/main.ae",
+      "stored_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546"
+    },
+    {
+      "exact": true,
+      "original_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580",
+      "path": "fare-0030-live2/base/tariff.ae",
+      "stored_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-live2/base/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "675a1a411cb0aff8305ad5b5f83737e19f9b9b5deddf1f8279a3858aee4293f9",
+      "path": "fare-0030-live2/health-1-wire.json",
+      "stored_sha256": "675a1a411cb0aff8305ad5b5f83737e19f9b9b5deddf1f8279a3858aee4293f9"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live2/health-1.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "581eb6624f8528aad9b0c17e6287c3c80bc0c97c868d9b875bf5f05b4eedf401",
+      "path": "fare-0030-live2/health-10-wire.json",
+      "stored_sha256": "581eb6624f8528aad9b0c17e6287c3c80bc0c97c868d9b875bf5f05b4eedf401"
+    },
+    {
+      "exact": true,
+      "original_sha256": "a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "path": "fare-0030-live2/health-10.http",
+      "stored_sha256": "a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff",
+      "path": "fare-0030-live2/health-2-wire.json",
+      "stored_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live2/health-2.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "24a5b55d01ec5f9aac9e3594af8b643791d43b1f4fafd346f4baf8e34a9ed1c2",
+      "path": "fare-0030-live2/health-3-wire.json",
+      "stored_sha256": "24a5b55d01ec5f9aac9e3594af8b643791d43b1f4fafd346f4baf8e34a9ed1c2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live2/health-3.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4df4e0719c0ec2e08d3b69d02bbe5b497b71ecc3a0be62869b5f144531576d8c",
+      "path": "fare-0030-live2/health-4-wire.json",
+      "stored_sha256": "4df4e0719c0ec2e08d3b69d02bbe5b497b71ecc3a0be62869b5f144531576d8c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live2/health-4.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4df4e0719c0ec2e08d3b69d02bbe5b497b71ecc3a0be62869b5f144531576d8c",
+      "path": "fare-0030-live2/health-5-wire.json",
+      "stored_sha256": "4df4e0719c0ec2e08d3b69d02bbe5b497b71ecc3a0be62869b5f144531576d8c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live2/health-5.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff",
+      "path": "fare-0030-live2/health-6-wire.json",
+      "stored_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live2/health-6.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e571b1829594831bd2e0eee44b38cd99cc4429ca8af6ae8ed82a67870057cd70",
+      "path": "fare-0030-live2/health-7-wire.json",
+      "stored_sha256": "e571b1829594831bd2e0eee44b38cd99cc4429ca8af6ae8ed82a67870057cd70"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live2/health-7.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e571b1829594831bd2e0eee44b38cd99cc4429ca8af6ae8ed82a67870057cd70",
+      "path": "fare-0030-live2/health-8-wire.json",
+      "stored_sha256": "e571b1829594831bd2e0eee44b38cd99cc4429ca8af6ae8ed82a67870057cd70"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live2/health-8.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e571b1829594831bd2e0eee44b38cd99cc4429ca8af6ae8ed82a67870057cd70",
+      "path": "fare-0030-live2/health-9-wire.json",
+      "stored_sha256": "e571b1829594831bd2e0eee44b38cd99cc4429ca8af6ae8ed82a67870057cd70"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live2/health-9.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "a62377b1d221dc18bf3441867843a63f4db9fc109a5c9b8cd23eb363c9bf2db7",
+      "path": "fare-0030-live2/inspect-call.receipt.json",
+      "stored_sha256": "a62377b1d221dc18bf3441867843a63f4db9fc109a5c9b8cd23eb363c9bf2db7"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live2/inspect-call.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "38050afe075a95290a24d6379960e171a276697b3acf4eab9f88765bf4bad0da",
+      "path": "fare-0030-live2/inspect-call.stdout",
+      "stored_sha256": "38050afe075a95290a24d6379960e171a276697b3acf4eab9f88765bf4bad0da"
+    },
+    {
+      "exact": true,
+      "original_sha256": "1f6ae2318d51bb7d4a1526160ee87a60a7f7b5d669b9a10747c3abbe7a6862cf",
+      "path": "fare-0030-live2/offline-freeze.json",
+      "stored_sha256": "1f6ae2318d51bb7d4a1526160ee87a60a7f7b5d669b9a10747c3abbe7a6862cf"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e947384d20aaab4cb53152bd1e3cb2abdf780e7a8a0252ca119e2a4fbea23008",
+      "path": "fare-0030-live2/outcomes.json",
+      "stored_sha256": "e947384d20aaab4cb53152bd1e3cb2abdf780e7a8a0252ca119e2a4fbea23008"
+    },
+    {
+      "exact": false,
+      "original_sha256": "f5e26b723e4bbe7bfefe11c043d6e5675b7a659443df5485b5d5b4a1dac517f7",
+      "path": "fare-0030-live2/runner.err.txt",
+      "stored_sha256": "c7f31e84e01a7bf7a4014a3471fd53ea814b9b42d66f610c5f4f722268190a14"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live2/runner.out.txt",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "7cd977fee855e42bd005f65e56b70882a44c5f5c941a772ab111f2104bccce56",
+      "path": "fare-0030-live2/semantic-count-wire.json",
+      "stored_sha256": "7cd977fee855e42bd005f65e56b70882a44c5f5c941a772ab111f2104bccce56"
+    },
+    {
+      "exact": true,
+      "original_sha256": "ac4212d57ffd4ba4e95bc72222dd1ad36d7f266dbdee34bbd576a5f67f764cd1",
+      "path": "fare-0030-live2/semantic-count.http",
+      "stored_sha256": "ac4212d57ffd4ba4e95bc72222dd1ad36d7f266dbdee34bbd576a5f67f764cd1"
+    },
+    {
+      "exact": true,
+      "original_sha256": "581eb6624f8528aad9b0c17e6287c3c80bc0c97c868d9b875bf5f05b4eedf401",
+      "path": "fare-0030-live2/semantic-render-wire.json",
+      "stored_sha256": "581eb6624f8528aad9b0c17e6287c3c80bc0c97c868d9b875bf5f05b4eedf401"
+    },
+    {
+      "exact": true,
+      "original_sha256": "8c38c358d268c09ae7570e578ccd1e041e734ee9a6a6e081ff498681649caeaf",
+      "path": "fare-0030-live2/semantic-render.http",
+      "stored_sha256": "8c38c358d268c09ae7570e578ccd1e041e734ee9a6a6e081ff498681649caeaf"
+    },
+    {
+      "exact": true,
+      "original_sha256": "a9c6eb08749f8ea34ce1e367043e9be5fc1a8dd30fd68ce3fd29bbbd1742e90c",
+      "path": "fare-0030-live2/semantic-request.json",
+      "stored_sha256": "a9c6eb08749f8ea34ce1e367043e9be5fc1a8dd30fd68ce3fd29bbbd1742e90c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-live2/source-seed.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live2/source-seed.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51",
+      "path": "fare-0030-live2/source-seed.stdout",
+      "stored_sha256": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-live2/source-text.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live2/source-text.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-live2/source-text.stdout",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edb81b45af100016d6212c0f24f20fdf32a7aa7b347b09f75776b983ccdb170b",
+      "path": "fare-0030-live2/text-count-wire.json",
+      "stored_sha256": "edb81b45af100016d6212c0f24f20fdf32a7aa7b347b09f75776b983ccdb170b"
+    },
+    {
+      "exact": true,
+      "original_sha256": "44c36849c3e4fe034cd6ad684fecb1f97a94a95b97d725cb5a12bff89aeb6733",
+      "path": "fare-0030-live2/text-count.http",
+      "stored_sha256": "44c36849c3e4fe034cd6ad684fecb1f97a94a95b97d725cb5a12bff89aeb6733"
+    },
+    {
+      "exact": true,
+      "original_sha256": "581eb6624f8528aad9b0c17e6287c3c80bc0c97c868d9b875bf5f05b4eedf401",
+      "path": "fare-0030-live2/text-render-wire.json",
+      "stored_sha256": "581eb6624f8528aad9b0c17e6287c3c80bc0c97c868d9b875bf5f05b4eedf401"
+    },
+    {
+      "exact": true,
+      "original_sha256": "7ef5a3a2382c01fd453168672a382579769f0b01e8b1b4ed6309c6495ad967be",
+      "path": "fare-0030-live2/text-render.http",
+      "stored_sha256": "7ef5a3a2382c01fd453168672a382579769f0b01e8b1b4ed6309c6495ad967be"
+    },
+    {
+      "exact": true,
+      "original_sha256": "62da539d17a9df60da30a0256fff5a459eba32cee243e0e434cd368121e4df45",
+      "path": "fare-0030-live2/text-request.json",
+      "stored_sha256": "62da539d17a9df60da30a0256fff5a459eba32cee243e0e434cd368121e4df45"
+    },
+    {
+      "exact": false,
+      "original_sha256": "0f70d749b92bcf18025c5fb8552fccdd025504f4be99220d11f32c1895e72681",
+      "path": "fare-0030-live2.stderr",
+      "stored_sha256": "d635e614f9de803b3b5e4e89fc8cecb1769fe8e55cda7eda7fdebdef6ba99385"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live2.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "a1c40debce44ec4f9414f8fb79385cac1bc8fe5b8b13ce82ef47a7864f8acc1e",
+      "path": "fare-0030-live3/admission.json",
+      "stored_sha256": "a1c40debce44ec4f9414f8fb79385cac1bc8fe5b8b13ce82ef47a7864f8acc1e"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c3955acd0216fda5f5027aa5b6fe7c966b4cdf1c6fdea548b419b4b2fa3aa81b",
+      "path": "fare-0030-live3/auth-negative-wire.json",
+      "stored_sha256": "c3955acd0216fda5f5027aa5b6fe7c966b4cdf1c6fdea548b419b4b2fa3aa81b"
+    },
+    {
+      "exact": true,
+      "original_sha256": "9956a1bd32a70211ff9f3c2e1af8a868de778deffa0689020fe5bea61027c713",
+      "path": "fare-0030-live3/auth-negative.http",
+      "stored_sha256": "9956a1bd32a70211ff9f3c2e1af8a868de778deffa0689020fe5bea61027c713"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-live3/base/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546",
+      "path": "fare-0030-live3/base/main.ae",
+      "stored_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546"
+    },
+    {
+      "exact": true,
+      "original_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580",
+      "path": "fare-0030-live3/base/tariff.ae",
+      "stored_sha256": "da1cea4d299259b886ca4e51c17a651bfedcbd0eaed6f6f422bdf05d7323c580"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-live3/base/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "fd2640153d3695f17e287513948896dd1d9b7266bda56864b2976961066462fb",
+      "path": "fare-0030-live3/health-1-wire.json",
+      "stored_sha256": "fd2640153d3695f17e287513948896dd1d9b7266bda56864b2976961066462fb"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live3/health-1.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edb81b45af100016d6212c0f24f20fdf32a7aa7b347b09f75776b983ccdb170b",
+      "path": "fare-0030-live3/health-10-wire.json",
+      "stored_sha256": "edb81b45af100016d6212c0f24f20fdf32a7aa7b347b09f75776b983ccdb170b"
+    },
+    {
+      "exact": true,
+      "original_sha256": "a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "path": "fare-0030-live3/health-10.http",
+      "stored_sha256": "a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff",
+      "path": "fare-0030-live3/health-2-wire.json",
+      "stored_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live3/health-2.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4df4e0719c0ec2e08d3b69d02bbe5b497b71ecc3a0be62869b5f144531576d8c",
+      "path": "fare-0030-live3/health-3-wire.json",
+      "stored_sha256": "4df4e0719c0ec2e08d3b69d02bbe5b497b71ecc3a0be62869b5f144531576d8c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live3/health-3.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff",
+      "path": "fare-0030-live3/health-4-wire.json",
+      "stored_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live3/health-4.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e571b1829594831bd2e0eee44b38cd99cc4429ca8af6ae8ed82a67870057cd70",
+      "path": "fare-0030-live3/health-5-wire.json",
+      "stored_sha256": "e571b1829594831bd2e0eee44b38cd99cc4429ca8af6ae8ed82a67870057cd70"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live3/health-5.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff",
+      "path": "fare-0030-live3/health-6-wire.json",
+      "stored_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live3/health-6.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff",
+      "path": "fare-0030-live3/health-7-wire.json",
+      "stored_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live3/health-7.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e571b1829594831bd2e0eee44b38cd99cc4429ca8af6ae8ed82a67870057cd70",
+      "path": "fare-0030-live3/health-8-wire.json",
+      "stored_sha256": "e571b1829594831bd2e0eee44b38cd99cc4429ca8af6ae8ed82a67870057cd70"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live3/health-8.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff",
+      "path": "fare-0030-live3/health-9-wire.json",
+      "stored_sha256": "4e3808d176fe08815ff69936731515838d5f3aeb0549a4d5a15287fbfa5e64ff"
+    },
+    {
+      "exact": true,
+      "original_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c",
+      "path": "fare-0030-live3/health-9.http",
+      "stored_sha256": "baa09177700f64520a799fd2628bb3663c1486b25e17e4a507f2e6c81bef957c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "dad013392a44a2c997be150c38d85c2dc2015bff0bf66e155eff3f2bdaf8d401",
+      "path": "fare-0030-live3/inspect-call.receipt.json",
+      "stored_sha256": "dad013392a44a2c997be150c38d85c2dc2015bff0bf66e155eff3f2bdaf8d401"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3/inspect-call.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "38050afe075a95290a24d6379960e171a276697b3acf4eab9f88765bf4bad0da",
+      "path": "fare-0030-live3/inspect-call.stdout",
+      "stored_sha256": "38050afe075a95290a24d6379960e171a276697b3acf4eab9f88765bf4bad0da"
+    },
+    {
+      "exact": true,
+      "original_sha256": "1f6ae2318d51bb7d4a1526160ee87a60a7f7b5d669b9a10747c3abbe7a6862cf",
+      "path": "fare-0030-live3/offline-freeze.json",
+      "stored_sha256": "1f6ae2318d51bb7d4a1526160ee87a60a7f7b5d669b9a10747c3abbe7a6862cf"
+    },
+    {
+      "exact": true,
+      "original_sha256": "b3478ad91e55544ad775126312bc139b217451041feda42440dfb5e6842178cf",
+      "path": "fare-0030-live3/outcomes.json",
+      "stored_sha256": "b3478ad91e55544ad775126312bc139b217451041feda42440dfb5e6842178cf"
+    },
+    {
+      "exact": false,
+      "original_sha256": "06020db58d2a77ff217118a6b2fc4e4c4dd1c64305438db3148571e67bc633e9",
+      "path": "fare-0030-live3/runner.err.txt",
+      "stored_sha256": "fcbd36e7d45be9e1c40846a4fbb46bbf61cf8394383233e7a2ccd9548234f94c"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3/runner.out.txt",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-live3/semantic/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546",
+      "path": "fare-0030-live3/semantic/main.ae",
+      "stored_sha256": "0a6c0abe6771503f840fa25288c8e25e0c94796584a065539c2463456396d546"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e2968daf3e1b663649ea1fd42bcd761fb288a61974953261bced4b5033870ad7",
+      "path": "fare-0030-live3/semantic/tariff.ae",
+      "stored_sha256": "e2968daf3e1b663649ea1fd42bcd761fb288a61974953261bced4b5033870ad7"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-live3/semantic/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "885f9f49c11d3785d429dc77c5d9c9437fc9f924a62e8c30fa5e381bf0399a02",
+      "path": "fare-0030-live3/semantic-build.receipt.json",
+      "stored_sha256": "885f9f49c11d3785d429dc77c5d9c9437fc9f924a62e8c30fa5e381bf0399a02"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3/semantic-build.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": false,
+      "original_sha256": "c533d0931f57f36a31934dba619cd4736cc071a23f991effde1bcbc8bc3200a7",
+      "path": "fare-0030-live3/semantic-build.stdout",
+      "stored_sha256": "7bb0622ac7a0698c51110133b6308c1fc36eb1f24bc2663862fb8b6c69087e91"
+    },
+    {
+      "exact": true,
+      "original_sha256": "f2ca2897d9d4210bba477f0b09d6d406898dfc06af5a854592bba31932917b77",
+      "path": "fare-0030-live3/semantic-bundle.json",
+      "stored_sha256": "f2ca2897d9d4210bba477f0b09d6d406898dfc06af5a854592bba31932917b77"
+    },
+    {
+      "exact": true,
+      "original_sha256": "04497bc8890f5a38045f62a0fde63ac527a825a9cbec03f153d1abcdbbd64111",
+      "path": "fare-0030-live3/semantic-bundle.receipt.json",
+      "stored_sha256": "04497bc8890f5a38045f62a0fde63ac527a825a9cbec03f153d1abcdbbd64111"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3/semantic-bundle.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3/semantic-bundle.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "581eb6624f8528aad9b0c17e6287c3c80bc0c97c868d9b875bf5f05b4eedf401",
+      "path": "fare-0030-live3/semantic-count-wire.json",
+      "stored_sha256": "581eb6624f8528aad9b0c17e6287c3c80bc0c97c868d9b875bf5f05b4eedf401"
+    },
+    {
+      "exact": true,
+      "original_sha256": "ac4212d57ffd4ba4e95bc72222dd1ad36d7f266dbdee34bbd576a5f67f764cd1",
+      "path": "fare-0030-live3/semantic-count.http",
+      "stored_sha256": "ac4212d57ffd4ba4e95bc72222dd1ad36d7f266dbdee34bbd576a5f67f764cd1"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c134246c810366e9fa8f9222fce2d48de85386ed5f2f2012d053a846530a747e",
+      "path": "fare-0030-live3/semantic-grade.json",
+      "stored_sha256": "c134246c810366e9fa8f9222fce2d48de85386ed5f2f2012d053a846530a747e"
+    },
+    {
+      "exact": true,
+      "original_sha256": "54b269fcfd206a5103c491b44cedaae2d4fdf5bc3c94945c6f735ed40c808eed",
+      "path": "fare-0030-live3/semantic-outcome.json",
+      "stored_sha256": "54b269fcfd206a5103c491b44cedaae2d4fdf5bc3c94945c6f735ed40c808eed"
+    },
+    {
+      "exact": true,
+      "original_sha256": "595b5322a7ba53d46513174147afe4ff90183c848a0270d0132a0f2a8b43beca",
+      "path": "fare-0030-live3/semantic-plan.receipt.json",
+      "stored_sha256": "595b5322a7ba53d46513174147afe4ff90183c848a0270d0132a0f2a8b43beca"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3/semantic-plan.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4f7f27e67b8de27c81dabdbf035e9bc3ae266babc03789b944f1b7500a4de31b",
+      "path": "fare-0030-live3/semantic-plan.stdout",
+      "stored_sha256": "4f7f27e67b8de27c81dabdbf035e9bc3ae266babc03789b944f1b7500a4de31b"
+    },
+    {
+      "exact": true,
+      "original_sha256": "7cd977fee855e42bd005f65e56b70882a44c5f5c941a772ab111f2104bccce56",
+      "path": "fare-0030-live3/semantic-render-wire.json",
+      "stored_sha256": "7cd977fee855e42bd005f65e56b70882a44c5f5c941a772ab111f2104bccce56"
+    },
+    {
+      "exact": true,
+      "original_sha256": "8c38c358d268c09ae7570e578ccd1e041e734ee9a6a6e081ff498681649caeaf",
+      "path": "fare-0030-live3/semantic-render.http",
+      "stored_sha256": "8c38c358d268c09ae7570e578ccd1e041e734ee9a6a6e081ff498681649caeaf"
+    },
+    {
+      "exact": true,
+      "original_sha256": "244bf8e18407d2a8818c6e6bd431295cb89b2de46b3c659cabc8c013892ecb4f",
+      "path": "fare-0030-live3/semantic-reply-wire.json",
+      "stored_sha256": "244bf8e18407d2a8818c6e6bd431295cb89b2de46b3c659cabc8c013892ecb4f"
+    },
+    {
+      "exact": true,
+      "original_sha256": "4be79f52e67bbc705876647b223c51d45228585b974da73554c3118d522cf0c0",
+      "path": "fare-0030-live3/semantic-reply.http",
+      "stored_sha256": "4be79f52e67bbc705876647b223c51d45228585b974da73554c3118d522cf0c0"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c74ac8e54c129ca1241539d39e48527f41d8ffc0b5e807fdab69a58a9c245000",
+      "path": "fare-0030-live3/semantic-request.json",
+      "stored_sha256": "c74ac8e54c129ca1241539d39e48527f41d8ffc0b5e807fdab69a58a9c245000"
+    },
+    {
+      "exact": true,
+      "original_sha256": "0f91598c519a814efefe3a08de36c658c52c5e2f7aaea0746393ca6fd9f6e6cc",
+      "path": "fare-0030-live3/semantic.aeth",
+      "stored_sha256": "0f91598c519a814efefe3a08de36c658c52c5e2f7aaea0746393ca6fd9f6e6cc"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-live3/source-seed.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3/source-seed.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51",
+      "path": "fare-0030-live3/source-seed.stdout",
+      "stored_sha256": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51"
+    },
+    {
+      "exact": true,
+      "original_sha256": "cb54478c3c929549965dadaa5f690416c3fae0bd4c170561dcd9370e9d3e0e63",
+      "path": "fare-0030-live3/source-text.receipt.json",
+      "stored_sha256": "cb54478c3c929549965dadaa5f690416c3fae0bd4c170561dcd9370e9d3e0e63"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3/source-text.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-live3/source-text.stdout",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06",
+      "path": "fare-0030-live3/text/delivery.project.json",
+      "stored_sha256": "266af749167a9467df2afc296f1aa0a8ef684cc1a00514e1ce543b222a38cf06"
+    },
+    {
+      "exact": true,
+      "original_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2",
+      "path": "fare-0030-live3/text/main.ae",
+      "stored_sha256": "538492c38bfbb8156bbad52489571e5883ba3ef85a86a4bc147168ab386626a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "ebc408e67f278a2aaa3369ad61c489d60ab3f3320a0ed8a81913b63e6f964a10",
+      "path": "fare-0030-live3/text/tariff.ae",
+      "stored_sha256": "ebc408e67f278a2aaa3369ad61c489d60ab3f3320a0ed8a81913b63e6f964a10"
+    },
+    {
+      "exact": true,
+      "original_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990",
+      "path": "fare-0030-live3/text/text.ae",
+      "stored_sha256": "c6d1526df17676196555f8278f7b7844f9204ed1947cde429ce443014d76b990"
+    },
+    {
+      "exact": true,
+      "original_sha256": "885f9f49c11d3785d429dc77c5d9c9437fc9f924a62e8c30fa5e381bf0399a02",
+      "path": "fare-0030-live3/text-build.receipt.json",
+      "stored_sha256": "885f9f49c11d3785d429dc77c5d9c9437fc9f924a62e8c30fa5e381bf0399a02"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3/text-build.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": false,
+      "original_sha256": "64e9a168d83711ccfa7d888410d5c98aca084e8830a864918f013f90a605586d",
+      "path": "fare-0030-live3/text-build.stdout",
+      "stored_sha256": "a7b0710bf8b37d502c2850491decd30c12c577a17af1541f9fe8d98c936f3473"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-live3/text-check.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3/text-check.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3/text-check.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "581eb6624f8528aad9b0c17e6287c3c80bc0c97c868d9b875bf5f05b4eedf401",
+      "path": "fare-0030-live3/text-count-wire.json",
+      "stored_sha256": "581eb6624f8528aad9b0c17e6287c3c80bc0c97c868d9b875bf5f05b4eedf401"
+    },
+    {
+      "exact": true,
+      "original_sha256": "44c36849c3e4fe034cd6ad684fecb1f97a94a95b97d725cb5a12bff89aeb6733",
+      "path": "fare-0030-live3/text-count.http",
+      "stored_sha256": "44c36849c3e4fe034cd6ad684fecb1f97a94a95b97d725cb5a12bff89aeb6733"
+    },
+    {
+      "exact": true,
+      "original_sha256": "fa4fc22a516cf01bef1fdff93ce8fb943b42d22d94c421a1de0da50f082ba6e5",
+      "path": "fare-0030-live3/text-grade.json",
+      "stored_sha256": "fa4fc22a516cf01bef1fdff93ce8fb943b42d22d94c421a1de0da50f082ba6e5"
+    },
+    {
+      "exact": true,
+      "original_sha256": "2b56da0db0f620ded986964a7575c4e92f58997c8325f5cf13a3b68a6e6a327f",
+      "path": "fare-0030-live3/text-outcome.json",
+      "stored_sha256": "2b56da0db0f620ded986964a7575c4e92f58997c8325f5cf13a3b68a6e6a327f"
+    },
+    {
+      "exact": true,
+      "original_sha256": "7cd977fee855e42bd005f65e56b70882a44c5f5c941a772ab111f2104bccce56",
+      "path": "fare-0030-live3/text-render-wire.json",
+      "stored_sha256": "7cd977fee855e42bd005f65e56b70882a44c5f5c941a772ab111f2104bccce56"
+    },
+    {
+      "exact": true,
+      "original_sha256": "7ef5a3a2382c01fd453168672a382579769f0b01e8b1b4ed6309c6495ad967be",
+      "path": "fare-0030-live3/text-render.http",
+      "stored_sha256": "7ef5a3a2382c01fd453168672a382579769f0b01e8b1b4ed6309c6495ad967be"
+    },
+    {
+      "exact": true,
+      "original_sha256": "19810fb9d431287ebd14909d3d0736010f29871e6da39b9441d064c6803927f4",
+      "path": "fare-0030-live3/text-reply-wire.json",
+      "stored_sha256": "19810fb9d431287ebd14909d3d0736010f29871e6da39b9441d064c6803927f4"
+    },
+    {
+      "exact": true,
+      "original_sha256": "caeeaa551a3416568f5d22e980eaec7462336c3f2f8d7cc734ef838252d34f57",
+      "path": "fare-0030-live3/text-reply.http",
+      "stored_sha256": "caeeaa551a3416568f5d22e980eaec7462336c3f2f8d7cc734ef838252d34f57"
+    },
+    {
+      "exact": true,
+      "original_sha256": "62da539d17a9df60da30a0256fff5a459eba32cee243e0e434cd368121e4df45",
+      "path": "fare-0030-live3/text-request.json",
+      "stored_sha256": "62da539d17a9df60da30a0256fff5a459eba32cee243e0e434cd368121e4df45"
+    },
+    {
+      "exact": true,
+      "original_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2",
+      "path": "fare-0030-live3/text-write.receipt.json",
+      "stored_sha256": "edc8268cd4928a1cc730b40759740b1c7a088a04a41c6a05161a8864a14b81a2"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3/text-write.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3/text-write.stdout",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "beece6f1789459274511a97ce0365d1a8b286c4442ce053a2c8bff23472e22f8",
+      "path": "fare-0030-live3/text.aeth",
+      "stored_sha256": "beece6f1789459274511a97ce0365d1a8b286c4442ce053a2c8bff23472e22f8"
+    },
+    {
+      "exact": true,
+      "original_sha256": "8a111f5868cd48ab5f262a9a075daeb4aafc5cfa32f3dfd77b8afe15fc600928",
+      "path": "fare-0030-live3/text.diff",
+      "stored_sha256": "8a111f5868cd48ab5f262a9a075daeb4aafc5cfa32f3dfd77b8afe15fc600928"
+    },
+    {
+      "exact": true,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "fare-0030-live3.stderr",
+      "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "exact": true,
+      "original_sha256": "b966a121de5b7bd765729dc5de69b975a4c8500b242650ca4c3ba967aa216b4a",
+      "path": "fare-0030-live3.stdout",
+      "stored_sha256": "b966a121de5b7bd765729dc5de69b975a4c8500b242650ca4c3ba967aa216b4a"
+    },
+    {
+      "exact": true,
+      "original_sha256": "fc92bee8bf44108a387f5e1605f0bf4df63f4ce7633a4e02b9a05e4e8a5f4811",
+      "path": "live-before-key-fix.py",
+      "stored_sha256": "fc92bee8bf44108a387f5e1605f0bf4df63f4ce7633a4e02b9a05e4e8a5f4811"
+    },
+    {
+      "exact": true,
+      "original_sha256": "9f6453c1a1d783f4f0dc63afd1c4e3f49fbe0535505f5d305e379c60857daf63",
+      "path": "live-before-path-fix.py",
+      "stored_sha256": "9f6453c1a1d783f4f0dc63afd1c4e3f49fbe0535505f5d305e379c60857daf63"
+    },
+    {
+      "exact": true,
+      "original_sha256": "caf5db509106d80285dd25c95bd5160dd6074a8d53df4b3659138e96ff29be67",
+      "path": "live2-freeze-hashes.txt",
+      "stored_sha256": "caf5db509106d80285dd25c95bd5160dd6074a8d53df4b3659138e96ff29be67"
+    },
+    {
+      "exact": true,
+      "original_sha256": "004503e9eb7febd0ddcff9688d0c96386e5821720ff81006ac954a7908bfe95f",
+      "path": "live3-freeze-hashes.txt",
+      "stored_sha256": "004503e9eb7febd0ddcff9688d0c96386e5821720ff81006ac954a7908bfe95f"
+    }
+  ],
+  "git_zip_sha256": "01a10040635204431f386cd435397366a03edfd54bcab4c71d4c76a253662dc2",
+  "raw_zip_sha256": "bb15e151faca7412bb70af38b14e72ac04a05c0ce3d9d1a27bb139319ac4e8bd",
+  "schema": "aether.structured-operand-offline-evidence/v1"
+}

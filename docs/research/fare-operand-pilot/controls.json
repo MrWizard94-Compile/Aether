@@ -1,0 +1,65 @@
+{
+  "authored-sum-semantic": {
+    "helper_tests": 35,
+    "sha256": "dc97338d21a00be4de01f41836546533e8653790bf24be5672652daca3e8b9b0",
+    "tests": 90,
+    "wrong_app": 0,
+    "wrong_helper": 0
+  },
+  "authored-sum-text": {
+    "helper_tests": 35,
+    "sha256": "dc97338d21a00be4de01f41836546533e8653790bf24be5672652daca3e8b9b0",
+    "tests": 90,
+    "wrong_app": 0,
+    "wrong_helper": 0
+  },
+  "authored-value-semantic": {
+    "helper_tests": 35,
+    "sha256": "10d5fb9553bc23cf10f816da8f53dc518a572e095f1b9854fed6933f41b0ad26",
+    "tests": 90,
+    "wrong_app": 0,
+    "wrong_helper": 0
+  },
+  "authored-value-text": {
+    "helper_tests": 35,
+    "sha256": "10d5fb9553bc23cf10f816da8f53dc518a572e095f1b9854fed6933f41b0ad26",
+    "tests": 90,
+    "wrong_app": 0,
+    "wrong_helper": 0
+  },
+  "baseline": {
+    "helper_tests": 35,
+    "sha256": "ff1ee055b544cde96e7990063cd6dfedde1832a9f6c9af423e0649f8912fe93e",
+    "tests": 90,
+    "wrong_app": 65,
+    "wrong_helper": 30
+  },
+  "caller-only": {
+    "helper_tests": 35,
+    "sha256": "4430d4297896caef63aa80d16d5016262f93fc36de7b71335185b092d4ac1383",
+    "tests": 90,
+    "wrong_app": 65,
+    "wrong_helper": 30
+  },
+  "hardcoded-semantic": {
+    "helper_tests": 35,
+    "sha256": "c37e4246090c4bfc5f990bd7e9484440f38f14e9cd0e565470145b783c156f44",
+    "tests": 90,
+    "wrong_app": 0,
+    "wrong_helper": 30
+  },
+  "hardcoded-text": {
+    "helper_tests": 35,
+    "sha256": "c37e4246090c4bfc5f990bd7e9484440f38f14e9cd0e565470145b783c156f44",
+    "tests": 90,
+    "wrong_app": 0,
+    "wrong_helper": 30
+  },
+  "policy-only": {
+    "helper_tests": 35,
+    "sha256": "2b6a8f92763f589744b6c1c8868dd02b651c919d1ab937705a3f4d420e317763",
+    "tests": 90,
+    "wrong_app": 65,
+    "wrong_helper": 0
+  }
+}

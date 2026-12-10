@@ -1,0 +1,16 @@
+{
+  "contract_sha256": "ed0cbffb6cc904d6754091359319698be4039b168a3f4a02e22c5480f9cc2d40",
+  "controls_sha256": "cdfc3e979301c2a7b2d79400a60a5a51e495b25b55416d5d81d8a8383ab021a0",
+  "counts": {
+    "semantic": 579,
+    "text": 515
+  },
+  "order": [
+    "semantic",
+    "text"
+  ],
+  "request_sha256": {
+    "semantic": "2a42c80fe8f6578d5649c8931b551b5e58fb60ce3c7da42efba526a91028def2",
+    "text": "a373108a3469b04d3def9d0f8920fd0118822a0be10cb2f6dd343920bc214b7b"
+  }
+}

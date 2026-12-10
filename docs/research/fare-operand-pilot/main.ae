@@ -1,0 +1,25 @@
+world delivery
+
+import unit "tariff.ae" as tariff
+import unit "text.ae" as tx
+
+host weave read_text [borrow path: Text] -> Text
+
+weave main [] -> Whole:
+  bind path <- "distance.txt"
+  bind input <- call read_text borrow path
+  bind miles <- call tx.parse_ascii_integer_or borrow input -99
+  bind mutable billable <- miles
+  bind low <- less miles 0
+  bind high <- less 60 miles
+  choose low:
+    revise billable <- 0
+  choose high:
+    revise billable <- 0
+  bind fare <- call tariff.quote billable 4
+  bind mutable answer <- fare
+  choose low:
+    revise answer <- 0
+  choose high:
+    revise answer <- 0
+  yield answer
