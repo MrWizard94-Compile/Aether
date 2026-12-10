@@ -59,7 +59,16 @@ The entry unit projects the replay bytes into a typed Aether view result.
 The console imports `drill_view` and `decode_view` from `showcases/gate_drill/view.ae` across module boundaries while the host opts in to the existing immutable-record verifier; the tape, `rules.ae`, and `stdlib/event_stream.ae` remain strictly primitive, and checkpoint formats stay unchanged.
 The guest never grants itself a display, file, or device capability, and
 the existing independent interpreter and command tape remain unchanged. Rebuild an
-older console artifact before passing it to the FRAME1-aware host. Use save, restore, reset, and q.
+older console artifact before passing it to the FRAME1-aware host. Use `undo`,
+`save`, `restore`, `reset`, and `q`.
+
+`undo` removes one consumed direction from the current tape and reruns the
+remaining prefix through Aether before changing the display. It can remove
+a wall bump or back out of a win or loss. A direction ignored after a
+terminal outcome was never appended and does not require a separate undo.
+Undoing an empty tape is a no-op. Undo does not rewrite a memory checkpoint
+or a save file; use `save` explicitly to replace one.
+
 Without a path, save remembers the tape in this session only. For a
 checkpoint you can restore after exiting, start the console with an explicit
 path in an existing directory:

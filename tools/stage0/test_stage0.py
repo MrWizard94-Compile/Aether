@@ -909,6 +909,75 @@ weave main [] -> Whole:
                     self.assertIn("Playing | tick 2 | (2,1)", transcript)
                     self.assertEqual(read_tape(save, tag=tag, limit=limit), b"n")
 
+    def test_gate_drill_undo_replays_prefix_and_preserves_saves(self):
+        from io import StringIO
+        from runpy import run_path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from tape_file import read_tape
+
+        path = HERE.parents[1] / "showcases/gate_drill/play.py"
+        console = run_path(str(path))
+        artifact = console["build"]()
+        play = console["play"]
+        memory = StringIO()
+        play(artifact, StringIO("n\nsave\nundo\nrestore\nq\n"), memory)
+        self.assertEqual(memory.getvalue().count("Playing | tick 1 | (1,1) | wall bump"), 2)
+        self.assertIn("Restored.", memory.getvalue())
+        with TemporaryDirectory() as directory:
+            save = Path(directory) / "transcript.save"
+
+            def session(commands, bind_artifact=False):
+                transcript = StringIO()
+                play(artifact, StringIO(commands), transcript, save_file=save,
+                     bind_artifact=bind_artifact)
+                return transcript.getvalue()
+
+            output = session("undo\nn\nundo\nundo\ne\ne\ns\ns\nsave\nn\nundo\nq\n")
+            self.assertEqual(output.count("Nothing to undo."), 2)
+            self.assertEqual(output.count("Undid one command."), 2)
+            self.assertIn("Playing | tick 1 | (1,1) | wall bump", output)
+            self.assertIn("Win | tick 4 | (3,3)", output)
+            self.assertIn("No move applied.", output)
+            self.assertIn("Undid one command.\n#####", output)
+            self.assertTrue(output.rstrip().endswith(">"))
+            self.assertIn("Playing | tick 3 | (3,2)", output)
+            self.assertEqual(read_tape(save, tag=console["SAVE_TAG"], limit=128), b"eess")
+            original = save.read_bytes()
+
+            output = session("restore\nundo\nw\nundo\nrestore\nq\n")
+            self.assertEqual(output.count("Restored."), 2)
+            self.assertEqual(output.count("Win | tick 4 | (3,3)"), 2)
+            self.assertIn("Loss | tick 4 | (2,2)", output)
+            self.assertEqual(output.count("Playing | tick 3 | (3,2)"), 2)
+            self.assertEqual(save.read_bytes(), original)
+
+            output = session("e\ns\nsave\nundo\nq\n", bind_artifact=True)
+            tag = console["save_tag"](artifact, bind_artifact=True)
+            self.assertIn("Loss | tick 2 | (2,2)", output)
+            self.assertIn("Playing | tick 1 | (2,1)", output)
+            self.assertEqual(read_tape(save, tag=tag, limit=128), b"es")
+            bound = save.read_bytes()
+            output = session("restore\nundo\nundo\nq\n", bind_artifact=True)
+            self.assertIn("Playing | tick 0 | (1,1)", output)
+            self.assertEqual(save.read_bytes(), bound)
+
+            real = console["read_view"]
+            reads = []
+
+            def stale_prefix(forged, tape):
+                reads.append(tape)
+                if reads == [b"", b"e", b""]:
+                    return real(forged, b"e")
+                return real(forged, tape)
+
+            with patch.dict(play.__globals__, {"read_view": stale_prefix}):
+                output = session("e\nundo\ns\nq\n")
+            self.assertIn("Undo refused: replayed tick does not match the undo prefix", output)
+            self.assertIn("Loss | tick 2 | (2,2)", output)
+            self.assertEqual(reads, [b"", b"e", b"", b"es"])
+            self.assertEqual(save.read_bytes(), bound)
+
     def test_gate_drill_console_reuses_granted_text_runner(self):
         from io import StringIO
         from runpy import run_path

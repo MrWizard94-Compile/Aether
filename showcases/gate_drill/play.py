@@ -70,7 +70,7 @@ def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
     checkpoint = None
     view = read_view(artifact, tape)
     print("Gate Drill | @ runner | P pit | G gate | # wall", file=output)
-    print("Commands: n e s w | save | restore | reset | q", file=output)
+    print("Commands: n e s w | undo | save | restore | reset | q", file=output)
     draw(view, output)
     while True:
         print("> ", end="", file=output, flush=True)
@@ -110,12 +110,26 @@ def play(artifact, commands, output, *, save_file=None, bind_artifact=False):
                 continue
             tape, view = restored, restored_view
             print("Restored.", file=output)
+        elif command == "undo":
+            if not tape:
+                print("Nothing to undo.", file=output)
+                continue
+            proposed = tape[:-1]
+            try:
+                previous_view = read_view(artifact, proposed)
+                if previous_view[0][2] != len(proposed):
+                    raise ProfileError("replayed tick does not match the undo prefix")
+            except ProfileError as error:
+                print(f"Undo refused: {error}", file=output)
+                continue
+            tape, view = proposed, previous_view
+            print("Undid one command.", file=output)
         elif command == "reset":
             tape = b""
             view = read_view(artifact, tape)
         elif command in ("n", "e", "s", "w"):
             if len(tape) == MOVE_LIMIT:
-                print("Move limit reached for this tape. Reset or restore.", file=output)
+                print("Move limit reached for this tape. Undo, reset or restore.", file=output)
                 continue
             proposed = tape + command.encode("ascii")
             next_view = read_view(artifact, proposed)
