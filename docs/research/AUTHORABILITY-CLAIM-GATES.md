@@ -77,6 +77,18 @@ uses the same bounded JSON contract in both arms and retains incorrect but
 syntactically valid choices for separate behavior grading. This narrowly tests
 the format boundary, not model performance or general edit expressiveness.
 
+An offline [numeric example audit](../../tools/authorability_example_partition.py)
+can check a trusted pre-inference receipt before attaching a small set of
+behavioral examples to both prompts. The model-facing output contains only
+the visible examples, in a canonical order. Scored inputs, control observations,
+and coverage stay with the study operator. The audit rejects duplicate
+surface/input pairs, reference mismatches, and example or scoring partitions
+that miss a declared failure control. At least two distinct inputs for each
+surface in each partition are required. This checks the receipt, not the
+provenance of the oracle or the quality of a full task corpus. The
+[synthetic tests](../../tools/test-authorability-example-partition.py)
+do not run a model or reclassify previously exposed data.
+
 ## Decision and stop rules
 
 - Primary endpoint: paired absolute difference in final verified pass rates.
