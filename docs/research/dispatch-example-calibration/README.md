@@ -1,8 +1,7 @@
 
 # Dispatch priority: shared-example calibration
 
-This is a new **public calibration fixture**, not a held-out task or a measured
-model result. It asks for a coordinated edit to the dispatch app and a
+This is a **public calibration**, not a held-out task. It asks for a coordinated edit to the dispatch app and a
 separately callable policy. Priority becomes 60 only when units strictly
 exceed the caller's limit; the app uses a limit of seven. Invalid console
 input still returns zero. The main app alone cannot distinguish a reusable
@@ -40,10 +39,45 @@ The [offline freeze](offline-freeze.json), [protocol](protocol.json),
 record the inputs, pins, expected governance, and all original/published
 file digests. The evidence archive includes build/transaction logs,
 elapsed timings, source trees, authored candidates, and per-probe results.
-Only the workstation directory prefix is masked. No model was invoked,
-there was no API spend, and this result does not show a workflow advantage.
+Only the workstation directory prefix is masked. No model was invoked
+during offline preflight. There was no API spend in either phase.
 
 Run from the repository root using the historical pinned CLI binary
 identified in the offline freeze and a new, nonexistent output directory:
 
     python -B docs/research/dispatch-example-calibration/preflight.py . PINNED_AETHER_CLI NEW_OUTPUT
+
+## Local model result
+
+One fresh Granite 3.3 8B run per arm, no retries, authenticated loopback
+only. Both arms received the exact same eight visible examples and closed
+reply schema. The semantic arm additionally received the verified caller
+binding facts. The prompts contained no scored probes or authored answers.
+Both replies matched the schema and finished within the budget; neither
+solved the task.
+
+| Workflow | Verified outcome | Prompt + reply tokens | Response time |
+| --- | --- | ---: | ---: |
+| Text | Repeated both existing statements. No candidate was submitted. | 659 + 73 | 42.406 s |
+| Semantic | Correctly made the helper use the caller's limit, but set the app limit to 1 instead of 7. | 721 + 70 | 44.969 s |
+
+The semantic candidate compiled and matched the independent stage-0 build.
+It passed all 83 public and scored helper probes, 11/16 numeric dispatch
+probes (9/12 scored), and 7/8 transport checks. These are diagnostic case
+counts within one task, not independent wins. Both completions started
+with zero cached prompt tokens. One Python launcher import failed before
+any model request and is preserved with the exact earlier source and
+traceback; it is not a model attempt.
+
+The [admission record](admission.json), [terminal outcomes](outcomes.json)
+and [live archive index](live-evidence-index.json) bind the complete
+captured prompts, replies, timings, write decisions, compiler results,
+and grading cases. The shared examples got neither workflow to a verified
+solution. This single public pair does not isolate the causal effect of
+adding examples, establish a productivity advantage, or qualify for the
+held-out study.
+
+After reproducing the offline preflight into OFFLINE_OUTPUT, the recorded
+local runner can reproduce the setup (timings are workstation-dependent):
+
+    python -B docs/research/dispatch-example-calibration/live.py STUDY_ROOT . PINNED_AETHER_CLI NEW_OUTPUT OFFLINE_OUTPUT
