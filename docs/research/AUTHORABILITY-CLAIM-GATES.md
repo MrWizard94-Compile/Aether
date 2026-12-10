@@ -190,3 +190,25 @@ productivity advantage, and is excluded from the held-out waves.
 The [dispatch public calibration](dispatch-example-calibration/README.md)
 qualifies shared examples and disjoint scored probes against actual compiler
 and writer controls. It contains no model outcomes and is not a holdout.
+
+### Verify the actual held-out asset bytes
+
+A registration preview validates the proposed identities, not the files.
+The separate local byte check verifies each claimed source snapshot,
+judge bundle, provenance record and power-design asset **before** any
+inference. Put the exact serialized assets in a trusted local directory
+as lowercase `SHA256.blob` files. The tool does not unpack or execute the
+files and does not need to publish their names, locations, or contents.
+It reconstructs the preview and writes a compact receipt with its digest,
+the asset-set digest, role totals and byte count. Reused digests across
+roles, missing data, corruption and budget overflow refuse the check.
+
+    python -B tools/authorability_heldout_assets.py PROPOSED_INTAKE.json LOCAL_ASSET_DIR
+    python -B tools/test-authorability-heldout-assets.py
+
+Use a stable, access-controlled directory rather than a shared writable
+staging area. This check does not enforce sealing or blindness, prove
+independence, inspect opaque asset contents, or verify model weights.
+Calibration exclusions still rely on the reviewed prior exposure ledger.
+Model/runtime pins, real provenance and independent grading must be
+approved separately before any held-out execution.
