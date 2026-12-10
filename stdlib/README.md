@@ -33,6 +33,15 @@ valid result. The original `whole.abs` is unchanged. The same cross-unit
 test verifies ordinary magnitudes, zero, and both signed extremes through
 the product and the independent C runtime.
 
+`whole.distance_or(a, b, fallback)` returns the nonnegative distance between two
+signed Whole values, regardless of order. If the mathematical distance exceeds
+the largest signed Whole, it returns the caller's unchanged fallback without
+first performing an overflowing subtraction. Use a negative fallback when it
+must be distinct from every valid distance. Use this instead of
+`abs(difference a b)` when comparing arbitrary signed positions or counters.
+The same cross-unit test verifies that `whole.min` returns the smaller value
+(previously it incorrectly selected the larger value), and covers both orders, zero, signed extremes, and
+distances immediately below, at, and above the representable limit.
 
 ## Event streams
 

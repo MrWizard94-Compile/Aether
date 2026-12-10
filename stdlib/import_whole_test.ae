@@ -13,6 +13,10 @@ weave main [] -> Whole:
   revise code <- sum code clamp_failures
   bind abs_failures <- call check_abs
   revise code <- sum code abs_failures
+  bind min_failures <- call check_min
+  revise code <- sum code min_failures
+  bind distance_failures <- call check_distance
+  revise code <- sum code distance_failures
   yield code
 
 weave check_bounds [] -> Whole:
@@ -187,6 +191,179 @@ weave check_abs [] -> Whole:
     revise failures <- sum failures 1
   bind magnitude_7 <- call wh.abs_or -9223372036854775808 9223372036854775807
   choose same magnitude_7 9223372036854775807:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  yield failures
+
+weave check_distance [] -> Whole:
+  bind mutable failures <- 0
+  bind distance_0 <- call wh.distance_or 0 0 -77
+  choose same distance_0 0:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_1 <- call wh.distance_or 5 5 -77
+  choose same distance_1 0:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_2 <- call wh.distance_or 7 3 -77
+  choose same distance_2 4:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_3 <- call wh.distance_or 3 7 -77
+  choose same distance_3 4:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_4 <- call wh.distance_or -8 -3 -77
+  choose same distance_4 5:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_5 <- call wh.distance_or -3 -8 -77
+  choose same distance_5 5:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_6 <- call wh.distance_or -8 3 -77
+  choose same distance_6 11:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_7 <- call wh.distance_or 3 -8 -77
+  choose same distance_7 11:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_8 <- call wh.distance_or -9223372036854775808 -9223372036854775808 -77
+  choose same distance_8 0:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_9 <- call wh.distance_or 9223372036854775807 9223372036854775807 -77
+  choose same distance_9 0:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_10 <- call wh.distance_or -9223372036854775808 -9223372036854775807 -77
+  choose same distance_10 1:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_11 <- call wh.distance_or -9223372036854775808 -1 -77
+  choose same distance_11 9223372036854775807:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_12 <- call wh.distance_or -1 -9223372036854775808 -77
+  choose same distance_12 9223372036854775807:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_13 <- call wh.distance_or -9223372036854775808 0 -9223372036854775808
+  choose same distance_13 -9223372036854775808:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_14 <- call wh.distance_or 0 -9223372036854775808 -77
+  choose same distance_14 -77:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_15 <- call wh.distance_or -9223372036854775808 1 -77
+  choose same distance_15 -77:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_16 <- call wh.distance_or -9223372036854775808 9223372036854775807 -77
+  choose same distance_16 -77:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_17 <- call wh.distance_or 9223372036854775807 -9223372036854775808 -77
+  choose same distance_17 -77:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_18 <- call wh.distance_or -1 9223372036854775806 -77
+  choose same distance_18 9223372036854775807:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_19 <- call wh.distance_or 9223372036854775806 -1 -77
+  choose same distance_19 9223372036854775807:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_20 <- call wh.distance_or -1 9223372036854775807 -77
+  choose same distance_20 -77:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_21 <- call wh.distance_or 9223372036854775807 -1 -77
+  choose same distance_21 -77:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_22 <- call wh.distance_or 0 9223372036854775807 -77
+  choose same distance_22 9223372036854775807:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_23 <- call wh.distance_or 9223372036854775807 0 -77
+  choose same distance_23 9223372036854775807:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_24 <- call wh.distance_or -2 9223372036854775806 -77
+  choose same distance_24 -77:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind distance_25 <- call wh.distance_or -2 9223372036854775805 -77
+  choose same distance_25 9223372036854775807:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  yield failures
+
+weave check_min [] -> Whole:
+  bind mutable failures <- 0
+  bind floor_0 <- call wh.min 3 7
+  choose same floor_0 3:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind floor_1 <- call wh.min 7 3
+  choose same floor_1 3:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind floor_2 <- call wh.min -1 0
+  choose same floor_2 -1:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind floor_3 <- call wh.min 0 -1
+  choose same floor_3 -1:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind floor_4 <- call wh.min -9223372036854775808 9223372036854775807
+  choose same floor_4 -9223372036854775808:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind floor_5 <- call wh.min 9223372036854775807 -9223372036854775808
+  choose same floor_5 -9223372036854775808:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind floor_6 <- call wh.min 5 5
+  choose same floor_6 5:
     revise failures <- failures
   otherwise:
     revise failures <- sum failures 1

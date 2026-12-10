@@ -26,10 +26,8 @@ export weave max [a: Whole, b: Whole] -> Whole:
 
 export weave min [a: Whole, b: Whole] -> Whole:
   bind mutable result <- a
-  choose less a b:
+  choose less b a:
     revise result <- b
-  otherwise:
-    revise result <- a
   yield result
 
 export weave clamp_nonneg [value: Whole] -> Whole:
@@ -66,3 +64,15 @@ export weave abs_or [value: Whole, fallback: Whole] -> Whole:
     choose less value 0:
       revise magnitude <- difference 0 value
   yield magnitude
+
+export weave distance_or [a: Whole, b: Whole, fallback: Whole] -> Whole:
+  bind lower <- call min a b
+  bind upper <- call max a b
+  bind nonpositive_lower <- call min lower 0
+  bind limit <- sum 9223372036854775807 nonpositive_lower
+  bind mutable distance <- fallback
+  choose less limit upper:
+    revise distance <- fallback
+  otherwise:
+    revise distance <- difference upper lower
+  yield distance
