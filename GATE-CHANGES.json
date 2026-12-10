@@ -1,0 +1,13 @@
+{
+  "changes": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "kinds": [
+        "gate-line-removed"
+      ],
+      "reason": "Replace only the Constitution checkout ref df2577fca8444ec8b740c7dbfee7d42639faba9c with accepted v7.18.0 commit 0b9c52ee9026bee33aa4a01c5e61c6c2723455d6 under TEST-REGRESSION-001. This changes the authenticated source package, not the check, its criteria, permissions or fail-closed behavior.",
+      "evidence": "Canonical main push 48551610740 passed all five jobs. The verified 26-file frozen payload and installed mirror match 0b9c52e; the frozen verifier SHA-256 remains 27df6e6520cf14bf6bcf708ff9784507d8433ccdaad03a4c72229c0871ad79cc. python -B tools/test-constitution-gate.py -v passed five tests including mismatched revision, missing checkout, changed law and altered verifier. Fresh full staging verification is required before promotion.",
+      "approved_by": "WPAI Human Director, 2026-12-10 13:42 UTC: approved the Aether pin update and fresh staging checks."
+    }
+  ]
+}

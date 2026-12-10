@@ -47,7 +47,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: MrWizard94-Compile/Agents-Constitution
-          ref: df2577fca8444ec8b740c7dbfee7d42639faba9c
+          ref: 0b9c52ee9026bee33aa4a01c5e61c6c2723455d6
           path: .wpai-ci
           persist-credentials: false
 
