@@ -218,12 +218,15 @@ class C99VmTests(unittest.TestCase):
         self.assertEqual(library.count("revise result <- fallback"), 1)
         negative = library.replace("revise result <- fallback", "revise result <- lower")
 
-        with tempfile.TemporaryDirectory(prefix="aether-c99-clamp-") as td:
+        self.assertEqual(library.count("revise magnitude <- fallback"), 1)
+        wrong_abs = library.replace("revise magnitude <- fallback", "revise magnitude <- 0")
+
+        with tempfile.TemporaryDirectory(prefix="aether-c99-whole-") as td:
             root = Path(td)
             path = root / "test.catalog"
             artifact = root / "output.aeth"
-            for unit, expected in ((library, 0), (negative, 4)):
-                with self.subTest(wrong_fallback=bool(expected)):
+            for unit, expected in ((library, 0), (negative, 4), (wrong_abs, 2)):
+                with self.subTest(expected_failed_assertions=expected):
                     header = "aether.seed-modules/v1\nentry main.ae\npackages 0\nunits 2\n"
                     header += f"unit main.ae main {len(test)}\nunit whole.ae lib {len(unit)}\nsource\n"
                     catalog = (header + test + unit).encode("utf-8")

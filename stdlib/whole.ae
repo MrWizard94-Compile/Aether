@@ -57,3 +57,12 @@ export weave clamp_or [value: Whole, lower: Whole, upper: Whole, fallback: Whole
       choose less upper value:
         revise result <- upper
   yield result
+
+export weave abs_or [value: Whole, fallback: Whole] -> Whole:
+  bind mutable magnitude <- value
+  choose same value -9223372036854775808:
+    revise magnitude <- fallback
+  otherwise:
+    choose less value 0:
+      revise magnitude <- difference 0 value
+  yield magnitude

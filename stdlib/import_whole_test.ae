@@ -11,6 +11,8 @@ weave main [] -> Whole:
   revise code <- sum code failures
   bind clamp_failures <- call check_clamp
   revise code <- sum code clamp_failures
+  bind abs_failures <- call check_abs
+  revise code <- sum code abs_failures
   yield code
 
 weave check_bounds [] -> Whole:
@@ -141,6 +143,50 @@ weave check_clamp [] -> Whole:
     revise failures <- sum failures 1
   bind clamped_14 <- call wh.clamp_or 0 9223372036854775807 -9223372036854775808 -9223372036854775808
   choose same clamped_14 -9223372036854775808:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  yield failures
+
+weave check_abs [] -> Whole:
+  bind mutable failures <- 0
+  bind magnitude_0 <- call wh.abs_or -9 77
+  choose same magnitude_0 9:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind magnitude_1 <- call wh.abs_or 0 -12
+  choose same magnitude_1 0:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind magnitude_2 <- call wh.abs_or 9 -12
+  choose same magnitude_2 9:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind magnitude_3 <- call wh.abs_or -1 0
+  choose same magnitude_3 1:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind magnitude_4 <- call wh.abs_or -9223372036854775807 1
+  choose same magnitude_4 9223372036854775807:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind magnitude_5 <- call wh.abs_or 9223372036854775807 -1
+  choose same magnitude_5 9223372036854775807:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind magnitude_6 <- call wh.abs_or -9223372036854775808 -77
+  choose same magnitude_6 -77:
+    revise failures <- failures
+  otherwise:
+    revise failures <- sum failures 1
+  bind magnitude_7 <- call wh.abs_or -9223372036854775808 9223372036854775807
+  choose same magnitude_7 9223372036854775807:
     revise failures <- failures
   otherwise:
     revise failures <- sum failures 1

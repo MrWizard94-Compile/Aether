@@ -26,6 +26,13 @@ It does not silently swap bounds, and the fallback need not be in range.
 [Cross-unit controls](import_whole_test.ae) cover endpoints, reversed
 bounds, singletons and min/max arithmetic boundaries.
 
+`whole.abs_or(value, fallback)` returns a representable magnitude or the
+caller's unchanged fallback for the minimum signed Whole, whose positive
+magnitude cannot fit. Use a negative fallback when it must not overlap a
+valid result. The original `whole.abs` is unchanged. The same cross-unit
+test verifies ordinary magnitudes, zero, and both signed extremes through
+the product and the independent C runtime.
+
 
 ## Event streams
 
