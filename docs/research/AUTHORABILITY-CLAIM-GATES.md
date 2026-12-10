@@ -189,7 +189,9 @@ productivity advantage, and is excluded from the held-out waves.
 
 The [dispatch public calibration](dispatch-example-calibration/README.md)
 qualifies shared examples and disjoint scored probes against actual compiler
-and writer controls. It contains no model outcomes and is not a holdout.
+and writer controls. A separate archived local Granite pair failed to solve
+the task in either workflow. Neither phase is held-out evidence or supports
+an effectiveness claim.
 
 ### Verify the actual held-out asset bytes
 

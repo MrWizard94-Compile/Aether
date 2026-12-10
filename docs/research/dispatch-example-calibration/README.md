@@ -77,6 +77,16 @@ solution. This single public pair does not isolate the causal effect of
 adding examples, establish a productivity advantage, or qualify for the
 held-out study.
 
+To independently check both published archives and their top-level summary
+copies without unpacking or invoking any model, run from the repository root:
+
+    python -B docs/research/dispatch-example-calibration/verify_archive.py
+    python -B docs/research/dispatch-example-calibration/test_verify_archive.py
+
+The verifier checks all published member digests against the two reported
+indexes. It does not have the private originals, authenticate the indexes
+independently of the Git revision, or reproduce the model decisions.
+
 After reproducing the offline preflight into OFFLINE_OUTPUT, the recorded
 local runner can reproduce the setup (timings are workstation-dependent):
 
