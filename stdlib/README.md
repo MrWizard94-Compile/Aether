@@ -1,5 +1,18 @@
 # Aether standard-library contracts
 
+## Text input boundaries
+
+`text.end_without_one_line_ending` returns a borrowed Text end index for
+`cut`. It excludes at most one terminal LF and its immediately preceding
+CR, if present. Empty text, a bare CR, and interior line endings are not
+trimmed. A repeated final line ending leaves the earlier one in the text.
+The helper does not allocate a new string, scan the whole input, normalize
+other whitespace, or read from a host port.
+
+The [signed level example](level-adjustment.ae) uses this helper before
+parsing. [Cross-unit controls](import_integer_test.ae) check the boundaries
+and reject implementations that remove more than one ending.
+
 ## Event streams
 
 The [event stream module](event_stream.ae) treats a stream as up to 128

@@ -8,21 +8,7 @@ host weave read_text [borrow path: Text] -> Text
 weave main [] -> Whole:
   bind path <- "adjustment.txt"
   bind source <- call read_text borrow path
-  bind mutable end <- measure borrow source
-  bind mutable last <- 0
-  bind mutable tail <- 0
-  bind mutable previous <- 0
-  bind mutable cr <- 0
-  choose less 0 end:
-    revise last <- difference end 1
-    revise tail <- glyph borrow source last
-    choose same tail 10:
-      revise end <- last
-      choose less 0 end:
-        revise previous <- difference end 1
-        revise cr <- glyph borrow source previous
-        choose same cr 13:
-          revise end <- previous
+  bind end <- call tx.end_without_one_line_ending borrow source
   bind value <- cut borrow source 0 end
   bind adjustment <- call tx.parse_ascii_integer_or borrow value 99
   bind mutable result <- 1

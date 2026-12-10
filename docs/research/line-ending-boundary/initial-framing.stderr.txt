@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<LOCAL_WORKSPACE>/workspace-edit-1230\docs\research\line-ending-boundary\verify.py", line 64, in <module>
+    original = compile_case(test, source, test[0], False)
+  File "<LOCAL_WORKSPACE>/workspace-edit-1230\docs\research\line-ending-boundary\verify.py", line 26, in compile_case
+    return forge(seed, (header + "source\n").encode("ascii") +
+  File "<LOCAL_WORKSPACE>/workspace-edit-1230\tools\stage0\forge_primitive.py", line 396, in forge
+    raise ProfileError(f"{name} returned guest diagnostics: {summary}")
+aeth11.ProfileError: compile_modules returned guest diagnostics: 'AETHER_SEED_ERROR:{"schema":"aether.seed-error/v1","code":"AE-SEED-017","message":"seed module catalog framing rejected","line":1,"column":1,"origin":"seed-speak"}'

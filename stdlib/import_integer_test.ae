@@ -9,6 +9,39 @@ weave matches [borrow value: Text, expected: Whole] -> Whole:
     revise failed <- 0
   yield failed
 
+weave end_matches [borrow value: Text, expected: Whole] -> Whole:
+  bind actual <- call tx.end_without_one_line_ending borrow value
+  bind mutable failed <- 1
+  choose same actual expected:
+    revise failed <- 0
+  yield failed
+
+weave check_line_ending [] -> Whole:
+  bind mutable failures <- 0
+  bind empty <- call end_matches "" 0
+  revise failures <- sum failures empty
+  bind single_lf <- call end_matches "\n" 0
+  revise failures <- sum failures single_lf
+  bind single_crlf <- call end_matches "\r\n" 0
+  revise failures <- sum failures single_crlf
+  bind plain <- call end_matches "+001" 4
+  revise failures <- sum failures plain
+  bind lone_cr <- call end_matches "+001\r" 5
+  revise failures <- sum failures lone_cr
+  bind numeric_lf <- call end_matches "+001\n" 4
+  revise failures <- sum failures numeric_lf
+  bind numeric_crlf <- call end_matches "+001\r\n" 4
+  revise failures <- sum failures numeric_crlf
+  bind double_lf <- call end_matches "+001\n\n" 5
+  revise failures <- sum failures double_lf
+  bind double_crlf <- call end_matches "+001\r\n\r\n" 6
+  revise failures <- sum failures double_crlf
+  bind middle_lf <- call end_matches "1\n2" 3
+  revise failures <- sum failures middle_lf
+  bind cr_repeated <- call end_matches "1\r\r\n" 2
+  revise failures <- sum failures cr_repeated
+  yield failures
+
 weave main [] -> Whole:
   bind mutable failed <- 0
   bind zero <- call matches "0" 0
@@ -56,4 +89,6 @@ weave main [] -> Whole:
     revise failed <- sum failed 1
   choose less -123 custom:
     revise failed <- sum failed 1
+  bind line_failures <- call check_line_ending
+  revise failed <- sum failed line_failures
   yield failed

@@ -1,0 +1,6 @@
+test_non_atlas_level_adjustment_uses_one_granted_text_input (test_stage0.StageZero) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 47.988s
+
+OK

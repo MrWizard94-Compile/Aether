@@ -85,3 +85,21 @@ export weave parse_ascii_integer_or [borrow value: Text, fallback: Whole] -> Who
           revise accumulated <- difference accumulated digit
           revise cursor <- sum cursor 1
   yield result
+
+export weave end_without_one_line_ending [borrow value: Text] -> Whole:
+  bind mutable end <- measure borrow value
+  bind mutable last <- 0
+  bind mutable tail <- 0
+  bind mutable previous <- 0
+  bind mutable cr <- 0
+  choose less 0 end:
+    revise last <- difference end 1
+    revise tail <- glyph borrow value last
+    choose same tail 10:
+      revise end <- last
+      choose less 0 end:
+        revise previous <- difference end 1
+        revise cr <- glyph borrow value previous
+        choose same cr 13:
+          revise end <- previous
+  yield end

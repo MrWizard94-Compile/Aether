@@ -1,0 +1,5 @@
+ok   import_whole_test.ae
+ok   import_decimal_test.ae
+ok   import_integer_test.ae
+ok   import_event_stream_test.ae
+Aether 0.37.0 project aether_stdlib_layer1@0.3.0 test: 4 passed; 0 failed
