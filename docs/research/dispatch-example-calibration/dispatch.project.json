@@ -1,0 +1,19 @@
+{
+  "schema": "aether.project/v1",
+  "name": "dispatch",
+  "version": "0.1.0",
+  "units": [
+    {
+      "path": "main.ae",
+      "role": "main"
+    },
+    {
+      "path": "priority.ae",
+      "role": "lib"
+    },
+    {
+      "path": "text.ae",
+      "role": "lib"
+    }
+  ]
+}

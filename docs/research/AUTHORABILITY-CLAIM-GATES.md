@@ -186,3 +186,7 @@ The [compact two-unit thermostat calibration](thermostat-compact-preflight/READM
 kept both model replies within the predeclared limits and refused both at
 the shared syntax boundary. It confirms neither edit effectiveness nor a
 productivity advantage, and is excluded from the held-out waves.
+
+The [dispatch public calibration](dispatch-example-calibration/README.md)
+qualifies shared examples and disjoint scored probes against actual compiler
+and writer controls. It contains no model outcomes and is not a holdout.

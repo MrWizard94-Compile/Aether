@@ -1,0 +1,9 @@
+world priority
+
+export weave priority [units: Whole, limit: Whole] -> Whole:
+  bind ceiling <- sum limit 0
+  bind mutable score <- 20
+  bind excess <- less 4 units
+  choose excess:
+    revise score <- 60
+  yield score

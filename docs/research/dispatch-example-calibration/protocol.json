@@ -1,0 +1,20 @@
+{
+  "status": "prospective public calibration, not held out; no inference in this preflight",
+  "task": "Add a high-priority score of 60 when queued units exceed the caller's limit. At the limit or below it, use 20. Set the console's limit to 7 instead of 4. Preserve signed input and zero for invalid or out-of-range values. Change only the main score call and the policy's excess comparison. The policy must work for other callers' nonnegative limits.",
+  "order": [
+    "text",
+    "semantic"
+  ],
+  "seed": 408839,
+  "limits": {
+    "cpu_threads": 4,
+    "prompt_admission_cap_tokens_each": 960,
+    "completion_cap_tokens_each": 128,
+    "request_communication_deadline_seconds": 150,
+    "cache_prompt": false,
+    "calls_per_arm": 1,
+    "retries_per_arm": 0
+  },
+  "weights_sha256": "77bcee066a76dcdd10d0d123c87e32c8ec2c74e31b6ffd87ebee49c9ac215dca",
+  "runner_sha256": "9d404b55eeb8a2242c3706ae12b355f268ec619cbe5d2b89d610f8740d966afe"
+}

@@ -1,0 +1,25 @@
+world dispatch
+
+import unit "priority.ae" as policy
+import unit "text.ae" as tx
+
+host weave read_text [borrow path: Text] -> Text
+
+weave main [] -> Whole:
+  bind path <- "units.txt"
+  bind raw <- call read_text borrow path
+  bind units <- call tx.parse_ascii_integer_or borrow raw -1
+  bind invalid <- less units 0
+  bind too_many <- less 120 units
+  bind mutable load <- units
+  choose invalid:
+    revise load <- 0
+  choose too_many:
+    revise load <- 0
+  bind score <- call policy.priority load 4
+  bind mutable answer <- score
+  choose invalid:
+    revise answer <- 0
+  choose too_many:
+    revise answer <- 0
+  yield answer
