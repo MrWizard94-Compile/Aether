@@ -72,6 +72,11 @@ not an arm label, and rejects the unchanged app. That verifies wiring on
 one public fixture, not process sandboxing, hidden behavioral coverage,
 live model budget enforcement, or any effectiveness claim.
 
+An offline [structured operand rehearsal](structured-operand-qualification/README.md)
+uses the same bounded JSON contract in both arms and retains incorrect but
+syntactically valid choices for separate behavior grading. This narrowly tests
+the format boundary, not model performance or general edit expressiveness.
+
 ## Decision and stop rules
 
 - Primary endpoint: paired absolute difference in final verified pass rates.

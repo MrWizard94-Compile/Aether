@@ -1,0 +1,44 @@
+{
+  "hardcoded-semantic": {
+    "helper_tests": 25,
+    "sha256": "1b0d86a0cd375d6d164ccb7a4b6d2916707e0b3d19128f77c5fccfdb6676c501",
+    "tests": 165,
+    "wrong_app": 0,
+    "wrong_helper": 6
+  },
+  "hardcoded-text": {
+    "helper_tests": 25,
+    "sha256": "1b0d86a0cd375d6d164ccb7a4b6d2916707e0b3d19128f77c5fccfdb6676c501",
+    "tests": 165,
+    "wrong_app": 0,
+    "wrong_helper": 6
+  },
+  "inclusive-semantic": {
+    "helper_tests": 25,
+    "sha256": "c26062f1089918c124a70eb862f83dcbac906afd64e0061412d089cc08ea3b98",
+    "tests": 165,
+    "wrong_app": 0,
+    "wrong_helper": 0
+  },
+  "inclusive-text": {
+    "helper_tests": 25,
+    "sha256": "c26062f1089918c124a70eb862f83dcbac906afd64e0061412d089cc08ea3b98",
+    "tests": 165,
+    "wrong_app": 0,
+    "wrong_helper": 0
+  },
+  "logical-semantic": {
+    "helper_tests": 25,
+    "sha256": "4eb70bc410c4d252b87198605c116329fec87e60a402b26feb73faf55cd9494a",
+    "tests": 165,
+    "wrong_app": 0,
+    "wrong_helper": 0
+  },
+  "logical-text": {
+    "helper_tests": 25,
+    "sha256": "4eb70bc410c4d252b87198605c116329fec87e60a402b26feb73faf55cd9494a",
+    "tests": 165,
+    "wrong_app": 0,
+    "wrong_helper": 0
+  }
+}
