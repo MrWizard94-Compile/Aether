@@ -42,6 +42,13 @@ separate application runner, clock or file permissions. A tracked
 independent interpreter test compares AETH bytes and the exact observable
 guest result against the product route.
 
+The standalone C99 runtime also forges and runs this headless project from a
+prepared module catalog. Its artifact matches the Python stage-0 artifact
+byte-for-byte. The gate checks a Whole zero on standard output and the replay
+witness on standard error, with an empty executable search path for both C99
+processes. Python prepares the catalog and provides the reference comparison;
+this is not a standalone project-manifest CLI. The same C99 profile refuses
+the interactive console's host weave and does not publish an artifact.
 
 ## Play in a terminal
 

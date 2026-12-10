@@ -247,6 +247,44 @@ class C99VmTests(unittest.TestCase):
                     self.assertEqual(result.stdout.strip(), str(expected))
                     self.assertEqual(python_run(compiled)[0], expected)
 
+    def test_gate_drill_headless_replay_and_console_host_boundary(self) -> None:
+        from forge_primitive import forge as python_forge
+        from run_primitive import run as python_run
+
+        vm = self._vm()
+        witness = "Gate Drill: win, loss, bump, terminal hold, checkpoint replay\n"
+        # Python prepares the catalog and independently checks the result.
+        env = {**os.environ, "PATH": ""}
+        with tempfile.TemporaryDirectory(prefix="aether-c99-drill-") as td:
+            tmp = Path(td)
+            catalog_path = tmp / "input.catalog"
+            _, catalog, _, _ = build_project_catalog(ROOT / "gate-drill.project.json")
+            catalog_path.write_bytes(catalog)
+            artifact = tmp / "headless.aeth"
+            subprocess.run(
+                [str(vm), "forge", str(SEED_PATH), str(catalog_path), str(artifact), "--modules"],
+                check=True, capture_output=True, timeout=60, env=env,
+            )
+            actual = artifact.read_bytes()
+            self.assertEqual(actual, python_forge(SEED_PATH.read_bytes(), catalog, modules=True))
+            self.assertEqual(python_run(actual), (0, witness.encode("ascii")))
+            result = subprocess.run(
+                [str(vm), "run", str(artifact)],
+                check=True, capture_output=True, text=True, timeout=30, env=env,
+            )
+            self.assertEqual(result.stdout, "0\n")
+            self.assertEqual(result.stderr, witness)
+
+            _, console, _, _ = build_project_catalog(ROOT / "gate-drill-console.project.json")
+            catalog_path.write_bytes(console)
+            interactive = tmp / "interactive.aeth"
+            rejected = subprocess.run(
+                [str(vm), "forge", str(SEED_PATH), str(catalog_path), str(interactive), "--modules"],
+                capture_output=True, text=True, timeout=60, env=env,
+            )
+            self.assertEqual(rejected.returncode, 1)
+            self.assertIn("only total guest weaves are supported", rejected.stderr)
+            self.assertFalse(interactive.exists())
 
 
 def main() -> int:
