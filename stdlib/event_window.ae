@@ -18,3 +18,31 @@ export weave window [borrow events: Bytes, first: Whole, end: Whole] -> event_wi
     revise finish <- product end 3
     revise chunk <- slice borrow events start finish
   yield make event_window valid move chunk
+
+weave splice_valid [borrow events: Bytes, first: Whole, end: Whole, borrow replacement: Bytes] -> Bytes:
+  bind storage <- extent borrow events
+  bind new_storage <- extent borrow replacement
+  bind left <- product first 3
+  bind right <- product end 3
+  bind prefix <- slice borrow events 0 left
+  bind addition <- slice borrow replacement 0 new_storage
+  bind suffix <- slice borrow events right storage
+  bind partial <- fuse move prefix move addition
+  yield fuse move partial move suffix
+
+# Replace [first, end) atomically with another framed stream.
+# Validation precedes all offsets, allocation and slicing.
+export weave splice [borrow events: Bytes, first: Whole, end: Whole, borrow replacement: Bytes] -> event_window:
+  bind removed <- call stream.range_count_or borrow events first end -1
+  bind inserted <- call stream.count_or borrow replacement -1
+  bind mutable valid <- dim
+  bind mutable chunk <- bytes ""
+  bind total <- call stream.count_or borrow events -1
+  bind retained <- difference total removed
+  bind combined <- sum retained inserted
+  choose less -1 removed:
+    choose less -1 inserted:
+      choose less combined 129:
+        revise chunk <- call splice_valid borrow events first end borrow replacement
+        revise valid <- bright
+  yield make event_window valid move chunk

@@ -2,6 +2,15 @@ world event_window_consumer
 
 import unit "stdlib/event_window.ae" as windows
 
+weave splice_case [borrow base: Bytes, first: Whole, end: Whole, borrow insert: Bytes, valid: Truth, borrow expected: Bytes] -> Truth:
+  bind got <- call windows.splice borrow base first end borrow insert
+  bind actual_valid <- field borrow got valid
+  bind payload <- field borrow got payload
+  bind mutable ok <- dim
+  choose same actual_valid valid:
+    revise ok <- same borrow payload borrow expected
+  yield ok
+
 weave main [] -> Whole:
   bind mutable score <- 0
   bind row_0 <- bytes "020100030400050200"
@@ -116,4 +125,84 @@ weave main [] -> Whole:
   choose same ok_13 dim:
     choose same borrow payload_13 borrow expected_13:
       revise score <- sum score 1
-  yield difference 14 score
+  bind original_frames <- bytes "020100030400050200"
+  bind new_frame <- bytes "fa1234"
+  bind replaced_middle <- bytes "020100fa1234050200"
+  bind replace_middle <- call splice_case borrow original_frames 1 2 borrow new_frame bright borrow replaced_middle
+  choose replace_middle:
+    revise score <- sum score 1
+  bind inserted_middle <- bytes "020100fa1234030400050200"
+  bind insert_middle <- call splice_case borrow original_frames 1 1 borrow new_frame bright borrow inserted_middle
+  choose insert_middle:
+    revise score <- sum score 1
+  bind replaced_first <- bytes "fa1234030400050200"
+  bind replace_first <- call splice_case borrow original_frames 0 1 borrow new_frame bright borrow replaced_first
+  choose replace_first:
+    revise score <- sum score 1
+  bind appended_frame <- bytes "020100030400050200fa1234"
+  bind insert_tail <- call splice_case borrow original_frames 3 3 borrow new_frame bright borrow appended_frame
+  choose insert_tail:
+    revise score <- sum score 1
+  bind replace_all <- call splice_case borrow original_frames 0 3 borrow new_frame bright borrow new_frame
+  choose replace_all:
+    revise score <- sum score 1
+  bind no_frames <- bytes ""
+  bind delete_all <- call splice_case borrow original_frames 0 3 borrow no_frames bright borrow no_frames
+  choose delete_all:
+    revise score <- sum score 1
+  bind removed_middle <- bytes "020100050200"
+  bind delete_middle <- call splice_case borrow original_frames 1 2 borrow no_frames bright borrow removed_middle
+  choose delete_middle:
+    revise score <- sum score 1
+  bind empty_tail <- call splice_case borrow original_frames 3 3 borrow no_frames bright borrow original_frames
+  choose empty_tail:
+    revise score <- sum score 1
+  bind insert_into_empty <- call splice_case borrow no_frames 0 0 borrow new_frame bright borrow new_frame
+  choose insert_into_empty:
+    revise score <- sum score 1
+  bind empty_to_empty <- call splice_case borrow no_frames 0 0 borrow no_frames bright borrow no_frames
+  choose empty_to_empty:
+    revise score <- sum score 1
+  bind partial_frame <- bytes "00"
+  bind reject_partial_insert <- call splice_case borrow original_frames 0 0 borrow partial_frame dim borrow no_frames
+  choose reject_partial_insert:
+    revise score <- sum score 1
+  bind partial_tail <- bytes "020100030400050200ff"
+  bind reject_partial_source <- call splice_case borrow partial_tail 0 1 borrow new_frame dim borrow no_frames
+  choose reject_partial_source:
+    revise score <- sum score 1
+  bind full_stream <- bytes "ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01"
+  bind reject_capacity <- call splice_case borrow full_stream 0 0 borrow new_frame dim borrow no_frames
+  choose reject_capacity:
+    revise score <- sum score 1
+  bind changed_first <- bytes "fa1234ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01"
+  bind replace_first_at_capacity <- call splice_case borrow full_stream 0 1 borrow new_frame bright borrow changed_first
+  choose replace_first_at_capacity:
+    revise score <- sum score 1
+  bind changed_last <- bytes "ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01fa1234"
+  bind replace_last_at_capacity <- call splice_case borrow full_stream 127 128 borrow new_frame bright borrow changed_last
+  choose replace_last_at_capacity:
+    revise score <- sum score 1
+  bind oversized_stream <- bytes "ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01ffed01fa1234"
+  bind reject_oversized_insert <- call splice_case borrow no_frames 0 0 borrow oversized_stream dim borrow no_frames
+  choose reject_oversized_insert:
+    revise score <- sum score 1
+  bind reject_reversed <- call splice_case borrow original_frames 3 2 borrow new_frame dim borrow no_frames
+  choose reject_reversed:
+    revise score <- sum score 1
+  bind reject_negative <- call splice_case borrow original_frames -1 0 borrow new_frame dim borrow no_frames
+  choose reject_negative:
+    revise score <- sum score 1
+  bind reject_past_end <- call splice_case borrow original_frames 0 4 borrow new_frame dim borrow no_frames
+  choose reject_past_end:
+    revise score <- sum score 1
+  bind reject_maximum <- call splice_case borrow original_frames 0 9223372036854775807 borrow new_frame dim borrow no_frames
+  choose reject_maximum:
+    revise score <- sum score 1
+  bind reject_minimum <- call splice_case borrow original_frames -9223372036854775808 0 borrow new_frame dim borrow no_frames
+  choose reject_minimum:
+    revise score <- sum score 1
+  bind replace_whole_capacity <- call splice_case borrow full_stream 0 128 borrow full_stream bright borrow full_stream
+  choose replace_whole_capacity:
+    revise score <- sum score 1
+  yield difference 36 score

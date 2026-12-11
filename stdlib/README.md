@@ -73,6 +73,12 @@ A valid empty window and a refused window both have an empty payload; the
 flag distinguishes them. The input is borrowed and left unchanged. Framing
 and cursor bounds are checked before byte offsets are computed.
 
+The same module's `splice` replaces a half-open window with a second framed
+stream, leaving the prefix and suffix in order. Both inputs are borrowed. An
+empty replacement deletes the window; an empty window inserts at its cursor.
+Malformed inputs, invalid windows, and results above 128 frames are refused
+with an empty payload and a false validity flag. No partial stream is returned.
+
 The [event-window project](../event-window.project.json) builds a cross-module
-consumer that checks the returned bytes and refusal flag for 14 cases.
+consumer that checks exact bytes and validity for 14 window and 22 splice cases.
 Existing event-stream users need not import this module.
