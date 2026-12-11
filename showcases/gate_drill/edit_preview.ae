@@ -1,0 +1,59 @@
+world drill_splice_preview
+
+import unit "showcases/gate_drill/rules.ae" as drill
+import unit "stdlib/event_window.ae" as windows
+import unit "stdlib/event_stream.ae" as stream
+
+export record route_preview [status: Whole, prior: Bytes, proposed: Bytes]
+
+# Unlike replay, this checks even the frames beyond a terminal state.
+weave valid_moves [borrow tape: Bytes] -> Truth:
+  bind count <- call stream.count_or borrow tape -1
+  bind mutable okay <- less -1 count
+  bind mutable position <- 0
+  bind mutable opcode <- 0
+  bind mutable operand <- 0
+  while less position count:
+    revise opcode <- call stream.opcode_or borrow tape position 0
+    revise operand <- call stream.operand_or borrow tape position -1
+    choose less opcode 1:
+      revise okay <- dim
+    choose less 4 opcode:
+      revise okay <- dim
+    choose less operand 0:
+      revise okay <- dim
+    choose less 0 operand:
+      revise okay <- dim
+    revise position <- sum position 1
+  yield okay
+
+# Status: 0 accepted, 1 source invalid, 2 splice refused, 3 candidate invalid,
+# 4 stale source. Compare complete tape bytes, including unconsumed frames.
+export weave preview [borrow tape: Bytes, borrow expected: Bytes, first: Whole, end: Whole, borrow replacement: Bytes] -> route_preview:
+  bind current <- same borrow tape borrow expected
+  bind initial <- call drill.start
+  bind source_ready <- call valid_moves borrow tape
+  bind mutable prior <- bytes ""
+  choose current:
+    choose source_ready:
+      revise prior <- call drill.replay borrow tape 0 borrow initial
+  bind amount <- extent borrow prior
+  bind cut <- call windows.splice borrow tape first end borrow replacement
+  bind ready <- field borrow cut valid
+  bind edited <- field borrow cut payload
+  bind edited_ready <- call valid_moves borrow edited
+  bind mutable status <- 4
+  choose current:
+    revise status <- 1
+  bind mutable proposed <- bytes ""
+  bind mutable result_size <- 0
+  choose same amount 5:
+    revise status <- 2
+    choose ready:
+      revise status <- 3
+      choose edited_ready:
+        revise proposed <- call drill.replay borrow edited 0 borrow initial
+        revise result_size <- extent borrow proposed
+        choose same result_size 5:
+          revise status <- 0
+  yield make route_preview status move prior move proposed

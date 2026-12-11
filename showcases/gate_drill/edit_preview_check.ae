@@ -1,0 +1,102 @@
+world drill_splice_preview_regression
+
+import unit "showcases/gate_drill/edit_preview.ae" as edit
+
+weave scenario [borrow tape: Bytes, first: Whole, end: Whole, borrow replacement: Bytes, status: Whole, borrow prior: Bytes, borrow proposed: Bytes] -> Whole:
+  bind state <- call edit.preview borrow tape borrow tape first end borrow replacement
+  bind actual_status <- field borrow state status
+  bind actual_prior <- field borrow state prior
+  bind actual_proposed <- field borrow state proposed
+  bind mutable misses <- 1
+  choose same actual_status status:
+    choose same borrow actual_prior borrow prior:
+      choose same borrow actual_proposed borrow proposed:
+        revise misses <- 0
+  yield misses
+
+weave stale_case [borrow tape: Bytes, borrow expected: Bytes, first: Whole, end: Whole] -> Whole:
+  bind empty <- bytes ""
+  bind state <- call edit.preview borrow tape borrow expected first end borrow empty
+  bind status <- field borrow state status
+  bind prior <- field borrow state prior
+  bind proposed <- field borrow state proposed
+  bind mutable misses <- 1
+  choose same status 4:
+    choose same borrow prior borrow empty:
+      choose same borrow proposed borrow empty:
+        revise misses <- 0
+  yield misses
+
+weave main [] -> Whole:
+  bind empty <- bytes ""
+  bind north <- bytes "010000"
+  bind east <- bytes "020000"
+  bind south <- bytes "030000"
+  bind malformed <- bytes "01"
+  bind illegal <- bytes "ff0000"
+  bind bad_operand <- bytes "020100"
+  bind win <- bytes "020000020000030000030000"
+  bind lose <- bytes "020000030000"
+  bind want_win <- bytes "0303040100"
+  bind want_lose <- bytes "0202020200"
+  bind want_start <- bytes "0101000000"
+  bind want_bump <- bytes "0101010001"
+  bind want_east <- bytes "0201010000"
+  bind west <- bytes "040000"
+  bind zero_opcode <- bytes "000000"
+  bind high_opcode <- bytes "050000"
+  bind winning_tail_bad <- bytes "020000020000030000030000ff0000"
+  bind losing_tail_bad <- bytes "020000030000020100"
+  bind tail_portion <- bytes "020000030000030000"
+  bind want_west <- bytes "0101010001"
+  bind mutable misses <- 0
+  bind check_0 <- call scenario borrow empty 0 0 borrow north 0 borrow want_start borrow want_bump
+  revise misses <- sum misses check_0
+  bind check_1 <- call scenario borrow north 0 1 borrow empty 0 borrow want_bump borrow want_start
+  revise misses <- sum misses check_1
+  bind check_2 <- call scenario borrow east 1 1 borrow south 0 borrow want_east borrow want_lose
+  revise misses <- sum misses check_2
+  bind check_3 <- call scenario borrow lose 0 2 borrow win 0 borrow want_lose borrow want_win
+  revise misses <- sum misses check_3
+  bind check_4 <- call scenario borrow win 4 4 borrow north 0 borrow want_win borrow want_win
+  revise misses <- sum misses check_4
+  bind check_5 <- call scenario borrow win 4 4 borrow illegal 3 borrow want_win borrow empty
+  revise misses <- sum misses check_5
+  bind check_6 <- call scenario borrow malformed 0 0 borrow empty 1 borrow empty borrow empty
+  revise misses <- sum misses check_6
+  bind check_7 <- call scenario borrow illegal 0 0 borrow empty 1 borrow empty borrow empty
+  revise misses <- sum misses check_7
+  bind check_8 <- call scenario borrow east -1 0 borrow south 2 borrow want_east borrow empty
+  revise misses <- sum misses check_8
+  bind check_9 <- call scenario borrow north 0 1 borrow malformed 2 borrow want_bump borrow empty
+  revise misses <- sum misses check_9
+  bind check_10 <- call scenario borrow north 0 1 borrow illegal 3 borrow want_bump borrow empty
+  revise misses <- sum misses check_10
+  bind check_11 <- call scenario borrow north 0 1 borrow bad_operand 3 borrow want_bump borrow empty
+  revise misses <- sum misses check_11
+  bind check_12 <- call scenario borrow win 4 4 borrow bad_operand 3 borrow want_win borrow empty
+  revise misses <- sum misses check_12
+  bind check_13 <- call scenario borrow lose 2 2 borrow bad_operand 3 borrow want_lose borrow empty
+  revise misses <- sum misses check_13
+  bind check_14 <- call scenario borrow win 4 4 borrow zero_opcode 3 borrow want_win borrow empty
+  revise misses <- sum misses check_14
+  bind check_15 <- call scenario borrow lose 2 2 borrow high_opcode 3 borrow want_lose borrow empty
+  revise misses <- sum misses check_15
+  bind check_16 <- call scenario borrow winning_tail_bad 4 5 borrow empty 1 borrow empty borrow empty
+  revise misses <- sum misses check_16
+  bind check_17 <- call scenario borrow losing_tail_bad 2 3 borrow empty 1 borrow empty borrow empty
+  revise misses <- sum misses check_17
+  bind check_18 <- call scenario borrow empty 0 0 borrow west 0 borrow want_start borrow want_west
+  revise misses <- sum misses check_18
+  bind check_19 <- call scenario borrow tail_portion 1 1 borrow east 0 borrow want_lose borrow want_win
+  revise misses <- sum misses check_19
+  bind winning_valid_tail <- bytes "020000020000030000030000010000"
+  bind stale_0 <- call stale_case borrow east borrow north 0 1
+  revise misses <- sum misses stale_0
+  bind stale_1 <- call stale_case borrow winning_valid_tail borrow win 0 0
+  revise misses <- sum misses stale_1
+  bind stale_2 <- call stale_case borrow empty borrow malformed -1 0
+  revise misses <- sum misses stale_2
+  bind stale_3 <- call stale_case borrow malformed borrow empty 0 0
+  revise misses <- sum misses stale_3
+  yield misses

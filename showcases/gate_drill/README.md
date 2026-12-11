@@ -147,3 +147,23 @@ digest of the entire artifact, ahead of the direction bytes and the ordinary
 corruption checksum. Even a compatible rebuild with different bytes will
 refuse the save; keep the original artifact for replay. V1 remains the default
 and is not interpreted as V2, and neither format authenticates a save.
+
+## Opt-in tape edit preview
+
+The [tape edit preview project](../../gate-drill-edit-preview.project.json)
+exercises the pure `edit_preview.ae` API, separate from the interactive
+console. Provide the current and expected complete framed tapes, a half-open
+frame range, and a replacement tape. The API compares the tape bytes,
+including frames after a terminal state, and does not replay a stale source.
+Unlike playback, the edit preview checks every source and proposed command,
+even if replay would stop before consuming it.
+
+The returned record carries a status and the prior and proposed five-byte
+states. Status `0` accepts, `1` refuses an invalid source, `2` refuses an
+invalid splice, `3` refuses invalid proposed commands, and `4` refuses a
+stale source. There is no proposed state on refusal; the prior state is
+available only when the current source matched and replayed successfully.
+
+This API does not write, commit, or save an edit. A caller that changes
+state later must compare the live tape again. The shipped console and
+both save formats are unchanged.
