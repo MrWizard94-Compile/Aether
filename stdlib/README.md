@@ -13,6 +13,22 @@ The [signed level example](level-adjustment.ae) uses this helper before
 parsing. [Cross-unit controls](import_integer_test.ae) check the boundaries
 and reject implementations that remove more than one ending.
 
+### Typed signed parsing
+
+[`integer_result.parse_integer`](integer_result.ae) takes borrowed Text and
+returns `parsed_integer [valid: Truth, value: Whole]`. It accepts exactly the
+existing signed ASCII grammar, including the minimum and maximum Whole,
+without trimming input or changing the legacy fallback API. On refusal it
+returns a false flag and zero; a real zero has a true flag. Callers must
+check validity before using the value. An ordinary successful parse takes
+one pass; only the minimum-value/refusal collision needs a second pass.
+
+The [typed integer project](../integer-result.project.json) checks 30 parser
+cases and 16 pure level-adjustment cases. The test consumer trims at most
+one line ending and applies a valid level in -12 through 12; rejected input
+leaves the previous level intact. The existing signed-level executable and
+its host interface are unchanged.
+
 ## Signed Whole bounds
 
 `whole.clamp_or(value, lower, upper, fallback)` returns the nearest

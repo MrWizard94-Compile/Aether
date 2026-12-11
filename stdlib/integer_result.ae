@@ -1,0 +1,19 @@
+world integer_result
+
+import unit "stdlib/text.ae" as text
+
+export record parsed_integer [valid: Truth, value: Whole]
+
+# The first fallback is itself a valid integer. Confirm only that ambiguous
+# result with a different fallback, keeping the existing parser's grammar.
+export weave parse_integer [borrow value: Text] -> parsed_integer:
+  bind parsed <- call text.parse_ascii_integer_or borrow value -9223372036854775808
+  bind mutable stored <- parsed
+  bind mutable valid <- bright
+  bind mutable confirmed <- 0
+  choose same parsed -9223372036854775808:
+    revise confirmed <- call text.parse_ascii_integer_or borrow value 0
+    choose same confirmed 0:
+      revise stored <- 0
+      revise valid <- dim
+  yield make parsed_integer valid stored

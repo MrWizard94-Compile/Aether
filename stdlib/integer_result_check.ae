@@ -1,0 +1,147 @@
+world test_integer_result
+
+import unit "stdlib/integer_result.ae" as parse
+import unit "stdlib/text.ae" as text
+import unit "stdlib/whole.ae" as whole
+
+record adjustment [accepted: Truth, level: Whole]
+
+weave replace_level [current: Whole, borrow source: Text] -> adjustment:
+  bind end <- call text.end_without_one_line_ending borrow source
+  bind command <- cut borrow source 0 end
+  bind parsed <- call parse.parse_integer borrow command
+  bind valid <- field borrow parsed valid
+  bind numeric <- field borrow parsed value
+  bind within <- call whole.within_inclusive numeric -12 12
+  bind mutable accepted <- dim
+  bind mutable level <- current
+  choose valid:
+    choose same within 1:
+      revise level <- numeric
+      revise accepted <- bright
+  yield make adjustment accepted level
+
+weave scenario [current: Whole, borrow command: Text, accepted: Truth, expected: Whole] -> Whole:
+  bind report <- call replace_level current borrow command
+  bind okay <- field borrow report accepted
+  bind got <- field borrow report level
+  bind mutable missed <- 1
+  choose same okay accepted:
+    choose same got expected:
+      revise missed <- 0
+  yield missed
+
+weave check_adjustments [] -> Whole:
+  bind mutable misses <- 0
+  bind probe_0 <- call scenario 9 "0" bright 0
+  revise misses <- sum misses probe_0
+  bind probe_1 <- call scenario 9 "+0" bright 0
+  revise misses <- sum misses probe_1
+  bind probe_2 <- call scenario 9 "-0" bright 0
+  revise misses <- sum misses probe_2
+  bind probe_3 <- call scenario 0 "garbage" dim 0
+  revise misses <- sum misses probe_3
+  bind probe_4 <- call scenario 9 "garbage" dim 9
+  revise misses <- sum misses probe_4
+  bind probe_5 <- call scenario 9 "+12\r\n" bright 12
+  revise misses <- sum misses probe_5
+  bind probe_6 <- call scenario 9 "-12\n" bright -12
+  revise misses <- sum misses probe_6
+  bind probe_7 <- call scenario 9 "13" dim 9
+  revise misses <- sum misses probe_7
+  bind probe_8 <- call scenario 9 "-13" dim 9
+  revise misses <- sum misses probe_8
+  bind probe_9 <- call scenario 9 "0\n\n" dim 9
+  revise misses <- sum misses probe_9
+  bind probe_10 <- call scenario 9 "0\r" dim 9
+  revise misses <- sum misses probe_10
+  bind probe_11 <- call scenario 9 "-9223372036854775808" dim 9
+  revise misses <- sum misses probe_11
+  bind probe_12 <- call scenario 9 "9223372036854775807" dim 9
+  revise misses <- sum misses probe_12
+  bind probe_13 <- call scenario 9 "１" dim 9
+  revise misses <- sum misses probe_13
+  bind probe_14 <- call scenario 9 "\n" dim 9
+  revise misses <- sum misses probe_14
+  bind probe_15 <- call scenario 9 " 0" dim 9
+  revise misses <- sum misses probe_15
+  yield misses
+
+weave verify [borrow input: Text, expected_valid: Truth, expected_value: Whole] -> Whole:
+  bind parsed <- call parse.parse_integer borrow input
+  bind valid <- field borrow parsed valid
+  bind value <- field borrow parsed value
+  bind mutable failed <- 1
+  choose same valid expected_valid:
+    choose same value expected_value:
+      revise failed <- 0
+  yield failed
+
+weave check_parse [] -> Whole:
+  bind mutable failures <- 0
+  bind result_0 <- call verify "0" bright 0
+  revise failures <- sum failures result_0
+  bind result_1 <- call verify "+0" bright 0
+  revise failures <- sum failures result_1
+  bind result_2 <- call verify "-0" bright 0
+  revise failures <- sum failures result_2
+  bind result_3 <- call verify "0000000000000000000" bright 0
+  revise failures <- sum failures result_3
+  bind result_4 <- call verify "-0000000000000000000" bright 0
+  revise failures <- sum failures result_4
+  bind result_5 <- call verify "1" bright 1
+  revise failures <- sum failures result_5
+  bind result_6 <- call verify "+123456" bright 123456
+  revise failures <- sum failures result_6
+  bind result_7 <- call verify "-123456" bright -123456
+  revise failures <- sum failures result_7
+  bind result_8 <- call verify "7" bright 7
+  revise failures <- sum failures result_8
+  bind result_9 <- call verify "-7" bright -7
+  revise failures <- sum failures result_9
+  bind result_10 <- call verify "9223372036854775807" bright 9223372036854775807
+  revise failures <- sum failures result_10
+  bind result_11 <- call verify "+9223372036854775807" bright 9223372036854775807
+  revise failures <- sum failures result_11
+  bind result_12 <- call verify "-9223372036854775808" bright -9223372036854775808
+  revise failures <- sum failures result_12
+  bind result_13 <- call verify "-9223372036854775807" bright -9223372036854775807
+  revise failures <- sum failures result_13
+  bind result_14 <- call verify "9223372036854775808" dim 0
+  revise failures <- sum failures result_14
+  bind result_15 <- call verify "-9223372036854775809" dim 0
+  revise failures <- sum failures result_15
+  bind result_16 <- call verify "00000000000000000000" dim 0
+  revise failures <- sum failures result_16
+  bind result_17 <- call verify "-00000000000000000000" dim 0
+  revise failures <- sum failures result_17
+  bind result_18 <- call verify "" dim 0
+  revise failures <- sum failures result_18
+  bind result_19 <- call verify "+" dim 0
+  revise failures <- sum failures result_19
+  bind result_20 <- call verify "-" dim 0
+  revise failures <- sum failures result_20
+  bind result_21 <- call verify "--1" dim 0
+  revise failures <- sum failures result_21
+  bind result_22 <- call verify "+-1" dim 0
+  revise failures <- sum failures result_22
+  bind result_23 <- call verify " 1" dim 0
+  revise failures <- sum failures result_23
+  bind result_24 <- call verify "1 " dim 0
+  revise failures <- sum failures result_24
+  bind result_25 <- call verify "1\n" dim 0
+  revise failures <- sum failures result_25
+  bind result_26 <- call verify "１" dim 0
+  revise failures <- sum failures result_26
+  bind result_27 <- call verify "−1" dim 0
+  revise failures <- sum failures result_27
+  bind result_28 <- call verify "1_0" dim 0
+  revise failures <- sum failures result_28
+  bind result_29 <- call verify "1.0" dim 0
+  revise failures <- sum failures result_29
+  yield failures
+
+weave main [] -> Whole:
+  bind parse_failures <- call check_parse
+  bind adjustment_failures <- call check_adjustments
+  yield sum parse_failures adjustment_failures
