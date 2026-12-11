@@ -1,0 +1,150 @@
+world bounded_counter_example
+
+import unit "stdlib/integer_result.ae" as parse
+import unit "stdlib/whole_result.ae" as arithmetic
+import unit "stdlib/whole.ae" as whole
+
+record adjustment [status: Whole, value: Whole]
+
+# Status: 0 applied, 1 invalid bounds/state, 2 invalid input, 3 arithmetic overflow,
+# 4 valid arithmetic result outside the range. All refusals return current.
+weave apply_delta [current: Whole, lower: Whole, upper: Whole, borrow input: Text] -> adjustment:
+  bind inside <- call whole.within_inclusive current lower upper
+  bind parsed <- call parse.parse_integer borrow input
+  bind valid <- field borrow parsed valid
+  bind delta <- field borrow parsed value
+  bind added <- call arithmetic.checked_add current delta
+  bind add_ok <- field borrow added valid
+  bind next <- field borrow added value
+  bind next_inside <- call whole.within_inclusive next lower upper
+  bind mutable result <- current
+  bind mutable status <- 1
+  choose same inside 1:
+    revise status <- 2
+    choose valid:
+      revise status <- 3
+      choose add_ok:
+        revise status <- 4
+        choose same next_inside 1:
+          revise result <- next
+          revise status <- 0
+  yield make adjustment status result
+
+weave check [current: Whole, lower: Whole, upper: Whole, borrow input: Text, want_status: Whole, want_value: Whole] -> Whole:
+  bind applied <- call apply_delta current lower upper borrow input
+  bind status <- field borrow applied status
+  bind value <- field borrow applied value
+  bind mutable miss <- 1
+  choose same status want_status:
+    choose same value want_value:
+      revise miss <- 0
+  yield miss
+
+weave check_counter [] -> Whole:
+  bind mutable misses <- 0
+  bind probe_0 <- call check 8 0 10 "2" 0 10
+  revise misses <- sum misses probe_0
+  bind probe_1 <- call check 8 0 10 "+0" 0 8
+  revise misses <- sum misses probe_1
+  bind probe_2 <- call check 8 0 10 "-8" 0 0
+  revise misses <- sum misses probe_2
+  bind probe_3 <- call check 8 0 10 "+3" 4 8
+  revise misses <- sum misses probe_3
+  bind probe_4 <- call check 8 0 10 "-9" 4 8
+  revise misses <- sum misses probe_4
+  bind probe_5 <- call check 0 0 10 "not a number" 2 0
+  revise misses <- sum misses probe_5
+  bind probe_6 <- call check 8 0 10 " 2" 2 8
+  revise misses <- sum misses probe_6
+  bind probe_7 <- call check 8 0 10 "2\n" 2 8
+  revise misses <- sum misses probe_7
+  bind probe_8 <- call check 10 0 10 "0" 0 10
+  revise misses <- sum misses probe_8
+  bind probe_9 <- call check 5 5 5 "0" 0 5
+  revise misses <- sum misses probe_9
+  bind probe_10 <- call check 5 5 5 "1" 4 5
+  revise misses <- sum misses probe_10
+  bind probe_11 <- call check 0 1 10 "1" 1 0
+  revise misses <- sum misses probe_11
+  bind probe_12 <- call check 3 5 1 "-2" 1 3
+  revise misses <- sum misses probe_12
+  bind probe_13 <- call check 9223372036854775807 -9223372036854775808 9223372036854775807 "+1" 3 9223372036854775807
+  revise misses <- sum misses probe_13
+  bind probe_14 <- call check -9223372036854775808 -9223372036854775808 9223372036854775807 "-1" 3 -9223372036854775808
+  revise misses <- sum misses probe_14
+  bind probe_15 <- call check 9223372036854775807 -9223372036854775808 9223372036854775807 "-9223372036854775808" 0 -1
+  revise misses <- sum misses probe_15
+  bind probe_16 <- call check -9223372036854775808 -9223372036854775808 9223372036854775807 "9223372036854775807" 0 -1
+  revise misses <- sum misses probe_16
+  bind probe_17 <- call check 0 -9223372036854775808 9223372036854775807 "9223372036854775808" 2 0
+  revise misses <- sum misses probe_17
+  bind probe_18 <- call check 4 0 10 "１" 2 4
+  revise misses <- sum misses probe_18
+  bind probe_19 <- call check 9223372036854775807 -9223372036854775808 9223372036854775807 "0" 0 9223372036854775807
+  revise misses <- sum misses probe_19
+  bind probe_20 <- call check -9223372036854775808 -9223372036854775808 9223372036854775807 "0" 0 -9223372036854775808
+  revise misses <- sum misses probe_20
+  bind probe_21 <- call check 1 -9223372036854775808 9223372036854775807 "9223372036854775807" 3 1
+  revise misses <- sum misses probe_21
+  bind probe_22 <- call check -1 -9223372036854775808 9223372036854775807 "-9223372036854775808" 3 -1
+  revise misses <- sum misses probe_22
+  bind probe_23 <- call check 1 1 0 "bad" 1 1
+  revise misses <- sum misses probe_23
+  yield misses
+
+weave pair [a: Whole, b: Whole, av: Truth, ax: Whole, sv: Truth, sx: Whole] -> Whole:
+  bind added <- call arithmetic.checked_add a b
+  bind subtracted <- call arithmetic.checked_subtract a b
+  bind added_valid <- field borrow added valid
+  bind added_value <- field borrow added value
+  bind subtracted_valid <- field borrow subtracted valid
+  bind subtracted_value <- field borrow subtracted value
+  bind mutable misses <- 2
+  choose same added_valid av:
+    choose same added_value ax:
+      revise misses <- difference misses 1
+  choose same subtracted_valid sv:
+    choose same subtracted_value sx:
+      revise misses <- difference misses 1
+  yield misses
+
+weave check_arithmetic [] -> Whole:
+  bind mutable missed <- 0
+  bind cell_0 <- call pair 0 0 bright 0 bright 0
+  revise missed <- sum missed cell_0
+  bind cell_1 <- call pair -9223372036854775808 0 bright -9223372036854775808 bright -9223372036854775808
+  revise missed <- sum missed cell_1
+  bind cell_2 <- call pair 9223372036854775807 0 bright 9223372036854775807 bright 9223372036854775807
+  revise missed <- sum missed cell_2
+  bind cell_3 <- call pair -9223372036854775808 -9223372036854775808 dim 0 bright 0
+  revise missed <- sum missed cell_3
+  bind cell_4 <- call pair 9223372036854775807 9223372036854775807 dim 0 bright 0
+  revise missed <- sum missed cell_4
+  bind cell_5 <- call pair -9223372036854775808 9223372036854775807 bright -1 dim 0
+  revise missed <- sum missed cell_5
+  bind cell_6 <- call pair 9223372036854775807 -9223372036854775808 bright -1 dim 0
+  revise missed <- sum missed cell_6
+  bind cell_7 <- call pair 9223372036854775806 1 bright 9223372036854775807 bright 9223372036854775805
+  revise missed <- sum missed cell_7
+  bind cell_8 <- call pair -9223372036854775807 -1 bright -9223372036854775808 bright -9223372036854775806
+  revise missed <- sum missed cell_8
+  bind cell_9 <- call pair 9223372036854775807 1 dim 0 bright 9223372036854775806
+  revise missed <- sum missed cell_9
+  bind cell_10 <- call pair -9223372036854775808 -1 dim 0 bright -9223372036854775807
+  revise missed <- sum missed cell_10
+  bind cell_11 <- call pair -1 9223372036854775807 bright 9223372036854775806 bright -9223372036854775808
+  revise missed <- sum missed cell_11
+  bind cell_12 <- call pair 0 -9223372036854775808 bright -9223372036854775808 dim 0
+  revise missed <- sum missed cell_12
+  bind cell_13 <- call pair 0 9223372036854775807 bright 9223372036854775807 bright -9223372036854775807
+  revise missed <- sum missed cell_13
+  bind cell_14 <- call pair -2 -1 bright -3 bright -1
+  revise missed <- sum missed cell_14
+  bind cell_15 <- call pair 6 -6 bright 0 bright 12
+  revise missed <- sum missed cell_15
+  yield missed
+
+weave main [] -> Whole:
+  bind counter_failures <- call check_counter
+  bind arithmetic_failures <- call check_arithmetic
+  yield sum counter_failures arithmetic_failures

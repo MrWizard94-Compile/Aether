@@ -59,6 +59,22 @@ The same cross-unit test verifies that `whole.min` returns the smaller value
 (previously it incorrectly selected the larger value), and covers both orders, zero, signed extremes, and
 distances immediately below, at, and above the representable limit.
 
+### Checked addition and subtraction
+
+[\`whole_result.checked_add\` and \`checked_subtract\`](whole_result.ae)
+return \`checked_whole [valid: Truth, value: Whole]\`. A representable result
+has a true flag, including zero and both signed endpoints. Overflow returns
+a false flag and zero. Check the flag before using the value. Neither
+operation tries the unsafe arithmetic first or negates the minimum value.
+The existing \`whole\` operations and their signatures are unchanged.
+
+The [checked Whole project](../whole-result.project.json) exercises 32
+arithmetic results and 24 bounded-counter cases. The pure counter example
+combines signed parsing, checked addition, and an allowed interval. It
+distinguishes malformed input, overflow, and a result outside the allowed
+interval, and keeps the original state on refusal. It adds no host I/O or
+changes to the signed-level executable.
+
 ## Event streams
 
 The [event stream module](event_stream.ae) treats a stream as up to 128

@@ -1,0 +1,37 @@
+world whole_result
+
+export record checked_whole [valid: Truth, value: Whole]
+
+export weave checked_add [a: Whole, b: Whole] -> checked_whole:
+  bind mutable allowed <- bright
+  bind mutable bound <- 0
+  choose less 0 b:
+    revise bound <- difference 9223372036854775807 b
+    choose less bound a:
+      revise allowed <- dim
+  otherwise:
+    choose less b 0:
+      revise bound <- difference -9223372036854775808 b
+      choose less a bound:
+        revise allowed <- dim
+  bind mutable value <- 0
+  choose allowed:
+    revise value <- sum a b
+  yield make checked_whole allowed value
+
+export weave checked_subtract [a: Whole, b: Whole] -> checked_whole:
+  bind mutable allowed <- bright
+  bind mutable bound <- 0
+  choose less 0 b:
+    revise bound <- sum -9223372036854775808 b
+    choose less a bound:
+      revise allowed <- dim
+  otherwise:
+    choose less b 0:
+      revise bound <- sum 9223372036854775807 b
+      choose less bound a:
+        revise allowed <- dim
+  bind mutable value <- 0
+  choose allowed:
+    revise value <- difference a b
+  yield make checked_whole allowed value

@@ -1,0 +1,27 @@
+{
+  "schema": "aether.project/v1",
+  "name": "aether_whole_result",
+  "version": "0.1.0",
+  "units": [
+    {
+      "path": "stdlib/whole_result_check.ae",
+      "role": "main"
+    },
+    {
+      "path": "stdlib/whole_result.ae",
+      "role": "lib"
+    },
+    {
+      "path": "stdlib/whole.ae",
+      "role": "lib"
+    },
+    {
+      "path": "stdlib/integer_result.ae",
+      "role": "lib"
+    },
+    {
+      "path": "stdlib/text.ae",
+      "role": "lib"
+    }
+  ]
+}
