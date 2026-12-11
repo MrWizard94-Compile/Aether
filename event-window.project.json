@@ -1,0 +1,19 @@
+{
+  "schema": "aether.project/v1",
+  "name": "aether_event_window",
+  "version": "0.1.0",
+  "units": [
+    {
+      "path": "stdlib/event_window_check.ae",
+      "role": "main"
+    },
+    {
+      "path": "stdlib/event_window.ae",
+      "role": "lib"
+    },
+    {
+      "path": "stdlib/event_stream.ae",
+      "role": "lib"
+    }
+  ]
+}

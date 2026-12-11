@@ -64,3 +64,15 @@ meaning.
 The [cross-unit project tests](import_event_stream_test.ae) exercise
 boundaries, duplicate matches, and malformed frames. This is a
 replay/navigation helper, not an event scheduler or a storage interface.
+
+### Typed event windows
+
+[The event-window module](event_window.ae) returns a record with a validity
+flag and an owned byte payload for the requested half-open frame window.
+A valid empty window and a refused window both have an empty payload; the
+flag distinguishes them. The input is borrowed and left unchanged. Framing
+and cursor bounds are checked before byte offsets are computed.
+
+The [event-window project](../event-window.project.json) builds a cross-module
+consumer that checks the returned bytes and refusal flag for 14 cases.
+Existing event-stream users need not import this module.

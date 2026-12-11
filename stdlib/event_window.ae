@@ -1,0 +1,20 @@
+world event_window_value
+
+import unit "stdlib/event_stream.ae" as stream
+
+export record event_window [valid: Truth, payload: Bytes]
+
+# Validate frame count and half-open bounds before deriving byte offsets.
+# A valid empty window has an empty payload and valid = bright.
+export weave window [borrow events: Bytes, first: Whole, end: Whole] -> event_window:
+  bind count <- call stream.range_count_or borrow events first end -1
+  bind mutable valid <- dim
+  bind mutable start <- 0
+  bind mutable finish <- 0
+  bind mutable chunk <- bytes ""
+  choose less -1 count:
+    revise valid <- bright
+    revise start <- product first 3
+    revise finish <- product end 3
+    revise chunk <- slice borrow events start finish
+  yield make event_window valid move chunk

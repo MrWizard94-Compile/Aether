@@ -1,0 +1,119 @@
+world event_window_consumer
+
+import unit "stdlib/event_window.ae" as windows
+
+weave main [] -> Whole:
+  bind mutable score <- 0
+  bind row_0 <- bytes "020100030400050200"
+  bind got_0 <- call windows.window borrow row_0 0 0
+  bind ok_0 <- field borrow got_0 valid
+  bind payload_0 <- field borrow got_0 payload
+  bind expected_0 <- bytes ""
+  choose same ok_0 bright:
+    choose same borrow payload_0 borrow expected_0:
+      revise score <- sum score 1
+  bind row_1 <- bytes "020100030400050200"
+  bind got_1 <- call windows.window borrow row_1 3 3
+  bind ok_1 <- field borrow got_1 valid
+  bind payload_1 <- field borrow got_1 payload
+  bind expected_1 <- bytes ""
+  choose same ok_1 bright:
+    choose same borrow payload_1 borrow expected_1:
+      revise score <- sum score 1
+  bind row_2 <- bytes "020100030400050200"
+  bind got_2 <- call windows.window borrow row_2 1 2
+  bind ok_2 <- field borrow got_2 valid
+  bind payload_2 <- field borrow got_2 payload
+  bind expected_2 <- bytes "030400"
+  choose same ok_2 bright:
+    choose same borrow payload_2 borrow expected_2:
+      revise score <- sum score 1
+  bind row_3 <- bytes "020100030400050200"
+  bind got_3 <- call windows.window borrow row_3 0 3
+  bind ok_3 <- field borrow got_3 valid
+  bind payload_3 <- field borrow got_3 payload
+  bind expected_3 <- bytes "020100030400050200"
+  choose same ok_3 bright:
+    choose same borrow payload_3 borrow expected_3:
+      revise score <- sum score 1
+  bind row_4 <- bytes "020100030400050200"
+  bind got_4 <- call windows.window borrow row_4 2 3
+  bind ok_4 <- field borrow got_4 valid
+  bind payload_4 <- field borrow got_4 payload
+  bind expected_4 <- bytes "050200"
+  choose same ok_4 bright:
+    choose same borrow payload_4 borrow expected_4:
+      revise score <- sum score 1
+  bind row_5 <- bytes ""
+  bind got_5 <- call windows.window borrow row_5 0 0
+  bind ok_5 <- field borrow got_5 valid
+  bind payload_5 <- field borrow got_5 payload
+  bind expected_5 <- bytes ""
+  choose same ok_5 bright:
+    choose same borrow payload_5 borrow expected_5:
+      revise score <- sum score 1
+  bind row_6 <- bytes ""
+  bind got_6 <- call windows.window borrow row_6 0 1
+  bind ok_6 <- field borrow got_6 valid
+  bind payload_6 <- field borrow got_6 payload
+  bind expected_6 <- bytes ""
+  choose same ok_6 dim:
+    choose same borrow payload_6 borrow expected_6:
+      revise score <- sum score 1
+  bind row_7 <- bytes "020100ff"
+  bind got_7 <- call windows.window borrow row_7 0 1
+  bind ok_7 <- field borrow got_7 valid
+  bind payload_7 <- field borrow got_7 payload
+  bind expected_7 <- bytes ""
+  choose same ok_7 dim:
+    choose same borrow payload_7 borrow expected_7:
+      revise score <- sum score 1
+  bind row_8 <- bytes "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+  bind got_8 <- call windows.window borrow row_8 127 128
+  bind ok_8 <- field borrow got_8 valid
+  bind payload_8 <- field borrow got_8 payload
+  bind expected_8 <- bytes "ffffff"
+  choose same ok_8 bright:
+    choose same borrow payload_8 borrow expected_8:
+      revise score <- sum score 1
+  bind row_9 <- bytes "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+  bind got_9 <- call windows.window borrow row_9 0 1
+  bind ok_9 <- field borrow got_9 valid
+  bind payload_9 <- field borrow got_9 payload
+  bind expected_9 <- bytes ""
+  choose same ok_9 dim:
+    choose same borrow payload_9 borrow expected_9:
+      revise score <- sum score 1
+  bind row_10 <- bytes "020100"
+  bind got_10 <- call windows.window borrow row_10 2 1
+  bind ok_10 <- field borrow got_10 valid
+  bind payload_10 <- field borrow got_10 payload
+  bind expected_10 <- bytes ""
+  choose same ok_10 dim:
+    choose same borrow payload_10 borrow expected_10:
+      revise score <- sum score 1
+  bind row_11 <- bytes "020100"
+  bind got_11 <- call windows.window borrow row_11 -1 0
+  bind ok_11 <- field borrow got_11 valid
+  bind payload_11 <- field borrow got_11 payload
+  bind expected_11 <- bytes ""
+  choose same ok_11 dim:
+    choose same borrow payload_11 borrow expected_11:
+      revise score <- sum score 1
+  bind row_12 <- bytes "020100"
+  bind got_12 <- call windows.window borrow row_12 0 9223372036854775807
+  bind ok_12 <- field borrow got_12 valid
+  bind payload_12 <- field borrow got_12 payload
+  bind expected_12 <- bytes ""
+  choose same ok_12 dim:
+    choose same borrow payload_12 borrow expected_12:
+      revise score <- sum score 1
+  bind row_13 <- bytes "020100"
+  bind got_13 <- call windows.window borrow row_13 0 -9223372036854775808
+  bind ok_13 <- field borrow got_13 valid
+  bind payload_13 <- field borrow got_13 payload
+  bind expected_13 <- bytes ""
+  choose same ok_13 dim:
+    choose same borrow payload_13 borrow expected_13:
+      revise score <- sum score 1
+  yield difference 14 score
