@@ -51,6 +51,20 @@ source, and judge digests. This only checks declarations: it neither
 authenticates people or referenced evidence nor proves independence,
 blindness, or permission to run the model.
 
+For a single byte-integrity receipt covering both proposed intake and its
+private lineage, run:
+
+    python -B tools/authorability_heldout_assets.py PROPOSED_INTAKE.json LOCAL_ASSETS --lineage PRIVATE_LINEAGE.json
+
+The combined verifier checks the existing declaration rules before opening
+assets and requires the actual review-evidence bytes in the same digest-named
+\`LOCAL_ASSETS/<sha256>.blob\` store as the other study assets. Missing, changed,
+or cross-role reused evidence refuses the combined receipt; the original
+two-argument check still verifies the base assets only. The combined receipt
+binds the lineage and asset-set digests without exposing any evidence file,
+role identity or local path. It does not authenticate reviewers, certify the
+review's substance, prove non-exposure, admit tasks, or authorize a model run.
+
 Before admitting a task, exercise both real writers with an intended
 solution, a behaviorally equivalent permitted solution, missing edits,
 wrong behavior and collateral edits. Keep accepted source and judge
