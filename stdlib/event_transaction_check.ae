@@ -1,0 +1,58 @@
+world two_range_consumer
+
+import unit "stdlib/event_window.ae" as windows
+
+weave case [borrow source: Bytes, a: Whole, b: Whole, borrow x: Bytes, c: Whole, d: Whole, borrow y: Bytes, valid: Truth, borrow expected: Bytes] -> Truth:
+  bind got <- call windows.splice_two borrow source a b borrow x c d borrow y
+  bind success <- field borrow got valid
+  bind payload <- field borrow got payload
+  bind mutable ok <- dim
+  choose same success valid:
+    revise ok <- same borrow payload borrow expected
+  yield ok
+
+weave main [] -> Whole:
+  bind mutable score <- 0
+  bind s0 <- bytes "010100020200030300"
+  bind x0 <- bytes "f11111"
+  bind y0 <- bytes "f22222"
+  bind e0 <- bytes "f11111020200f22222"
+  bind ok0 <- call case borrow s0 0 1 borrow x0 2 3 borrow y0 bright borrow e0
+  choose ok0:
+    revise score <- sum score 1
+  bind s1 <- bytes "010100020200030300"
+  bind x1 <- bytes "f11111"
+  bind y1 <- bytes "f22222"
+  bind e1 <- bytes "010100f11111f22222020200030300"
+  bind ok1 <- call case borrow s1 1 1 borrow x1 1 1 borrow y1 bright borrow e1
+  choose ok1:
+    revise score <- sum score 1
+  bind s2 <- bytes "010100020200030300"
+  bind x2 <- bytes ""
+  bind y2 <- bytes ""
+  bind e2 <- bytes ""
+  bind ok2 <- call case borrow s2 0 1 borrow x2 1 3 borrow y2 bright borrow e2
+  choose ok2:
+    revise score <- sum score 1
+  bind s3 <- bytes "010100020200030300"
+  bind x3 <- bytes "f11111"
+  bind y3 <- bytes "f22222"
+  bind e3 <- bytes "010100020200030300f11111f22222"
+  bind ok3 <- call case borrow s3 3 3 borrow x3 3 3 borrow y3 bright borrow e3
+  choose ok3:
+    revise score <- sum score 1
+  bind s4 <- bytes "010100020200030300"
+  bind x4 <- bytes ""
+  bind y4 <- bytes ""
+  bind e4 <- bytes "010100020200030300"
+  bind ok4 <- call case borrow s4 0 0 borrow x4 3 3 borrow y4 bright borrow e4
+  choose ok4:
+    revise score <- sum score 1
+  bind s5 <- bytes ""
+  bind x5 <- bytes "f11111"
+  bind y5 <- bytes "f22222"
+  bind e5 <- bytes "f11111f22222"
+  bind ok5 <- call case borrow s5 0 0 borrow x5 0 0 borrow y5 bright borrow e5
+  choose ok5:
+    revise score <- sum score 1
+  yield difference 6 score

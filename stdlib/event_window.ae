@@ -46,3 +46,51 @@ export weave splice [borrow events: Bytes, first: Whole, end: Whole, borrow repl
         revise chunk <- call splice_valid borrow events first end borrow replacement
         revise valid <- bright
   yield make event_window valid move chunk
+
+weave splice_two_valid [borrow events: Bytes, first: Whole, end: Whole, borrow replacement: Bytes, second: Whole, finish: Whole, borrow other: Bytes] -> Bytes:
+  bind size <- extent borrow events
+  bind size_one <- extent borrow replacement
+  bind size_two <- extent borrow other
+  bind first_byte <- product first 3
+  bind end_byte <- product end 3
+  bind second_byte <- product second 3
+  bind final_byte <- product finish 3
+  bind prefix <- slice borrow events 0 first_byte
+  bind middle <- slice borrow events end_byte second_byte
+  bind suffix <- slice borrow events final_byte size
+  bind one <- slice borrow replacement 0 size_one
+  bind two <- slice borrow other 0 size_two
+  bind a <- fuse move prefix move one
+  bind b <- fuse move a move middle
+  bind c <- fuse move b move two
+  yield fuse move c move suffix
+
+# Both ranges address the original stream, in non-overlapping order.
+# Equal-position inserts retain argument order. Only final capacity matters.
+export weave splice_two [borrow events: Bytes, first: Whole, end: Whole, borrow replacement: Bytes, second: Whole, finish: Whole, borrow other: Bytes] -> event_window:
+  bind total <- call stream.count_or borrow events -1
+  bind removed <- call stream.range_count_or borrow events first end -1
+  bind removed_two <- call stream.range_count_or borrow events second finish -1
+  bind inserted <- call stream.count_or borrow replacement -1
+  bind inserted_two <- call stream.count_or borrow other -1
+  bind mutable valid <- bright
+  bind mutable chunk <- bytes ""
+  bind first_retained <- difference total removed
+  bind retained <- difference first_retained removed_two
+  bind first_combined <- sum retained inserted
+  bind combined <- sum first_combined inserted_two
+  choose less removed 0:
+    revise valid <- dim
+  choose less removed_two 0:
+    revise valid <- dim
+  choose less second end:
+    revise valid <- dim
+  choose less inserted 0:
+    revise valid <- dim
+  choose less inserted_two 0:
+    revise valid <- dim
+  choose less 128 combined:
+    revise valid <- dim
+  choose valid:
+    revise chunk <- call splice_two_valid borrow events first end borrow replacement second finish borrow other
+  yield make event_window valid move chunk

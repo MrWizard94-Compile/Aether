@@ -412,6 +412,34 @@ class C99VmTests(unittest.TestCase):
             self.assertEqual(result.stderr, "")
 
 
+    def test_cross_unit_event_transaction(self) -> None:
+        from forge_primitive import forge as python_forge
+
+        vm = self._vm()
+        manifest = ROOT / "event-transaction.project.json"
+        seed = SEED_PATH.read_bytes()
+        env = {**os.environ, "PATH": ""}
+        entries = (None, *(f"stdlib/event_transaction_check_{i:02}.ae"
+                           for i in (6, 12, 18)))
+        with tempfile.TemporaryDirectory(prefix="aether-c99-event-transaction-") as td:
+            tmp = Path(td)
+            for number, entry in enumerate(entries):
+                with self.subTest(entry=entry):
+                    _, catalog, _, _ = build_project_catalog(manifest, entry_override=entry)
+                    cat = tmp / f"input-{number}.catalog"
+                    cat.write_bytes(catalog)
+                    artifact = tmp / f"candidate-{number}.aeth"
+                    subprocess.run([str(vm), "forge", str(SEED_PATH), str(cat), str(artifact),
+                                    "--modules"], check=True, capture_output=True,
+                                   timeout=60, env=env)
+                    self.assertEqual(artifact.read_bytes(),
+                                     python_forge(seed, catalog, modules=True,
+                                                  record_values_output=True))
+                    result = subprocess.run([str(vm), "run", str(artifact)], check=True,
+                                            capture_output=True, text=True, timeout=30, env=env)
+                    self.assertEqual(result.stdout, "0\n")
+                    self.assertEqual(result.stderr, "")
+
     def test_gate_drill_edit_preview(self) -> None:
         from forge_primitive import forge as python_forge
 

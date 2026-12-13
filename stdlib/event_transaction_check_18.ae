@@ -1,0 +1,58 @@
+world two_range_consumer
+
+import unit "stdlib/event_window.ae" as windows
+
+weave case [borrow source: Bytes, a: Whole, b: Whole, borrow x: Bytes, c: Whole, d: Whole, borrow y: Bytes, valid: Truth, borrow expected: Bytes] -> Truth:
+  bind got <- call windows.splice_two borrow source a b borrow x c d borrow y
+  bind success <- field borrow got valid
+  bind payload <- field borrow got payload
+  bind mutable ok <- dim
+  choose same success valid:
+    revise ok <- same borrow payload borrow expected
+  yield ok
+
+weave main [] -> Whole:
+  bind mutable score <- 0
+  bind s18 <- bytes "010100020200030300"
+  bind x18 <- bytes "f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111f11111"
+  bind y18 <- bytes "f22222"
+  bind e18 <- bytes ""
+  bind ok18 <- call case borrow s18 0 1 borrow x18 2 3 borrow y18 dim borrow e18
+  choose ok18:
+    revise score <- sum score 1
+  bind s19 <- bytes "010100020200030300"
+  bind x19 <- bytes "f11111"
+  bind y19 <- bytes "f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222f22222"
+  bind e19 <- bytes ""
+  bind ok19 <- call case borrow s19 0 1 borrow x19 2 3 borrow y19 dim borrow e19
+  choose ok19:
+    revise score <- sum score 1
+  bind s20 <- bytes ""
+  bind x20 <- bytes ""
+  bind y20 <- bytes ""
+  bind e20 <- bytes ""
+  bind ok20 <- call case borrow s20 0 0 borrow x20 0 0 borrow y20 bright borrow e20
+  choose ok20:
+    revise score <- sum score 1
+  bind s21 <- bytes "010100020200030300"
+  bind x21 <- bytes "f11111"
+  bind y21 <- bytes "f22222"
+  bind e21 <- bytes "f11111f22222020200030300"
+  bind ok21 <- call case borrow s21 0 0 borrow x21 0 1 borrow y21 bright borrow e21
+  choose ok21:
+    revise score <- sum score 1
+  bind s22 <- bytes "010100020200030300"
+  bind x22 <- bytes "f11111"
+  bind y22 <- bytes "f22222"
+  bind e22 <- bytes "f11111f22222030300"
+  bind ok22 <- call case borrow s22 0 2 borrow x22 2 2 borrow y22 bright borrow e22
+  choose ok22:
+    revise score <- sum score 1
+  bind s23 <- bytes "010100020200030300"
+  bind x23 <- bytes "f11111"
+  bind y23 <- bytes "f22222"
+  bind e23 <- bytes ""
+  bind ok23 <- call case borrow s23 0 1 borrow x23 2 1 borrow y23 dim borrow e23
+  choose ok23:
+    revise score <- sum score 1
+  yield difference 6 score

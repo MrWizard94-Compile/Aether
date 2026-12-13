@@ -1,0 +1,31 @@
+{
+  "schema": "aether.project/v1",
+  "name": "aether_event_transaction",
+  "version": "0.1.0",
+  "units": [
+    {
+      "path": "stdlib/event_transaction_check.ae",
+      "role": "main"
+    },
+    {
+      "path": "stdlib/event_window.ae",
+      "role": "lib"
+    },
+    {
+      "path": "stdlib/event_stream.ae",
+      "role": "lib"
+    },
+    {
+      "path": "stdlib/event_transaction_check_06.ae",
+      "role": "test"
+    },
+    {
+      "path": "stdlib/event_transaction_check_12.ae",
+      "role": "test"
+    },
+    {
+      "path": "stdlib/event_transaction_check_18.ae",
+      "role": "test"
+    }
+  ]
+}

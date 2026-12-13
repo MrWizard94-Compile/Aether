@@ -113,4 +113,13 @@ with an empty payload and a false validity flag. No partial stream is returned.
 
 The [event-window project](../event-window.project.json) builds a cross-module
 consumer that checks exact bytes and validity for 14 window and 22 splice cases.
+
+`splice_two` applies two ordered, non-overlapping ranges against the same
+original stream. Two insertions at the same cursor stay in argument order.
+Overlapping or out-of-order ranges and malformed streams are refused without
+a partial result. Only the final frame count is limited to 128, so a deletion
+can compensate for an insertion that would otherwise exceed capacity in an
+intermediate stream. The [two-range project](../event-transaction.project.json)
+checks 24 examples, including both orders of compensating changes at capacity.
+
 Existing event-stream users need not import this module.

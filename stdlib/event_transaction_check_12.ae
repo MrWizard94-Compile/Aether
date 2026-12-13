@@ -1,0 +1,58 @@
+world two_range_consumer
+
+import unit "stdlib/event_window.ae" as windows
+
+weave case [borrow source: Bytes, a: Whole, b: Whole, borrow x: Bytes, c: Whole, d: Whole, borrow y: Bytes, valid: Truth, borrow expected: Bytes] -> Truth:
+  bind got <- call windows.splice_two borrow source a b borrow x c d borrow y
+  bind success <- field borrow got valid
+  bind payload <- field borrow got payload
+  bind mutable ok <- dim
+  choose same success valid:
+    revise ok <- same borrow payload borrow expected
+  yield ok
+
+weave main [] -> Whole:
+  bind mutable score <- 0
+  bind s12 <- bytes "010100020200030300"
+  bind x12 <- bytes "f11111"
+  bind y12 <- bytes "f22222"
+  bind e12 <- bytes ""
+  bind ok12 <- call case borrow s12 1 0 borrow x12 2 3 borrow y12 dim borrow e12
+  choose ok12:
+    revise score <- sum score 1
+  bind s13 <- bytes "010100020200030300"
+  bind x13 <- bytes "f11111"
+  bind y13 <- bytes "f22222"
+  bind e13 <- bytes ""
+  bind ok13 <- call case borrow s13 0 1 borrow x13 2 9223372036854775807 borrow y13 dim borrow e13
+  choose ok13:
+    revise score <- sum score 1
+  bind s14 <- bytes "010100020200030300"
+  bind x14 <- bytes "f11111"
+  bind y14 <- bytes "f22222"
+  bind e14 <- bytes ""
+  bind ok14 <- call case borrow s14 -9223372036854775808 0 borrow x14 2 3 borrow y14 dim borrow e14
+  choose ok14:
+    revise score <- sum score 1
+  bind s15 <- bytes "010100020200030300"
+  bind x15 <- bytes "58"
+  bind y15 <- bytes "f22222"
+  bind e15 <- bytes ""
+  bind ok15 <- call case borrow s15 0 1 borrow x15 2 3 borrow y15 dim borrow e15
+  choose ok15:
+    revise score <- sum score 1
+  bind s16 <- bytes "010100020200030300"
+  bind x16 <- bytes "f11111"
+  bind y16 <- bytes "58"
+  bind e16 <- bytes ""
+  bind ok16 <- call case borrow s16 0 1 borrow x16 2 3 borrow y16 dim borrow e16
+  choose ok16:
+    revise score <- sum score 1
+  bind s17 <- bytes "01010002020003030058"
+  bind x17 <- bytes "f11111"
+  bind y17 <- bytes "f22222"
+  bind e17 <- bytes ""
+  bind ok17 <- call case borrow s17 0 1 borrow x17 2 3 borrow y17 dim borrow e17
+  choose ok17:
+    revise score <- sum score 1
+  yield difference 6 score
