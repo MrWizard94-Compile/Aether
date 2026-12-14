@@ -1,0 +1,16 @@
+world gate_drill_direction_match
+
+import unit "showcases/gate_drill/rules.ae" as drill
+import unit "stdlib/event_window.ae" as window
+
+# Search the consumed prefix of a fresh replay, never its terminal tail.
+export weave last_consumed_direction [borrow tape: Bytes, direction: Whole] -> window.event_match:
+  bind initial <- call drill.start
+  bind current <- call drill.replay borrow tape 0 borrow initial
+  bind size <- extent borrow current
+  bind mutable end <- -1
+  choose same size 5:
+    choose less 0 direction:
+      choose less direction 5:
+        revise end <- octet borrow current 2
+  yield call window.last_match borrow tape 0 end direction

@@ -167,3 +167,20 @@ available only when the current source matched and replayed successfully.
 This API does not write, commit, or save an edit. A caller that changes
 state later must compare the live tape again. The shipped console and
 both save formats are unchanged.
+
+## Opt-in last consumed direction
+
+The [direction lookup project](../../gate-drill-direction-match.project.json)
+exercises the pure `last_consumed_direction(Bytes, Whole) -> event_match`
+API in `direction_match.ae`. It replays from the standard start, then searches
+only the consumed prefix of the tape for the requested direction (1–4).
+A wall bump counts as a consumed move. A well-framed tail after a win or loss
+never contributes a match, even if it repeats an earlier direction.
+
+`valid=false` refuses invalid framing, a refused replay, or an unsupported
+direction. `valid=true, found=false` represents a valid replay with no match.
+A found record carries a zero-based absolute frame index and operand `0`, as
+required by the direction command format. An unfound result carries index
+`-1` and operand `0`; check the flags rather than using either sentinel alone.
+
+The original fallback lookup, shipped console, and save formats are unchanged.

@@ -1,0 +1,93 @@
+world gate_drill_direction_match_check
+
+import unit "showcases/gate_drill/direction_match.ae" as lookup
+import unit "showcases/gate_drill/rules.ae" as drill
+
+weave sample [borrow tape: Bytes, direction: Whole, valid: Truth, found: Truth, index: Whole] -> Whole:
+  bind record_value <- call lookup.last_consumed_direction borrow tape direction
+  bind actual_valid <- field borrow record_value valid
+  bind actual_found <- field borrow record_value found
+  bind actual_index <- field borrow record_value index
+  bind operand <- field borrow record_value operand
+  bind mutable expected_legacy <- -99
+  choose found:
+    revise expected_legacy <- index
+  bind legacy <- call drill.last_replayed_direction_index_or borrow tape direction -99
+  bind mutable failed <- 1
+  choose same actual_valid valid:
+    choose same actual_found found:
+      choose same actual_index index:
+        choose same operand 0:
+          choose same legacy expected_legacy:
+            revise failed <- 0
+  yield failed
+
+weave main [] -> Whole:
+  bind mutable failures <- 0
+  bind tape_0 <- bytes ""
+  bind failed_0 <- call sample borrow tape_0 1 bright dim -1
+  revise failures <- sum failures failed_0
+  bind tape_1 <- bytes "010000"
+  bind failed_1 <- call sample borrow tape_1 1 bright bright 0
+  revise failures <- sum failures failed_1
+  bind tape_2 <- bytes "010000040000010000"
+  bind failed_2 <- call sample borrow tape_2 1 bright bright 2
+  revise failures <- sum failures failed_2
+  bind tape_3 <- bytes "010000040000010000"
+  bind failed_3 <- call sample borrow tape_3 4 bright bright 1
+  revise failures <- sum failures failed_3
+  bind tape_4 <- bytes "020000030000"
+  bind failed_4 <- call sample borrow tape_4 3 bright bright 1
+  revise failures <- sum failures failed_4
+  bind tape_5 <- bytes "020000030000030000"
+  bind failed_5 <- call sample borrow tape_5 3 bright bright 1
+  revise failures <- sum failures failed_5
+  bind tape_6 <- bytes "020000030000040000"
+  bind failed_6 <- call sample borrow tape_6 4 bright dim -1
+  revise failures <- sum failures failed_6
+  bind tape_7 <- bytes "020000020000030000030000020000"
+  bind failed_7 <- call sample borrow tape_7 2 bright bright 1
+  revise failures <- sum failures failed_7
+  bind tape_8 <- bytes "020000020000030000030000010000"
+  bind failed_8 <- call sample borrow tape_8 1 bright dim -1
+  revise failures <- sum failures failed_8
+  bind tape_9 <- bytes "020000030000020100"
+  bind failed_9 <- call sample borrow tape_9 2 bright bright 0
+  revise failures <- sum failures failed_9
+  bind tape_10 <- bytes "020000030000ff0000"
+  bind failed_10 <- call sample borrow tape_10 2 bright bright 0
+  revise failures <- sum failures failed_10
+  bind tape_11 <- bytes "020000030000ff"
+  bind failed_11 <- call sample borrow tape_11 2 dim dim -1
+  revise failures <- sum failures failed_11
+  bind tape_12 <- bytes "020100"
+  bind failed_12 <- call sample borrow tape_12 2 dim dim -1
+  revise failures <- sum failures failed_12
+  bind tape_13 <- bytes "050000"
+  bind failed_13 <- call sample borrow tape_13 2 dim dim -1
+  revise failures <- sum failures failed_13
+  bind tape_14 <- bytes "000000"
+  bind failed_14 <- call sample borrow tape_14 1 dim dim -1
+  revise failures <- sum failures failed_14
+  bind tape_15 <- bytes "01"
+  bind failed_15 <- call sample borrow tape_15 1 dim dim -1
+  revise failures <- sum failures failed_15
+  bind tape_16 <- bytes "020000"
+  bind failed_16 <- call sample borrow tape_16 0 dim dim -1
+  revise failures <- sum failures failed_16
+  bind tape_17 <- bytes "020000"
+  bind failed_17 <- call sample borrow tape_17 5 dim dim -1
+  revise failures <- sum failures failed_17
+  bind tape_18 <- bytes "020000"
+  bind failed_18 <- call sample borrow tape_18 -1 dim dim -1
+  revise failures <- sum failures failed_18
+  bind tape_19 <- bytes "020000"
+  bind failed_19 <- call sample borrow tape_19 256 dim dim -1
+  revise failures <- sum failures failed_19
+  bind tape_20 <- bytes "040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000"
+  bind failed_20 <- call sample borrow tape_20 4 bright bright 127
+  revise failures <- sum failures failed_20
+  bind tape_21 <- bytes "040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000040000"
+  bind failed_21 <- call sample borrow tape_21 4 dim dim -1
+  revise failures <- sum failures failed_21
+  yield failures
