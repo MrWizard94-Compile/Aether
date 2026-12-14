@@ -1,5 +1,9 @@
 """Offline deterministic bounds and credential controls; no model calls."""
 import http.client
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
@@ -41,6 +45,34 @@ class BodyControls(unittest.TestCase):
         self.assertIsNone(evidence_body(Body("timeout", b"echo test-se"), key))
         self.assertEqual(evidence_body(Body("timeout", b"output ok"), key), b"output ok")
         self.assertEqual(evidence_body(Body("complete", b"test"), key), b"test")
+
+    def test_packer_preserves_private_input_and_writes_no_public_output(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            live, fail, publish = [root / n for n in ("live", "fail", "publish")]
+            for path in (live, fail, publish):
+                path.mkdir()
+            original = root / "original.zip"
+            command = [sys.executable, "-B", str(Path(__file__).with_name("archive_live.py")),
+                       str(live), str(fail), str(original), str(publish), str(root)]
+            for path in (live/"retry.partial.http", fail/"reply.PARTIAL.HTTP"):
+                with self.subTest(path=path.name):
+                    payload = b"private fixture, not for release"
+                    path.write_bytes(payload)
+                    result = subprocess.run(command, capture_output=True, timeout=10)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(b"private partial reply", result.stderr)
+                    self.assertNotIn(payload, result.stderr + result.stdout)
+                    self.assertEqual(path.read_bytes(), payload)
+                    self.assertFalse(original.exists())
+                    self.assertEqual(list(publish.iterdir()), [])
+                    path.unlink()
+            for n in ("outcomes.json", "admission.json", "text-outcome.json", "semantic-outcome.json"):
+                (live/n).write_bytes(b"{}")
+            (fail/"failure.json").write_bytes(b"{}")
+            subprocess.run(command, capture_output=True, timeout=10, check=True)
+            self.assertTrue(original.is_file())
+            self.assertTrue((publish/"live-evidence.zip.b64").is_file())
 
     def test_invalid_cap_does_not_read(self):
         stream = Mock()

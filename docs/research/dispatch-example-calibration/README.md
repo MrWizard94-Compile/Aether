@@ -98,4 +98,6 @@ status. A known literal credential echo, or its possible truncated suffix
 at the end of an incomplete body, withholds the whole prefix. This is not
 general secret detection; review files before publishing. The remaining
 budget is used for body waits; this is not a hard whole-HTTP or process
-deadline. The frozen historical archives are unchanged.
+deadline. The archive packer refuses a folder containing raw partial replies before
+writing either archive. Keep those originals and review any proposed
+publication separately. The frozen historical archives are unchanged.

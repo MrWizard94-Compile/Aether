@@ -29,9 +29,12 @@ def zip_all(files):
     return disk.getvalue()
 
 
-raw = {prefix+"/"+p.relative_to(base).as_posix():p.read_bytes()
-       for prefix,base in (("run",live),("launcher-failure",fail))
-       for p in sorted(base.rglob("*")) if p.is_file()}
+inventory = [(prefix+"/"+p.relative_to(base).as_posix(), p)
+             for prefix,base in (("run",live),("launcher-failure",fail))
+             for p in sorted(base.rglob("*")) if p.is_file()]
+if any(name.casefold().endswith(".partial.http") for name, _ in inventory):
+    raise SystemExit("archive refused: private partial reply requires separate review; input preserved")
+raw = {name: p.read_bytes() for name, p in inventory}
 assert {"run/outcomes.json","launcher-failure/failure.json",
         "run/admission.json","run/text-outcome.json","run/semantic-outcome.json"} <= raw.keys()
 original_zip = zip_all(raw)
