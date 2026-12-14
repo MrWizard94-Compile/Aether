@@ -144,7 +144,87 @@ weave check_arithmetic [] -> Whole:
   revise missed <- sum missed cell_15
   yield missed
 
+weave check_product [a: Whole, b: Whole, want_valid: Truth, want_value: Whole] -> Whole:
+  bind result <- call arithmetic.checked_multiply a b
+  bind valid <- field borrow result valid
+  bind value <- field borrow result value
+  bind mutable missed <- 1
+  choose same valid want_valid:
+    choose same value want_value:
+      revise missed <- 0
+  yield missed
+
+weave check_products [] -> Whole:
+  bind mutable missed <- 0
+  bind product_0 <- call check_product -9223372036854775808 -1 dim 0
+  revise missed <- sum missed product_0
+  bind product_1 <- call check_product -1 -9223372036854775808 dim 0
+  revise missed <- sum missed product_1
+  bind product_2 <- call check_product -9223372036854775808 1 bright -9223372036854775808
+  revise missed <- sum missed product_2
+  bind product_3 <- call check_product 1 -9223372036854775808 bright -9223372036854775808
+  revise missed <- sum missed product_3
+  bind product_4 <- call check_product -9223372036854775808 0 bright 0
+  revise missed <- sum missed product_4
+  bind product_5 <- call check_product 0 -9223372036854775808 bright 0
+  revise missed <- sum missed product_5
+  bind product_6 <- call check_product 0 0 bright 0
+  revise missed <- sum missed product_6
+  bind product_7 <- call check_product 9223372036854775807 1 bright 9223372036854775807
+  revise missed <- sum missed product_7
+  bind product_8 <- call check_product 1 9223372036854775807 bright 9223372036854775807
+  revise missed <- sum missed product_8
+  bind product_9 <- call check_product 9223372036854775807 2 dim 0
+  revise missed <- sum missed product_9
+  bind product_10 <- call check_product 2 9223372036854775807 dim 0
+  revise missed <- sum missed product_10
+  bind product_11 <- call check_product -2 9223372036854775807 dim 0
+  revise missed <- sum missed product_11
+  bind product_12 <- call check_product 9223372036854775807 -2 dim 0
+  revise missed <- sum missed product_12
+  bind product_13 <- call check_product -9223372036854775808 2 dim 0
+  revise missed <- sum missed product_13
+  bind product_14 <- call check_product 2 -9223372036854775808 dim 0
+  revise missed <- sum missed product_14
+  bind product_15 <- call check_product -1 -1 bright 1
+  revise missed <- sum missed product_15
+  bind product_16 <- call check_product 3037000499 3037000499 bright 9223372030926249001
+  revise missed <- sum missed product_16
+  bind product_17 <- call check_product 3037000500 3037000500 dim 0
+  revise missed <- sum missed product_17
+  bind product_18 <- call check_product -3037000499 -3037000499 bright 9223372030926249001
+  revise missed <- sum missed product_18
+  bind product_19 <- call check_product -3037000500 -3037000500 dim 0
+  revise missed <- sum missed product_19
+  bind product_20 <- call check_product -3037000500 3037000500 dim 0
+  revise missed <- sum missed product_20
+  bind product_21 <- call check_product 3037000500 -3037000500 dim 0
+  revise missed <- sum missed product_21
+  bind product_22 <- call check_product -3074457345618258602 3 bright -9223372036854775806
+  revise missed <- sum missed product_22
+  bind product_23 <- call check_product -3074457345618258603 3 dim 0
+  revise missed <- sum missed product_23
+  bind product_24 <- call check_product 3 -3074457345618258602 bright -9223372036854775806
+  revise missed <- sum missed product_24
+  bind product_25 <- call check_product 3 -3074457345618258603 dim 0
+  revise missed <- sum missed product_25
+  bind product_26 <- call check_product 3074457345618258602 3 bright 9223372036854775806
+  revise missed <- sum missed product_26
+  bind product_27 <- call check_product 3074457345618258603 3 dim 0
+  revise missed <- sum missed product_27
+  bind product_28 <- call check_product -7 11 bright -77
+  revise missed <- sum missed product_28
+  bind product_29 <- call check_product 11 -7 bright -77
+  revise missed <- sum missed product_29
+  bind product_30 <- call check_product -7 -11 bright 77
+  revise missed <- sum missed product_30
+  bind product_31 <- call check_product 7 11 bright 77
+  revise missed <- sum missed product_31
+  yield missed
+
 weave main [] -> Whole:
   bind counter_failures <- call check_counter
   bind arithmetic_failures <- call check_arithmetic
-  yield sum counter_failures arithmetic_failures
+  bind prior_failures <- sum counter_failures arithmetic_failures
+  bind product_failures <- call check_products
+  yield sum prior_failures product_failures

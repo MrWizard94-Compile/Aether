@@ -59,17 +59,18 @@ The same cross-unit test verifies that `whole.min` returns the smaller value
 (previously it incorrectly selected the larger value), and covers both orders, zero, signed extremes, and
 distances immediately below, at, and above the representable limit.
 
-### Checked addition and subtraction
+### Checked addition, subtraction, and multiplication
 
-[\`whole_result.checked_add\` and \`checked_subtract\`](whole_result.ae)
-return \`checked_whole [valid: Truth, value: Whole]\`. A representable result
-has a true flag, including zero and both signed endpoints. Overflow returns
-a false flag and zero. Check the flag before using the value. Neither
-operation tries the unsafe arithmetic first or negates the minimum value.
-The existing \`whole\` operations and their signatures are unchanged.
+The [checked Whole module](whole_result.ae) provides checked_add,
+checked_subtract, and checked_multiply. Each returns checked_whole
+[valid: Truth, value: Whole]. A representable result sets valid,
+including zero and both signed endpoints. Overflow returns an unset flag
+and zero without first performing the unsafe operation or negating the
+minimum value. The existing Whole operations and signatures are unchanged.
 
-The [checked Whole project](../whole-result.project.json) exercises 32
-arithmetic results and 24 bounded-counter cases. The pure counter example
+The [checked Whole project](../whole-result.project.json) exercises 64
+arithmetic results and 24 bounded-counter cases. Multiplication checks
+sign-specific bounds before evaluating the product. The pure counter example
 combines signed parsing, checked addition, and an allowed interval. It
 distinguishes malformed input, overflow, and a result outside the allowed
 interval, and keeps the original state on refusal. It adds no host I/O or

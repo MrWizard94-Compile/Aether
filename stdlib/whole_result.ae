@@ -35,3 +35,34 @@ export weave checked_subtract [a: Whole, b: Whole] -> checked_whole:
   choose allowed:
     revise value <- difference a b
   yield make checked_whole allowed value
+
+# Refuse overflow before evaluating the product. Each quotient uses a nonzero
+# divisor; the minimum value is divided only by positive operands.
+export weave checked_multiply [a: Whole, b: Whole] -> checked_whole:
+  bind mutable allowed <- bright
+  bind mutable bound <- 0
+  choose less 0 a:
+    choose less 0 b:
+      revise bound <- quotient 9223372036854775807 b
+      choose less bound a:
+        revise allowed <- dim
+    otherwise:
+      choose less b 0:
+        revise bound <- quotient -9223372036854775808 a
+        choose less b bound:
+          revise allowed <- dim
+  otherwise:
+    choose less a 0:
+      choose less 0 b:
+        revise bound <- quotient -9223372036854775808 b
+        choose less a bound:
+          revise allowed <- dim
+      otherwise:
+        choose less b 0:
+          revise bound <- quotient 9223372036854775807 b
+          choose less a bound:
+            revise allowed <- dim
+  bind mutable value <- 0
+  choose allowed:
+    revise value <- product a b
+  yield make checked_whole allowed value
