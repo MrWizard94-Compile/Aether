@@ -91,3 +91,11 @@ After reproducing the offline preflight into OFFLINE_OUTPUT, the recorded
 local runner can reproduce the setup (timings are workstation-dependent):
 
     python -B docs/research/dispatch-example-calibration/live.py STUDY_ROOT . PINNED_AETHER_CLI NEW_OUTPUT OFFLINE_OUTPUT
+
+Future invocations of the local runner keep the bounded body prefix on an
+incomplete read in a separate private file and record its terminal transport
+status. A known literal credential echo, or its possible truncated suffix
+at the end of an incomplete body, withholds the whole prefix. This is not
+general secret detection; review files before publishing. The remaining
+budget is used for body waits; this is not a hard whole-HTTP or process
+deadline. The frozen historical archives are unchanged.

@@ -9,6 +9,8 @@ import sys
 import tempfile
 import time
 
+from body_capture import capture_body, evidence_body
+
 root, repo, cli, out, preflight_out = (Path(p).resolve() for p in sys.argv[1:])
 full_argv = sys.argv
 sys.argv = [sys.argv[0], str(repo), str(cli), str(out)]
@@ -116,12 +118,22 @@ def request(label, path, obj=None, auth=True, timeout=15):
     try:
         conn.request("GET" if obj is None else "POST",path,
                      None if obj is None else json_bytes(obj),headers)
+        sock = conn.sock
         resp = conn.getresponse()
-        data = resp.read(response_max+1)
-        if len(data)>response_max:
-            raise ValueError("response too large")
-        if key.encode() in data:
-            raise ValueError("secret leaked by service")
+        body = capture_body(resp, sock, response_max, t / 1e9 + timeout)
+        data = evidence_body(body, key.encode())
+        if body.status != "complete" or data is None:
+            if data is not None:
+                (out/(label+".partial.http")).write_bytes(data)
+            p.dump(label+"-body-failure.json", {
+                "http_status": resp.status, "body_status": body.status,
+                "observed_prefix_bytes": len(body.data), "body_withheld": data is None,
+            })
+            if data is None:
+                raise ValueError("response body withheld")
+            if body.status == "timeout":
+                raise TimeoutError("response body timed out")
+            raise ValueError("response body " + body.status)
         (out/(label+".http")).write_bytes(data)
         p.dump(label+"-wire.json", {"http_status":resp.status,"elapsed_ns":time.monotonic_ns()-t})
         return resp.status,json.loads(data)
