@@ -3,6 +3,7 @@ world event_window_value
 import unit "stdlib/event_stream.ae" as stream
 
 export record event_window [valid: Truth, payload: Bytes]
+export record event_match [valid: Truth, found: Truth, index: Whole, operand: Whole]
 
 # Validate frame count and half-open bounds before deriving byte offsets.
 # A valid empty window has an empty payload and valid = bright.
@@ -94,3 +95,21 @@ export weave splice_two [borrow events: Bytes, first: Whole, end: Whole, borrow 
   choose valid:
     revise chunk <- call splice_two_valid borrow events first end borrow replacement second finish borrow other
   yield make event_window valid move chunk
+
+# A valid empty range or absent opcode is not a malformed request.
+# Unfound results always carry index -1 and operand zero.
+export weave last_match [borrow events: Bytes, first: Whole, end: Whole, opcode: Whole] -> event_match:
+  bind width <- call stream.range_count_or borrow events first end -1
+  bind mutable valid <- dim
+  bind mutable found <- dim
+  bind mutable index <- -1
+  bind mutable operand <- 0
+  choose less -1 width:
+    choose less -1 opcode:
+      choose less opcode 256:
+        revise valid <- bright
+        revise index <- call stream.last_opcode_index_or borrow events first end opcode -1
+        choose less -1 index:
+          revise found <- bright
+          revise operand <- call stream.operand_or borrow events index 0
+  yield make event_match valid found index operand

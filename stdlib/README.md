@@ -100,6 +100,14 @@ replay/navigation helper, not an event scheduler or a storage interface.
 
 ### Typed event windows
 
+The typed last_match lookup searches a half-open range and returns an
+event_match with valid, found, absolute index, and decoded operand. A valid
+empty window or missing opcode is a successful search with found unset;
+malformed input, invalid bounds, and opcodes outside 0–255 set valid to
+false. Both nonmatch forms use index -1 and operand zero, distinct from
+a found zero operand. The [lookup project](../event-lookup.project.json)
+checks all three outcomes. Existing fallback-based lookup is unchanged.
+
 [The event-window module](event_window.ae) returns a record with a validity
 flag and an owned byte payload for the requested half-open frame window.
 A valid empty window and a refused window both have an empty payload; the

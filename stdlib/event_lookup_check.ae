@@ -1,0 +1,69 @@
+world event_lookup_consumer
+
+import unit "stdlib/event_window.ae" as windows
+
+weave lookup_case [borrow events: Bytes, first: Whole, end: Whole, opcode: Whole, want_valid: Truth, want_found: Truth, want_index: Whole, want_operand: Whole] -> Whole:
+  bind matched <- call windows.last_match borrow events first end opcode
+  bind valid <- field borrow matched valid
+  bind found <- field borrow matched found
+  bind index <- field borrow matched index
+  bind operand <- field borrow matched operand
+  bind mutable failures <- 1
+  choose same valid want_valid:
+    choose same found want_found:
+      choose same index want_index:
+        choose same operand want_operand:
+          revise failures <- 0
+  yield failures
+
+weave check_lookup [] -> Whole:
+  bind stream <- bytes "000000070102ff000107ffff"
+  bind empty <- bytes ""
+  bind partial <- bytes "07"
+  bind full <- bytes "010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000ffffff"
+  bind oversize <- bytes "010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000010000ffffff"
+  bind mutable failures <- 0
+  bind lookup_0 <- call lookup_case borrow stream 0 4 7 bright bright 3 65535
+  revise failures <- sum failures lookup_0
+  bind lookup_1 <- call lookup_case borrow stream 0 3 7 bright bright 1 513
+  revise failures <- sum failures lookup_1
+  bind lookup_2 <- call lookup_case borrow stream 1 2 7 bright bright 1 513
+  revise failures <- sum failures lookup_2
+  bind lookup_3 <- call lookup_case borrow stream 0 1 0 bright bright 0 0
+  revise failures <- sum failures lookup_3
+  bind lookup_4 <- call lookup_case borrow stream 2 4 7 bright bright 3 65535
+  revise failures <- sum failures lookup_4
+  bind lookup_5 <- call lookup_case borrow stream 0 4 255 bright bright 2 256
+  revise failures <- sum failures lookup_5
+  bind lookup_6 <- call lookup_case borrow stream 0 4 8 bright dim -1 0
+  revise failures <- sum failures lookup_6
+  bind lookup_7 <- call lookup_case borrow stream 2 2 7 bright dim -1 0
+  revise failures <- sum failures lookup_7
+  bind lookup_8 <- call lookup_case borrow stream 4 4 7 bright dim -1 0
+  revise failures <- sum failures lookup_8
+  bind lookup_9 <- call lookup_case borrow empty 0 0 0 bright dim -1 0
+  revise failures <- sum failures lookup_9
+  bind lookup_10 <- call lookup_case borrow stream -1 1 7 dim dim -1 0
+  revise failures <- sum failures lookup_10
+  bind lookup_11 <- call lookup_case borrow stream 3 2 7 dim dim -1 0
+  revise failures <- sum failures lookup_11
+  bind lookup_12 <- call lookup_case borrow stream 0 5 7 dim dim -1 0
+  revise failures <- sum failures lookup_12
+  bind lookup_13 <- call lookup_case borrow stream 0 4 -1 dim dim -1 0
+  revise failures <- sum failures lookup_13
+  bind lookup_14 <- call lookup_case borrow stream 0 4 256 dim dim -1 0
+  revise failures <- sum failures lookup_14
+  bind lookup_15 <- call lookup_case borrow partial 0 0 7 dim dim -1 0
+  revise failures <- sum failures lookup_15
+  bind lookup_16 <- call lookup_case borrow stream -9223372036854775808 9223372036854775807 7 dim dim -1 0
+  revise failures <- sum failures lookup_16
+  bind lookup_17 <- call lookup_case borrow full 127 128 255 bright bright 127 65535
+  revise failures <- sum failures lookup_17
+  bind lookup_18 <- call lookup_case borrow full 0 127 255 bright dim -1 0
+  revise failures <- sum failures lookup_18
+  bind lookup_19 <- call lookup_case borrow oversize 0 0 255 dim dim -1 0
+  revise failures <- sum failures lookup_19
+  yield failures
+
+weave main [] -> Whole:
+  yield call check_lookup

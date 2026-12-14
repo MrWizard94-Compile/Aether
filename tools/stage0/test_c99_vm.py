@@ -394,22 +394,26 @@ class C99VmTests(unittest.TestCase):
         from forge_primitive import forge as python_forge
 
         vm = self._vm()
-        _, catalog, _, _ = build_project_catalog(ROOT / "event-window.project.json")
         seed = SEED_PATH.read_bytes()
         env = {**os.environ, "PATH": ""}
         with tempfile.TemporaryDirectory(prefix="aether-c99-event-window-") as td:
             tmp = Path(td)
-            cat = tmp / "input.catalog"
-            cat.write_bytes(catalog)
-            artifact = tmp / "window.aeth"
-            subprocess.run([str(vm), "forge", str(SEED_PATH), str(cat), str(artifact), "--modules"],
-                           check=True, capture_output=True, timeout=60, env=env)
-            self.assertEqual(artifact.read_bytes(),
-                             python_forge(seed, catalog, modules=True, record_values_output=True))
-            result = subprocess.run([str(vm), "run", str(artifact)],
-                                    check=True, capture_output=True, text=True, timeout=30, env=env)
-            self.assertEqual(result.stdout, "0\n")
-            self.assertEqual(result.stderr, "")
+            for name in ("event-window", "event-lookup"):
+                with self.subTest(project=name):
+                    _, catalog, _, _ = build_project_catalog(ROOT / f"{name}.project.json")
+                    cat = tmp / f"{name}.catalog"
+                    cat.write_bytes(catalog)
+                    artifact = tmp / f"{name}.aeth"
+                    subprocess.run([str(vm), "forge", str(SEED_PATH), str(cat), str(artifact),
+                                    "--modules"], check=True, capture_output=True, timeout=60,
+                                   env=env)
+                    self.assertEqual(artifact.read_bytes(),
+                                     python_forge(seed, catalog, modules=True,
+                                                  record_values_output=True))
+                    result = subprocess.run([str(vm), "run", str(artifact)], check=True,
+                                            capture_output=True, text=True, timeout=30, env=env)
+                    self.assertEqual(result.stdout, "0\n")
+                    self.assertEqual(result.stderr, "")
 
 
     def test_cross_unit_event_transaction(self) -> None:
