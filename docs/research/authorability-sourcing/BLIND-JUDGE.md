@@ -41,9 +41,21 @@ pins, and unchanged raw process logs in a private digest-keyed archive:
 \`<phase>.stderr\`. Outcome accounting distinguishes judge receipts from
 unjudged episodes and never drops either from the denominator.
 
+An optional byte audit extends v2 reconciliation to **every** scheduled
+attempt, including pre-judge outages. Pass both --receipt-archive and
+--trace-archive to tools/authorability_paired_counts.py. Each ledger trace
+pin looks up a private <trace-sha256>/trace.json and transcript.bin.
+The schema aether.authorability-attempt-trace/v1 binds the exact preview
+digest, the complete ledger row except its trace pin, and the raw
+transcript byte count (at most 128 MiB) and SHA-256. The controller is
+responsible for capturing raw inputs, responses, errors and partial output.
+The audit refuses missing, altered or misattributed traces and emits the
+distinct paired-counts/v3 schema, with the same counts as v2 on valid input.
+
 The bridge does not orchestrate inference, prove filesystem isolation,
-verify raw model traces, or score arbitrary workspaces. Keep the recipes
-and raw logs private until release is safe for the full study.
+certify that a controller captured all activity, authenticate counters or
+score arbitrary workspaces. Keep the recipes and raw logs private until
+release is safe for the full study.
 
 Run from the repository root with any already built and trusted local CLI:
 

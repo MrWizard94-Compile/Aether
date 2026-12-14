@@ -3,6 +3,8 @@
 import base64
 import importlib.util
 import json
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -207,6 +209,94 @@ class BoundReceipts(unittest.TestCase):
                     archive_receipt(root, row, opaque=copy_id)
                 with self.assertRaises(ValueError):
                     m.reduction(d, l, root)
+
+
+def archive_attempt(root, row, preview_sha, *, adjust=None):
+    raw_transcript = ("attempt:" + row["task"] + ":" + row["arm"]).encode()
+    entry = {"schema": m.TRACE_SCHEMA, "preview_sha256": preview_sha,
+             "episode": {k: v for k, v in row.items() if k != "trace_sha256"},
+             "transcript": {"sha256": intake.sha(raw_transcript), "bytes": len(raw_transcript)}}
+    if adjust is not None:
+        adjust(entry)
+    raw = intake.encoded(entry)
+    row["trace_sha256"] = intake.sha(raw)
+    artifact = root / row["trace_sha256"]
+    artifact.mkdir()
+    (artifact / "trace.json").write_bytes(raw)
+    (artifact / "transcript.bin").write_bytes(raw_transcript)
+    return artifact
+
+
+class BoundAttempts(unittest.TestCase):
+    def setup_archives(self, root):
+        receipts, traces = root / "receipts", root / "traces"
+        receipts.mkdir()
+        traces.mkdir()
+        d, l, _, _ = bound_demo(receipts)
+        for row in l["outcomes"]:
+            archive_attempt(traces, row, l["preview_sha256"])
+        return receipts, traces, d, l
+
+    def test_all_64_attempts_and_ledger_backwards_compatibility(self):
+        with tempfile.TemporaryDirectory() as folder:
+            receipts, traces, d, l = self.setup_archives(Path(folder))
+            baseline = m.reduction(d, l, receipts)
+            checked = m.reduction(d, l, receipts, traces)
+            self.assertEqual(checked["assigned_episodes"], 64)
+            self.assertEqual(checked, {**baseline, "schema": "aether.authorability-paired-counts/v3"})
+            self.assertEqual(checked, m.reduction(d, {**l, "outcomes": l["outcomes"][::-1]},
+                                                   receipts, traces))
+            with self.assertRaisesRegex(ValueError, "requires v2"):
+                m.reduction(d, {**l, "schema": m.LEDGER_V1}, trace_archive=traces)
+
+    def test_cli_refuses_a_missing_unjudged_trace_without_partial_counts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            receipts, traces, d, l = self.setup_archives(root)
+            design_file, ledger_file = root / "design.json", root / "outcomes.json"
+            design_file.write_bytes(intake.encoded(d))
+            ledger_file.write_bytes(intake.encoded(l))
+            command = [sys.executable, "-B", str(Path(m.__file__)), str(design_file),
+                       str(ledger_file), "--receipt-archive", str(receipts), "--trace-archive", str(traces)]
+            good = subprocess.run(command, capture_output=True, check=True, timeout=30)
+            self.assertEqual(json.loads(good.stdout)["assigned_episodes"], 64)
+            row = next(r for r in l["outcomes"] if r["judge_receipt_sha256"] is None)
+            (traces / row["trace_sha256"] / "transcript.bin").unlink()
+            bad = subprocess.run(command, capture_output=True, timeout=30)
+            self.assertEqual(bad.returncode, 1)
+            self.assertEqual(bad.stdout, b"")
+            self.assertIn(b"paired reconciliation refused", bad.stderr)
+
+    def test_refuses_missing_changed_or_misattributed_unjudged_attempts(self):
+        faults = ("missing attempt", "missing transcript", "changed transcript", "changed envelope",
+                  "swapped attempts", "changed counters", "repinned wrong preview", "repinned boolean")
+        for fault in faults:
+            with self.subTest(fault=fault), tempfile.TemporaryDirectory() as folder:
+                receipts, traces, d, l = self.setup_archives(Path(folder))
+                row, other, *_ = [r for r in l["outcomes"] if r["judge_receipt_sha256"] is None]
+                artifact = traces / row["trace_sha256"]
+                if fault == "missing attempt":
+                    artifact.rename(artifact.with_name("missing"))
+                elif fault == "missing transcript":
+                    (artifact / "transcript.bin").unlink()
+                elif fault == "changed transcript":
+                    path = artifact / "transcript.bin"
+                    path.write_bytes(b"x" * path.stat().st_size)
+                elif fault == "changed envelope":
+                    path = artifact / "trace.json"
+                    path.write_bytes(path.read_bytes() + b" ")
+                elif fault == "swapped attempts":
+                    row["trace_sha256"], other["trace_sha256"] = other["trace_sha256"], row["trace_sha256"]
+                elif fault == "changed counters":
+                    row["output_tokens"] = 1
+                elif fault == "repinned wrong preview":
+                    archive_attempt(traces, row, controls.pin("other preview"))
+                else:
+                    row["output_tokens"] = 1
+                    archive_attempt(traces, row, l["preview_sha256"],
+                                    adjust=lambda t: t["episode"].update(output_tokens=True))
+                with self.assertRaisesRegex(ValueError, "attempt trace|attempt transcript|process log"):
+                    m.reduction(d, l, receipts, traces)
 
 
 if __name__=="__main__":

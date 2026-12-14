@@ -19,6 +19,8 @@ LEDGER_V1 = "aether.authorability-paired-outcomes/v1"
 LEDGER_V2 = "aether.authorability-paired-outcomes/v2"
 RECEIPT_KEYS = {"schema", "opaque_id", "recipe_sha256", "candidate_sha256", "outcome", "stage", "phases"}
 PHASES = ("build", "public", "hidden")
+TRACE_SCHEMA = "aether.authorability-attempt-trace/v1"
+TRACE_LIMIT = 128 * 1024 * 1024
 COUNTERS = ("input_tokens", "output_tokens", "elapsed_ms")
 ROW = {"wave", "task", "arm", "outcome", "trace_sha256", "candidate_sha256",
        "judge_receipt_sha256", "judge_sha256", *COUNTERS}
@@ -122,7 +124,32 @@ def verify_receipt(row, vault):
     return item["opaque_id"]
 
 
-def reduction(design, ledger, archive=None):
+def verify_trace(row, preview_sha, vault):
+    pin = row["trace_sha256"]
+    directory = vault / pin
+    check(not directory.is_symlink() and directory.is_dir() and directory.resolve().parent == vault,
+          "missing or indirect attempt trace directory")
+    with checked_file(directory, "trace.json").open("rb") as f:
+        raw = f.read(65537)
+    check(len(raw) <= 65536 and intake.sha(raw) == pin,
+          "attempt trace bytes do not match ledger pin")
+    trace = blind.parse(raw)
+    check(type(trace) is dict and set(trace) == {"schema", "preview_sha256", "episode", "transcript"}
+          and trace["schema"] == TRACE_SCHEMA, "unknown attempt trace shape")
+    episode = {k: row[k] for k in ROW - {"trace_sha256"}}
+    check(trace["preview_sha256"] == preview_sha
+          and intake.encoded(trace["episode"]) == intake.encoded(episode),
+          "attempt trace preview or episode mismatch")
+    transcript = trace["transcript"]
+    check(type(transcript) is dict and set(transcript) == {"sha256", "bytes"}
+          and intake.pin(transcript["sha256"]) and type(transcript["bytes"]) is int
+          and 0 <= transcript["bytes"] <= TRACE_LIMIT, "invalid attempt transcript pin")
+    path = checked_file(directory, "transcript.bin")
+    check(path.stat().st_size == transcript["bytes"]
+          and blind.file_info(path) == transcript, "attempt transcript bytes do not match trace")
+
+
+def reduction(design, ledger, archive=None, trace_archive=None):
     # Recreate assignments independently; never trust the outcome ledger to
     # define the denominator or a caller-supplied preview to enumerate trials.
     frozen = intake.preview(design)
@@ -135,6 +162,10 @@ def reduction(design, ledger, archive=None):
     check(bound == (archive is not None), "exact receipt archive required for v2 only")
     archive = archive.resolve(strict=True) if bound else None
     check(not bound or archive.is_dir(), "receipt archive must be a directory")
+    if trace_archive is not None:
+        check(bound, "attempt trace archive also requires v2 receipt binding")
+        trace_archive = trace_archive.resolve(strict=True)
+        check(trace_archive.is_dir(), "attempt trace archive must be a directory")
     check(ledger["mode"] in ("synthetic_control","recorded_unsealed_observations"), "bad ledger mode")
     slots={(row["wave"],row["task"],row["arm"]):row for row in frozen["schedule"]}
     outcomes=ledger["outcomes"]
@@ -154,6 +185,8 @@ def reduction(design, ledger, archive=None):
         check(trace not in traces and (judge is None or judge not in judges),
               "duplicate trace or blind receipt")
         traces.add(trace)
+        if trace_archive is not None:
+            verify_trace(row, pin, trace_archive)
         if judge is not None:
             judges.add(judge)
             if bound:
@@ -195,7 +228,8 @@ def reduction(design, ledger, archive=None):
                 arms[arm]["unjudged_counts"] = dict(sorted(Counter(
                     r["outcome"] for r in rows if r["judge_receipt_sha256"] is None).items()))
         result[wave]={"arms":arms,"strata":groups}
-    return {"schema":f"aether.authorability-paired-counts/v{2 if bound else 1}",
+    version = 3 if trace_archive is not None else 2 if bound else 1
+    return {"schema":f"aether.authorability-paired-counts/v{version}",
             "status":"descriptive_counts_only_no_claim",
             "mode":ledger["mode"],"preview_sha256":pin,
             "assigned_episodes":len(slots),"waves":result}
@@ -206,9 +240,10 @@ def main():
     p.add_argument("intake",type=Path)
     p.add_argument("outcomes",type=Path)
     p.add_argument("--receipt-archive", type=Path, help="private digest-keyed folder required for v2 ledgers")
+    p.add_argument("--trace-archive", type=Path, help="private digest-keyed archive for every attempt")
     a=p.parse_args()
     try:
-        r=reduction(read(a.intake),read(a.outcomes),a.receipt_archive)
+        r=reduction(read(a.intake),read(a.outcomes),a.receipt_archive,a.trace_archive)
     except (OSError,ValueError,TypeError,RecursionError) as e:
         p.exit(1,"paired reconciliation refused: "+str(e)+"\n")
     print(json.dumps(r,sort_keys=True,indent=2))
