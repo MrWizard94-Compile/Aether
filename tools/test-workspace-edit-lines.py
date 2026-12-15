@@ -89,6 +89,10 @@ def driver(root):
     ]}
     candidate(root, package, "candidate.json")
     result = json.loads((root / "candidate.json").read_bytes())
+    candidate(root, dict(package, schema="aether.workspace-edit-lines/v3"), "graph-cross-package.json")
+    graph = json.loads((root / "graph-cross-package.json").read_bytes())
+    assert graph.pop("schema") == "aether.workspace-line-bundle/v3"
+    assert graph == {k: v for k, v in result.items() if k != "schema"}
     originals = {(x["owner"],x["unit"]):x for x in result["units"]}
     assert set(originals) == {("core","ops.ae"),("engine","pipe.ae")}
     by_pkg = {x["package"]:x for x in result["packages"]}
@@ -206,8 +210,22 @@ def strict_coverage(root):
     candidate(root, request("imported.ae", 6, "  yield 8", "v2"), "strict-import.json",
               fail="strict workspace bundle requires an import-free edited library")
     assert not (root / "strict-import.json").exists()
+    rename = request("lib.ae", 3, "export weave replacement [] -> Whole:", "v3")
+    caller = request("imported.ae", 6, "  yield call l.replacement", "v3")
+    together = dict(rename, edits=rename["edits"] + caller["edits"])
+    candidate(root, together, "graph-joint.json")
+    candidate(root, dict(together, edits=list(reversed(together["edits"]))), "graph-reverse.json")
+    wire = (root / "graph-joint.json").read_bytes()
+    assert wire == (root / "graph-reverse.json").read_bytes()
+    bundle = json.loads(wire)
+    assert bundle["schema"] == "aether.workspace-line-bundle/v3"
+    assert bundle["packages"][0]["before_artifact_sha256"] == bundle["packages"][0]["candidate_artifact_sha256"]
+    bad = request("imported.ae", 6, '  yield "invalid"', "v3")
+    candidate(root, bad, "graph-invalid.json", fail="candidate library app::imported.ae")
+    assert not (root / "graph-invalid.json").exists()
     assert all(sha(p) == digest for p, digest in baseline.items())
     print("strict workspace edit-lines: unused libraries checked, atomic bundle refusal and unchanged v1 controls passed")
+    print("graph workspace edit-lines: coordinated local and cross-package imported libraries validated")
 
 
 if __name__ == "__main__":

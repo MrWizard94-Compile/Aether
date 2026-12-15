@@ -47,3 +47,19 @@ It refuses imports rather than treating surface validation as full compilation.
 Use v1 for existing import-bearing edits and validate those separately. This
 does not run project tests or validate unchanged unused libraries. It never
 writes source or locks.
+
+## Opt-in validation of edited libraries with imports
+
+The `aether.workspace-edit-lines/v3` packet also validates edited libraries
+that import other units. It applies the coordinated edits to the owner's
+captured, lock-verified catalog and uses the product seed to compile a
+synthetic entry importing the library. The probe keeps the existing unit
+identities and declared package scope. It is separate from compiling the
+actual affected package mains; their reported artifact hashes do not include
+the probe. The output identifies itself as `aether.workspace-line-bundle/v3`.
+
+The original source and lock files remain untouched. This does not run
+project tests or validate unrelated unused libraries. If the edited library
+or its transitive imports cannot be compiled under the owner's catalog
+and existing bounds, no candidate bundle is emitted. v1 and v2 remain
+available with their existing policies.

@@ -1152,7 +1152,8 @@ struct WorkspaceLineBundle {
 
 /// Build a candidate bundle for bounded, exact-line edits on locked library
 /// units. The originals and locks are not written. Only package main entries
-/// are compiled; this is neither a test run nor a filesystem transaction.
+/// are compiled in v1; v2/v3 also validate edited library bodies. This is
+/// neither a test run nor a filesystem transaction.
 pub fn workspace_edit_lines(
     workspace_root: &Path,
     manifest: &str,
@@ -1165,9 +1166,10 @@ pub fn workspace_edit_lines(
     }
     let request: WorkspaceLineBundleRequest = serde_json::from_str(packet)
         .map_err(|_| source_line_error("invalid workspace edit packet"))?;
-    let strict = match request.schema.as_str() {
-        "aether.workspace-edit-lines/v1" => false,
-        "aether.workspace-edit-lines/v2" => true,
+    let version = match request.schema.as_str() {
+        "aether.workspace-edit-lines/v1" => 1,
+        "aether.workspace-edit-lines/v2" => 2,
+        "aether.workspace-edit-lines/v3" => 3,
         _ => return Err(source_line_error("unsupported schema or edit count")),
     };
     if !(1..=MAX_WORKSPACE_EDIT_LINES).contains(&request.edits.len()) {
@@ -1228,6 +1230,7 @@ pub fn workspace_edit_lines(
     }
 
     let mut units = Vec::new();
+    let mut imported_libraries: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for ((owner, path), edits) in &mut rewrites {
         edits.sort_by_key(|e| e.inspected.start_byte);
         if edits.windows(2).any(|pair| {
@@ -1255,19 +1258,22 @@ pub fn workspace_edit_lines(
             }
             source.replace_range(expected.start_byte..expected.end_byte, &edit.replacement);
         }
-        if strict {
+        if version >= 2 {
             let label = format!("{owner}::{path}");
             let imports = crate::modules::source_imports(&source).map_err(|error| {
                 source_line_error(format!("candidate library {label}: {error}"))
             })?;
-            if !imports.is_empty() {
+            if imports.is_empty() {
+                crate::modules::validate_lib_module_source(path, &source).map_err(|error| {
+                    source_line_error(format!("candidate library {label}: {error}"))
+                })?;
+            } else if version == 2 {
                 return Err(source_line_error(format!(
                     "strict workspace bundle requires an import-free edited library: {label}"
                 )));
+            } else {
+                imported_libraries.entry(owner).or_default().push(path);
             }
-            crate::modules::validate_lib_module_source(path, &source).map_err(|error| {
-                source_line_error(format!("candidate library {label}: {error}"))
-            })?;
         }
         units.push(WorkspaceLineBundleUnit {
             owner: owner.clone(),
@@ -1299,6 +1305,16 @@ pub fn workspace_edit_lines(
                 entry.source.clone_from(&edit.source);
             }
         }
+        if let Some(paths) = imported_libraries.get(package.name.as_str()) {
+            for path in paths {
+                validate_imported_candidate(&mut capture.catalog, path).map_err(|e| {
+                    source_line_error(format!(
+                        "candidate library {}::{path}: {}",
+                        package.name, e.message
+                    ))
+                })?;
+            }
+        }
         let candidate_text = crate::modules::encode_seed_module_catalog(
             &capture.catalog.entry_key,
             &capture.catalog.allowed_packages,
@@ -1318,10 +1334,10 @@ pub fn workspace_edit_lines(
     }
     verify_workspace(workspace_root, &document)?;
     let bundle = WorkspaceLineBundle {
-        schema: if strict {
-            "aether.workspace-line-bundle/v2"
-        } else {
-            "aether.workspace-line-bundle/v1"
+        schema: match version {
+            1 => "aether.workspace-line-bundle/v1",
+            2 => "aether.workspace-line-bundle/v2",
+            _ => "aether.workspace-line-bundle/v3",
         },
         workspace_manifest_sha256: sha256_hex(manifest.as_bytes()),
         units,
@@ -1334,6 +1350,48 @@ pub fn workspace_edit_lines(
         ));
     }
     Ok(json)
+}
+
+// Enter an imported library under exactly its owner's already overlaid catalog.
+// Keep every key, role and declared package; the synthetic body temporarily
+// replaces the existing main source, so unit bounds and identity do not widen.
+fn validate_imported_candidate(
+    catalog: &mut crate::modules::SeedModuleCatalog,
+    path: &str,
+) -> Result<(), WorkspaceError> {
+    if !path
+        .bytes()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-' | b'.' | b'/'))
+    {
+        return Err(source_line_error(
+            "library path cannot be used in a synthetic import",
+        ));
+    }
+    let entry = catalog
+        .units
+        .iter()
+        .position(|unit| unit.key == catalog.entry_key)
+        .ok_or_else(|| source_line_error("owner catalog missing its main entry"))?;
+    if !catalog
+        .units
+        .iter()
+        .any(|unit| unit.key == path && unit.role == ProjectUnitRole::Lib)
+    {
+        return Err(source_line_error(
+            "owner catalog missing its edited library",
+        ));
+    }
+    let probe = format!(
+        "world workspace_probe\n\nimport unit \"{path}\" as selected\n\nweave main [] -> Whole:\n  yield 0\n"
+    );
+    let original = std::mem::replace(&mut catalog.units[entry].source, probe);
+    let framed = crate::modules::encode_seed_module_catalog(
+        &catalog.entry_key,
+        &catalog.allowed_packages,
+        &catalog.units,
+    );
+    catalog.units[entry].source = original;
+    compile_captured_source(&framed?).map(|_| ())
 }
 
 fn workspace_unit_identity<'a>(package: &'a str, unit: &'a str) -> (&'a str, &'a str) {
