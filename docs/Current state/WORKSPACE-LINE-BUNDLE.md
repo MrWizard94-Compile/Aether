@@ -33,3 +33,17 @@ filesystem mutations.
 Offline acceptance: `python -B tools/test-workspace-edit-lines.py <aether-cli>`.
 This uses two coordinated library edits, four package mains, an out-of-view
 consumer rejection, and a separately locked and materialized reference.
+
+## Opt-in validation of edited library bodies
+
+For conservative validation of an otherwise unused library, set the packet
+schema to `aether.workspace-edit-lines/v2`. The product seed checks each
+edited library body independently before it builds the affected mains. A
+successful response identifies itself as `aether.workspace-line-bundle/v2`.
+The other request and response fields are unchanged.
+
+This mode supports only edited libraries whose candidate source has no imports.
+It refuses imports rather than treating surface validation as full compilation.
+Use v1 for existing import-bearing edits and validate those separately. This
+does not run project tests or validate unchanged unused libraries. It never
+writes source or locks.

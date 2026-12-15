@@ -159,6 +159,59 @@ def driver(root):
     print("workspace edit-lines: two packages, four compiled mains, exact baseline/candidate bytes, 42 -> 43; negative controls passed")
 
 
+def strict_coverage(root):
+    lib = "world standalone\n\nexport weave example [] -> Whole:\n  yield 7\n"
+    project(root, "app", {
+        "main.ae": "world app_entry\n\nweave main [] -> Whole:\n  yield 42\n",
+        "lib.ae": lib,
+        "spare.ae": lib.replace("world standalone", "world spare"),
+        "imported.ae": 'world imported\n\nimport unit "lib.ae" as l\n\n'
+                       'export weave wrapped [] -> Whole:\n  yield call l.example\n',
+    })
+    put(root, "workspace.json", {"schema": "aether.workspace/v1", "name": "strict_coverage", "version": "0.1.0",
+                                 "packages": [{"name": "app", "path": "app", "depends_on": []}]})
+    locks(root, ["app"])
+    baseline = {p: sha(p) for p in root.rglob("*") if p.is_file()}
+
+    def request(unit, line, replacement, version):
+        bound = json.loads(invoke(root, "workspace", "source-line", "workspace.json",
+                                  "--package", "app", "--unit", unit, "--line", str(line)))
+        return {"schema": "aether.workspace-edit-lines/" + version,
+                "edits": [{"inspected": bound, "replacement": replacement}]}
+
+    candidate(root, request("lib.ae", 4, "  yield 8", "v2"), "strict-good.json")
+    good = json.loads((root / "strict-good.json").read_bytes())
+    assert good["schema"] == "aether.workspace-line-bundle/v2"
+    assert good["units"][0]["source"] == lib.replace("yield 7", "yield 8")
+    assert good["packages"][0]["before_artifact_sha256"] == good["packages"][0]["candidate_artifact_sha256"]
+    for name, body in (("unknown", "  yield call absent"), ("type", '  yield "not-whole"')):
+        out = "strict-" + name + ".json"
+        candidate(root, request("lib.ae", 4, body, "v2"), out, fail="candidate library app::lib.ae")
+        assert not (root / out).exists()
+        candidate(root, request("lib.ae", 4, body, "v1"), "legacy-" + name + ".json")
+        old = json.loads((root / ("legacy-" + name + ".json")).read_bytes())
+        assert old["schema"] == "aether.workspace-line-bundle/v1"
+    first = request("lib.ae", 4, "  yield 8", "v2")
+    second = request("spare.ae", 4, "  yield 9", "v2")["edits"]
+    both = dict(first, edits=first["edits"] + second)
+    candidate(root, both, "strict-both.json")
+    candidate(root, dict(both, edits=list(reversed(both["edits"]))), "strict-reverse.json")
+    data = (root / "strict-both.json").read_bytes()
+    assert data == (root / "strict-reverse.json").read_bytes()
+    assert [unit["unit"] for unit in json.loads(data)["units"]] == ["lib.ae", "spare.ae"]
+    second_bad = request("spare.ae", 4, "  yield call absent", "v2")["edits"]
+    candidate(root, dict(first, edits=first["edits"] + second_bad), "strict-both-invalid.json",
+              fail="candidate library app::spare.ae")
+    assert not (root / "strict-both-invalid.json").exists()
+    candidate(root, request("imported.ae", 6, "  yield 8", "v2"), "strict-import.json",
+              fail="strict workspace bundle requires an import-free edited library")
+    assert not (root / "strict-import.json").exists()
+    assert all(sha(p) == digest for p, digest in baseline.items())
+    print("strict workspace edit-lines: unused libraries checked, atomic bundle refusal and unchanged v1 controls passed")
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="aether-workspace-edit-lines-") as temp:
         driver(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="aether-workspace-edit-strict-") as temp:
+        strict_coverage(Path(temp))

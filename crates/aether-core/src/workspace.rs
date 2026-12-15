@@ -1165,9 +1165,12 @@ pub fn workspace_edit_lines(
     }
     let request: WorkspaceLineBundleRequest = serde_json::from_str(packet)
         .map_err(|_| source_line_error("invalid workspace edit packet"))?;
-    if request.schema != "aether.workspace-edit-lines/v1"
-        || !(1..=MAX_WORKSPACE_EDIT_LINES).contains(&request.edits.len())
-    {
+    let strict = match request.schema.as_str() {
+        "aether.workspace-edit-lines/v1" => false,
+        "aether.workspace-edit-lines/v2" => true,
+        _ => return Err(source_line_error("unsupported schema or edit count")),
+    };
+    if !(1..=MAX_WORKSPACE_EDIT_LINES).contains(&request.edits.len()) {
         return Err(source_line_error("unsupported schema or edit count"));
     }
     let document = parse_workspace_document(manifest)?;
@@ -1252,6 +1255,20 @@ pub fn workspace_edit_lines(
             }
             source.replace_range(expected.start_byte..expected.end_byte, &edit.replacement);
         }
+        if strict {
+            let label = format!("{owner}::{path}");
+            let imports = crate::modules::source_imports(&source).map_err(|error| {
+                source_line_error(format!("candidate library {label}: {error}"))
+            })?;
+            if !imports.is_empty() {
+                return Err(source_line_error(format!(
+                    "strict workspace bundle requires an import-free edited library: {label}"
+                )));
+            }
+            crate::modules::validate_lib_module_source(path, &source).map_err(|error| {
+                source_line_error(format!("candidate library {label}: {error}"))
+            })?;
+        }
         units.push(WorkspaceLineBundleUnit {
             owner: owner.clone(),
             unit: path.clone(),
@@ -1301,7 +1318,11 @@ pub fn workspace_edit_lines(
     }
     verify_workspace(workspace_root, &document)?;
     let bundle = WorkspaceLineBundle {
-        schema: "aether.workspace-line-bundle/v1",
+        schema: if strict {
+            "aether.workspace-line-bundle/v2"
+        } else {
+            "aether.workspace-line-bundle/v1"
+        },
         workspace_manifest_sha256: sha256_hex(manifest.as_bytes()),
         units,
         packages,
