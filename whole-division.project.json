@@ -1,0 +1,15 @@
+{
+  "schema": "aether.project/v1",
+  "name": "whole_division",
+  "version": "0.1.0",
+  "units": [
+    {
+      "path": "stdlib/whole_division_check.ae",
+      "role": "main"
+    },
+    {
+      "path": "stdlib/whole_result.ae",
+      "role": "lib"
+    }
+  ]
+}

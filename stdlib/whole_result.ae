@@ -1,6 +1,7 @@
 world whole_result
 
 export record checked_whole [valid: Truth, value: Whole]
+export record whole_divmod [valid: Truth, q: Whole, r: Whole]
 
 export weave checked_add [a: Whole, b: Whole] -> checked_whole:
   bind mutable allowed <- bright
@@ -66,3 +67,18 @@ export weave checked_multiply [a: Whole, b: Whole] -> checked_whole:
   choose allowed:
     revise value <- product a b
   yield make checked_whole allowed value
+
+# Reject both operators' fault cases before evaluating either primitive.
+export weave checked_divmod [a: Whole, b: Whole] -> whole_divmod:
+  bind mutable allowed <- bright
+  choose same b 0:
+    revise allowed <- dim
+  choose same b -1:
+    choose same a -9223372036854775808:
+      revise allowed <- dim
+  bind mutable q <- 0
+  bind mutable r <- 0
+  choose allowed:
+    revise q <- quotient a b
+    revise r <- remainder a b
+  yield make whole_divmod allowed q r

@@ -76,6 +76,13 @@ distinguishes malformed input, overflow, and a result outside the allowed
 interval, and keeps the original state on refusal. It adds no host I/O or
 changes to the signed-level executable.
 
+The [checked division project](../whole-division.project.json) exercises
+checked_divmod from the same module. Its whole_divmod record returns
+valid, q (quotient), and r (remainder). Division truncates toward zero;
+a nonzero remainder has the dividend's sign. A zero divisor or signed
+minimum divided by negative one returns valid=false, q=0, r=0 without
+evaluating either operator. A legitimate zero quotient is not a refusal.
+
 ## Event streams
 
 The [event stream module](event_stream.ae) treats a stream as up to 128

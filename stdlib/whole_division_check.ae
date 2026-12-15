@@ -1,0 +1,85 @@
+world whole_division_check
+
+import unit "stdlib/whole_result.ae" as calc
+
+weave check_result [a: Whole, b: Whole, valid: Truth, q: Whole, r: Whole] -> Whole:
+  bind got <- call calc.checked_divmod a b
+  bind ok <- field borrow got valid
+  bind got_q <- field borrow got q
+  bind got_r <- field borrow got r
+  bind mutable bad <- 1
+  choose same ok valid:
+    choose same got_q q:
+      choose same got_r r:
+        revise bad <- 0
+  yield bad
+
+weave main [] -> Whole:
+  bind mutable bad <- 0
+  bind case_0 <- call check_result -9 -3 bright 3 0
+  revise bad <- sum bad case_0
+  bind case_1 <- call check_result -9 0 dim 0 0
+  revise bad <- sum bad case_1
+  bind case_2 <- call check_result -9 3 bright -3 0
+  revise bad <- sum bad case_2
+  bind case_3 <- call check_result -8 -3 bright 2 -2
+  revise bad <- sum bad case_3
+  bind case_4 <- call check_result -8 0 dim 0 0
+  revise bad <- sum bad case_4
+  bind case_5 <- call check_result -8 3 bright -2 -2
+  revise bad <- sum bad case_5
+  bind case_6 <- call check_result -1 -3 bright 0 -1
+  revise bad <- sum bad case_6
+  bind case_7 <- call check_result -1 0 dim 0 0
+  revise bad <- sum bad case_7
+  bind case_8 <- call check_result -1 3 bright 0 -1
+  revise bad <- sum bad case_8
+  bind case_9 <- call check_result 0 -3 bright 0 0
+  revise bad <- sum bad case_9
+  bind case_10 <- call check_result 0 0 dim 0 0
+  revise bad <- sum bad case_10
+  bind case_11 <- call check_result 0 3 bright 0 0
+  revise bad <- sum bad case_11
+  bind case_12 <- call check_result 1 -3 bright 0 1
+  revise bad <- sum bad case_12
+  bind case_13 <- call check_result 1 0 dim 0 0
+  revise bad <- sum bad case_13
+  bind case_14 <- call check_result 1 3 bright 0 1
+  revise bad <- sum bad case_14
+  bind case_15 <- call check_result 8 -3 bright -2 2
+  revise bad <- sum bad case_15
+  bind case_16 <- call check_result 8 0 dim 0 0
+  revise bad <- sum bad case_16
+  bind case_17 <- call check_result 8 3 bright 2 2
+  revise bad <- sum bad case_17
+  bind case_18 <- call check_result 9 -3 bright -3 0
+  revise bad <- sum bad case_18
+  bind case_19 <- call check_result 9 0 dim 0 0
+  revise bad <- sum bad case_19
+  bind case_20 <- call check_result 9 3 bright 3 0
+  revise bad <- sum bad case_20
+  bind case_21 <- call check_result -9223372036854775808 -1 dim 0 0
+  revise bad <- sum bad case_21
+  bind case_22 <- call check_result -9223372036854775808 1 bright -9223372036854775808 0
+  revise bad <- sum bad case_22
+  bind case_23 <- call check_result -9223372036854775808 2 bright -4611686018427387904 0
+  revise bad <- sum bad case_23
+  bind case_24 <- call check_result -9223372036854775808 -2 bright 4611686018427387904 0
+  revise bad <- sum bad case_24
+  bind case_25 <- call check_result -9223372036854775808 -9223372036854775808 bright 1 0
+  revise bad <- sum bad case_25
+  bind case_26 <- call check_result 9223372036854775807 -9223372036854775808 bright 0 9223372036854775807
+  revise bad <- sum bad case_26
+  bind case_27 <- call check_result -9223372036854775808 9223372036854775807 bright -1 -1
+  revise bad <- sum bad case_27
+  bind case_28 <- call check_result 9223372036854775807 -1 bright -9223372036854775807 0
+  revise bad <- sum bad case_28
+  bind case_29 <- call check_result 9223372036854775807 9223372036854775807 bright 1 0
+  revise bad <- sum bad case_29
+  bind case_30 <- call check_result 1 -9223372036854775808 bright 0 1
+  revise bad <- sum bad case_30
+  bind case_31 <- call check_result 0 -9223372036854775808 bright 0 0
+  revise bad <- sum bad case_31
+  bind case_32 <- call check_result -9223372036854775807 -1 bright 9223372036854775807 0
+  revise bad <- sum bad case_32
+  yield bad
