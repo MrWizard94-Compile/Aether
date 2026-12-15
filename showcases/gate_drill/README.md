@@ -11,6 +11,16 @@ selector or a content hash in the save file. It retains the original board,
 wire format and save behavior. Do not replace this v1 board in place for a
 release: changed content needs a new module and an explicit save identity.
 
+For authored content checks, [board layout admission](board_layout.ae)
+accepts revision 1 layouts with a closed wall border, an open spawn at
+(1,1), exactly one gate, and only supported tiles. It returns the exact
+layout and gate index or an explicit absent result. This is a structural
+check, not a solvability test. Neither the existing rules nor the save
+format uses the new admission contract yet.
+
+    aether project build gate-drill-board-layout.project.json --output board-layout.aeth
+    aether run board-layout.aeth
+
 Build from the Aether repository root:
 
     aether project build gate-drill.project.json --output gate-drill.aeth

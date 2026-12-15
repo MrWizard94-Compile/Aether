@@ -1,0 +1,87 @@
+world gate_drill_board_layout_check
+
+import unit "showcases/gate_drill/board_layout.ae" as board
+import unit "showcases/gate_drill/content_v1.ae" as content
+
+weave equal [borrow a: Text, borrow b: Text] -> Truth:
+  bind size <- measure borrow a
+  bind n <- measure borrow b
+  bind mutable equal <- same size n
+  bind mutable i <- 0
+  bind mutable x <- 0
+  bind mutable y <- 0
+  bind mutable same_glyph <- dim
+  choose equal:
+    while less i size:
+      revise x <- glyph borrow a i
+      revise y <- glyph borrow b i
+      revise same_glyph <- same x y
+      choose same same_glyph dim:
+        revise equal <- dim
+      revise i <- sum i 1
+  yield equal
+
+weave check [version: Whole, borrow input: Text, keep: Truth, goal: Whole] -> Whole:
+  bind result <- call board.admit version borrow input
+  bind p <- field borrow result present
+  bind g <- field borrow result goal_index
+  bind layout <- field borrow result layout
+  bind mutable size <- 0
+  choose keep:
+    revise size <- measure borrow input
+  bind expected <- cut borrow input 0 size
+  bind payload <- call equal borrow layout borrow expected
+  bind p_ok <- same p keep
+  bind g_ok <- same g goal
+  bind mutable failures <- 0
+  choose same p_ok dim:
+    revise failures <- sum failures 1
+  choose same g_ok dim:
+    revise failures <- sum failures 1
+  choose same payload dim:
+    revise failures <- sum failures 1
+  yield failures
+
+weave main [] -> Whole:
+  bind canonical <- call content.board
+  bind mutable failures <- call check 1 borrow canonical bright 18
+  bind layout_0 <- "######..G##.#.##...######"
+  bind check_0 <- call check 1 borrow layout_0 bright 8
+  revise failures <- sum failures check_0
+  bind layout_1 <- "######...##.P.##..G######"
+  bind check_1 <- call check 0 borrow layout_1 dim -1
+  revise failures <- sum failures check_1
+  bind layout_2 <- "######...##.P.##..G######"
+  bind check_2 <- call check 2 borrow layout_2 dim -1
+  revise failures <- sum failures check_2
+  bind layout_3 <- ""
+  bind check_3 <- call check 1 borrow layout_3 dim -1
+  revise failures <- sum failures check_3
+  bind layout_4 <- "######...##.P.##..G#####"
+  bind check_4 <- call check 1 borrow layout_4 dim -1
+  revise failures <- sum failures check_4
+  bind layout_5 <- "######...##.P.##..G#######"
+  bind check_5 <- call check 1 borrow layout_5 dim -1
+  revise failures <- sum failures check_5
+  bind layout_6 <- ".#####...##.P.##..G######"
+  bind check_6 <- call check 1 borrow layout_6 dim -1
+  revise failures <- sum failures check_6
+  bind layout_7 <- "######P..##.P.##..G######"
+  bind check_7 <- call check 1 borrow layout_7 dim -1
+  revise failures <- sum failures check_7
+  bind layout_8 <- "######...##.P.##...######"
+  bind check_8 <- call check 1 borrow layout_8 dim -1
+  revise failures <- sum failures check_8
+  bind layout_9 <- "######.G.##.P.##..G######"
+  bind check_9 <- call check 1 borrow layout_9 dim -1
+  revise failures <- sum failures check_9
+  bind layout_10 <- "######...##.?.##..G######"
+  bind check_10 <- call check 1 borrow layout_10 dim -1
+  revise failures <- sum failures check_10
+  bind layout_11 <- "######...##.é.##..G######"
+  bind check_11 <- call check 1 borrow layout_11 dim -1
+  revise failures <- sum failures check_11
+  bind layout_12 <- "######.#.##.P.##..G######"
+  bind check_12 <- call check 1 borrow layout_12 bright 18
+  revise failures <- sum failures check_12
+  yield failures

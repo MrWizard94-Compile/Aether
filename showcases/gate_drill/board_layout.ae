@@ -1,0 +1,60 @@
+world gate_drill_board_layout
+
+# Contract revision 1: 5x5 row-major ASCII, fixed spawn at (1,1).
+# This is structural admission only. It does not prove a path to the goal.
+export record board_layout [present: Truth, layout: Text, goal_index: Whole]
+
+export weave admit [version: Whole, borrow source: Text] -> board_layout:
+  bind mutable present <- dim
+  bind mutable end <- 0
+  bind mutable outcome_goal <- -1
+  bind mutable index <- 0
+  bind mutable goal <- -1
+  bind mutable goals <- 0
+  bind mutable valid <- bright
+  bind mutable row <- 0
+  bind mutable column <- 0
+  bind mutable tile <- 0
+  bind mutable border <- dim
+  bind mutable tile_valid <- dim
+  bind mutable start <- 0
+  bind size <- measure borrow source
+  choose same version 1:
+    choose same size 25:
+      revise start <- glyph borrow source 6
+      choose same start 46:
+        while less index 25:
+          revise row <- quotient index 5
+          revise column <- remainder index 5
+          revise tile <- glyph borrow source index
+          revise border <- dim
+          choose same row 0:
+            revise border <- bright
+          choose same row 4:
+            revise border <- bright
+          choose same column 0:
+            revise border <- bright
+          choose same column 4:
+            revise border <- bright
+          revise tile_valid <- dim
+          choose same tile 35:
+            revise tile_valid <- bright
+          choose same border dim:
+            choose same tile 46:
+              revise tile_valid <- bright
+            choose same tile 80:
+              revise tile_valid <- bright
+            choose same tile 71:
+              revise tile_valid <- bright
+              revise goals <- sum goals 1
+              revise goal <- index
+          choose same tile_valid dim:
+            revise valid <- dim
+          revise index <- sum index 1
+        choose valid:
+          choose same goals 1:
+            revise present <- bright
+            revise end <- 25
+            revise outcome_goal <- goal
+  bind preserved <- cut borrow source 0 end
+  yield make board_layout present move preserved outcome_goal

@@ -1,0 +1,19 @@
+{
+  "schema": "aether.project/v1",
+  "name": "gate_drill_board_layout",
+  "version": "0.1.0",
+  "units": [
+    {
+      "path": "showcases/gate_drill/board_layout_check.ae",
+      "role": "main"
+    },
+    {
+      "path": "showcases/gate_drill/board_layout.ae",
+      "role": "lib"
+    },
+    {
+      "path": "showcases/gate_drill/content_v1.ae",
+      "role": "lib"
+    }
+  ]
+}
