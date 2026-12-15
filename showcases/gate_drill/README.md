@@ -21,6 +21,15 @@ format uses the new admission contract yet.
     aether project build gate-drill-board-layout.project.json --output board-layout.aeth
     aether run board-layout.aeth
 
+The opt-in [board route check](board_route.ae) composes structural admission
+with a shortest safe route calculation. It reports invalid layout (0), no
+safe route (1), or reachable (2), with the shortest number of one-cell moves
+when reachable and `-1` otherwise. Pits and walls cannot be crossed. It does
+not select a runtime board or change saves, rules, or the console.
+
+    aether project build gate-drill-board-route.project.json --output board-route.aeth
+    aether run board-route.aeth
+
 Build from the Aether repository root:
 
     aether project build gate-drill.project.json --output gate-drill.aeth

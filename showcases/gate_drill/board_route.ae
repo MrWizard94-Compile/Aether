@@ -1,0 +1,81 @@
+world gate_drill_board_route
+
+import unit "showcases/gate_drill/board_layout.ae" as board
+
+# 0 invalid layout; 1 no safe route; 2 reachable. Distance is -1 unless reachable.
+export record board_route [status: Whole, distance: Whole]
+
+weave bit [cell: Whole] -> Whole:
+  bind mutable weight <- 1
+  bind mutable i <- 0
+  while less i cell:
+    revise weight <- product weight 2
+    revise i <- sum i 1
+  yield weight
+
+weave seen [mask: Whole, cell: Whole] -> Truth:
+  bind weight <- call bit cell
+  bind segment <- quotient mask weight
+  bind digit <- remainder segment 2
+  yield same digit 1
+
+# Expand from the previous round only. The admitted wall border prevents wrapping.
+weave step [borrow layout: Text, before: Whole] -> Whole:
+  bind mutable next <- before
+  bind mutable i <- 6
+  bind mutable tile <- 0
+  bind mutable occupied <- dim
+  bind mutable passable <- dim
+  bind mutable near <- dim
+  bind mutable neighbor <- 0
+  bind mutable weight <- 0
+  while less i 19:
+    revise tile <- glyph borrow layout i
+    revise occupied <- call seen before i
+    revise passable <- same tile 46
+    choose same tile 71:
+      revise passable <- bright
+    choose passable:
+      choose same occupied dim:
+        revise neighbor <- difference i 5
+        revise near <- call seen before neighbor
+        choose same near dim:
+          revise neighbor <- sum i 1
+          revise near <- call seen before neighbor
+        choose same near dim:
+          revise neighbor <- sum i 5
+          revise near <- call seen before neighbor
+        choose same near dim:
+          revise neighbor <- difference i 1
+          revise near <- call seen before neighbor
+        choose near:
+          revise weight <- call bit i
+          revise next <- sum next weight
+    revise i <- sum i 1
+  yield next
+
+export weave solve [version: Whole, borrow source: Text] -> board_route:
+  bind admission <- call board.admit version borrow source
+  bind valid <- field borrow admission present
+  bind goal <- field borrow admission goal_index
+  bind mutable status <- 0
+  bind mutable distance <- -1
+  bind mutable mask <- 64
+  bind mutable expanded <- 0
+  bind mutable round <- 0
+  bind mutable reached <- dim
+  choose valid:
+    revise status <- 1
+    # At most nine interior cells: every shortest simple path has at most eight edges.
+    while less round 8:
+      revise round <- sum round 1
+      revise expanded <- call step borrow source mask
+      revise reached <- call seen expanded goal
+      choose reached:
+        revise status <- 2
+        revise distance <- round
+        revise round <- 8
+      choose same expanded mask:
+        revise round <- 8
+      revise mask <- expanded
+  yield make board_route status distance

@@ -1,0 +1,55 @@
+world gate_drill_board_route_check
+
+import unit "showcases/gate_drill/board_route.ae" as route
+import unit "showcases/gate_drill/content_v1.ae" as content
+
+weave check [version: Whole, borrow source: Text, status: Whole, distance: Whole] -> Whole:
+  bind report <- call route.solve version borrow source
+  bind observed_status <- field borrow report status
+  bind observed_distance <- field borrow report distance
+  bind mutable failures <- 1
+  choose same observed_status status:
+    choose same observed_distance distance:
+      revise failures <- 0
+  yield failures
+
+weave main [] -> Whole:
+  bind canonical <- call content.board
+  bind mutable failures <- call check 1 borrow canonical 2 4
+  bind board_0 <- "######.G#################"
+  bind failed_0 <- call check 1 borrow board_0 2 1
+  revise failures <- sum failures failed_0
+  bind board_1 <- "######..G################"
+  bind failed_1 <- call check 1 borrow board_1 2 2
+  revise failures <- sum failures failed_1
+  bind board_2 <- "######.####..G###########"
+  bind failed_2 <- call check 1 borrow board_2 2 3
+  revise failures <- sum failures failed_2
+  bind board_3 <- "######.#G##...###########"
+  bind failed_3 <- call check 1 borrow board_3 2 4
+  revise failures <- sum failures failed_3
+  bind board_4 <- "######.####.#G##...######"
+  bind failed_4 <- call check 1 borrow board_4 2 5
+  revise failures <- sum failures failed_4
+  bind board_5 <- "######.#G##.#.##...######"
+  bind failed_5 <- call check 1 borrow board_5 2 6
+  revise failures <- sum failures failed_5
+  bind board_6 <- "######.#G##.#.##..P######"
+  bind failed_6 <- call check 1 borrow board_6 1 -1
+  revise failures <- sum failures failed_6
+  bind board_7 <- "######.#G################"
+  bind failed_7 <- call check 1 borrow board_7 1 -1
+  revise failures <- sum failures failed_7
+  bind board_8 <- "######.G#################"
+  bind failed_8 <- call check 2 borrow board_8 0 -1
+  revise failures <- sum failures failed_8
+  bind board_9 <- "######.G################"
+  bind failed_9 <- call check 1 borrow board_9 0 -1
+  revise failures <- sum failures failed_9
+  bind board_10 <- "######..#################"
+  bind failed_10 <- call check 1 borrow board_10 0 -1
+  revise failures <- sum failures failed_10
+  bind board_11 <- ".#####.G#################"
+  bind failed_11 <- call check 1 borrow board_11 0 -1
+  revise failures <- sum failures failed_11
+  yield failures
