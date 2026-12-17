@@ -8,6 +8,25 @@
       "reason": "Replace only the Constitution checkout ref df2577fca8444ec8b740c7dbfee7d42639faba9c with accepted v7.18.0 commit 0b9c52ee9026bee33aa4a01c5e61c6c2723455d6 under TEST-REGRESSION-001. This changes the authenticated source package, not the check, its criteria, permissions or fail-closed behavior.",
       "evidence": "Canonical main push 48551610740 passed all five jobs. The verified 26-file frozen payload and installed mirror match 0b9c52e; the frozen verifier SHA-256 remains 27df6e6520cf14bf6bcf708ff9784507d8433ccdaad03a4c72229c0871ad79cc. python -B tools/test-constitution-gate.py -v passed five tests including mismatched revision, missing checkout, changed law and altered verifier. Fresh full staging verification is required before promotion.",
       "approved_by": "WPAI Human Director, 2026-12-10 13:42 UTC: approved the Aether pin update and fresh staging checks."
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "kinds": [
+        "gate-line-removed"
+      ],
+      "reason": "Use the canonical CMSP repository, checkout path and variable. Baseline 0deefa50 and mandatory parity flag are identical.",
+      "evidence": "Compare c98ddaf to fc476d7. Local suite passed six tests with AETHER_REQUIRE_SIBLING_PARITY=1, including live TypeScript parity. CI 50087535097.",
+      "approved_by": "Human Director authorized the full CMSP rename. No gate relaxation authorized or applied."
+    },
+    {
+      "path": "tools/stage0/test_cgp_aether.py",
+      "kinds": [
+        "assertion-removed",
+        "skip-added"
+      ],
+      "reason": "Renamed the existing missing-sibling skip message and Node assertion text only. Required mode still fails on a missing checkout. Added explicit and legacy checkout controls.",
+      "evidence": "Compare c98ddaf to fc476d7. Local suite passed six tests with AETHER_REQUIRE_SIBLING_PARITY=1, including live TypeScript parity. CI 50087535097.",
+      "approved_by": "Human Director authorized the full CMSP rename. No gate relaxation authorized or applied."
     }
   ]
 }
