@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-Rust, zero-Electron CGP interactive (tkinter), SVG, & headless player powered by Aether .aeth."""
+"""Zero-Rust, zero-Electron CMSP interactive (tkinter), SVG, & headless player powered by Aether .aeth."""
 from __future__ import annotations
 
 import argparse
@@ -30,7 +30,7 @@ def _real_player_module_aeth() -> bytes:
 
 
 def render_game_svg(game: str, state: dict[str, str]) -> str:
-    """Render deterministic 2D tilemap/harbor scene SVG for any CGP game state from .aeth."""
+    """Render deterministic 2D tilemap/harbor scene SVG for any CMSP game state from .aeth."""
     phase = escape(state.get("PHASE", "unknown"))
     cue = escape(state.get("LAST_CUE", ""))
     shapes: list[str] = [
@@ -167,7 +167,7 @@ def run_tkinter_player(initial_game: str = "lantern") -> int:
 
     rt = CgpAetherRuntime()
     root = tk.Tk()
-    root.title(f"Aether CGP Player ({initial_game})")
+    root.title(f"Aether CMSP Player ({initial_game})")
     moves_buf: list[str] = []
     status_var = tk.StringVar(value="Ready")
 
@@ -230,7 +230,7 @@ def run_tkinter_player(initial_game: str = "lantern") -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Zero-Electron CGP Aether Player")
+    parser = argparse.ArgumentParser(description="Zero-Electron CMSP Aether Player")
     parser.add_argument("--headless", action="store_true", help="run headless deterministic verification")
     parser.add_argument("--game", default="drill", choices=("drill", "lantern", "moor", "relay"))
     parser.add_argument("--moves", default="eess", help="move sequence (or steps for relay)")

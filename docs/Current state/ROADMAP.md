@@ -136,7 +136,7 @@ it is not a current status source or authorization.
     `sef-engine.project.json`, `tools/stage0/sef_host.py`) with Phase 3
     write-envelopes, checkpoints, and bounded Class C Aether guests; and
     [ADR-139](../historical%20docs/ADR-139-cgp-in-aether-and-unified-vision.md)
-    rebuilds and advances CGP (`platforms/cgp/`, `cgp-foundations.project.json`,
+    rebuilds and advances CMSP (`platforms/cgp/`, `cgp-foundations.project.json`,
     `cgp-packages.project.json`, `cgp-runtime.project.json`,
     `tools/stage0/cgp_host.py`, `tools/stage0/cgp_player.py`) plus the unified
     zero-Rust [`vision_demo.py`](../../tools/stage0/vision_demo.py) pipeline
@@ -158,7 +158,7 @@ it is not a current status source or authorization.
     adds pure-Aether direct x86-64 ELF64/PE32+ executable generation
     (`selfhost/native/`) and a zero-dependency ISO C99 native AETH-v11
     verifier/VM (`runtime/aether_vm.c`) with zero-Rust/zero-Python seed
-    fixpoint and native SEF/CGP benchmarking.
+    fixpoint and native SEF/CMSP benchmarking.
     Any change to GSM bounds, module normal form, package authority, or
     diagnostics requires a separate design, threat-model delta, and evidence.
 18. **Mainstream language/library vertical.** Select one controlled generic,

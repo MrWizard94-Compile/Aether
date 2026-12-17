@@ -172,7 +172,7 @@ jobs:
           python -B tools/stage0/aether_zero.py project test cgp-runtime.project.json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
-      - name: Setup Node.js for live CGP differential parity
+      - name: Setup Node.js for live CMSP differential parity
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -185,12 +185,12 @@ jobs:
           path: .ci-siblings/WPAI-Shared-Execution-Framework
           persist-credentials: false
 
-      - name: Checkout pinned CGP baseline for differential parity
+      - name: Checkout pinned CMSP baseline for differential parity
         uses: actions/checkout@v4
         with:
-          repository: MrWizard94-Compile/Composable-Game-Platform
+          repository: MrWizard94-Compile/Composable-Modularized-Software-Platform
           ref: 0deefa50d6580719f0e30a61112915335aeca8cb
-          path: .ci-siblings/Composable-Game-Platform
+          path: .ci-siblings/Composable-Modularized-Software-Platform
           persist-credentials: false
 
       - name: Build and verify zero-dependency C99 native AETH-v11 VM and pure-Aether x86-64 compiler
@@ -218,12 +218,12 @@ jobs:
           python -B tools/stage0/test_native_aether.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Validate SEF and CGP Aether platforms against pinned baselines
+      - name: Validate SEF and CMSP Aether platforms against pinned baselines
         shell: pwsh
         env:
           AETHER_REQUIRE_SIBLING_PARITY: "1"
           AETHER_SEF_CHECKOUT: ${{ github.workspace }}/.ci-siblings/WPAI-Shared-Execution-Framework
-          AETHER_CGP_CHECKOUT: ${{ github.workspace }}/.ci-siblings/Composable-Game-Platform
+          AETHER_CMSP_CHECKOUT: ${{ github.workspace }}/.ci-siblings/Composable-Modularized-Software-Platform
         run: |
           try {
             $vmPath = if ($IsWindows) { "./target/aether_vm.exe" } else { "./target/aether_vm" }

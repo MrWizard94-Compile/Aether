@@ -1,8 +1,8 @@
 # Gate Drill: headless Aether rules
 
 This is a local, headless acceptance slice for the shared stdlib event tape,
-not a replacement for CGP or its console. The board and expected move traces
-come from [the pinned CGP reference](https://github.com/MrWizard94-Compile/Composable-Game-Platform/blob/0deefa50d6580719f0e30a61112915335aeca8cb/src/modules/drill.test.ts).
+not a replacement for CMSP or its console. The board and expected move traces
+come from [the pinned CMSP reference](https://github.com/MrWizard94-Compile/Composable-Modularized-Software-Platform/blob/0deefa50d6580719f0e30a61112915335aeca8cb/src/modules/drill.test.ts).
 Aether owns the move, wall, pit, gate and terminal-state rules. Both the
 headless and terminal builds explicitly import the same authored board from
 [content v1](content_v1.ae); neither the rules nor the host embeds a copy.
@@ -46,7 +46,7 @@ The portable input is the common three-byte event frame, with direction
 1=north, 2=east, 3=south, 4=west and a zero operand for this application.
 The checkpoint is five bytes: x, y, tick, outcome, and bump. The rules verify
 structure and field consistency, not that an arbitrary supplied checkpoint
-is historically reachable. It is not a compatible CGP save document and is
+is historically reachable. It is not a compatible CMSP save document and is
 not written or made durable. The scenario has no UI, audio, live input,
 separate application runner, clock or file permissions. A tracked
 independent interpreter test compares AETH bytes and the exact observable
@@ -142,7 +142,7 @@ The host bounds reads and checks the version and corruption checksum; Aether
 replays the tape before the session changes. A rejected restore leaves the
 current game alone. The v1 file stores the ASCII header `AETHER GATE-DRILL TAPE v1\n`,
 0-128 direction bytes, and a raw SHA-256 digest over the header and tape.
-The checksum is not authentication, and this is not a CGP-compatible save.
+The checksum is not authentication, and this is not a CMSP-compatible save.
 The guest never sees the host path. No Rust executable is needed to compile
 or play through this route.
 

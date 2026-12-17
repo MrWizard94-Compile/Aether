@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Zero-Rust, zero-Node host runtime for CGP-in-Aether (Phase C2).
+"""Zero-Rust, zero-Node host runtime for CMSP-in-Aether (Phase C2).
 
-All CGP domain logic (slots, contract-refs, module manifests, CGP-PROJECT-PROFILE\0v1
+All CMSP domain logic (slots, contract-refs, module manifests, CGP-PROJECT-PROFILE\0v1
 fingerprints, v1->v2 save migrations, cgp.package-tree/1 hashing/DAG resolution,
 swept-AABB continuous collision, and all 4 reference games) executes inside
 verified `.aeth` bytecode (`cgp-foundations`, `cgp-packages`, `cgp-runtime`).
@@ -31,11 +31,11 @@ CGP_MANIFESTS = (
 
 
 class CgpHostError(ValueError):
-    """Fail-closed CGP host refusal."""
+    """Fail-closed CMSP host refusal."""
 
 
 class CgpAetherRuntime:
-    """Thin Python Stage-0 shell delegating CGP semantics to verified .aeth artifacts."""
+    """Thin Python Stage-0 shell delegating CMSP semantics to verified .aeth artifacts."""
 
     def __init__(self, sef_runtime: SefAetherRuntime | None = None):
         self.base = sef_runtime if sef_runtime is not None else SefAetherRuntime()
@@ -176,7 +176,7 @@ class CgpAetherRuntime:
             "relay": "play_relay",
         }
         if game_id not in op_map:
-            raise CgpHostError(f"unknown CGP reference game: {game_id!r}")
+            raise CgpHostError(f"unknown CMSP reference game: {game_id!r}")
         res = self._call_runtime(op_map[game_id], _validate_header_val("moves", moves_or_steps))
         if res.startswith("ERR:"):
             raise CgpHostError(res)

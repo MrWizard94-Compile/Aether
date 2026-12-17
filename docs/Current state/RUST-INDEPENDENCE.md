@@ -195,7 +195,7 @@ in the adapter. A caller observes output after its own completion checks.
 Existing bytecode profiles still verify their original exact port sets;
 the shared adapter does not expand those accepted signatures.
 
-The CGP-directed next step is a platform-neutral event and state contract,
+The CMSP-directed next step is a platform-neutral event and state contract,
 not an additional application runner. It needs bounded collections and
 composable state, deterministic event order and explicit outcomes, and a
 host adapter that carries input/output without owning gameplay semantics.
@@ -232,7 +232,7 @@ match byte-for-byte. Allocation is charged against one bounded arena, with
 arena also counts against the independent runtime's memory and work limits.
 Pure helpers may take and return primitive values, but resource operands
 cannot cross calls or branch edges. This is not production-host independence,
-generic or nested collections, or a claim of CGP gameplay parity.
+generic or nested collections, or a claim of CMSP gameplay parity.
 
 The two-unit [inventory project](../../arena-inventory.project.json)
 also composes this profile with the existing named, single-read Text grant.
@@ -267,7 +267,7 @@ replay. It uses the existing pure AETH verifier and runner rather than a
 new application profile.
 
 This is a small portable event collection, not generic collections,
-nested records, or a durable save format. The separate [CGP platform slice](PLATFORMS-CGP-SEF.md)
+nested records, or a durable save format. The separate [CMSP platform slice](PLATFORMS-CGP-SEF.md)
 implements and checks its own bounded game-state transitions against pinned
 reference behavior. That does not establish portability or gameplay parity
 outside the tested platform and host paths.
@@ -287,7 +287,7 @@ and [`tools/stage0/self_improve.py`](../../tools/stage0/self_improve.py)
 executes closed-loop self-authoring and two-generation compiler self-edition
 with Rust/Cargo absent from `PATH`. Layer 2 stdlib primitives ([ADR-137](../historical%20docs/ADR-137-stdlib-layer2-json-sha256-semver-graph.md)),
 SEF (`wpai-exec` + Phase 3, [ADR-138](../historical%20docs/ADR-138-sef-in-aether-and-phase3.md)),
-and CGP (`foundations`, `packages`, swept-AABB `runtime`, zero-Electron player,
+and CMSP (`foundations`, `packages`, swept-AABB `runtime`, zero-Electron player,
 [ADR-139](../historical%20docs/ADR-139-cgp-in-aether-and-unified-vision.md)) now
 also run end-to-end without Rust or Node.js via
 [`PLATFORMS-CGP-SEF.md`](PLATFORMS-CGP-SEF.md). Native executable lowering for heap-allocated workloads (`--native-exe`), LSP stdio service (`aether lsp`), AETH v12 task-frame runs, and full `aether.ast/v8` recovery remain in the Rust toolchain.
@@ -297,4 +297,4 @@ also run end-to-end without Rust or Node.js via
 [ADR-143](../historical%20docs/ADR-143-pure-aether-x86-64-compiler-and-c99-native-vm.md) advances independence from both Rust and Python:
 
 - [`selfhost/native/`](../../native-compiler.project.json) (`aeth_reader.ae`, `emit_bin.ae`, `x86_64.ae`, `main.ae`, `test.ae`) compiles AETH v11 `Whole`/`Truth` + multi-weave call/control-flow bytecode directly in pure Aether into native Linux `ELF64` and Windows `PE32+` `.exe` executables without Rust, C, Python runtime, or an external linker, verified end-to-end by [`tools/stage0/test_native_aether.py`](../../tools/stage0/test_native_aether.py).
-- [`runtime/aether_vm.c`](../../runtime/aether_vm.c) provides a zero-dependency ISO C99 (`-std=c99 -O2 -Wall -Wextra -Werror`) full typed dataflow verifier and VM for opcodes `1..44` (`verify`, `run`, `call`, `forge`), proving a two-generation zero-Rust, zero-Python `seed/aether_seed.ae` fixpoint and native SEF/CGP execution in [`tools/stage0/test_c99_vm.py`](../../tools/stage0/test_c99_vm.py).
+- [`runtime/aether_vm.c`](../../runtime/aether_vm.c) provides a zero-dependency ISO C99 (`-std=c99 -O2 -Wall -Wextra -Werror`) full typed dataflow verifier and VM for opcodes `1..44` (`verify`, `run`, `call`, `forge`), proving a two-generation zero-Rust, zero-Python `seed/aether_seed.ae` fixpoint and native SEF/CMSP execution in [`tools/stage0/test_c99_vm.py`](../../tools/stage0/test_c99_vm.py).

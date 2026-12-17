@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Strictly equivalent comparative runtime benchmarks across Aether Stage-0, native/Rust CLI, SEF Python, and CGP Node."""
+"""Strictly equivalent comparative runtime benchmarks across Aether Stage-0, native/Rust CLI, SEF Python, and CMSP Node."""
 from __future__ import annotations
 
 import argparse
@@ -18,6 +18,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from aether_zero import ROOT
+from cmsp_checkout import checkout
 from cgp_host import CgpAetherRuntime
 from sef_host import SefAetherRuntime
 
@@ -177,9 +178,8 @@ def run_benchmark(iterations: int = 10, *, require_baselines: bool = False, nati
     elif require_baselines:
         raise RuntimeError("Missing required SEF checkout baseline (AETHER_SEF_CHECKOUT)")
 
-    # Equivalent CGP profile & package-tree hashing in Node.js TypeScript
-    cgp_env = os.environ.get("AETHER_CGP_CHECKOUT")
-    cgp_dir = Path(cgp_env) if cgp_env else (ROOT.parent / "Composable-Game-Platform")
+    # Equivalent CMSP profile & package-tree hashing in Node.js TypeScript
+    cgp_dir = checkout(ROOT.parent)
     node_exe = shutil.which("node")
     if cgp_dir.is_dir() and node_exe:
         out["baselines_present"]["node_cgp"] = True
@@ -214,7 +214,7 @@ def run_benchmark(iterations: int = 10, *, require_baselines: bool = False, nati
         out["workloads"]["cgp_profile_digest"]["node_ts_cgp"] = _stats_ms([float(x) for x in node_res["profile_ms"]])
         out["workloads"]["cgp_package_tree_digest"]["node_ts_cgp"] = _stats_ms([float(x) for x in node_res["tree_ms"]])
     elif require_baselines:
-        raise RuntimeError("Missing required CGP checkout + Node.js baseline (AETHER_CGP_CHECKOUT)")
+        raise RuntimeError("Missing required CMSP checkout + Node.js baseline (AETHER_CMSP_CHECKOUT)")
 
     if native_vm is not None and native_vm.is_file():
         out["baselines_present"]["c99_native_vm"] = True
@@ -239,10 +239,10 @@ def run_benchmark(iterations: int = 10, *, require_baselines: bool = False, nati
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Benchmark SEF/CGP equivalent workloads across Stage-0, native/Rust CLI, and host baselines")
+    parser = argparse.ArgumentParser(description="Benchmark SEF/CMSP equivalent workloads across Stage-0, native/Rust CLI, and host baselines")
     parser.add_argument("--smoke", action="store_true", help="run fast CI smoke benchmark (5 iterations)")
     parser.add_argument("--iterations", type=int, default=10)
-    parser.add_argument("--require-baselines", action="store_true", help="fail closed if Rust CLI, SEF Python, or CGP Node baseline is absent")
+    parser.add_argument("--require-baselines", action="store_true", help="fail closed if Rust CLI, SEF Python, or CMSP Node baseline is absent")
     parser.add_argument("--native-vm", type=Path, default=None, help="optional path to compiled runtime/aether_vm executable")
     args = parser.parse_args(argv)
     iters = 5 if args.smoke else max(1, args.iterations)

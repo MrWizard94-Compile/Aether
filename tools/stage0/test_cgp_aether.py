@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage-0 zero-Rust qualification, hardening, and differential parity tests for CGP-in-Aether (Phase C2)."""
+"""Stage-0 zero-Rust qualification, hardening, and differential parity tests for CMSP-in-Aether (Phase C2)."""
 from __future__ import annotations
 
 from hashlib import sha256
@@ -17,6 +17,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from aether_zero import ROOT, SEED_PATH
+from cmsp_checkout import checkout
 from cgp_host import CgpAetherRuntime, CgpHostError
 from cgp_player import run_headless
 from forge_primitive import bounded_read, forge
@@ -34,11 +35,7 @@ def canonical_ts_like_json(obj) -> str:
 
 
 def _resolve_cgp_dir() -> Path | None:
-    env_val = os.environ.get("AETHER_CGP_CHECKOUT")
-    if env_val:
-        cand = Path(env_val)
-        return cand if cand.is_dir() else None
-    sib = ROOT.parent / "Composable-Game-Platform"
+    sib = checkout(ROOT.parent)
     return sib if sib.is_dir() else None
 
 
@@ -46,6 +43,26 @@ class CgpAetherTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.runtime = CgpAetherRuntime()
+
+    def test_checkout_migration(self) -> None:
+        from unittest.mock import patch
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as temp, patch.dict(os.environ, {}, clear=True):
+            parent = Path(temp)
+            old = parent / "Composable-Game-Platform"
+            new = parent / "Composable-Modularized-Software-Platform"
+            old.mkdir()
+            self.assertEqual(checkout(parent), old)
+            new.mkdir()
+            self.assertEqual(checkout(parent), new)
+            os.environ["AETHER_CGP_CHECKOUT"] = str(old)
+            self.assertEqual(checkout(parent), old)
+            os.environ["AETHER_CMSP_CHECKOUT"] = str(new)
+            with self.assertRaises(ValueError):
+                checkout(parent)
+            del os.environ["AETHER_CGP_CHECKOUT"]
+            new.rmdir()
+            self.assertEqual(checkout(parent), new)
 
     def test_foundations_domain_neutrality(self) -> None:
         text = (ROOT / "platforms/cgp/foundations.ae").read_text(encoding="utf-8").lower()
@@ -243,7 +260,7 @@ class CgpAetherTests(unittest.TestCase):
         self.assertEqual(receipt["package_file_count"], 3)
         self.assertGreater(receipt["module_aeth_bytes"], 30)
 
-        # Headless SVG scene projection rendering across all 4 CGP games
+        # Headless SVG scene projection rendering across all 4 CMSP games
         with tempfile.TemporaryDirectory() as td:
             for gname, gmoves, marker in (
                 ("drill", "eess", "GATE"),
@@ -275,11 +292,11 @@ class CgpAetherTests(unittest.TestCase):
         require_parity = os.environ.get("AETHER_REQUIRE_SIBLING_PARITY") == "1"
         if cgp_dir is None or not (cgp_dir / "profiles").is_dir():
             if require_parity:
-                self.fail("AETHER_REQUIRE_SIBLING_PARITY=1 set but Composable-Game-Platform checkout missing")
-            self.skipTest("Sibling Composable-Game-Platform checkout not present")
+                self.fail("AETHER_REQUIRE_SIBLING_PARITY=1 set but Composable-Modularized-Software-Platform checkout missing")
+            self.skipTest("Sibling Composable-Modularized-Software-Platform checkout not present")
 
         node_exe = shutil.which("node")
-        self.assertIsNotNone(node_exe, "node is required to execute live CGP TypeScript differential parity")
+        self.assertIsNotNone(node_exe, "node is required to execute live CMSP TypeScript differential parity")
         ts_probe = """
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -373,7 +390,7 @@ console.log(JSON.stringify({
         )
         self.assertEqual(swept["x"], "10")
 
-        # Live CGP TypeScript vs Aether CGP-PACKAGE-TREE\0v1 bit-for-bit parity (text + binary + collision)
+        # Live CMSP TypeScript vs Aether CGP-PACKAGE-TREE\0v1 bit-for-bit parity (text + binary + collision)
         self.assertNotEqual(ts_out["treeTextA"], ts_out["treeTextB"])
         self.assertEqual(self.runtime.hash_and_verify_package_tree([("a.txt", "a\nb")]), ts_out["treeTextA"])
         self.assertEqual(self.runtime.hash_and_verify_package_tree([("a.txt", "ab\n")]), ts_out["treeTextB"])

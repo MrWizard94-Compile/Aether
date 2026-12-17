@@ -26,16 +26,16 @@ benchmark is an acceptance test, not a substitute for empirical comparison.
 | Architectural cohesion | Host file reads can now compose with imported libraries in a product project. | Prove one real locked workspace workflow that combines protocol, policy, gates, explicit host capability and versioned application artifacts. |
 | Constitutional compliance | A pinned canonical Constitution, cross-platform checks and serial Git publication provide exact revision evidence. | Keep the same verified workflow evidence from product entry point to published revision; failures and incomplete checks remain visible. |
 
-## Follow-on milestone: CGP made in Aether
+## Follow-on milestone: CMSP made in Aether
 
 The substantial next proving ground after ecosystem convergence is the
-Composable Game Platform (CGP) made in Aether. The first gate is a playable
+Composable Modularized Software Platform (CMSP) made in Aether. The first gate is a playable
 vertical slice whose core game state and rules are written in Aether, with a
 known replay, a versioned content fixture, and a narrow host boundary for
 input, graphics and other platform services. Compare behavior and performance
-to the corresponding existing CGP workflow before expanding toward the full
+to the corresponding existing CMSP workflow before expanding toward the full
 platform. A thin Aether launcher or a native engine with cosmetic scripting
-does not count. This milestone does not alter the current CGP repository.
+does not count. This milestone does not alter the current CMSP repository.
 
 Use the existing [roadmap](ROADMAP.md) for detailed dependencies.
 Run independent work concurrently, but merge and verify one exact
