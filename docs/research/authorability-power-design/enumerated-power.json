@@ -1,0 +1,151 @@
+{
+  "classification": "synthetic prospective sensitivity only; not a study registration",
+  "scenarios": [
+    {
+      "name": "design-moderate-disagreement",
+      "effect_if_available": 0.15,
+      "disagreement_if_available": 0.4,
+      "paired_outage_probability": 0,
+      "by_size": [
+        {
+          "clusters": 128,
+          "attempts_per_model": 256,
+          "qualification_probability": 0.3926298349,
+          "omitted_probability_upper_bound": 2.4517310798822894e-14
+        },
+        {
+          "clusters": 160,
+          "attempts_per_model": 320,
+          "qualification_probability": 0.5265360837,
+          "omitted_probability_upper_bound": 3.724067040495105e-14
+        },
+        {
+          "clusters": 192,
+          "attempts_per_model": 384,
+          "qualification_probability": 0.6499286248,
+          "omitted_probability_upper_bound": 4.1965214203607165e-14
+        },
+        {
+          "clusters": 208,
+          "attempts_per_model": 416,
+          "qualification_probability": 0.7005301554,
+          "omitted_probability_upper_bound": 4.8929160039768087e-14
+        },
+        {
+          "clusters": 224,
+          "attempts_per_model": 448,
+          "qualification_probability": 0.748465289,
+          "omitted_probability_upper_bound": 6.240582461462167e-14
+        },
+        {
+          "clusters": 240,
+          "attempts_per_model": 480,
+          "qualification_probability": 0.7884344242,
+          "omitted_probability_upper_bound": 6.547148153257131e-14
+        },
+        {
+          "clusters": 256,
+          "attempts_per_model": 512,
+          "qualification_probability": 0.823430778,
+          "omitted_probability_upper_bound": 6.971969861504531e-14
+        }
+      ]
+    },
+    {
+      "name": "design-moderate-with-outage",
+      "effect_if_available": 0.15,
+      "disagreement_if_available": 0.4,
+      "paired_outage_probability": 0.1,
+      "by_size": [
+        {
+          "clusters": 256,
+          "attempts_per_model": 512,
+          "qualification_probability": 0.7539274889,
+          "omitted_probability_upper_bound": 7.954520506406245e-14
+        },
+        {
+          "clusters": 272,
+          "attempts_per_model": 544,
+          "qualification_probability": 0.7873807579,
+          "omitted_probability_upper_bound": 7.748580218305664e-14
+        },
+        {
+          "clusters": 288,
+          "attempts_per_model": 576,
+          "qualification_probability": 0.8180006226,
+          "omitted_probability_upper_bound": 7.920360495279218e-14
+        },
+        {
+          "clusters": 304,
+          "attempts_per_model": 608,
+          "qualification_probability": 0.8396403337,
+          "omitted_probability_upper_bound": 9.085745134341628e-14
+        },
+        {
+          "clusters": 320,
+          "attempts_per_model": 640,
+          "qualification_probability": 0.8628208272,
+          "omitted_probability_upper_bound": 9.119213493342477e-14
+        }
+      ]
+    },
+    {
+      "name": "design-high-disagreement",
+      "effect_if_available": 0.15,
+      "disagreement_if_available": 0.6,
+      "paired_outage_probability": 0,
+      "by_size": [
+        {
+          "clusters": 320,
+          "attempts_per_model": 640,
+          "qualification_probability": 0.7779460779,
+          "omitted_probability_upper_bound": 1.700623212528211e-13
+        },
+        {
+          "clusters": 336,
+          "attempts_per_model": 672,
+          "qualification_probability": 0.8030254934,
+          "omitted_probability_upper_bound": 1.8076866559847762e-13
+        },
+        {
+          "clusters": 352,
+          "attempts_per_model": 704,
+          "qualification_probability": 0.82541591,
+          "omitted_probability_upper_bound": 1.9947863929677924e-13
+        },
+        {
+          "clusters": 384,
+          "attempts_per_model": 768,
+          "qualification_probability": 0.8648588331,
+          "omitted_probability_upper_bound": 2.169908290101813e-13
+        }
+      ]
+    },
+    {
+      "name": "no-effect",
+      "effect_if_available": 0,
+      "disagreement_if_available": 0.4,
+      "paired_outage_probability": 0,
+      "by_size": [
+        {
+          "clusters": 192,
+          "attempts_per_model": 384,
+          "qualification_probability": 0.0016007577,
+          "omitted_probability_upper_bound": 4.7939534003006914e-14
+        },
+        {
+          "clusters": 224,
+          "attempts_per_model": 448,
+          "qualification_probability": 0.0016711858,
+          "omitted_probability_upper_bound": 5.863870065126161e-14
+        },
+        {
+          "clusters": 256,
+          "attempts_per_model": 512,
+          "qualification_probability": 0.0017055955,
+          "omitted_probability_upper_bound": 8.227038020797533e-14
+        }
+      ]
+    }
+  ]
+}

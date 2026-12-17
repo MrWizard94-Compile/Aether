@@ -49,3 +49,32 @@ From this directory, using the Python/NumPy/SciPy versions in the receipt:
 
 The simulator loads no trial data or credentials and uses no model or
 network. See the [prospective claim gates](../AUTHORABILITY-CLAIM-GATES.md).
+
+## Independent deterministic cross-check
+
+`node verify-power.mjs --self-test` checks the exact single-count
+endpoints, an exhaustive small assignment space, and the null decision.
+`node verify-power.mjs` reproduces [enumerated-power.json](enumerated-power.json)
+using only JavaScript arithmetic, without Monte Carlo or study data. It
+enumerates both equal blocks, inverts binomial tails for the same marginal
+confidence bounds, and sums the probability for outcomes that qualify.
+The receipt reports the bound on probability omitted by pruning very
+small terms, not a certified bound on floating-point rounding.
+
+Across ten shared rows, the enumerated probabilities differ from the
+40,000-draw estimates by at most 0.34 percentage points. At fixed equal
+cells, selected design sensitivities are:
+
+| Assumptions | Independent clusters per model | Two attempts per cluster | Qualification probability |
+| --- | ---: | ---: | ---: |
+| +15 points, 40% paired disagreement, no outage | 240 | 480 | 78.84% |
+| Same, with 256 clusters | 256 | 512 | 82.34% |
+| +15 points, 40% disagreement, 10% shared outage | 288 | 576 | 81.80% |
+| +15 points, 60% disagreement, no outage | 336 | 672 | 80.30% |
+
+These are selected grid points, not certified minima or frozen sample
+sizes. Values near 80% are not robust to a misspecified workload. A
+higher discordance rate or shared outages can materially increase the
+required budget; asymmetric outages and cluster dependence are still
+outside this design. None of these computations admits tasks, runs a
+model, or supports a claim that Aether improves effectiveness.
