@@ -390,6 +390,33 @@ class C99VmTests(unittest.TestCase):
             self.assertEqual(result.stderr, "")
 
 
+    def test_latest_frames_projection(self) -> None:
+        from forge_primitive import forge as python_forge
+
+        vm = self._vm()
+        _, catalog, _, _ = build_project_catalog(ROOT / "event-projection.project.json")
+        with tempfile.TemporaryDirectory() as td:
+            cat, program, source = (Path(td) / name for name in ("catalog", "program", "input"))
+            cat.write_bytes(catalog)
+            subprocess.run([str(vm), "forge", str(SEED_PATH), str(cat), str(program), "--modules"],
+                           check=True, capture_output=True, timeout=60)
+            self.assertEqual(program.read_bytes(), python_forge(SEED_PATH.read_bytes(), catalog, modules=True))
+
+            def project(payload):
+                source.write_bytes(payload)
+                return subprocess.check_output([str(vm), "call", str(program), "latest_frames",
+                                                str(source)], timeout=30)
+
+            self.assertEqual(project(b""), b"\x01")
+            for invalid in (bytes(1), bytes(2), bytes(383), bytes(385), bytes(387)):
+                self.assertEqual(project(invalid), b"\x00")
+            for period in (1, 3, 128):
+                frames = [bytes((255-i % period, i, 255-i)) for i in range(128)]
+                expected = b"".join(frames[-period:])
+                self.assertEqual(project(b"".join(frames)), b"\x01"+expected)
+                self.assertEqual(project(expected), b"\x01"+expected)
+            self.assertEqual(project(bytes.fromhex("000000ffffff000000")), bytes.fromhex("01ffffff000000"))
+
     def test_cross_unit_typed_event_window(self) -> None:
         from forge_primitive import forge as python_forge
 

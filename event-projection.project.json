@@ -1,0 +1,9 @@
+{
+  "schema": "aether.project/v1",
+  "name": "aether_event_projection",
+  "version": "0.1.0",
+  "units": [
+    {"path": "stdlib/event_projection.ae", "role": "main"},
+    {"path": "stdlib/event_stream.ae", "role": "lib"}
+  ]
+}

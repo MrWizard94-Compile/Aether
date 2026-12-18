@@ -1,0 +1,37 @@
+world event_projection
+
+import unit "stdlib/event_stream.ae" as stream
+
+weave extend [borrow prefix: Bytes, borrow events: Bytes, start: Whole, finish: Whole] -> Bytes:
+  bind size <- extent borrow prefix
+  bind copy <- slice borrow prefix 0 size
+  bind frame <- slice borrow events start finish
+  yield fuse move copy move frame
+
+# Retain each opcode's last frame in order of final occurrence.
+# The status octet separates a valid empty projection (01) from refusal (00).
+export weave latest_frames [borrow events: Bytes] -> Bytes:
+  bind count <- call stream.count_or borrow events -1
+  bind mutable result <- bytes "00"
+  bind mutable cursor <- 0
+  bind mutable key <- 0
+  bind mutable last <- 0
+  bind mutable start <- 0
+  bind mutable finish <- 0
+  choose less -1 count:
+    revise result <- bytes "01"
+    while less cursor count:
+      revise key <- call stream.opcode_or borrow events cursor -1
+      revise last <- call stream.last_opcode_index_or borrow events cursor count key -1
+      choose same last cursor:
+        revise start <- product cursor 3
+        revise finish <- sum start 3
+        revise result <- call extend borrow result borrow events start finish
+      revise cursor <- sum cursor 1
+  yield move result
+
+weave main [] -> Whole:
+  bind probe <- bytes "01000002ffff013412"
+  bind result <- call latest_frames borrow probe
+  bind size <- extent borrow result
+  yield difference size 7
