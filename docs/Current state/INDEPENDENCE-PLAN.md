@@ -1,0 +1,536 @@
+# Complete Aether independence
+
+**Execution plan v1 · 18 December 2026 · proposed engineering sequence**
+
+Aether is independent when an offline user can start with a trusted Aether
+binary and Aether sources, rebuild the entire toolchain, change it, verify
+the change, run programs and produce the next distribution using only
+Aether and the operating system. The proof must work on Windows x86-64 and
+Linux x86-64 separately. Windows is a first-class acceptance target from the
+first native change. A failure on either host keeps the joint claim open.
+
+**Resume here.** Start at **I01**. No implementation row is accepted by
+publishing this plan. Read [the task rules](../../AGENTS.md), check the
+current remote, inspect the [work queue](#work-queue) and apply the
+[resumption procedure](#resumption-procedure). The existing product remains
+the default. This plan authorizes no release, destructive migration, new
+guest authority or change in constitutional law.
+
+## Define the boundary before measuring it
+
+| Allowed final input | Excluded from every required final path |
+|---|---|
+| Processor, firmware, OS loader, documented system calls and OS services, hardware drivers, filesystem, terminal, a pinned Aether-built starting image, Aether source, data and test vectors | Rust/Cargo, C/C++ or their language runtimes, Python, Node, JVM, .NET, LLVM, assemblers, external linkers, interpreters, package managers, shell scripts, prebuilt foreign object files, hidden network fetches and machine-specific caches |
+| OS-provided Windows APIs for process, file, console, virtual memory and supported security services, explicitly enumerated per release. Linux kernel ABI and documented loader surface only | Treating an installed compiler, runtime DLL, user-space library or child command as an OS primitive simply because a machine ships it |
+| Optional observers outside the proof environment, including debuggers and legacy comparison hosts | A build, verification, install, maintenance, test, release or recovery step that quietly invokes an observer |
+
+Required implementation source is Aether. Inline instruction encodings
+written and reviewed in Aether are legitimate backend code. Neither embedded
+foreign executables nor foreign-generated source disguised as byte arrays
+qualify. Enumerate every binary constant, explain its origin and test its
+meaning. Keep generated files reproducible from their maintained sources.
+
+A machine needs an initial executable. Publish its source, exact digest,
+target, build ancestry and offline recovery procedure. Test recovery with
+the previous independently retained image. A full rebuild from raw hardware
+with no initial program is a separate trust question. A fixed point alone
+does not prove a trustworthy first compiler.
+
+**Scope of compatibility.** Inventory the entire product before freezing a
+release. Users may explicitly supply a foreign library to an interoperability
+feature. The base distribution, compiler, tests and maintenance must never
+need one. Exercise that ABI with an Aether-built test library. Preserve
+explicit compatibility exports such as C output as isolated options where
+authorized. No advertised workflow may silently disappear, require a legacy
+tool, or be relabeled optional to make the audit pass. A mandatory legacy
+dependency blocks final acceptance until replaced. Any incompatible product
+change requires an explicit Director decision and migration proof.
+
+## What exists and what it proves
+
+Baseline [5a08351](https://github.com/MrWizard94-Compile/Aether/commit/5a08351a1f760e368d1fe8c430c130d5b2481db2).
+These observations describe that revision. Remeasure them whenever the
+seed, compiler, verifier, host ABI or artifact format changes.
+
+| Evidence | Measured boundary | Consequence |
+|---|---|---|
+| [Seed source](../../seed/aether_seed.ae) | 423,681 bytes, SHA-256 `23ce1fa728839ec347209851625fef304f874e95b218a1f93ff50b5436c460c3` | A single owned copy exceeds today's 131,072-byte native arena. Input mapping alone cannot solve temporary allocation. |
+| [Seed artifact](../../seed/aether_seed.aeth) | 113,752 bytes, SHA-256 `7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51` | AETH v11, 90 weaves, 27,204 typed instructions, up to 133 slots and 52,725 code bytes per weave. |
+| [Stage-0 verifier](../../tools/stage0/verify_primitive.py) and [reader](../../tools/stage0/aeth11.py) | Seed uses 41 primitive opcode IDs, 1–42 except 20. Named entries include compile, compile_bundle and compile_modules. | Whole-file coverage and per-entry reachability both matter. Opcode presence says nothing about semantic parity. |
+| [Aether native backend](../../selfhost/native/) and [test](../../tools/stage0/test_native_aether.py) | A hosted build produced a Linux process which lowered a fixed input returning 42 and inspected ELF and PE bodies. | No external input, production verification, reusable allocation or native full rebuild was proved. PE inspection is not Windows execution. |
+| [Current product](../../MANIFEST.md), [claims](CORE_CLAIMS.md) and [independence evidence](RUST-INDEPENDENCE.md) | Rust product, Python Stage-0, C99 VM and Aether authoring modules have different coverage. | Keep each reference available for differential testing until its replacement passes. No voting by majority when references disagree. |
+
+The immediate native opcode gap for this seed includes push_text (1),
+speak (8), join/measure/glyph/cut (16–19), encode/decode/seek/number
+(32–35). Also cover render (20) for other programs. Existing same (14)
+needs type-directed semantics, checked arithmetic needs full error parity
+and the current exit code 254 is ambiguous. Do not infer that supporting ten
+more IDs alone is sufficient.
+
+### Reproduce the baseline during migration
+
+These are observer commands for existing tools. They must have Aether-owned
+equivalents before the final proof. Use a clean revision, record tool versions
+and keep outputs outside the checkout.
+
+```text
+python -B tools/stage0/aeth11.py seed/aether_seed.aeth
+python -B tools/stage0/verify_primitive.py seed/aether_seed.aeth
+python -B tools/stage0/aether_zero.py self-host-verify
+python -B tools/stage0/aether_zero.py project test native-compiler.project.json
+python -B tools/stage0/test_native_aether.py -v
+python -B tools/stage0/test_stage0.py -v
+python tools/check-constitution.py
+```
+
+Use the pinned Constitution checkout for the last command. Include the
+existing full repository gate and OS matrix before accepting a replacement.
+Do not report a listed command as executed without its result. Resolve
+actual entry names and flags at the candidate revision.
+
+## Architecture and order of construction
+
+Build one **Aether-written verified execution path** first. Generate a native
+host containing the verifier, bounded AETH interpreter, compiler driver,
+image writers and OS adapters. Use the checked-in Aether seed as data under
+that host to compile new source. Keep direct native lowering for supported
+applications and for building the next host. This avoids making every guest
+feature a prerequisite for native machine-code optimization. Every stage
+must be able to rebuild the stage it depends on.
+
+1. While the old hosts exist, compile the new host's Aether modules into
+   verified AETH using the existing seed. Run the Aether backend under a
+   reference host to produce the first native image H0. Record every tool
+   involved. H0 is a migration artifact, never the final independence proof.
+2. Keep the host source within a documented seed-compilable subset. Put
+   machine-specific behavior behind small typed internal adapters. Emit
+   their machine instructions from reviewed Aether routines and bind them
+   only when building the trusted host. Do not expose raw memory or system
+   calls through ordinary guest names or untrusted metadata. Verify call
+   targets, entry signatures, relocations and all bounds before emission.
+3. H0 verifies and executes the seed, frames the host source catalog itself,
+   compiles the next host, verifies its AETH and runs the Aether backend to
+   emit H1. H1 does the same to make H2. Verify the seed and host loops
+   separately. No stage may copy a predecessor or read expected outputs.
+4. H1 and H2 must be independently runnable without the migration host.
+   When the subset grows, first land producer and consumer support in the
+   previous language subset, then migrate source in a separate change.
+   Maintain a tested upgrade route from the last accepted image.
+5. If a proposed feature requires itself to compile, stop that change.
+   Write the smallest equivalent using existing Aether, validate it in both
+   generations, then remove the temporary implementation. Escalate any need
+   for a permanent external bootstrap or change to the language contract.
+
+## Work queue
+
+This table is the single scheduling authority for this program. A row is a
+gate, not a suggested commit size. Split a row by operation, failure class
+or platform into reviewable changes with tests. Preserve its exit conditions.
+All rows start OPEN. Future updates replace OPEN with a link to immutable
+acceptance evidence only after the entire row passes. Dependencies are
+conjunctive. Choose the earliest unblocked row. Work outside the critical
+path only when it helps an open gate or a required check is pending.
+
+| ID | Needs | Deliverable and primary owner in Aether | Required positive and negative evidence | State |
+|---|---|---|---|---|
+| I01 | — | Freeze dependency and behavior inventory from CLI dispatch, Cargo graph, Stage-0, native backend, CI and shipped distribution. | Reconcile command, opcode, target, dependency and test counts. An unclassified command, missing export or changed seed hash fails the inventory. | OPEN |
+| I02 | I01 | Freeze v11 seed profile, binary layout, private calling convention, budgets, error packet and adapter boundary. | Independent fixtures for each entry and fault. Bad version, signature, length, target and ambiguous status cannot pass. | OPEN |
+| I03 | I02 | Replace the partial native reader with a bounded Aether decoder and structural validator. | Parse the full seed and real backend. Refuse truncation at each field, duplicate names, illegal flags, out-of-range references, trailing bytes and jumps inside immediates. | OPEN |
+| I04 | I03 | Aether typed worklist verifier with checked control flow and explicit trust boundary. | Match all seed instructions and accepted fixtures. Reject inconsistent joins, use after move, incorrect calls, missing yield, unreachable code and resource excess before output or execution. | OPEN |
+| I05 | I02 | Aether runtime allocator and immutable value ownership on both ABIs. | Exact fit, one byte over, alias mutation, nested calls, partial construction failure and repeated reclamation. Demonstrate bounded peak on seed-sized data. | OPEN |
+| I06 | I04, I05 | Implement primitive semantics, Unicode, error propagation and deterministic budgets in Aether. | Exercise all 42 primitive IDs by success and applicable failure category. Cross-check normalized faults, outputs, moves, limits and termination. | OPEN |
+| I07 | I06 | Implement verified AETH interpreter and named forge dispatch in Aether under the reference path. | Execute three compiler entries on real source, bundle and module catalog. Refuse forged or wrong-signature compiler and malformed output with no fallback. | OPEN |
+| I08 | I04, I05 | Implement host-only OS adapters, startup, streams, safe paths, grants and atomic output on both hosts. | Real file round trips, partial reads/writes, Unicode paths, denied access, interruption and redirected paths. No ambient guest access or leftover candidate files. | OPEN |
+| I09 | I06, I08 | Extend native lowering for the complete host subset, ELF64 and PE32+ with checked relocation and entry. | Execute both native builds on their real OS, including deep calls and nontrivial inputs. Reject unsupported lowering before producing runnable bytes. | OPEN |
+| I10 | I07, I09 | Produce H0 and a standalone native driver for verified compile, forge, modules, bundle, run and verify. | With all other language tools absent compile an unseen valid input, execute it, reject a malformed one and verify a second different output. | OPEN |
+| I11 | I10 | Rebuild the seed and host twice from source inside the isolated environment. | Equal full bytes per target, source-change control, failed-input control and recovery using the previous image. Trace all dependencies. | OPEN |
+| I12 | I11 | Complete language, VM, compatibility readers, resource and task semantics. | Pass every retained language and wire fixture, including failure, cancellation, budget and compatibility cases. No silent downgrade. | OPEN |
+| I13 | I11 | Replace Rust single-file diagnostic veto and bootstrap recovery with Aether front-end validation. | No new false acceptance or rejection. Match location, diagnostic, formatting, structure and export contracts, including malformed and unused exports. | OPEN |
+| I14 | I12, I13 | Migrate projects, workspaces, packages, registry and optional foreign interoperability. | Resolve only authorized graphs, preserve locks, reject tampering, preserve offline operation and test the explicit ABI without installing a foreign toolchain. | OPEN |
+| I15 | I12, I13 | Migrate authoring, LSP, test, benchmark, CLI reporting and recovery commands. | Compare complete packets, stale edits, no-write failures, framing, exit status and real editor sessions. Every developer command in I01 has a replacement. | OPEN |
+| I16 | I12, I14, I15 | Validate all native targets and real downstream workloads against frozen references. | Host runs on Windows and Linux, target-specific evidence for all promised cross outputs, independent SEF, CMSP and OPB cases plus a non-project application. | OPEN |
+| I17 | I16 | Make the build, verification, test, package, install, update, rollback and recovery workflows Aether-owned. | Two fresh offline installations per primary OS, empty caches, denied foreign tools, reproducible builds and successful rollback after interrupted update. | OPEN |
+| I18 | I17 | Audit dependency closure, repeat independent reproduction and qualify the default switch. | Zero unexplained inputs or mandatory foreign tools. All gates green on the exact candidate, clean-room rebuild by a fresh session and documented adoption decision. | OPEN |
+
+**Milestones.** I04 establishes a verifier for the seed profile. I10 proves
+standalone use. I11 proves self-reproduction for a bounded toolchain.
+I18 alone can support the full product claim. No percentage based on gates
+closed or source lines translated is a measure of independence.
+
+## Engineering instructions by gate
+
+### I01–I02 · Inventory, controls and compatibility
+
+**First execution packet.** Start in [the reader](../../tools/stage0/aeth11.py),
+[verifier](../../tools/stage0/verify_primitive.py), [native compiler](../../native-compiler.project.json)
+and [driver](../../apps/aether-cli/). Generate a deterministic inventory from
+the current seed and backend catalog. Record the hash of every input and the
+exact observer command. For each reachable instruction list ID, operand
+format, input/output types, fault behavior, entry reachability, current
+verification and execution providers, native support and fixture IDs.
+Measure maximum slots, instruction count, literal, artifact, live memory,
+copy volume, frame depth, wall time and output size by workload. Mark missing
+measurements unknown. Cross-check the decoder with an independent fixture
+and the C or Rust reader. Remove one row and mutate one seed byte in isolated
+copies to prove stale or incomplete coverage fails. Deliver the inventory
+and its check before changing the runtime. Use an existing observer during
+migration, then port this check to Aether in I17.
+
+Next enumerate actual CLI dispatch and aliases, environment keys, schemas,
+accepted versions, package assets, each build or release script, transitive
+libraries and target-specific code paths. Compare help with dispatch and
+the test corpus. Include dormant fallback paths and error paths. Record
+one disposition per dependency with owning gate, consumer, replacement,
+observable test, evidence and last supported version. A discrepancy opens a
+case. A tool observed only during migration still needs an explicit exit.
+
+Freeze the ABI in a reviewed design note and validation matrix before
+adopting it. Specify integer width, sign, overflow and division behavior,
+endianness, alignment, representation, lengths and encoding, nullable
+values, borrow duration, register preservation, stack alignment, scratch
+space, ownership transfer, failure cleanup, version negotiation and budget
+charging. Give successful values, guest faults, verification failures and
+host errors different machine-readable results. Test legitimate 0, 254,
+255, negative and large Whole values independently of OS exit codes.
+Keep wire-compatible output unchanged unless a versioned migration is
+approved. Distinguish old-format read support from new-format emission.
+
+### I03–I04 · Verify before any execution
+
+Develop the verifier in the existing seed subset under the reference host
+first. It can operate on immutable Bytes with bounded worklists during
+bring-up. I04 measures the acceptance decisions, not native performance.
+If reference memory limits prevent the full-seed run, advance I05 from I02
+and use its bounded storage. Keep I04 open until the real seed passes.
+Re-run the identical verifier suite on the standalone driver at I10.
+
+- Begin with the narrow pure v11 seed and backend surface. Keep the existing
+  [native table reader](../../selfhost/native/aeth_reader.ae) internal to
+  trusted inputs. A successful parse alone cannot authorize execution.
+- Validate section sizes by remaining bytes before allocating or indexing.
+  Decode each instruction once. Build exact instruction-boundary and function
+  tables. Reject invalid types, modes, literals, counts, call arity, jump
+  destinations, fallthrough, unsupported effects and host imports. Validate
+  entry signatures separately from ordinary function validity.
+- Propagate typed operand stacks, allocated and live locals, mutability,
+  moved values, borrows and permitted effects across every edge. Match states
+  at joins. Check returns and reachability. Use verified type information to
+  lower equality, including branches and calls. Never guess from a preceding
+  instruction. Test loops with valid and conflicting back edges.
+- Bind verification results to immutable bytes, policy, format and budget.
+  Hand the exact verified image to execution. If bytes or policy change,
+  reverify. Attempt mutation after verification and a stale-cache replay.
+  Protect every CLI route, user-selected compiler, generated artifact,
+  workspace member and recovery entry. No implicit bootstrap on rejection.
+- Bound parser work, state growth and diagnostics separately from guest
+  fuel. Initial reference limits include 1,000,000 artifact bytes, 256
+  functions, 100,000 instructions, 1,024 slots, 256 operand entries and
+  1,000,000 retained stack cells. Confirm applicability against each
+  contract before adopting values. Exercise limit minus one, exact and plus
+  one where representable. Test malformed counts without allocating their
+  claimed payload. Capture the first divergent byte offset and state.
+
+### I05–I07 · Memory, Text and the actual compiler workload
+
+Use small Aether-managed frame storage for short-lived values and reusable
+bounded backing storage for escaping immutable objects. Begin with explicit
+ownership and checked reference counts for acyclic objects. Preserve borrow
+lifetimes through aliases, moves, early exits and returned slices. Use
+copy-on-write only with proven uniqueness. Define a separately reviewed
+policy before admitting cycles. Record total committed bytes, peak live
+bytes, allocation count, retained backing storage, largest value, copied
+bytes and failed requests. Deny executable data pages and writable code.
+
+Avoid a new bootstrap cycle. Specify how Aether expresses storage operations
+using the existing subset or a narrowly sealed internal primitive. Prove
+the existing seed can compile its declarations and the previous backend can
+emit the implementation before migrating the verifier or interpreter.
+A native-only primitive needs an equivalent bounded reference behavior for
+migration tests. Fail on unbound calls. Never give an ordinary module access
+by spelling a reserved name.
+
+Test empty data, aliasing, self-concatenation, nested returns, overlapping
+views, out-of-memory at each allocation, repeated compile failures, long
+chains and a large value followed by a tiny retained slice. Repeat one
+successful and one failing workload at least 100 times in one process.
+Require zero residual guest allocations after each teardown and a bounded
+steady-state host footprint. Record separate high-water and retained
+figures. Never count cumulative copying as live memory. Fix quadratic
+growth with measured builders or chunked storage before raising limits.
+
+Match the [language contract](AETHER_0.11.md) and reference behavior for
+UTF-8 validity, scalar indexing, combining characters, supplementary
+characters, embedded zero, CRLF, empty needles, invalid sequences, negative
+indices and integer syntax. Preserve octet sentinel, slice clamping, checked
+pack/poke ranges, signed division and remainder, zero divisor and signed
+minimum edge behavior. Exercise partial multibyte reads and exact diagnostic
+limits. No locale, clock, host path or platform newline may change AETH.
+
+Use an explicit bounded interpreter frame stack. Charge work before
+allocation, execution and scans. Observe fuel, work, live data, diagnostics
+and call depth independently. The existing Stage-0 default and compiler
+project budgets differ. Reproduce both before establishing named profiles.
+A timeout, OOM, crash or truncated log is a failed run. A different budget
+creates a separate result. Validate compiler diagnostics and output bytes
+separately. Exercise compiler-as-input, caller-selected compiler and each
+named forge route from the public entry, including a valid program returning
+a nonzero result.
+
+### I08–I10 · OS boundary and native driver
+
+| Concern | Windows x86-64 | Linux x86-64 |
+|---|---|---|
+| Startup | PE32+ sections, imports, relocations, loader flags, entry alignment, shadow space, stack probing, nonvolatile registers and unwind behavior | ELF64 segments, file and memory sizes, alignment, process stack, syscall clobbers, non-executable stack and page permissions |
+| I/O | Explicit wide path conversion, long paths, spaces, non-ASCII names, redirected handles, CRLF, sharing and reparse points | UTF-8 policy, invalid path bytes, short operations, interruption, descriptors, symlinks and rename boundaries |
+| Memory and errors | Reserve/commit/release, guard pages, handle teardown and immediate OS error capture | Mapping, protection, unmapping, page rounding, allocation failure and error translation |
+| Acceptance | Run PE on a clean Windows host without SDK, developer shell or language runtimes | Run ELF in a minimal filesystem with no interpreter, compiler or dynamic language runtime |
+
+Separate trusted driver access from guest grants. Read only named inputs,
+bound before reading, keep input handles stable, prevent traversal and
+link escapes, respect case and alias collisions, reject inherited privilege,
+and commit verified output atomically in the destination filesystem.
+Test disk full, write denial, interrupted rename, stale digest, existing
+destination, concurrent change and temporary-file substitution. The old
+output must survive failure. Deny network, environment, time, arbitrary
+libraries and ambient filesystem access unless explicitly allowed by the
+existing command contract. Keep OS adapters behind the same test suite.
+
+Exercise loops, recursion, mixed scalar and buffer parameters, large frames,
+branch displacement boundaries, invalid relocations, constants, stack
+alignment and arithmetic faults against the interpreter. Validate executable
+headers and import tables independently. Run each binary on its target.
+Do not use an emulator, hosted comparison, header inspection or a successful
+cross-link as a substitute for target execution. Reject formats outside
+the verified native profile. Preserve the current product route until its
+replacement clears every dependency.
+
+I10 should be usable by a person with only a native executable, the verified
+seed and a text editor. Test two unrelated programs supplied after the image
+is built. Change a literal, introduce a syntax error, corrupt the seed, omit
+the input grant and swap the output path. Validate stdout, stderr, result,
+artifact digest and filesystem effects separately. A hidden fallback fails
+even if the produced bytes match.
+
+### I11 · Reproduction experiment
+
+Let S be the seed source, B0 its reviewed artifact, T the complete Aether
+host sources, and H0 the migration image. Freeze paths, order, arguments,
+target, format, policy and environment. Use independent empty output
+directories and a new process for each generation.
+
+| Step | Permitted inputs | Required output |
+|---|---|---|
+| 1 | H0, B0, S | Verified B1 compiled from S |
+| 2 | H0, B1, T | Newly compiled, verified host AETH A1 and native H1 |
+| 3 | H1, B1, S | Verified B2 compiled from S with H0 inaccessible |
+| 4 | H1, B2, T | Verified A2 and H2 with no migration tools |
+| 5 | H2, B2, S, T and new fixtures | B3, A3, H3, successfully executed programs, correct negative results |
+
+Compare B1, B2 and B3 to each other and B0 for an unchanged seed contract.
+Compare A1–A3 and H1–H3 byte for byte within each target and configuration.
+Require portable AETH to match across hosts. Native formats differ by target.
+If intentional compiler changes alter the baseline, review and pin the new
+expectation separately before accepting the loop. Compare unsigned payloads
+before external signing and verify signatures separately. Never erase
+unexpected differences with a normalization filter.
+
+Run in two independently provisioned roots with different paths, file
+order, timezone and locale. Remove caches, inherited search paths and all
+unapproved tools. Capture process children, loaded modules, filesystem,
+network attempts and input/output hashes externally. Include a deliberate
+forbidden dependency in a disposable control to prove the observer detects
+it. Verify a changed function affects its consumer, a missing module fails,
+a corrupted artifact is refused and a restored source restores the original
+bytes. Compare against an independently constructed reference chain during
+migration. Preserve provenance and state the residual bootstrap-trust risk.
+
+On mismatch, retain the first divergent input, byte offset, decoded section,
+source unit, type state and both command transcripts. Reproduce on the same
+revision, minimize without modifying originals and stop promotion. Do not
+use a stale passing build to continue the chain.
+
+### I12–I16 · Product parity
+
+Use the [manifest](../../MANIFEST.md), [claims register](CORE_CLAIMS.md),
+[roadmap](ROADMAP.md) and current dispatch as independent inventory sources.
+Map every item to a test and target. An absent test is work to implement.
+The following rows are mandatory coverage groups, not a replacement for
+the per-command inventory.
+
+| Surface | Migration work | Acceptance examples |
+|---|---|---|
+| I12 language and VM | Retain v4–v10 compatibility reads where promised, v11 default and v12 task emission. Cover records, structured results, effects, generic operations, layouts, arenas, typed buffers, comptime, host calls, error paths, nurseries and resources. | Legacy fixtures, cross-module values, malformed layouts, illegal moves, fuel, deterministic scheduling, cancellation, checkpoint, release exactly once, failure during teardown. |
+| I13 compiler integrity | Reimplement the ADR-133 single-file rejection behavior independently in Aether. Preserve seed-only framed routes, full recovery AST and diagnostics contracts. | Compare valid and invalid corpora including line and column, nested control flow, unused public exports called by name, missing private names, duplicate declarations and invalid imports. Keep the [export regression](COMPILER-INTEGRITY-2026-12-06.md). |
+| I14 projects and packages | Port manifest discovery, authorized module catalogs, bundle profiles, dependency resolution, deterministic lockfiles, workspaces, local packages, cache, publish/install and verify. | Reordered manifests, cycles, duplicate aliases, traversal, wrong package identity, stale locks, tampered bytes, concurrent writes, offline reinstall and clean recovery. |
+| I14 optional integrations | Preserve signed registry, trust store, certificate and transport behavior with audited Aether implementations or documented permitted OS services. Isolate foreign ABI and compatibility export options. | Standard known-answer and invalid-signature vectors, wrong issuer, expiry, revocation where specified, replay, denied network and denied library. Use disposable local fixtures. No live keys or publication. Obtain specialist review before trusting new security implementations. |
+| I15 AI and human authoring | Port inspection, format, structure, AST recovery, statement edits, cross-file rename and transactions from [authoring](../../selfhost/authoring/) and remaining Rust paths. | Byte-stable JSON packets, deterministic plans, private-symbol isolation, rename collisions, stale digest, interrupted multi-file change, rollback, unchanged unrelated files and recompile after edit. |
+| I15 developer tools | Preserve help, version, check, run, test discovery, reports, benchmarks, LSP framing, diagnostics, hover, definitions and project-aware resolution. | Drive real stdin/stdout including partial and malformed frames. Verify no accidental writes, deterministic results, exit codes, JSON and JUnit consumers and clean shutdown. |
+| I16 targets | Inventory the M35j target matrix in [native.rs](../../crates/aether-core/src/native.rs). Preserve promised behaviors for x86-64 Windows, x86-64 Linux, AArch64 Linux and x86-64/AArch64 Darwin. | Native host gates stay mandatory on Windows and Linux. For other triples preserve documented cross-output guarantees and label link-only evidence. No claim of runtime support without execution. No new mandatory Mac runner solely for this plan. |
+| I16 applications | Pin [SEF and CMSP](PLATFORMS-CGP-SEF.md) fixtures and a representative OPB graph/recovery workload. Include unrelated applications exercising binary data, Unicode and cross-module errors. | Compare actual replay/state digests, recovery after interruption, deterministic results, resource use and grant refusal. Never import an application-specific protocol into the compiler to make a demo pass. |
+
+Test the new compiler on its own source through the same editing and
+workspace paths. Perform a small reviewed semantic change, inspect the diff,
+rebuild, observe changed behavior, revert in an isolated copy and recover
+the original digest. Keep sibling repositories read-only. If a sibling or
+target is unavailable, mark that evidence open and continue independent
+work. Do not claim neural performance gains from compiler portability.
+
+### I17–I18 · Distribution, recovery and retirement
+
+1. Supply Aether-owned build, test, verification, package, manifest, update
+   and repair commands. Bootstrap once from the retained native image.
+   Walk the entire dependency graph including test discovery, release
+   scripts, generated tables, compressed data, documentation needed for
+   recovery, code signing interfaces, installers and emergency rollback.
+   CI may invoke a binary and collect evidence. A user must be able to run
+   the same acceptance suite without CI, Python, a shell script or Cargo.
+2. Build twice from clean, locked-down OS images. Install to a new path
+   under an ordinary user, use a path with spaces and Unicode, simulate
+   missing configuration, upgrade from the prior distribution, interrupt
+   the update, restore, verify and uninstall without touching user work.
+   Test a corrupt current image and offline recovery with no package cache.
+3. Generate an allowlist of every loaded component and required file with
+   hashes, license/provenance, origin, role and owning gate. Inspect static
+   imports, dynamic loads, child processes and attempted network access.
+   Test installed and portable layouts. Reject unknown providers, host
+   bridges, foreign runtime code linked statically, and undeclared fallback.
+   A source scan or an empty PATH alone is insufficient.
+4. Compare sizes, cold/warm compile and rebuild time, peak committed memory,
+   allocator high-water, copy volume, throughput, diagnostics latency and
+   recovery time against I01 on matched hardware. Predeclare budgets per
+   workload before optimizing. Record CPU, RAM, OS, power mode, sample count,
+   median, tail and raw runs. Separate cold starts from warmed repetitions.
+   Include a constrained Windows machine. If no agreed performance limit
+   exists, publish measurements and keep performance claims open. Never
+   trade away correctness or safety to win a timing comparison.
+5. Run existing and replacement gates side by side. Switch one route at a
+   time behind an explicit opt-in until all parity rows pass. Qualify the
+   entire default path with the old hosts physically absent. Archive legacy
+   references and historical evidence separately from the distribution.
+   Preserve prior working revisions. Do not delete independent regression
+   coverage when retiring an implementation.
+6. Require an independent fresh-context reproduction using only documented
+   inputs. Record exact release candidate, checks, rollback trigger and
+   operator. Seek explicit authorization for publishing a release, signing
+   with real credentials or retiring a supported interface. A source commit
+   is not release authorization. Re-run the proof on the final released
+   payload when authorized. A failed installation, parity drift, unexplained
+   dependency, privilege expansion or nonreproducible rebuild blocks adoption
+   and restores the previous verified distribution without rewriting history.
+
+## Resumption procedure
+
+The executor is an AI. Treat memory, previous summaries and generated
+checklists as navigation aids. The current user instruction, verified
+governance, actual files and reproducible evidence control decisions.
+
+1. **Recover state.** Resolve accepted law and project pin separately.
+   Capture remote main, optional staging, current SHA/tree, uncommitted work,
+   open PRs, workflow runs and sibling pins. Read the active queue row,
+   its dependencies, latest failed case and affected contract. Compare
+   against the last checkpoint. Preserve other writers' work. A changed
+   dependency invalidates affected passes until rechecked.
+2. **Choose one observable change.** Identify the actual consumer, owning
+   files, path from public entry, acceptance and rejection cases, independent
+   expected results, resource cap and rollback. Read only necessary code
+   initially, then follow transitive callers and tests. Copy no large corpus
+   into the context window. Keep logs and generated binaries outside source.
+3. **Establish the baseline.** Run the smallest real reproducer and affected
+   existing checks before editing. Separate a pre-existing failure from a
+   regression by rerunning the unchanged revision under identical conditions.
+   For new behavior first demonstrate the missing behavior or rejection.
+4. **Implement and falsify.** Make a narrow change. Run boundary, negative,
+   differential and integration tests. Keep a withheld corpus separate from
+   development examples. Inject a controlled fault into a disposable copy
+   and verify the new test fails for the expected reason. Read raw failures,
+   including stderr and process status. Review privilege, cleanup, ABI and
+   deterministic output separately from implementation.
+5. **Audit from a clean state.** Rebuild with caches absent. Compare the
+   whole diff to the stated scope. Re-read the relevant contract without
+   relying on the implementation's explanation. A second pass by the same
+   model is a self-review. Do not represent it as independent review.
+6. **Publish and observe.** Follow current WPAI branch and publication
+   rules. Re-fetch before writing, integrate drift without force, rerun
+   affected checks, publish the reviewed tree, verify the remote tree and
+   mirror, then observe checks for that exact revision. Use only main and
+   optional staging. Avoid interrupting active validation. A superseded run
+   is not a pass. Never create an unattended PR or assume a queued job ran.
+7. **Checkpoint and continue.** Record results before changing tasks,
+   approaching a context limit, starting a long build or handing off.
+   Continue the earliest authorized unblocked work. No automatic cadence,
+   spending, external communication or release is implied by this plan.
+
+### Decision authority and stopping rules
+
+The implementing session owns its narrow change, tests, documentation,
+evidence and handoff. Resolve ordinary implementation details locally.
+When two designs pass the same semantics, prefer the one with fewer trusted
+operations, then lower measured resource use, then simpler maintenance.
+Record rejected options only when they affect future interoperability,
+safety or reversibility. An independent reviewer must be able to repeat the
+decision using the same fixtures. A separate session must recheck trust
+boundaries, the stage transition and final acceptance from clean inputs.
+Review requirements do not grant permission to spawn agents.
+
+Do not ask the Director to choose routine file names, internal algorithms
+or test data. Escalate conflicting product requirements, new spending,
+credentials, changes to public guarantees, destructive actions and external
+release decisions. State the exact blocked action, competing evidence,
+available options and recommended choice. Continue unaffected work.
+A missing tool or runner blocks the evidence it actually supplies.
+No elapsed time, model confidence or quantity of documentation closes a gate.
+
+### Failure controls for AI execution
+
+| Failure mode | Required response |
+|---|---|
+| Lost context or conflicting instructions | Reconstruct from Git and evidence, state the conflict, preserve user changes and ask only when a material decision cannot be resolved. |
+| Hallucinated command, option or library | Confirm in dispatch and help, execute a minimal input and capture the observed result. A proposed command is never proof of implementation. |
+| Agreement between two implementations sharing a bug | Use hand-computed vectors, independent decoders and metamorphic checks. A renamed local must preserve results. A changed exported result must affect a caller. Identify shared code before claiming independence. |
+| Unproductive retries | After two identical failures preserve the smallest case, compare known-good inputs and change the hypothesis. After a second failed approach document the blocker, try an independent route and advance unrelated ready work. Never loop on unchanged commands except intentional monitoring. |
+| Context pressure or long generated diffs | Keep one checkpoint per active gate. Reference exact file paths, symbols, digests and artifact locations. Split generated output from reviewed source. Re-read boundaries after compaction. |
+| Budget exhaustion or slow hardware | Start with fast smoke tests, bound parallelism, measure before scaling, resume expensive runs from verified artifacts. Retain full release checks. No paid API or remote model dependency. |
+| Green tests from a shortcut | Delete caches, deny old hosts, vary inputs, inspect invoked processes, test an adversarial case, and prove an intentional defect is detected. No fixture-specific return values or silent fallback. |
+| Scope creep or perpetual planning | No new framework, language feature or planning gate without a failing required case and named consumer. When a row has enough evidence, close it and move on. |
+| Uncertain merge, interrupted write or runner outage | Inspect remote state before retrying. Preserve a recoverable candidate, distinguish provider outage from test failure, record the missing evidence and resume at the earliest incomplete check. |
+
+### Evidence and handoff contract
+
+For each implemented case record the following in a compact, versioned
+evidence entry linked from the gate. Reuse the project's existing workflow
+record where fields overlap. Do not create an endless chronology or commit
+sensitive traces. The following is a field specification, not a test result.
+
+| Group | Required data |
+|---|---|
+| Identity | Gate, case ID, contract reference, platform, source commit, canonical law SHA, reviewed tree or scoped file hashes, tool versions and dependency pins |
+| Experiment | Inputs and hashes, expected result and independent origin, actual command or entry, environment allowlist, limits, negative control and rollback |
+| Outcome | Exit, diagnostics, stdout, outputs and hashes, memory/work, duration, effects, first mismatch, log location, status and verification scope |
+| Handoff | Changed files, unresolved assumptions, outstanding targets and check URLs, last good revision, smallest reproducer, next action and exact stopping condition |
+
+Use **PASS**, **FAIL**, **BLOCKED** or **UNMEASURED** per case and target.
+Only PASS closes required evidence. An explicit contract exclusion must
+explain the reason and identify its authority. Never let a changing count of
+tests conceal a dropped case. Evidence added after a candidate references
+the earlier immutable code tree. Revalidate any intervening substantive
+change. Do not require a commit to contain its own future hash.
+
+### Final acceptance decision
+
+A fresh executor must be able to answer all of these with reproducible
+evidence on each required platform.
+
+- Can I disconnect the network, remove all foreign language tooling and
+  runtimes, and build the next complete distribution using Aether alone?
+- Can I change the compiler source, see the new behavior, revert it and
+  recover the exact previous output without a cached or hidden host?
+- Can I verify and reject malformed source, artifacts and grants before
+  execution, with the same limits and diagnostics users rely on?
+- Can I perform every supported development, application, maintenance and
+  recovery workflow, including the work needed to keep Aether independent?
+- Can I identify every trusted input, reproduce the result from a previous
+  image and recover if the current compiler is broken?
+
+Any unanswered item keeps the independence claim open. After acceptance,
+rerun dependency closure on every new provider or target and the complete
+reproduction and recovery suite for every release candidate.

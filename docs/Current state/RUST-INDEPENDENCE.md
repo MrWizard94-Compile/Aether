@@ -9,6 +9,8 @@ There are three separate acceptance milestones:
 | Rebuild the production host without Rust | Build a reviewable stage-0 host through a documented non-Rust path in a clean environment. Require the same wire format, verifier, VM behavior, and deterministic seed output; do not use the Rust build as a hidden input. | A small external bootstrap may still be needed and must be documented. |
 | Use and maintain the production toolchain without Rust | Exercise compile, verification, execution and authoring workflows with the new host, repeat from source on supported OSes, and audit dependencies. Keep Rust comparison/recovery out of routine production builds and releases. | An optional Rust reference can remain useful without being a production dependency. |
 
+The [complete independence plan](INDEPENDENCE-PLAN.md) extends these milestones through removal of mandatory foreign language dependencies from the entire toolchain.
+
 ## Repeat the first check
 
 Run the following on Linux x86-64 GNU/glibc with Python 3 and Bubblewrap

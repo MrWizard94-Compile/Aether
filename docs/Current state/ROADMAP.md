@@ -12,6 +12,8 @@ repository [MANIFEST](../../MANIFEST.md).
 The 0.32-era multi-epoch plan remains [historical context](../historical%20docs/ROADMAP-MAINSTREAM-MATURITY.md);
 it is not a current status source or authorization.
 
+See the [complete independence plan](INDEPENDENCE-PLAN.md) for the ordered host replacement gates, evidence requirements and AI handoff procedure.
+
 ## Current product baseline
 
 | Area | Proven product boundary |
