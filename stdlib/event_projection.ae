@@ -10,9 +10,11 @@ weave extend [borrow prefix: Bytes, borrow events: Bytes, start: Whole, finish: 
 
 # Retain each opcode's last frame in order of final occurrence.
 # The status octet separates a valid empty projection (01) from refusal (00).
-export weave latest_frames [borrow events: Bytes] -> Bytes:
+weave project_frames [borrow events: Bytes, live: Truth] -> Bytes:
   bind count <- call stream.count_or borrow events -1
   bind mutable result <- bytes "00"
+  bind mutable keep <- bright
+  bind mutable value <- 0
   bind mutable cursor <- 0
   bind mutable key <- 0
   bind mutable last <- 0
@@ -20,15 +22,30 @@ export weave latest_frames [borrow events: Bytes] -> Bytes:
   bind mutable finish <- 0
   choose less -1 count:
     revise result <- bytes "01"
+    choose live:
+      revise result <- bytes "02"
     while less cursor count:
       revise key <- call stream.opcode_or borrow events cursor -1
       revise last <- call stream.last_opcode_index_or borrow events cursor count key -1
       choose same last cursor:
         revise start <- product cursor 3
         revise finish <- sum start 3
-        revise result <- call extend borrow result borrow events start finish
+        revise keep <- bright
+        choose live:
+          revise value <- call stream.operand_or borrow events cursor -1
+          choose same value 65535:
+            revise keep <- dim
+        choose keep:
+          revise result <- call extend borrow result borrow events start finish
       revise cursor <- sum cursor 1
   yield move result
+
+export weave latest_frames [borrow events: Bytes] -> Bytes:
+  yield call project_frames borrow events dim
+
+# Opt-in status 02. A final u16 maximum removes its key, including older values.
+export weave live_frames [borrow events: Bytes] -> Bytes:
+  yield call project_frames borrow events bright
 
 weave main [] -> Whole:
   bind probe <- bytes "01000002ffff013412"

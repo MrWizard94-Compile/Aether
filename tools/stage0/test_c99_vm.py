@@ -402,10 +402,16 @@ class C99VmTests(unittest.TestCase):
                            check=True, capture_output=True, timeout=60)
             self.assertEqual(program.read_bytes(), python_forge(SEED_PATH.read_bytes(), catalog, modules=True))
 
-            def project(payload):
+            def project(payload, name="latest_frames"):
                 source.write_bytes(payload)
-                return subprocess.check_output([str(vm), "call", str(program), "latest_frames",
+                return subprocess.check_output([str(vm), "call", str(program), name,
                                                 str(source)], timeout=30)
+
+            for data, expected in (("", "02"), ("00", "00"), ("01ffff", "02"),
+                                   ("01010002000001ffff", "02020000"),
+                                   ("01010001ffff01feff", "0201feff"),
+                                   ("ffffff"*128, "02"), ("000000"*129, "00")):
+                self.assertEqual(project(bytes.fromhex(data), "live_frames"), bytes.fromhex(expected))
 
             self.assertEqual(project(b""), b"\x01")
             for invalid in (bytes(1), bytes(2), bytes(383), bytes(385), bytes(387)):
