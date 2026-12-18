@@ -1,0 +1,143 @@
+world aether_native_frame
+
+export weave slot_disp [slot: Whole] -> Whole:
+  bind p1 <- sum slot 1
+  bind neg <- product p1 8
+  yield difference 4294967296 neg
+
+export weave emit_bin_tail [op: Whole, borrow buf: Bytes] -> Bytes:
+  bind n <- extent borrow buf
+  bind mutable out <- slice borrow buf 0 n
+  revise out <- append borrow out 91
+  revise out <- append borrow out 88
+  choose same op 10:
+    revise out <- append borrow out 72
+    revise out <- append borrow out 1
+    revise out <- append borrow out 216
+    revise out <- append borrow out 80
+  choose same op 11:
+    revise out <- append borrow out 72
+    revise out <- append borrow out 41
+    revise out <- append borrow out 216
+    revise out <- append borrow out 80
+  choose same op 12:
+    revise out <- append borrow out 72
+    revise out <- append borrow out 15
+    revise out <- append borrow out 175
+    revise out <- append borrow out 195
+    revise out <- append borrow out 80
+  choose same op 25:
+    revise out <- append borrow out 72
+    revise out <- append borrow out 153
+    revise out <- append borrow out 72
+    revise out <- append borrow out 247
+    revise out <- append borrow out 251
+    revise out <- append borrow out 80
+  choose same op 26:
+    revise out <- append borrow out 72
+    revise out <- append borrow out 153
+    revise out <- append borrow out 72
+    revise out <- append borrow out 247
+    revise out <- append borrow out 251
+    revise out <- append borrow out 82
+  choose same op 13:
+    revise out <- append borrow out 72
+    revise out <- append borrow out 57
+    revise out <- append borrow out 216
+    revise out <- append borrow out 15
+    revise out <- append borrow out 156
+    revise out <- append borrow out 192
+    revise out <- append borrow out 72
+    revise out <- append borrow out 15
+    revise out <- append borrow out 182
+    revise out <- append borrow out 192
+    revise out <- append borrow out 80
+  choose same op 14:
+    revise out <- append borrow out 72
+    revise out <- append borrow out 57
+    revise out <- append borrow out 216
+    revise out <- append borrow out 15
+    revise out <- append borrow out 148
+    revise out <- append borrow out 192
+    revise out <- append borrow out 72
+    revise out <- append borrow out 15
+    revise out <- append borrow out 182
+    revise out <- append borrow out 192
+    revise out <- append borrow out 80
+  yield move out
+
+export weave emit_rbp_mem [borrow buf: Bytes, is_store: Truth, disp32: Whole] -> Bytes:
+  bind n <- extent borrow buf
+  bind mutable out <- slice borrow buf 0 n
+  bind pd <- pack32 disp32
+  choose is_store:
+    revise out <- append borrow out 88
+    revise out <- append borrow out 72
+    revise out <- append borrow out 137
+    revise out <- append borrow out 133
+    revise out <- fuse borrow out borrow pd
+  otherwise:
+    revise out <- append borrow out 72
+    revise out <- append borrow out 139
+    revise out <- append borrow out 133
+    revise out <- fuse borrow out borrow pd
+    revise out <- append borrow out 80
+  yield move out
+
+export weave emit_prologue [borrow buf: Bytes, pcount: Whole, slots: Whole] -> Bytes:
+  bind n <- extent borrow buf
+  bind mutable out <- slice borrow buf 0 n
+  revise out <- append borrow out 85
+  revise out <- append borrow out 72
+  revise out <- append borrow out 137
+  revise out <- append borrow out 229
+  bind sp1 <- sum slots 1
+  bind half <- quotient sp1 2
+  bind fbytes <- product half 16
+  bind p_fb <- pack32 fbytes
+  choose less 0 fbytes:
+    revise out <- append borrow out 72
+    revise out <- append borrow out 129
+    revise out <- append borrow out 236
+    revise out <- fuse borrow out borrow p_fb
+  bind mutable pi <- 0
+  bind mutable rev_i <- 0
+  bind mutable sdisp <- 0
+  bind mutable ddisp <- 0
+  bind mutable p_w <- pack32 0
+  while less pi pcount:
+    revise rev_i <- difference pcount 1
+    revise rev_i <- difference rev_i pi
+    revise sdisp <- product rev_i 8
+    revise sdisp <- sum 16 sdisp
+    revise ddisp <- call slot_disp pi
+    revise out <- append borrow out 72
+    revise out <- append borrow out 139
+    revise out <- append borrow out 133
+    revise p_w <- pack32 sdisp
+    revise out <- fuse borrow out borrow p_w
+    revise out <- append borrow out 72
+    revise out <- append borrow out 137
+    revise out <- append borrow out 133
+    revise p_w <- pack32 ddisp
+    revise out <- fuse borrow out borrow p_w
+    revise pi <- sum pi 1
+  yield move out
+
+export weave is_bin_op [op: Whole] -> Truth:
+  bind mutable ok <- dim
+  choose same op 10:
+    revise ok <- bright
+  choose same op 11:
+    revise ok <- bright
+  choose same op 12:
+    revise ok <- bright
+  choose same op 13:
+    revise ok <- bright
+  choose same op 14:
+    revise ok <- bright
+  choose same op 25:
+    revise ok <- bright
+  choose same op 26:
+    revise ok <- bright
+  yield ok

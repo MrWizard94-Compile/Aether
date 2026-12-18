@@ -52,6 +52,11 @@ weave main [] -> Whole:
   bind elf_len <- extent borrow elf
   bind pe_len <- extent borrow pe
   bind mutable code_res <- 1
+  # Both wrappers must preserve the actual x64 constant-return body.
+  # push rbp / mov rbp,rsp / movabs rax,42 / push / pop / leave sequence.
+  bind expected <- bytes "554889e548b82a0000000000000050584889ec5dc3"
+  bind elf_body <- slice borrow elf 136 157
+  bind pe_body <- slice borrow pe 544 565
   bind mutable b0 <- 0
   bind mutable b1 <- 0
   choose less 120 elf_len:
@@ -64,5 +69,7 @@ weave main [] -> Whole:
           revise b1 <- octet borrow pe 1
           choose same b0 77:
             choose same b1 90:
-              revise code_res <- 0
+              choose same borrow elf_body borrow expected:
+                choose same borrow pe_body borrow expected:
+                  revise code_res <- 0
   yield code_res

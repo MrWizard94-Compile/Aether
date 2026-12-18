@@ -91,13 +91,6 @@ export weave wrap_elf64 [main_off: Whole, borrow code: Bytes] -> Bytes:
   revise hdr <- fuse borrow hdr borrow code
   yield move hdr
 
-weave emit_name16 [borrow s: Text] -> Bytes:
-  bind n <- measure borrow s
-  bind sb <- encode borrow s
-  bind pad_n <- difference 8 n
-  bind pad <- call rd.make_zero_bytes pad_n
-  yield fuse borrow sb borrow pad
-
 export weave wrap_pe64 [main_off: Whole, borrow code: Bytes] -> Bytes:
   bind code_len <- extent borrow code
   bind text_vsize <- sum 32 code_len
@@ -180,7 +173,7 @@ export weave wrap_pe64 [main_off: Whole, borrow code: Bytes] -> Bytes:
   bind dirs3 <- poke32 borrow dirs2 96 iat_rva
   bind dirs4 <- poke32 borrow dirs3 100 16
   revise pe <- fuse borrow pe borrow dirs4
-  bind s1_nm <- call emit_name16 ".text"
+  bind s1_nm <- bytes "2e74657874000000"
   bind s1_vs <- pack32 text_vsize
   bind s1_va <- pack32 4096
   bind s1_sr <- pack32 text_raw_sz
@@ -194,7 +187,7 @@ export weave wrap_pe64 [main_off: Whole, borrow code: Bytes] -> Bytes:
   revise pe <- fuse borrow pe borrow s1_pr
   revise pe <- fuse borrow pe borrow s_z12
   revise pe <- fuse borrow pe borrow s1_ch
-  bind s2_nm <- call emit_name16 ".rdata"
+  bind s2_nm <- bytes "2e72646174610000"
   bind s2_vs <- pack32 112
   bind s2_va <- pack32 rdata_rva
   bind s2_sr <- pack32 512
@@ -264,12 +257,12 @@ export weave wrap_pe64 [main_off: Whole, borrow code: Bytes] -> Bytes:
   revise pe <- fuse borrow pe borrow ilt_e
   revise pe <- fuse borrow pe borrow null64
   bind hn_hint <- pack16 0
-  bind hn_str <- encode "ExitProcess"
+  bind hn_str <- bytes "4578697450726f63657373"
   bind hn_z <- call rd.make_zero_bytes 3
   revise pe <- fuse borrow pe borrow hn_hint
   revise pe <- fuse borrow pe borrow hn_str
   revise pe <- fuse borrow pe borrow hn_z
-  bind kn_str <- encode "KERNEL32.dll"
+  bind kn_str <- bytes "4b45524e454c33322e646c6c"
   bind kn_z <- call rd.make_zero_bytes 2
   revise pe <- fuse borrow pe borrow kn_str
   revise pe <- fuse borrow pe borrow kn_z

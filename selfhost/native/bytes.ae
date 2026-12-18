@@ -1,0 +1,163 @@
+world aether_native_bytes
+
+# Private x64 ABI. The wrapper owns a 128 KiB monotonic arena for one
+# invocation. Probe each stack page for Windows. R15 saves the original
+# return slot and R14 advances from the low end toward that slot.
+export weave entry [offset: Whole, target: Whole] -> Bytes:
+  bind probe <- bytes "4989e7b9200000004881ec00100000c6042400e2f34989e6fc"
+  bind n <- extent borrow probe
+  bind next <- sum offset n
+  bind after <- sum next 5
+  bind back <- difference after target
+  bind delta <- difference 4294967296 back
+  bind rel <- pack32 delta
+  bind jump <- append borrow probe 232
+  bind body <- fuse borrow jump borrow rel
+  bind leave <- bytes "4c89fcc3"
+  yield fuse borrow body borrow leave
+
+# Every guard jumps over the same nine-byte return on success. Restore
+# the wrapper stack even if failure occurs many calls below main.
+weave guard [borrow code: Bytes] -> Bytes:
+  bind fail <- bytes "4c89fcb8fe000000c3"
+  yield fuse borrow code borrow fail
+
+# RAX = unsigned payload length. Reserve [u32 length, payload], push
+# the immutable handle and leave RDI at the payload for initialization.
+weave reserve [borrow code: Bytes] -> Bytes:
+  bind check <- bytes "498d7c06044c39ff7609"
+  bind start <- fuse borrow code borrow check
+  bind safe <- call guard borrow start
+  bind init <- bytes "41564189064989fe4829c7"
+  yield fuse borrow safe borrow init
+
+export weave literal [borrow data: Bytes] -> Bytes:
+  # RIP-relative address of inline length, push, jump over the data.
+  bind prefix <- bytes "488d050600000050e9"
+  bind size <- extent borrow data
+  bind skip <- pack32 size
+  bind code <- fuse borrow prefix borrow skip
+  yield fuse borrow code borrow data
+
+export weave equal [] -> Bytes:
+  # Compare lengths first. Equal zero lengths preserve ZF across repe cmpsb.
+  yield bytes "5f5e8b0e3b0f750b488d7604488d7f04fcf3a60f94c0480fb6c050"
+
+weave check_width [width: Whole] -> Bytes:
+  # RSI = handle, RBX = index. Reject negative and oversized indices
+  # before subtracting from the zero-extended length.
+  bind index <- bytes "8b064839c37609"
+  bind first <- call guard borrow index
+  bind remain <- bytes "4829d84883f8"
+  bind cmp <- fuse borrow first borrow remain
+  bind need <- append borrow cmp width
+  bind enough <- bytes "7309"
+  bind both <- fuse borrow need borrow enough
+  yield call guard borrow both
+
+weave check_value [width: Whole] -> Bytes:
+  # RDX must equal its zero extension for narrow stores.
+  bind mutable ext <- bytes "89d0"
+  choose same width 1:
+    revise ext <- bytes "0fb6c2"
+  choose same width 2:
+    revise ext <- bytes "0fb7c2"
+  bind cmp <- bytes "4839c27409"
+  bind code <- fuse borrow ext borrow cmp
+  yield call guard borrow code
+
+weave pack_word [width: Whole] -> Bytes:
+  bind mutable start <- bytes "5a"
+  bind mutable chk <- bytes ""
+  bind mutable store <- bytes "488917"
+  choose less width 8:
+    revise chk <- call check_value width
+    revise start <- fuse borrow start borrow chk
+    revise store <- bytes "8917"
+  choose same width 2:
+    revise store <- bytes "668917"
+  bind size <- append borrow start 106
+  bind imm <- append borrow size width
+  bind pop <- append borrow imm 88
+  bind dst <- call reserve borrow pop
+  yield fuse borrow dst borrow store
+
+weave unpack_word [width: Whole] -> Bytes:
+  bind args <- bytes "5b5e"
+  bind check <- call check_width width
+  bind code <- fuse borrow args borrow check
+  bind mutable read <- bytes "8b441e0450"
+  choose same width 2:
+    revise read <- bytes "0fb7441e0450"
+  yield fuse borrow code borrow read
+
+weave patch_word [width: Whole] -> Bytes:
+  bind args <- bytes "5a5b5e"
+  bind check <- call check_width width
+  bind valid <- call check_value width
+  bind indexed <- fuse borrow args borrow check
+  bind checked <- fuse borrow indexed borrow valid
+  bind size <- bytes "8b06"
+  bind ready <- fuse borrow checked borrow size
+  bind dst <- call reserve borrow ready
+  bind copy <- bytes "4989f889c14883c604f3a4"
+  bind body <- fuse borrow dst borrow copy
+  bind mutable store <- bytes "41891418"
+  choose same width 1:
+    revise store <- bytes "41881418"
+  yield fuse borrow body borrow store
+
+weave concatenate [] -> Bytes:
+  # Keep both lengths in zero-extended registers across allocation.
+  bind args <- bytes "5a5e8b0e448b024a8d0401"
+  bind dst <- call reserve borrow args
+  bind copy <- bytes "4883c604f3a4488d72044489c1f3a4"
+  yield fuse borrow dst borrow copy
+
+weave extend_one [] -> Bytes:
+  bind args <- bytes "5a5e"
+  bind check <- call check_value 1
+  bind checked <- fuse borrow args borrow check
+  bind size <- bytes "8b0e488d4101"
+  bind ready <- fuse borrow checked borrow size
+  bind dst <- call reserve borrow ready
+  bind copy <- bytes "4883c604f3a48817"
+  yield fuse borrow dst borrow copy
+
+weave subrange [] -> Bytes:
+  # Clamp signed start to [0,len], then end to [start,len].
+  bind start <- bytes "5a5b5e8b0e31c04885db480f48d84839cb480f4fd9"
+  bind stop <- bytes "4839da480f4cd34839ca480f4fd14889d04829d8"
+  bind size <- fuse borrow start borrow stop
+  bind dst <- call reserve borrow size
+  bind copy <- bytes "488d741e044889c1f3a4"
+  yield fuse borrow dst borrow copy
+
+export weave operation [op: Whole] -> Bytes:
+  bind mutable code <- bytes ""
+  choose same op 27:
+    revise code <- call concatenate
+  choose same op 28:
+    revise code <- call extend_one
+  choose same op 29:
+    revise code <- bytes "588b0050"
+  choose same op 30:
+    # Out-of-bounds octet returns -1, including negative indices.
+    revise code <- bytes "5b5e8b0e48c7c0ffffffff4839cb73050fb6441e0450"
+  choose same op 31:
+    revise code <- call subrange
+  choose same op 36:
+    revise code <- call pack_word 2
+  choose same op 37:
+    revise code <- call pack_word 4
+  choose same op 38:
+    revise code <- call unpack_word 2
+  choose same op 39:
+    revise code <- call unpack_word 4
+  choose same op 40:
+    revise code <- call patch_word 1
+  choose same op 41:
+    revise code <- call patch_word 4
+  choose same op 42:
+    revise code <- call pack_word 8
+  yield move code

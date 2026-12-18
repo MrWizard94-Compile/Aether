@@ -298,3 +298,46 @@ also run end-to-end without Rust or Node.js via
 
 - [`selfhost/native/`](../../native-compiler.project.json) (`aeth_reader.ae`, `emit_bin.ae`, `x86_64.ae`, `main.ae`, `test.ae`) compiles AETH v11 `Whole`/`Truth` + multi-weave call/control-flow bytecode directly in pure Aether into native Linux `ELF64` and Windows `PE32+` `.exe` executables without Rust, C, Python runtime, or an external linker, verified end-to-end by [`tools/stage0/test_native_aether.py`](../../tools/stage0/test_native_aether.py).
 - [`runtime/aether_vm.c`](../../runtime/aether_vm.c) provides a zero-dependency ISO C99 (`-std=c99 -O2 -Wall -Wextra -Werror`) full typed dataflow verifier and VM for opcodes `1..44` (`verify`, `run`, `call`, `forge`), proving a two-generation zero-Rust, zero-Python `seed/aether_seed.ae` fixpoint and native SEF/CMSP execution in [`tools/stage0/test_c99_vm.py`](../../tools/stage0/test_c99_vm.py).
+
+### Running the native code generator as an Aether-built executable
+
+The direct x86-64 path now lowers AETH v11 Bytes literals, fuse, append,
+extent, octet, slice, pack16/32/64, unpack16/32, poke, poke32 and content
+equality. The PE writer uses binary constants for its fixed names. This
+lets the backend compile its own reader, instruction generator and both
+image writers with the test entry point.
+
+Run from the repository root on x86-64 Linux or Windows.
+
+```sh
+python -B tools/stage0/aether_zero.py project test native-compiler.project.json
+python -B tools/stage0/test_native_aether.py -v
+```
+
+The first command runs the Aether test under Stage-0. The second uses the
+Python Stage-0 VM and checked-in seed to build and run the initial compiler.
+It compiles the backend with the test entry into a native executable and
+launches that executable in a fresh directory. Inside that process, Aether
+code reads a fixed AETH program returning 42, generates machine code, wraps
+it in ELF64 and PE32+ in memory and checks both bodies against independently
+specified instruction bytes. No language VM, C library or linker is needed
+in that process. Separate tests execute generated programs on the host OS.
+
+**Limits.** Only lower already verified, trusted inputs. The native table
+reader is not a verifier or sandbox. This path requires a parameterless
+Whole main. Equality requires a directly preceding value producer and no
+branch directly into the comparison. The private calling convention uses
+a single stack-backed 128 KiB arena for Bytes operations, with a four-byte
+length per allocation. Literals live in the image. Temporary results remain
+allocated until exit. Invalid stores, invalid unpack operations and arena
+exhaustion return status 254, which can coincide with a guest exit value.
+There is no native fuel meter or general recursion limit. Existing numeric
+overflow and division traps do not provide VM diagnostic parity.
+
+The native test entry has no external file access. It cannot accept new
+source, verify arbitrary input, or regenerate the full compiler. A host-free
+release still needs an Aether verifier, bounded reusable memory for the
+seed workload, remaining seed operations including Text, explicit OS I/O
+and a native source-to-compiler rebuild repeated to byte equality. Retain
+the reference hosts until those checks and the production CLI, authoring
+and recovery suites pass on each supported OS.

@@ -2,148 +2,17 @@ world aether_native_x86_64
 
 import unit "selfhost/native/aeth_reader.ae" as rd
 import unit "selfhost/native/emit_bin.ae" as eb
+import unit "selfhost/native/bytes.ae" as raw
+import unit "selfhost/native/frame.ae" as frame
 
-weave slot_disp [slot: Whole] -> Whole:
-  bind p1 <- sum slot 1
-  bind neg <- product p1 8
-  yield difference 4294967296 neg
-
-weave emit_bin_tail [op: Whole, borrow buf: Bytes] -> Bytes:
-  bind n <- extent borrow buf
-  bind mutable out <- slice borrow buf 0 n
-  revise out <- append borrow out 91
-  revise out <- append borrow out 88
-  choose same op 10:
-    revise out <- append borrow out 72
-    revise out <- append borrow out 1
-    revise out <- append borrow out 216
-    revise out <- append borrow out 80
-  choose same op 11:
-    revise out <- append borrow out 72
-    revise out <- append borrow out 41
-    revise out <- append borrow out 216
-    revise out <- append borrow out 80
-  choose same op 12:
-    revise out <- append borrow out 72
-    revise out <- append borrow out 15
-    revise out <- append borrow out 175
-    revise out <- append borrow out 195
-    revise out <- append borrow out 80
-  choose same op 25:
-    revise out <- append borrow out 72
-    revise out <- append borrow out 153
-    revise out <- append borrow out 72
-    revise out <- append borrow out 247
-    revise out <- append borrow out 251
-    revise out <- append borrow out 80
-  choose same op 26:
-    revise out <- append borrow out 72
-    revise out <- append borrow out 153
-    revise out <- append borrow out 72
-    revise out <- append borrow out 247
-    revise out <- append borrow out 251
-    revise out <- append borrow out 82
-  choose same op 13:
-    revise out <- append borrow out 72
-    revise out <- append borrow out 57
-    revise out <- append borrow out 216
-    revise out <- append borrow out 15
-    revise out <- append borrow out 156
-    revise out <- append borrow out 192
-    revise out <- append borrow out 72
-    revise out <- append borrow out 15
-    revise out <- append borrow out 182
-    revise out <- append borrow out 192
-    revise out <- append borrow out 80
-  choose same op 14:
-    revise out <- append borrow out 72
-    revise out <- append borrow out 57
-    revise out <- append borrow out 216
-    revise out <- append borrow out 15
-    revise out <- append borrow out 148
-    revise out <- append borrow out 192
-    revise out <- append borrow out 72
-    revise out <- append borrow out 15
-    revise out <- append borrow out 182
-    revise out <- append borrow out 192
-    revise out <- append borrow out 80
-  yield move out
-
-weave emit_rbp_mem [borrow buf: Bytes, is_store: Truth, disp32: Whole] -> Bytes:
-  bind n <- extent borrow buf
-  bind mutable out <- slice borrow buf 0 n
-  bind pd <- pack32 disp32
-  choose is_store:
-    revise out <- append borrow out 88
-    revise out <- append borrow out 72
-    revise out <- append borrow out 137
-    revise out <- append borrow out 133
-    revise out <- fuse borrow out borrow pd
-  otherwise:
-    revise out <- append borrow out 72
-    revise out <- append borrow out 139
-    revise out <- append borrow out 133
-    revise out <- fuse borrow out borrow pd
-    revise out <- append borrow out 80
-  yield move out
-
-weave emit_prologue [borrow buf: Bytes, pcount: Whole, slots: Whole] -> Bytes:
-  bind n <- extent borrow buf
-  bind mutable out <- slice borrow buf 0 n
-  revise out <- append borrow out 85
-  revise out <- append borrow out 72
-  revise out <- append borrow out 137
-  revise out <- append borrow out 229
-  bind sp1 <- sum slots 1
-  bind half <- quotient sp1 2
-  bind fbytes <- product half 16
-  bind p_fb <- pack32 fbytes
-  choose less 0 fbytes:
-    revise out <- append borrow out 72
-    revise out <- append borrow out 129
-    revise out <- append borrow out 236
-    revise out <- fuse borrow out borrow p_fb
-  bind mutable pi <- 0
-  bind mutable rev_i <- 0
-  bind mutable sdisp <- 0
-  bind mutable ddisp <- 0
-  bind mutable p_w <- pack32 0
-  while less pi pcount:
-    revise rev_i <- difference pcount 1
-    revise rev_i <- difference rev_i pi
-    revise sdisp <- product rev_i 8
-    revise sdisp <- sum 16 sdisp
-    revise ddisp <- call slot_disp pi
-    revise out <- append borrow out 72
-    revise out <- append borrow out 139
-    revise out <- append borrow out 133
-    revise p_w <- pack32 sdisp
-    revise out <- fuse borrow out borrow p_w
-    revise out <- append borrow out 72
-    revise out <- append borrow out 137
-    revise out <- append borrow out 133
-    revise p_w <- pack32 ddisp
-    revise out <- fuse borrow out borrow p_w
-    revise pi <- sum pi 1
-  yield move out
-
-weave is_bin_op [op: Whole] -> Truth:
-  bind mutable ok <- dim
-  choose same op 10:
-    revise ok <- bright
-  choose same op 11:
-    revise ok <- bright
-  choose same op 12:
-    revise ok <- bright
-  choose same op 13:
-    revise ok <- bright
-  choose same op 14:
-    revise ok <- bright
-  choose same op 25:
-    revise ok <- bright
-  choose same op 26:
-    revise ok <- bright
-  yield ok
+# Local descriptors precede the four-byte code length.
+weave slot_bytes [borrow aeth: Bytes, start: Whole, count: Whole, slot: Whole] -> Truth:
+  bind remaining <- difference count slot
+  bind span <- product remaining 2
+  bind base <- difference start 4
+  bind at_pos <- difference base span
+  bind tag <- octet borrow aeth at_pos
+  yield same tag 4
 
 export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
   bind tbl <- call rd.parse_weave_table borrow aeth
@@ -201,6 +70,17 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
   bind mutable next_ip <- 0
   bind mutable rel32 <- 0
   bind mutable urel32 <- 0
+  bind mutable fragment <- bytes ""
+  bind mutable data <- bytes ""
+  bind mutable size <- 0
+  bind mutable end_at <- 0
+  bind mutable meta <- 0
+  bind mutable ty <- 0
+  bind mutable byte_top <- dim
+  bind mutable previous <- dim
+  bind mutable produced <- dim
+  bind mutable known <- dim
+  bind mutable uses_bytes <- dim
   while less wi wcount:
     choose failed:
       revise wi <- wcount
@@ -218,11 +98,12 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
       revise mc_len <- extent borrow mc
       revise poke_off <- product wi 4
       revise weave_offs <- poke32 borrow weave_offs poke_off mc_len
-      revise mc <- call emit_prologue borrow mc pcount slots
+      revise mc <- call frame.emit_prologue borrow mc pcount slots
       revise clen4 <- product clen 4
       revise off_map <- call rd.make_zero_bytes clen4
       revise jfix <- slice borrow empty 0 0
       revise rel_pc <- 0
+      revise produced <- dim
       while less rel_pc clen:
         choose failed:
           revise rel_pc <- clen
@@ -237,6 +118,45 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
           revise op <- octet borrow aeth abs_pc
           revise handled <- dim
           revise step <- 1
+          # same is overloaded. Accept a direct producer only, and
+          # reject branches into same below so its type is unambiguous.
+          revise previous <- byte_top
+          revise known <- produced
+          revise produced <- bright
+          revise byte_top <- dim
+          choose same op 24:
+            revise handled <- bright
+            revise uses_bytes <- bright
+            revise byte_top <- bright
+            revise end_at <- sum abs_p1 4
+            choose less cend end_at:
+              revise failed <- bright
+            otherwise:
+              revise size <- unpack32 borrow aeth abs_p1
+              revise end_at <- sum end_at size
+              choose less cend end_at:
+                revise failed <- bright
+              otherwise:
+                revise step <- sum size 5
+                revise data <- slice borrow aeth abs_p1 end_at
+                revise fragment <- call raw.literal borrow data
+                revise mc <- fuse borrow mc borrow fragment
+          choose less 26 op:
+            revise fragment <- call raw.operation op
+            revise size <- extent borrow fragment
+            choose less 0 size:
+              revise uses_bytes <- bright
+              revise handled <- bright
+              revise mc <- fuse borrow mc borrow fragment
+              revise byte_top <- bright
+              choose same op 29:
+                revise byte_top <- dim
+              choose same op 30:
+                revise byte_top <- dim
+              choose same op 38:
+                revise byte_top <- dim
+              choose same op 39:
+                revise byte_top <- dim
           choose same op 2:
             revise handled <- bright
             revise step <- 9
@@ -252,33 +172,47 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
             revise mc <- append borrow mc 106
             revise mc <- append borrow mc imm8
           choose same op 4:
+            revise produced <- dim
             revise handled <- bright
             revise step <- 3
             revise slot <- unpack16 borrow aeth abs_p1
-            revise disp <- call slot_disp slot
-            revise mc <- call emit_rbp_mem borrow mc bright disp
+            revise disp <- call frame.slot_disp slot
+            revise mc <- call frame.emit_rbp_mem borrow mc bright disp
           choose same op 7:
+            revise produced <- dim
             revise handled <- bright
             revise step <- 3
             revise slot <- unpack16 borrow aeth abs_p1
-            revise disp <- call slot_disp slot
-            revise mc <- call emit_rbp_mem borrow mc bright disp
+            revise disp <- call frame.slot_disp slot
+            revise mc <- call frame.emit_rbp_mem borrow mc bright disp
           choose same op 5:
             revise handled <- bright
             revise step <- 3
             revise slot <- unpack16 borrow aeth abs_p1
-            revise disp <- call slot_disp slot
-            revise mc <- call emit_rbp_mem borrow mc dim disp
+            revise disp <- call frame.slot_disp slot
+            revise mc <- call frame.emit_rbp_mem borrow mc dim disp
           choose same op 6:
             revise handled <- bright
             revise step <- 3
             revise slot <- unpack16 borrow aeth abs_p1
-            revise disp <- call slot_disp slot
-            revise mc <- call emit_rbp_mem borrow mc dim disp
-          revise bin_ok <- call is_bin_op op
+            revise disp <- call frame.slot_disp slot
+            revise mc <- call frame.emit_rbp_mem borrow mc dim disp
+          choose same op 5:
+            revise byte_top <- call slot_bytes borrow aeth cstart slots slot
+          choose same op 6:
+            revise byte_top <- call slot_bytes borrow aeth cstart slots slot
+          revise bin_ok <- call frame.is_bin_op op
+          choose same op 14:
+            choose not known:
+              revise failed <- bright
+            choose previous:
+              revise handled <- bright
+              revise bin_ok <- dim
+              revise fragment <- call raw.equal
+              revise mc <- fuse borrow mc borrow fragment
           choose bin_ok:
             revise handled <- bright
-            revise mc <- call emit_bin_tail op borrow mc
+            revise mc <- call frame.emit_bin_tail op borrow mc
           choose same op 15:
             revise handled <- bright
             revise mc <- append borrow mc 88
@@ -288,6 +222,7 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
             revise mc <- append borrow mc 1
             revise mc <- append borrow mc 80
           choose same op 9:
+            revise produced <- dim
             revise handled <- bright
             revise mc <- append borrow mc 88
             revise mc <- append borrow mc 72
@@ -296,9 +231,17 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
             revise mc <- append borrow mc 93
             revise mc <- append borrow mc 195
           choose same op 23:
+            revise produced <- dim
             revise handled <- bright
             revise step <- 5
             revise tgt <- unpack32 borrow aeth abs_p1
+            revise meta <- sum cstart tgt
+            choose less meta cend:
+              revise ty <- octet borrow aeth meta
+              choose same ty 14:
+                revise failed <- bright
+            otherwise:
+              revise failed <- bright
             revise ppos <- sum mc_len 1
             revise mc <- append borrow mc 233
             revise pw <- pack32 0
@@ -308,9 +251,17 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
             revise pw <- pack32 tgt
             revise jfix <- fuse borrow jfix borrow pw
           choose same op 22:
+            revise produced <- dim
             revise handled <- bright
             revise step <- 5
             revise tgt <- unpack32 borrow aeth abs_p1
+            revise meta <- sum cstart tgt
+            choose less meta cend:
+              revise ty <- octet borrow aeth meta
+              choose same ty 14:
+                revise failed <- bright
+            otherwise:
+              revise failed <- bright
             revise ppos <- sum mc_len 6
             revise mc <- append borrow mc 88
             revise mc <- append borrow mc 72
@@ -329,6 +280,16 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
             revise step <- 4
             revise tgt <- unpack16 borrow aeth abs_p1
             revise argc <- octet borrow aeth abs_p3
+            revise meta <- product tgt 16
+            revise meta <- sum meta 12
+            revise size <- unpack32 borrow tbl meta
+            revise meta <- sum meta 4
+            revise end_at <- unpack32 borrow tbl meta
+            revise meta <- product size 2
+            revise meta <- difference end_at meta
+            revise meta <- difference meta 9
+            revise ty <- octet borrow aeth meta
+            revise byte_top <- same ty 4
             revise ppos <- sum mc_len 1
             revise mc <- append borrow mc 232
             revise pw <- pack32 0
@@ -350,6 +311,8 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
           otherwise:
             revise rel_pc <- sum rel_pc step
       revise jf_len <- extent borrow jfix
+      choose failed:
+        revise jf_len <- 0
       revise ji <- 0
       while less ji jf_len:
         revise ppos <- unpack32 borrow jfix ji
@@ -384,6 +347,11 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
   choose not failed:
     revise m4 <- product main_idx 4
     revise main_off <- unpack32 borrow weave_offs m4
+    choose uses_bytes:
+      revise mc_len <- extent borrow mc
+      revise fragment <- call raw.entry mc_len main_off
+      revise mc <- fuse borrow mc borrow fragment
+      revise main_off <- mc_len
     revise h_main <- pack32 main_off
     revise res <- fuse borrow h_main borrow mc
   yield move res
