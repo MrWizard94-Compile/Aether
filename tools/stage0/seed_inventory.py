@@ -1,0 +1,120 @@
+"""Observe the reviewed compiler seed and native catalog, without running either."""
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+
+from aeth11 import OPS, TYPES, ProfileError, inspect
+from verify_primitive import SIGNATURES, verified_program
+
+ROOT = Path(__file__).resolve().parents[2]
+PINS = {
+    "seed/aether_seed.ae": "23ce1fa728839ec347209851625fef304f874e95b218a1f93ff50b5436c460c3",
+    "seed/aether_seed.aeth": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51",
+}
+NAMES = """push_text push_whole push_truth store load move revise speak yield sum
+difference product less same not join measure glyph cut render call jump_if_dim
+jump push_bytes quotient remainder fuse append extent octet slice encode decode
+seek number pack16 pack32 unpack16 unpack32 poke poke32 pack64""".split()
+SEED_OPS = set(NAMES) - {"render"}
+# Reachable weaves, root call sites, exact static instruction vocabulary.
+EXPECTED = {
+    "main": (1, 0, {"push_whole", "yield"}),
+    "compile": (1, 0, SEED_OPS - {"call", "not"}),
+    "compile_bundle": (14, 4, SEED_OPS - {"not"}),
+    "compile_modules": (76, 4, SEED_OPS),
+}
+UNITS = {f"selfhost/native/{name}.ae": role for role, names in (
+    ("main", ["main"]), ("lib", ["aeth_reader", "emit_bin", "bytes", "frame", "x86_64"]),
+    ("test", ["test"])) for name in names}
+
+
+def check_scan(scan):
+    entries = scan["entrypoints"]
+    if entries.keys() != EXPECTED.keys():
+        raise ProfileError("unexpected seed entrypoints")
+    if list(OPS[1:]) != NAMES or set(scan["opcodes"]) != SEED_OPS:
+        raise ProfileError("primitive opcode table or seed coverage changed")
+    for name, (count, calls, ops) in EXPECTED.items():
+        row = entries[name]
+        if row["opcodes"] != sorted(ops):
+            raise ProfileError(f"{name} opcodes changed")
+        if (row["weaves"], row["direct_call_sites"]) != (count, calls):
+            raise ProfileError(f"{name} call graph changed")
+    if (scan["weaves"], scan["instruction_count"], scan["max_local_slots"]) != (90, 27204, 133):
+        raise ProfileError("seed dimensions changed")
+
+
+def check_units(units):
+    if not isinstance(units, list) or len(units) != len(UNITS) or any(
+            {"path": path, "role": role} not in units for path, role in UNITS.items()):
+        raise ProfileError("native units or roles changed")
+
+
+OPERANDS = {1: "u32 length + UTF-8", 2: "i64", 3: "u8 boolean",
+            **{i: "u16 slot" for i in range(4, 8)}, 21: "u16 target + u8 arity",
+            22: "u32 offset", 23: "u32 offset", 24: "u32 length + bytes"}
+SPECIAL = {4: "slot type -> ()", 5: "() -> slot type", 6: "() -> moved slot type",
+           7: "slot type -> ()", 9: "declared result -> return", 14: "T T -> Truth",
+           20: "Text|Whole|Truth -> Text", 21: "callee parameters -> callee result",
+           22: "Truth -> ()", 23: "() -> ()"}
+
+
+def operation(i, name, entries):
+    if i in SIGNATURES:
+        stack = " -> ".join(" ".join(TYPES[t] for t in side) or "()" for side in SIGNATURES[i])
+    else:
+        stack = SPECIAL[i]
+    return {"id": i, "name": name, "operands_le": OPERANDS.get(i, "none"), "stack": stack,
+            "entries": sorted(k for k, row in entries.items() if name in row["opcodes"]),
+            "native_support": None, "fault_contract": None,
+            "fixture": "test_stage0.SeedInventory.test_render_witness" if i == 20 else None}
+
+
+def inventory(overrides=None):
+    hashes = {}
+
+    def read(path):
+        if overrides and path in overrides:
+            data = overrides[path]
+        else:
+            with (ROOT / path).open("rb") as stream:
+                data = stream.read(1_000_001)
+        if len(data) > 1_000_000:
+            raise ProfileError(f"{path} exceeds observer limit")
+        hashes[path] = sha256(data).hexdigest()
+        if path in PINS and hashes[path] != PINS[path]:
+            raise ProfileError(f"{path} digest mismatch")
+        return data
+
+    source = read("seed/aether_seed.ae")
+    data = read("seed/aether_seed.aeth")
+    scan = inspect(data)
+    check_scan(scan)
+    weaves, names, count = verified_program(data)
+    if count != scan["instruction_count"]:
+        raise ProfileError("typed instruction count mismatch")
+    for name, row in scan["entrypoints"].items():
+        weave = weaves[names[name]]
+        row.update(parameters=weave.parameters, result=weave.result)
+    project = json.loads(read("native-compiler.project.json"))
+    check_units(project.get("units") if isinstance(project, dict) else None)
+    for path in sorted(UNITS):
+        read(path)
+    for module in ("seed_inventory", "aeth11", "verify_primitive", "forge_primitive"):
+        read(f"tools/stage0/{module}.py")
+    return {"schema": "aether.stage0.seed-inventory/v1", "sha256": hashes,
+            "command": "python -B tools/stage0/seed_inventory.py", "scan": scan,
+            "source_bytes": len(source), "artifact_bytes": len(data), "units": UNITS,
+            "providers": {"verification": "verify_primitive.verified_program",
+                          "execution": "forge_primitive.execute"},
+            "operations": [operation(i, name, scan["entrypoints"])
+                           for i, name in enumerate(NAMES, 1)],
+            "unmeasured": ["live_bytes", "copy_volume", "frame_depth", "wall_time", "output_size"]}
+
+
+if __name__ == "__main__":
+    try:
+        print(json.dumps(inventory(), indent=2, sort_keys=True))
+    except (OSError, ValueError, RecursionError) as error:
+        sys.exit(f"Seed inventory refused input: {error}")

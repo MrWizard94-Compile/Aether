@@ -534,3 +534,38 @@ evidence on each required platform.
 Any unanswered item keeps the independence claim open. After acceptance,
 rerun dependency closure on every new provider or target and the complete
 reproduction and recovery suite for every release candidate.
+
+## I01 execution record · 18 December 2026
+
+Partial evidence against 7decb2bf39c17f9696283b0713273c6e865256f7. I01 remains open.
+From the repository root on Linux, run
+
+```sh
+python -B tools/stage0/seed_inventory.py
+python -B tools/stage0/test_stage0.py SeedInventory StageZero.test_real_seed_inventory_and_main StageZero.test_real_seed_typechecks_all_encoded_weaves StageZero.test_actual_seed_emits_unused_exports_and_binds_called_exports -v
+gcc -O2 -std=c99 -Wall -Wextra -Werror -o /tmp/aether_vm runtime/aether_vm.c
+/tmp/aether_vm verify seed/aether_seed.aeth
+```
+
+Nine focused tests passed. The original reader allows absent compiler entries.
+The inventory now requires all four and checks exact vocabularies even on
+equal-count substitution. Both single-byte changes, a renamed modules entry,
+and missing, duplicated or reassigned units were rejected. A handwritten
+render witness covers ID 20 outside the seed. Its first expected output
+incorrectly included a newline. The speak implementation emits exactly 42
+as two ASCII bytes. Two Linux reports matched byte for byte (SHA-256
+`cace349c12e83a7deb98576257144612175d2ebaa84e31070058ce4ee3ad5e69`).
+
+The C99 VM verified 90 weaves. For each source in the export regression,
+running the VM's forge command with the seed, source and output path gave
+identical bytes to Python forge, preserving spare and main under LF and
+CRLF with and without a call. A scratch C decoder also matched all 27,204
+(name, byte offset, opcode) tuples. This last comparison is exploratory,
+outside the permanent suite. No Windows or full gate result inferred.
+
+The observer hashes the source, artifact, catalog, seven units and Python
+providers. Null fields are unknown. Static reachability does not establish
+execution. Next, reconcile every native lowering with a positive or rejection
+fixture, starting with call (21). Remove a classification to demonstrate
+failure. CLI, dependency, fallback, fault and resource inventories remain open.
+Reverting this packet removes only observer, tests and record.

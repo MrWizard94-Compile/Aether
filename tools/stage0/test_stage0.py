@@ -13,6 +13,7 @@ from run_atlas_memory import run as run_atlas_memory, run_state
 from run_primitive import run as run_primitive
 from run_whole import run
 from run_text_input import run as run_text_input
+from seed_inventory import ROOT, check_scan, check_units, inventory
 from verify_primitive import verified_program, verify
 
 HERE = Path(__file__).resolve().parent
@@ -52,6 +53,51 @@ INVALID_SOURCE = b"world witness\n\nweave main [] -> Whole:\n  yield dim\n"
 def compiler(code):
     return program(weave(b"main", whole(0) + b"\x09"),
                    weave(b"compile", code, params=b"\x01\x02", result=4, locals_=b"\x01\x00"))
+
+
+class SeedInventory(unittest.TestCase):
+    def test_baseline(self):
+        report = inventory()
+        self.assertEqual(len(report["units"]), 7)
+        self.assertEqual([row["id"] for row in report["operations"] if row["entries"]],
+                         [i for i in range(1, 43) if i != 20])
+
+    def test_missing_modules(self):
+        data = (ROOT / "seed/aether_seed.aeth").read_bytes()
+        scan = inspect(data.replace(b"compile_modules", b"compile_missing"))
+        with self.assertRaisesRegex(ProfileError, "entrypoints"):
+            check_scan(scan)
+
+    def test_equal_count_substitution(self):
+        scan = inspect((ROOT / "seed/aether_seed.aeth").read_bytes())
+        ops = scan["entrypoints"]["compile_modules"]["opcodes"]
+        ops[ops.index("not")] = "render"
+        ops.sort()
+        with self.assertRaisesRegex(ProfileError, "compile_modules opcodes"):
+            check_scan(scan)
+
+    def test_seed_bytes(self):
+        for ext in ("ae", "aeth"):
+            path = "seed/aether_seed." + ext
+            data = bytearray((ROOT / path).read_bytes())
+            data[-1] ^= 1
+            with self.subTest(path=path), self.assertRaisesRegex(ProfileError, path + " digest"):
+                inventory({path: bytes(data)})
+
+    def test_catalog(self):
+        units = json.loads((ROOT / "native-compiler.project.json").read_bytes())["units"]
+        for changed in (units[:-1], units + units[:1], [dict(units[0], role="lib")] + units[1:]):
+            with self.assertRaisesRegex(ProfileError, "native units"):
+                check_units(changed)
+
+    def test_render_witness(self):
+        # Hand-encoded v11 main: push 42, render, speak, push 0, yield.
+        raw = bytes.fromhex(
+            "414554480b 00000000 0000 0000 0100 04 6d61696e 00 02 00 00 0000 15000000 "
+            "02 2a00000000000000 14 08 02 0000000000000000 09")
+        weaves, names, count = verified_program(raw)
+        self.assertEqual(count, 5)
+        self.assertEqual(execute(weaves, names["main"], ()), (0, b"42"))
 
 
 class StageZero(unittest.TestCase):
