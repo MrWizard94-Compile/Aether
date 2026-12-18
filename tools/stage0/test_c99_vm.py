@@ -413,6 +413,16 @@ class C99VmTests(unittest.TestCase):
                                    ("ffffff"*128, "02"), ("000000"*129, "00")):
                 self.assertEqual(project(bytes.fromhex(data), "live_frames"), bytes.fromhex(expected))
 
+            for n in (0, 1, 3, 128):
+                frames = [bytes([i, i % 4, i, 255-i]) for i in range(n)]
+                packet = bytes([n])+b"".join(reversed(frames))
+                expected = b"\x03"+b"".join(f[1:] for f in frames)
+                self.assertEqual(project(packet, "ordered_frames"), expected)
+                self.assertEqual(project(packet[:-1], "ordered_frames"), b"\0")
+            for bad in (bytes([129])+bytes(516), bytes([2])+bytes(8),
+                        bytes([1, 1, 0, 0, 0]), bytes(2)):
+                self.assertEqual(project(bad, "ordered_frames"), b"\0")
+
             self.assertEqual(project(b""), b"\x01")
             for invalid in (bytes(1), bytes(2), bytes(383), bytes(385), bytes(387)):
                 self.assertEqual(project(invalid), b"\x00")

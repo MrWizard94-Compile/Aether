@@ -47,6 +47,48 @@ export weave latest_frames [borrow events: Bytes] -> Bytes:
 export weave live_frames [borrow events: Bytes] -> Bytes:
   yield call project_frames borrow events bright
 
+# A one-byte count and a permutation of [ordinal, opcode, u16le].
+# Output 03 followed by standard frames in logical order, or just 00.
+export weave ordered_frames [borrow packet: Bytes] -> Bytes:
+  bind size <- extent borrow packet
+  bind mutable result <- bytes "00"
+  bind mutable count <- 0
+  bind mutable expected <- 0
+  bind mutable index <- 0
+  bind mutable cursor <- 0
+  bind mutable ordinal <- 0
+  bind mutable start <- 0
+  bind mutable finish <- 0
+  bind mutable found <- dim
+  bind mutable valid <- bright
+  choose less 0 size:
+    revise count <- octet borrow packet 0
+    revise expected <- product count 4
+    revise expected <- sum expected 1
+    choose less count 129:
+      choose same expected size:
+        revise result <- bytes "03"
+        while less index count:
+          revise cursor <- 1
+          revise found <- dim
+          while less cursor size:
+            revise ordinal <- octet borrow packet cursor
+            choose same ordinal index:
+              revise found <- bright
+              revise start <- sum cursor 1
+              revise finish <- sum start 3
+              revise result <- call extend borrow result borrow packet start finish
+              revise cursor <- size
+            otherwise:
+              revise cursor <- sum cursor 4
+          choose same found dim:
+            revise valid <- dim
+            revise index <- count
+          revise index <- sum index 1
+        choose same valid dim:
+          revise result <- bytes "00"
+  yield move result
+
 weave main [] -> Whole:
   bind probe <- bytes "01000002ffff013412"
   bind result <- call latest_frames borrow probe
