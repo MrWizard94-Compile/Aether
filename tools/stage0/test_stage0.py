@@ -12,6 +12,7 @@ import cargo_inventory
 import ci_inventory
 import cli_inventory
 import preview_inventory
+import seed_workloads
 from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect, load
 from forge_primitive import execute, forge
 from run_atlas_memory import run as run_atlas_memory, run_state
@@ -60,11 +61,71 @@ def compiler(code):
                    weave(b"compile", code, params=b"\x01\x02", result=4, locals_=b"\x01\x00"))
 
 
+class SeedWorkloads(unittest.TestCase):
+    def test_all_seed_entries_match_reviewed_work(self):
+        rows = seed_workloads.report()["workloads"]
+        expected = {
+            "compile": (9013, 1, 133, 6461, 2164, 50,
+                        "bc46c1ed1bde2e0cd6ec06a26edea08dbb47497d694e2b8a0fc0b6ffb3209378",
+                        "47be526a799c8d4b3f31d23bb8b482cdf3a06914dae6b01577f4fcfa97cea880"),
+            "compile_bundle": (65832, 4, 151, 104581, 34096, 219,
+                               "e26202b7896814b5f8f677e5162f1d732f152f97e9bee0bc245cd3a3d8f7cc2a",
+                               "31cbb227ba7733e99dffe0a3d9b6b8b523b0972e8a31f14a74f50da0d47c0756"),
+            "compile_modules": (984728, 11, 174, 3429010, 537641, 255,
+                                "6c4e2b620e135168b9ce145c45ad5ed29e1c971a17a87a202dbe88f1c8003cd9",
+                                "63e89c0aab275fce6591c68b08b320d2ededd4b2faf0e44b27cb2f3f10b179dc"),
+        }
+        self.assertEqual(rows.keys(), expected.keys())
+        for entry, row in rows.items():
+            with self.subTest(entry=entry):
+                self.assertEqual(tuple(row[key] for key in (
+                    "instructions", "peak_frames", "peak_local_slots", "charged_work",
+                    "logical_result_bytes", "output_bytes", "input_sha256", "output_sha256")),
+                    expected[entry])
+                self.assertEqual(row["retained_result"], row["output_bytes"])
+                self.assertLessEqual(row["retained_result"], row["before_root_exit"])
+                self.assertLessEqual(row["before_root_exit"], row["peak_unique_payload"])
+                self.assertLessEqual(row["peak_unique_payload"], row["peak_charged_live"])
+                self.assertEqual(sum(row["by_opcode"].values()), row["logical_result_bytes"])
+        self.assertEqual(rows["compile_modules"]["by_opcode"]["join"], 367916)
+
+    def test_aliases_and_utf8_are_distinct_from_charges(self):
+        # Two loads alias one local. A join produces a new four-byte value.
+        code = literal("\u00e9") + b"\x04\0\0" + b"\x05\0\0" * 2 + b"\x10\x20\x1d\x09"
+        artifact = program(weave(b"main", code, locals_=b"\x01\0"))
+        probe = seed_workloads.Observer()
+        self.assertEqual(run_primitive(artifact, observer=probe), (4, b""))
+        self.assertEqual(probe.result["by_opcode"], {"join": 4, "encode": 4})
+        self.assertEqual(probe.result["peak_unique_payload"], 6)
+        self.assertEqual(probe.result["peak_charged_live"], 12)
+        self.assertEqual(probe.result["retained_result"], 0)
+        self.assertEqual(probe.result["before_root_exit"], 2)
+
+    def test_nested_calls_preserve_limits_and_discard_failed_samples(self):
+        main = weave(b"main", b"\x15\x01\0\0\x09")
+        helper = weave(b"size", literal(b"abc") + literal(b"def") + b"\x1b\x1d\x09")
+        artifact = program(main, helper)
+        probe = seed_workloads.Observer()
+        self.assertEqual(run_primitive(artifact, observer=probe), (6, b""))
+        self.assertEqual(probe.result["peak_frames"], 2)
+        self.assertEqual(probe.result["instructions"], 7)
+        self.assertEqual(probe.result["logical_result_bytes"], 6)
+        self.assertEqual(probe.result["charged_work"], 12)
+        for key, limit in (("frame_limit", 0), ("fuel", 6), ("work", 11), ("frame_limit", 1), ("live_limit", 5)):
+            with self.subTest(key=key):
+                with self.assertRaises(ProfileError) as plain:
+                    run_primitive(artifact, **{key: limit})
+                with self.assertRaises(ProfileError) as observed:
+                    run_primitive(artifact, observer=probe, **{key: limit})
+                self.assertEqual(str(plain.exception), str(observed.exception))
+                self.assertIsNone(probe.result)
+
+
 class CiInventory(unittest.TestCase):
     def test_reviewed_workflow(self):
         report = ci_inventory.inventory()
         self.assertEqual(len(report["direct"]), 23)
-        self.assertEqual(len(report["helpers"]), 53)
+        self.assertEqual(len(report["helpers"]), 54)
         self.assertIn("execution_contracts", report["helpers"]["tools/stage0/bench_platforms.py"]["sef_imports"])
         missing = dict(report["helpers"])
         del missing["tools/stage0/tape_file.py"]

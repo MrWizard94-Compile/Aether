@@ -105,9 +105,11 @@ def prepare(weave):
 
 
 def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
-            live_limit=MAX_LIVE, frame_limit=MAX_FRAMES, atlas_ports=None):
+            live_limit=MAX_LIVE, frame_limit=MAX_FRAMES, atlas_ports=None, observer=None):
     # Internal boundary: callers obtain the weaves via verified_program and
     # supply arguments to a fixed, validated host entry ABI.
+    if observer is not None:
+        observer.result = None
     if not 1 <= frame_limit <= MAX_FRAMES:
         raise ProfileError("invalid live call-frame limit")
     plans = {}
@@ -134,6 +136,9 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
     arena_used = 0
     work -= arena_bytes
 
+    if observer is not None:
+        observer.start(arguments, fuel, work, live, weave.slots)
+
     def change(delta):
         nonlocal live
         live += delta
@@ -149,9 +154,13 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
     def push(value):
         change(weight(value))
         stack.append(value)
+        if observer is not None:
+            observer.retain(value, op, live)
 
     def pop():
         value = stack.pop()
+        if observer is not None:
+            observer.release(value)
         change(-weight(value))
         return value
 
@@ -166,6 +175,8 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
             elif op in (4, 7):
                 slot = args[0]
                 value = stack.pop()  # payload moves from stack to local
+                if observer is not None:
+                    observer.release(locals_[slot])
                 change(-weight(locals_[slot]))
                 locals_[slot] = value
             elif op == 5:
@@ -185,9 +196,13 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
             elif op == 9:
                 value = stack[-1]
                 if not callers:
+                    if observer is not None:
+                        observer.finish(fuel, work, live, locals_, value)
                     return value, bytes(spoken)
                 # Drop only the callee locals. Its single yielded stack item
                 # moves to the suspended caller without a second charge.
+                if observer is not None:
+                    observer.leave(locals_)
                 change(-sum(weight(item) for item in locals_))
                 weave, code, locals_, stack, following = callers.pop()
                 stack.append(value)
@@ -243,6 +258,8 @@ def execute(weaves, entry, arguments, *, fuel=MAX_FUEL, work=MAX_WORK,
                     del stack[-count:]
                 callers.append((weave, code, locals_, stack, following))
                 weave, code, locals_, stack = frame(target, values)
+                if observer is not None:
+                    observer.enter(weave.slots)
                 del values
                 following = 0
             elif op == ATLAS_HOST_CALL:

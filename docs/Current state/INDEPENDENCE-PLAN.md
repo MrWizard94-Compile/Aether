@@ -848,3 +848,47 @@ together to undo this packet.
 Next, measure the I01 seed workload baseline for compile, compile_bundle
 and compile_modules, including frame depth, retained payload and copy cost.
 Keep measured values separate from static estimates and budget counters.
+
+## I01 seed workload measurements · 19 December 2026
+
+Run these from the repository root with Python 3.11 or newer.
+
+```sh
+python -B tools/stage0/seed_workloads.py
+python -B -W error tools/stage0/test_stage0.py SeedWorkloads CiInventory
+```
+
+The observer runs the checked seed on a sum returning 42, the fan-in
+bundle returning 84 and the general module catalog returning 85. Each
+uninstrumented forge includes verification of the seed and output. Its
+single elapsed sample excludes file reads and application execution.
+The observed forge must emit identical bytes. The application must run
+silently and return its expected Whole. Tests pin inputs, outputs and
+deterministic counters. CI now tracks 54 helper files.
+
+| Entry | Instructions | Peak frames | Peak local slots | Peak unique payload (B) | Logical results (B) | Charged work | Artifact (B) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| compile | 9,013 | 1 | 133 | 273 | 2,164 | 6,461 | 50 |
+| compile_bundle | 65,832 | 4 | 151 | 2,616 | 34,096 | 104,581 | 219 |
+| compile_modules | 984,728 | 11 | 174 | 2,776 | 537,641 | 3,429,010 | 255 |
+
+Windows CPython 3.14 observations. The peak payload counts each distinct
+Text or Bytes object reachable from live primitive locals and operand
+stacks once, in UTF-8 or raw bytes. Python object sharing can vary by
+host. The report separates payload immediately before root return from
+the artifact retained by the caller. It excludes plans, host temporaries,
+object headers and allocator capacity. The charged live limit counts
+aliases and uses conservative Text weights.
+
+Logical result volume counts each producing operation once, including
+identity slices and empty joins. Loads and transfers add no bytes. Work
+charges also cover scans and conservative multipliers. Physical copies,
+allocator use and resident memory remain unknown. The module case produced
+367,916 bytes from joins and 160,765 from cuts. Measure those operations
+on larger and rejected inputs before choosing storage or rewriting the
+compiler. These three fixtures establish neither worst cases nor native
+performance. I01 remains open.
+
+The optional observer is confined to the migration interpreter. Revert
+its hooks, observer, CI helper registration, tests and this section
+together to restore the prior measurement surface.
