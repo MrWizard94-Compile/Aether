@@ -336,6 +336,8 @@ weave check_code [borrow wire: Bytes, borrow rows: Bytes, base: Whole, budget: W
   bind mutable cursor <- start
   bind mutable count <- 0
   bind mutable bits <- bytes ""
+  bind mutable bit_block <- bytes ""
+  bind mutable block_size <- 0
   bind mutable jumps <- bytes ""
   bind mutable chunk <- 0
   bind mutable mask <- 1
@@ -349,7 +351,12 @@ weave check_code [borrow wire: Bytes, borrow rows: Bytes, base: Whole, budget: W
     while less bit_pos cursor:
       revise mask <- product mask 2
       choose same mask 256:
-        revise bits <- append borrow bits chunk
+        revise bit_block <- append borrow bit_block chunk
+        revise block_size <- sum block_size 1
+        choose same block_size 128:
+          revise bits <- fuse borrow bits borrow bit_block
+          revise block_size <- 0
+          revise bit_block <- bytes ""
         revise mask <- 1
         revise chunk <- 0
       revise bit_pos <- sum bit_pos 1
@@ -373,7 +380,8 @@ weave check_code [borrow wire: Bytes, borrow rows: Bytes, base: Whole, budget: W
             revise failed <- bright
     choose failed:
       revise cursor <- end
-  revise bits <- append borrow bits chunk
+  revise bit_block <- append borrow bit_block chunk
+  revise bits <- fuse borrow bits borrow bit_block
   bind rounded <- sum length 7
   bind bytes_needed <- quotient rounded 8
   bind mutable marks <- call zeroes bytes_needed
@@ -653,6 +661,9 @@ weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow pl
   bind mutable state <- call initial_state slots arity
   bind mutable heads <- call zeroes 1024
   bind mutable history <- bytes ""
+  bind mutable first_join <- bytes ""
+  bind mutable encoded <- bytes ""
+  bind mutable first_size <- 0
   bind mutable pending <- bytes ""
   bind mutable cursor <- start
   bind mutable offset <- 0
@@ -685,9 +696,17 @@ weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow pl
         revise at <- remainder offset 256
         revise at <- product at 4
         revise prior <- unpack32 borrow heads at
-        revise match <- call compare_join borrow history prior offset borrow state
+        choose same first_size 0:
+          revise first_size <- extent borrow state
+          revise first_join <- slice borrow state 0 first_size
+        choose same borrow state borrow first_join:
+          revise encoded <- bytes ""
+        otherwise:
+          revise size <- extent borrow state
+          revise encoded <- slice borrow state 0 size
+        revise match <- call compare_join borrow history prior offset borrow encoded
         choose same match 0:
-          revise item <- call join_row prior offset borrow state
+          revise item <- call join_row prior offset borrow encoded
           revise size <- extent borrow history
           revise link <- sum size 1
           revise heads <- poke32 borrow heads at link

@@ -45,6 +45,7 @@ class C99VmTests(unittest.TestCase):
         from aeth11 import ProfileError, load
         from forge_primitive import execute
         from seed_inventory import READER_SHA256
+        from seed_workloads import Observer
         from test_stage0 import literal, program, uint, weave, whole
         from verify_primitive import verified_program
 
@@ -152,7 +153,7 @@ class C99VmTests(unittest.TestCase):
                 process = subprocess.run([str(native)], capture_output=True, timeout=10)
                 self.assertEqual((process.returncode, process.stdout, process.stderr), (42, b"", b""))
 
-            def typed(raw, accepted):
+            def typed(raw, accepted, probe=None):
                 if accepted:
                     expected = verified_program(raw)[2]
                 else:
@@ -161,13 +162,31 @@ class C99VmTests(unittest.TestCase):
                     expected = 0
                 sample.write_bytes(raw)
                 self.assertEqual(int(invoke("call", reader, "verify_primitive", sample)), expected)
-                answer = execute(functions, names["verify_primitive"], (raw,))
+                answer = execute(functions, names["verify_primitive"], (raw,), observer=probe)
                 self.assertEqual(answer, (expected, b""))
 
             for path in (SEED_PATH, reader, backend):
                 with self.subTest(typed=path.name):
-                    typed(path.read_bytes(), True)
+                    probe = Observer() if path == SEED_PATH else None
+                    typed(path.read_bytes(), True, probe)
+                    if probe:
+                        print("Seed verifier workload", probe.result, flush=True)
+                        self.assertLess(probe.result["logical_result_bytes"], 50_000_000)
+                        self.assertLess(probe.result["charged_work"], 80_000_000)
+                        self.assertLess(probe.result["peak_unique_payload"], 500_000)
 
+
+            # The two joins have the same hash bucket and different states.
+            # Both the stored full state and the repeated-state encoding are revisited.
+            for distance in (256, 1024, 2048):
+                a = b"\x03\x01\x16" + uint(7, 4)
+                b = whole(1) + b"\x03\x01\x16" + uint(7 + distance, 4)
+                # Each pack64/extent pair preserves one Whole.
+                code = a + b + b"\x2a\x1d" * ((distance - len(b)) // 2) + b"\x09"
+                self.assertEqual(len(code), 8 + distance)
+                typed(main(code), True)
+                # Shift the second target into its own operand.
+                self.assertEqual(local(main(a + b[:-4] + uint(20, 4) + code[len(a+b):])), 0)
             # A loop has a conditional exit at pc 12 and a back edge to pc 0.
             loop = b"\x03\x01\x16" + uint(12, 4) + b"\x17" + uint(0, 4)
             typed(main(loop + whole(7) + b"\x09"), True)

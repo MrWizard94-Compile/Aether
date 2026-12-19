@@ -1046,3 +1046,31 @@ and the last nibble encodes the result, with zero meaning absent. Special
 transfers bypass this table. Join rows hold the previous one-based link,
 relative PC, state width and state bytes. Keep the checks with the source
 and revert the inventory and paired tests together if rollback is needed.
+
+## Verifier allocation pressure · 19 December 2026
+
+The reader at 6df56f2 stored 965 distinct destination entries in the seed's
+compile weave even though their incoming states compared equal. Keep the
+first complete state per weave and encode only that exact state as a zero
+length in the history. All real states have a sentinel, so this encoding
+is unambiguous. Compare every other state in full. The saved state is
+immutable. Each instruction-boundary bitmap now accumulates 128 bytes
+before concatenation. Tests revisit different states in one hash bucket
+and exercise targets crossing a bitmap block.
+
+One instrumented Stage-0 run per step on Windows CPython 3.14, same seed
+and verify_primitive entry. Values are bytes except for the instruction count.
+
+| Reader | Instructions | Logical results | Charged work | Peak unique payload |
+|---|---:|---:|---:|---:|
+| 6df56f2 | 18,051,012 | 137,587,308 | 240,479,913 | 407,368 |
+| Shared first state | 18,100,194 | 63,374,135 | 92,428,573 | 161,322 |
+| Plus bounded bitmap blocks | 18,209,002 | 41,209,360 | 70,456,015 | 161,322 |
+
+Use the C99 reader test above and read the Seed verifier workload line.
+The CI guardrails are 50 million logical result bytes, 80 million charged
+work and 500,000 unique payload bytes, all exclusive. These are regression
+limits for this fixture. They make no latency or host memory guarantee.
+The optimized 10,529-byte reader was compared across all three compilers
+on Windows and replaces the earlier hash. Revert the reader, digest and
+cost assertions together if behavior diverges.
