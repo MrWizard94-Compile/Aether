@@ -1,13 +1,16 @@
 """I01 observer for the checked primitive seed. No guest capabilities."""
+import argparse
 from collections import Counter
 from hashlib import sha256
 import json
 from time import perf_counter_ns
+import tracemalloc
 
 from aeth11 import ProfileError, opname
-from forge_primitive import bounded_read, forge
+from forge_primitive import bounded_read, execute, forge
 from run_primitive import run
 from seed_inventory import PINS, ROOT
+from verify_primitive import verified_program
 
 SEED = "seed/aether_seed.aeth"
 CASES = {
@@ -105,7 +108,78 @@ def measure(entry, seed, source, expected):
                 output_sha256=sha256(artifact).hexdigest(), main=expected)
 
 
-def report():
+def scaled(entry, invalid):
+    """Extend the last main expression in each reviewed ASCII fixture."""
+    fixture, value = CASES[entry]
+    raw = fixture if isinstance(fixture, bytes) else bounded_read(ROOT / fixture)
+    prefix, marker, last = raw.rpartition(b"  yield ")
+    if not marker or not last.endswith(b"\n") or b"\n" in last[:-1]:
+        raise ProfileError("expected one final expression")
+    tail = b"  bind step0 <- " + last
+    for i in range(24):
+        tail += f"  bind step{i+1} <- sum step{i} 1\n".encode()
+    tail += (b"\t" if invalid else b"  ") + b"yield step24\n"
+    if entry != "compile":
+        # Bundle v3 separates units with LF. The catalog includes the LF.
+        separator = int(entry == "compile_bundle")
+        length = len(raw) - raw.rindex(b"world app\n") - separator
+        tag = b"unit src/main.ae " + (b"main " if not separator else b"")
+        header = tag + str(length).encode() + b"\n"
+        if prefix.count(header) != 1:
+            raise ProfileError("changed main framing")
+        new_length = length + len(tail) - len(marker) - len(last)
+        prefix = prefix.replace(header, tag + str(new_length).encode() + b"\n")
+    return prefix + tail, value + 24
+
+
+def traced_execution(weaves, index, arguments):
+    if tracemalloc.is_tracing():
+        raise ProfileError("allocation sample requires an idle tracer")
+    tracemalloc.start()
+    try:
+        result = execute(weaves, index, arguments)
+        current, peak = tracemalloc.get_traced_memory()
+        return result, {"after_return": current, "peak": peak}
+    finally:
+        tracemalloc.stop()
+
+
+def stress(seed, allocations=False):
+    weaves, names, _ = verified_program(seed)
+    rows = {}
+    for entry in CASES:
+        index = names[entry]
+        for invalid in (False, True):
+            raw, expected = scaled(entry, invalid)
+            args = (raw.decode("ascii"),)
+            probe = Observer()
+            plain = execute(weaves, index, args)
+            output, diagnostic = execute(weaves, index, args, observer=probe)
+            if plain != (output, diagnostic):
+                raise ProfileError("workload observer changed execution")
+            code = None
+            if invalid:
+                code = "AE-SEED-016" if entry == "compile_bundle" else "AE-SEED-003"
+                prefix = b"AETHER_SEED_ERROR:"
+                if (output or not diagnostic.startswith(prefix)
+                        or json.loads(diagnostic[len(prefix):])["code"] != code):
+                    raise ProfileError("expected a seed rejection with empty output")
+            elif diagnostic or run(output) != (expected, b""):
+                raise ProfileError("scaled result mismatch")
+            sample = None
+            if allocations:
+                traced, sample = traced_execution(weaves, index, args)
+                if plain != traced:
+                    raise ProfileError("allocation tracing changed execution")
+            key = entry + ("_rejected" if invalid else "_accepted")
+            rows[key] = dict(probe.result, input_bytes=len(raw), input_sha256=sha256(raw).hexdigest(),
+                             diagnostic_code=code, diagnostic_sha256=sha256(diagnostic).hexdigest(),
+                             output_sha256=sha256(output).hexdigest(), output_bytes=len(output),
+                             main=None if invalid else expected, traced_python_bytes=sample)
+    return rows
+
+
+def report(*, extended=False, allocations=False):
     seed = bounded_read(ROOT / SEED)
     if sha256(seed).hexdigest() != PINS[SEED]:
         raise ProfileError("seed workload identity changed")
@@ -113,10 +187,19 @@ def report():
     for entry, (fixture, expected) in CASES.items():
         source = fixture if isinstance(fixture, bytes) else bounded_read(ROOT / fixture)
         rows[entry] = measure(entry, seed, source, expected)
-    return {"schema": "aether.stage0.seed-workloads/v1", "seed_sha256": PINS[SEED],
-            "command": "python -B tools/stage0/seed_workloads.py", "workloads": rows,
-            "unknown": ["physical copy bytes", "allocator footprint", "host peak RSS"]}
+    command = "python -B tools/stage0/seed_workloads.py"
+    if extended or allocations:
+        command += " --allocations" if allocations else " --extended"
+    result = {"schema": "aether.stage0.seed-workloads/v1", "seed_sha256": PINS[SEED],
+              "command": command, "workloads": rows,
+              "unknown": ["physical copy bytes", "allocator footprint", "host peak RSS"]}
+    if extended or allocations:
+        result["scaled"] = stress(seed, allocations)
+    return result
 
 
 if __name__ == "__main__":
-    print(json.dumps(report(), indent=2, sort_keys=True))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--extended", action="store_true", help="include larger valid and rejected cases")
+    parser.add_argument("--allocations", action="store_true", help="include extended cases with Python allocation tracing")
+    print(json.dumps(report(**vars(parser.parse_args())), indent=2, sort_keys=True))

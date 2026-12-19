@@ -892,3 +892,42 @@ performance. I01 remains open.
 The optional observer is confined to the migration interpreter. Revert
 its hooks, observer, CI helper registration, tests and this section
 together to restore the prior measurement surface.
+
+## I01 larger and rejected workloads · 19 December 2026
+
+Run `python -B tools/stage0/seed_workloads.py --extended` to add 24
+dependent increments to each existing main expression. Each paired
+negative changes the final indentation to one tab and updates the framing.
+The ordinary and catalog cases return AE-SEED-003. The bundle parser
+rejects the unit earlier with AE-SEED-016. All three return empty Bytes.
+Compare the full diagnostics and output against the uninstrumented seed.
+
+Use `--allocations` for a separate tracemalloc pass around execute after
+verification and argument preparation. The table records one Windows
+CPython 3.14 sample in bytes. The peak includes prepared interpreter
+plans. After-return includes the result tuple. Neither sample measures
+RSS, physical copying, native allocator use or cumulative allocation.
+The tracer must be idle on entry and is stopped even when a guest faults.
+
+| Entry and outcome | Instructions | Logical results | Traced peak | After return | Main |
+|---|---:|---:|---:|---:|---:|
+| compile accepted | 124915 | 89411 | 1550147 | 707 | 66 |
+| compile rejected | 97880 | 80428 | 1550147 | 372 | — |
+| bundle accepted | 196056 | 125108 | 1962656 | 748 | 108 |
+| bundle rejected | 37346 | 1438 | 153179 | 188 | — |
+| modules accepted | 1340870 | 3707848 | 2406489 | 784 | 109 |
+| modules rejected | 1315647 | 3696182 | 2406488 | 244 | — |
+
+Joins account for 3,363,481 logical bytes on the valid catalog and
+3,362,943 on the rejected one. Budget for both paths. These are bounded
+fixtures. A missing name in a separate exploratory source reached a seed
+unpack16 fault, already distinguished from structured diagnostics in
+[the seed profile](SEED_PROFILE.md). Do not count it as a diagnostic.
+
+`SeedWorkloads.test_scaled_entries_and_rejection_packets` hashes sorted,
+compact ASCII JSON of the six rows excluding peak_unique_payload,
+before_root_exit and traced_python_bytes. A mismatch means platform drift
+or changed behavior. Compare each field, inputs, diagnostics, and executed
+results on both hosts before updating the SHA-256 after a reviewed change.
+Revert the observer extension, tests and this section together. I01 stays
+open pending further inventory and independent reader checks.

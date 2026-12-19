@@ -89,6 +89,50 @@ class SeedWorkloads(unittest.TestCase):
                 self.assertEqual(sum(row["by_opcode"].values()), row["logical_result_bytes"])
         self.assertEqual(rows["compile_modules"]["by_opcode"]["join"], 367916)
 
+    def test_scaled_entries_and_rejection_packets(self):
+        rows = seed_workloads.stress(SEED.read_bytes())
+        self.assertEqual(len(rows), 6)
+        for entry, value in (("compile", 66), ("compile_bundle", 108), ("compile_modules", 109)):
+            good = rows[entry + "_accepted"]
+            bad = rows[entry + "_rejected"]
+            self.assertEqual(good["main"], value)
+            self.assertEqual(good["output_bytes"], good["retained_result"])
+            self.assertEqual(bad["output_bytes"], 0)
+            self.assertEqual(bad["retained_result"], 0)
+            self.assertEqual(bad["diagnostic_code"],
+                             "AE-SEED-016" if entry == "compile_bundle" else "AE-SEED-003")
+        for row in rows.values():
+            for field in ("peak_unique_payload", "before_root_exit", "traced_python_bytes"):
+                del row[field]
+        canonical = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode("ascii")
+        self.assertEqual(sha256(canonical).hexdigest(),
+                         "64d7e9c5188811a855a68c21119a91fa57c4e7edeb0be78d41a1eb6bde14adb3",
+                         "review algorithm change or platform drift before updating the I01 pin")
+
+    def test_tracing_preserves_an_existing_session_and_stops_on_failure(self):
+        tracing = seed_workloads.tracemalloc
+        owner = not tracing.is_tracing()
+        if owner:
+            tracing.start()
+        try:
+            with self.assertRaisesRegex(ProfileError, "idle tracer"):
+                seed_workloads.traced_execution([], 0, ())
+            self.assertTrue(tracing.is_tracing())
+        finally:
+            if owner:
+                tracing.stop()
+        if owner:
+            weaves, names, _ = verified_program(program(weave(b"main", whole(1) + whole(0) + b"\x19\x09")))
+            with self.assertRaisesRegex(ProfileError, "division by zero"):
+                seed_workloads.traced_execution(weaves, names["main"], ())
+            self.assertFalse(tracing.is_tracing())
+            weaves, names, _ = verified_program(program(weave(b"main", whole(42) + b"\x09")))
+            result, sample = seed_workloads.traced_execution(weaves, names["main"], ())
+            self.assertEqual(result, (42, b""))
+            self.assertGreaterEqual(sample["peak"], sample["after_return"])
+            self.assertGreater(sample["peak"], 0)
+            self.assertFalse(tracing.is_tracing())
+
     def test_aliases_and_utf8_are_distinct_from_charges(self):
         # Two loads alias one local. A join produces a new four-byte value.
         code = literal("\u00e9") + b"\x04\0\0" + b"\x05\0\0" * 2 + b"\x10\x20\x1d\x09"
