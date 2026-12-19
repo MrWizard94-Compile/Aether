@@ -800,3 +800,11 @@ package folder is still replaced on success. Keep user outputs elsewhere.
 Next, inventory CI and release-only helpers outside these six scripts,
 including environment inputs and shipped support scripts in recursive trees.
 Keep the preview controls when migrating the lifecycle to Aether.
+
+Run 50507376201 staged 3,289 files per host including two fixtures. Linux
+passed. On Windows the verifier sliced an expanded path using the length
+of a short temporary path and falsely identified -tp/aether.exe as extra.
+Both scripts now derive relative paths from filesystem objects and omit
+only the root checksum list. The original exact-name assertions remain.
+The corrected Linux policy report digest is
+`4a1a31e50a739e2dd10faba1dd94ef6633bbf3730ae582421ae6d8d052478b6e`.

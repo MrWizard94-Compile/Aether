@@ -20,8 +20,8 @@ SUMS = "SHA-256SUMS"
 # never enters them. Review changes before accepting new provider identities.
 SCRIPTS = {
     "tools/aether-gate.ps1": "336a10c91ccfb90c476df3a58eda8801fa16c241761d6103123d0d177853e08d",
-    "tools/package-preview.ps1": "341497b664a5b079087b5d447b02322275ec12200c4b5ed1c8bd04ebd82b51c2",
-    "tools/verify-preview.ps1": "0073c6c4b3c070004ba930647bd87fc74d0814e6dabe98de28a6dc3e9990351f",
+    "tools/package-preview.ps1": "7ec963cf223f12193b9a7347a7009d86607d6d643fb42c4a55c30526888f9837",
+    "tools/verify-preview.ps1": "27dbac238401355d1f064483b487ad823b49842d1b5b3aec1738f5695d2edaf1",
     "tools/test-doc-links.ps1": "2deeef3170cbe1e54434970c2830dd340671d6df677bb150256ce75c0dbcc32e",
     "tools/verify-doc-links.ps1": "8fd22e6c22fef82fbd34e00db3e6a744bea27d849ad05b64737bc280f391e6de",
     "tools/check-constitution.py": "951c3bf12492520b38e822e55d244f8418d918ba0b711bb5b3b9eac9c4c49f42",

@@ -173,12 +173,14 @@ try {
     Write-Host "=== SHA-256SUMS ===" -ForegroundColor Cyan
     $sumsPath = Join-Path $PackageRoot "SHA-256SUMS"
     $sumLines = New-Object System.Collections.Generic.List[string]
-    Get-ChildItem -LiteralPath $PackageRoot -Recurse -File -Force |
-        Where-Object { $_.FullName -cne $sumsPath } |
+    # Windows may spell the temp directory with an 8.3 alias while
+    # enumerated FileInfo.FullName uses the expanded spelling.
+    $basePath = (Get-Item -LiteralPath $PackageRoot -Force).FullName
+    Get-ChildItem -LiteralPath $basePath -Recurse -File -Force |
         Sort-Object FullName |
         ForEach-Object {
-            $relative = $_.FullName.Substring($PackageRoot.Length)
-            $relative = $relative.TrimStart([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+            $relative = [System.IO.Path]::GetRelativePath($basePath, $_.FullName)
+            if ($relative -ceq "SHA-256SUMS") { return }
             $relative = $relative.Replace([System.IO.Path]::DirectorySeparatorChar, [char]"/")
             $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant()
             $sumLines.Add("$hash  $relative")

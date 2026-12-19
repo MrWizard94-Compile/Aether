@@ -135,13 +135,16 @@ function Assert-ExactChecksums([string]$Root) {
         $entries[$relativePath] = $true
     }
 
+    # Windows may spell the temp directory with an 8.3 alias while
+    # enumerated FileInfo.FullName uses the expanded spelling.
+    $basePath = (Get-Item -LiteralPath $Root -Force).FullName
     $actualPaths = @(
-        Get-ChildItem -LiteralPath $Root -Recurse -File -Force |
-            Where-Object { $_.FullName -cne $sumsPath } |
+        Get-ChildItem -LiteralPath $basePath -Recurse -File -Force |
             ForEach-Object {
-                $relative = $_.FullName.Substring($Root.Length)
-                $relative = $relative.TrimStart([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
-                $relative.Replace([System.IO.Path]::DirectorySeparatorChar, [char]"/")
+                $relative = [System.IO.Path]::GetRelativePath($basePath, $_.FullName)
+                if ($relative -cne "SHA-256SUMS") {
+                    $relative.Replace([System.IO.Path]::DirectorySeparatorChar, [char]"/")
+                }
             }
     )
 
