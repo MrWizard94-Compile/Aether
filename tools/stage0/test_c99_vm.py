@@ -44,6 +44,7 @@ class C99VmTests(unittest.TestCase):
     def test_aether_primitive_reader(self):
         from aeth11 import ProfileError, load
         from forge_primitive import execute
+        from seed_inventory import READER_SHA256
         from test_stage0 import literal, program, uint, weave, whole
         from verify_primitive import verified_program
 
@@ -57,6 +58,9 @@ class C99VmTests(unittest.TestCase):
                 return subprocess.run([str(vm), *args], capture_output=True, check=True, timeout=120).stdout
 
             invoke("forge", SEED_PATH, ROOT / "selfhost/primitive_reader.ae", reader)
+            self.assertEqual(sha256(reader.read_bytes()).hexdigest(),
+                             READER_SHA256,
+                             "review reader changes or platform drift against both product compilers before repinning")
             functions, names, _ = verified_program(reader.read_bytes())
 
             def scan(raw):

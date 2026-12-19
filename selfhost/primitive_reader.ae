@@ -143,16 +143,16 @@ weave read_row [borrow wire: Bytes, borrow rows: Bytes, pos: Whole] -> Bytes:
     choose same code_length 0:
       revise ok <- dim
   bind mutable row <- bytes ""
-  bind mutable field <- bytes ""
+  bind mutable reader_field <- bytes ""
   choose ok:
     revise row <- pack32 pos
     revise row <- append borrow row arity
-    revise field <- pack16 slots
-    revise row <- fuse borrow row borrow field
-    revise field <- pack32 code_start
-    revise row <- fuse borrow row borrow field
-    revise field <- pack32 code_end
-    revise row <- fuse borrow row borrow field
+    revise reader_field <- pack16 slots
+    revise row <- fuse borrow row borrow reader_field
+    revise reader_field <- pack32 code_start
+    revise row <- fuse borrow row borrow reader_field
+    revise reader_field <- pack32 code_end
+    revise row <- fuse borrow row borrow reader_field
   yield move row
 
 weave read_rows [borrow wire: Bytes] -> Bytes:
@@ -236,8 +236,8 @@ weave next_offset [borrow wire: Bytes, borrow rows: Bytes, slots: Whole, pos: Wh
   bind mutable cursor <- 0
   bind mutable arity <- 0
   bind mutable count <- 0
-  bind mutable text <- same op 1
-  bind mutable literal <- text
+  bind mutable reader_text <- same op 1
+  bind mutable literal <- reader_text
   choose less 42 op:
     revise ok <- dim
   choose same op 24:
@@ -253,7 +253,7 @@ weave next_offset [borrow wire: Bytes, borrow rows: Bytes, slots: Whole, pos: Wh
       choose less end after:
         revise ok <- dim
       otherwise:
-        choose text:
+        choose reader_text:
           revise ok <- call utf8_valid borrow wire cursor after
   choose same op 2:
     revise after <- sum arg 8
@@ -417,8 +417,6 @@ weave scan_primitive [borrow wire: Bytes] -> Whole:
       revise base <- sum base 15
   yield total
 
-# State begins with a sentinel so empty Bytes always denotes failure.
-# Locals use 0 for uninitialized, 1 for live and 2 for moved.
 weave local_step [borrow wire: Bytes, borrow state: Bytes, floor: Whole, locals: Whole, arg: Whole, op: Whole] -> Bytes:
   bind slot <- unpack16 borrow wire arg
   bind offset <- sum slot 1
@@ -486,8 +484,6 @@ weave call_step [borrow wire: Bytes, borrow rows: Bytes, borrow state: Bytes, fl
   yield move out
 
 weave scalar_step [borrow state: Bytes, floor: Whole, op: Whole] -> Bytes:
-  # Big-endian nibbles per opcode. Inputs in order, then result or zero.
-  # The zero rows are special transfers or the unconditional branch.
   bind tags <- bytes "0000000100020003000000000000000000100000022202220222022300000033011100120122122100000000003000000004022202220444042400420422422400140041112200120024002404220422422442240024"
   bind at <- product op 2
   bind next <- sum at 1
@@ -572,8 +568,6 @@ weave entry_kind [borrow wire: Bytes, pos: Whole] -> Whole:
           revise kind <- 0
   yield kind
 
-# Per-target history uses one-based links. A zero link ends the chain.
-# Each row contains previous link, relative offset, state size and state.
 weave compare_join [borrow history: Bytes, link: Whole, cursor: Whole, borrow state: Bytes] -> Whole:
   bind mutable head <- link
   bind mutable pos <- 0
@@ -815,8 +809,6 @@ weave verify_primitive [borrow wire: Bytes] -> Whole:
     revise total <- 0
   yield total
 
-# A bounded native smoke check. The input is a one-weave Whole program.
-# Changing only the declared result type preserves structure but breaks yield.
 weave main [] -> Whole:
   bind sample <- bytes "414554480b00000000000000000100046d61696e0002000000000a000000022a0000000000000009"
   bind wrong <- poke borrow sample 21 3

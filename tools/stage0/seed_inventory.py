@@ -8,6 +8,7 @@ from aeth11 import OPS, TYPES, ProfileError, inspect
 from verify_primitive import SIGNATURES, verified_program
 
 ROOT = Path(__file__).resolve().parents[2]
+READER_SHA256 = "2e23b18c37120513be0bb5f87c42bb0609c5d4cb2cdcea6808a4bce3f35e0b02"
 PINS = {
     "seed/aether_seed.ae": "23ce1fa728839ec347209851625fef304f874e95b218a1f93ff50b5436c460c3",
     "seed/aether_seed.aeth": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51",
@@ -166,6 +167,7 @@ def inventory(overrides=None):
                           "typed_cross_check": "primitive_reader.verify_primitive",
                           "verification": "verify_primitive.verified_program",
                           "execution": "forge_primitive.execute"},
+            "reader_artifact_sha256": READER_SHA256,
             "operations": [operation(i, name, scan["entrypoints"], cases)
                            for i, name in enumerate(NAMES, 1)],
             "workloads": "python -B tools/stage0/seed_workloads.py --allocations",

@@ -996,3 +996,53 @@ rejecting its altered return signature. This is a bounded native smoke
 test. The complete seed has not run through that native verifier. The
 current 128 KiB monotonic arena does not meet that requirement.
 Revert the typed reader, cross-check and inventory entry together.
+
+## I01 reconciled inventory and reader compatibility · 19 December 2026
+
+Run the following in a tracked checkout with Python 3.11+ and Git. The
+second command requires the locked Cargo dependencies available offline.
+
+```sh
+python -B tools/stage0/migration_inventory.py
+python -B tools/stage0/migration_inventory.py --list-rust
+python -B -W error tools/stage0/test_stage0.py MigrationInventory SeedWorkloads CiInventory PreviewInventory CargoInventory NativeToolInventory CliInventory SeedInventory
+```
+
+The [joined inventory](../../tools/stage0/migration_inventory.py) records
+54 product routes, 9 Python driver routes, 4 C99 commands, 42 primitive
+operations, 5 native targets, 97 Cargo identities, 182 dependency edges,
+25 schemas and 32 required preview paths. Rust reads v4 through v12.
+The primitive subset is v11. Edit protocol identity and matching AST
+identity are separate fields. The 23 direct CI helpers reach 55 reviewed
+files. The additional 17 tools include the Windows-only PowerShell
+self-host benchmark, which invokes Rust tests and inspects compiler and
+Cargo versions. Research-only script bytes remain separate from actual
+CI consumers.
+
+The current source has 323 Rust test declarations. Windows Cargo lists
+322 because the dangling symlink test has a Unix guard. The listing check
+compares a multiset of unqualified names and retains duplicates. There
+are 214 Python functions named test_* among active tools and directly
+reviewed helpers, including utility functions. The 46 project manifests
+contain 19 test-unit references with possible reuse. These are distinct
+source and discovery counts. Use the platform jobs for execution results.
+An intentional change to a count requires review of the changed declarations
+and the matching assertion in MigrationInventory. CI's graph is reviewed
+separately. The observer itself retires with the other migration tools.
+
+The seed alone previously accepted names and comments that the product
+validator rejected. The compatible reader now yields 10,302 bytes from
+default product compilation, bootstrap and the seed on the C99 VM. Set
+AETHER_STAGE0_REFERENCE to the built product CLI to exercise product parity.
+The C99 test and the product test share READER_SHA256 in seed_inventory.py.
+For a reviewed source or compiler change, compare all three full outputs
+on both systems before updating that digest over the raw AETH bytes.
+A mismatch can indicate platform drift. Never repin an unexplained delta.
+
+For maintenance, the typed state has a sentinel byte, one byte per local
+(0 uninitialized, 1 live, 2 moved) then operand types. The scalar table
+uses one big-endian pair per opcode. Nibbles encode inputs in stack order
+and the last nibble encodes the result, with zero meaning absent. Special
+transfers bypass this table. Join rows hold the previous one-based link,
+relative PC, state width and state bytes. Keep the checks with the source
+and revert the inventory and paired tests together if rollback is needed.

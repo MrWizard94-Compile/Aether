@@ -11,6 +11,7 @@ import unittest
 import cargo_inventory
 import ci_inventory
 import cli_inventory
+import migration_inventory
 import preview_inventory
 import seed_workloads
 from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect, load
@@ -19,7 +20,7 @@ from run_atlas_memory import run as run_atlas_memory, run_state
 from run_primitive import run as run_primitive
 from run_whole import run
 from run_text_input import run as run_text_input
-from seed_inventory import ROOT, check_scan, check_units, inventory
+from seed_inventory import READER_SHA256, ROOT, check_scan, check_units, inventory
 from verify_primitive import verified_program, verify
 
 HERE = Path(__file__).resolve().parent
@@ -59,6 +60,86 @@ INVALID_SOURCE = b"world witness\n\nweave main [] -> Whole:\n  yield dim\n"
 def compiler(code):
     return program(weave(b"main", whole(0) + b"\x09"),
                    weave(b"compile", code, params=b"\x01\x02", result=4, locals_=b"\x01\x00"))
+
+
+class MigrationInventory(unittest.TestCase):
+    def test_reconcile_product_and_migration_surfaces(self):
+        check_host = bool(os.environ.get("AETHER_STAGE0_FIXED_POINT"))
+        report = migration_inventory.inventory(list_rust=check_host)
+        self.assertEqual(report["counts"], {
+            "python_routes": 9, "c99_routes": 4, "commands": 54, "opcodes": 42, "targets": 5, "packages": 97, "dependency_edges": 182,
+            "schemas": 25, "rust_test_declarations": 323, "python_test_functions": 214,
+            "projects": 46, "test_unit_references": 19, "direct_ci": 23, "ci_helpers": 55,
+            "other_helpers": 17, "preview_required": 32,
+        })
+        self.assertEqual(report["routes"]["compile"]["owner"], "I13")
+        self.assertEqual(report["routes"]["registry verify-cache"]["owner"], "I14")
+        self.assertEqual(report["rust_accepted_wire"], list(range(4, 13)))
+        self.assertEqual(report["primitive_wire"], 11)
+        if check_host:
+            self.assertEqual(report["cargo_listed"], 322 if os.name == "nt" else 323)
+        else:
+            self.assertIsNone(report["cargo_listed"])
+
+    @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"), "built workspace not selected")
+    def test_primitive_reader_product_parity(self):
+        cli = Path(os.environ["AETHER_STAGE0_REFERENCE"]).resolve(strict=True)
+        source = ROOT / "selfhost/primitive_reader.ae"
+        with tempfile.TemporaryDirectory() as td:
+            product = Path(td) / "product.aeth"
+            bootstrap = Path(td) / "bootstrap.aeth"
+            for output, flags in ((product, []), (bootstrap, ["--bootstrap"])):
+                subprocess.run([cli, "compile", source, "--output", output, *flags],
+                               check=True, timeout=90, capture_output=True)
+            data = product.read_bytes()
+            self.assertEqual(data, bootstrap.read_bytes())
+            self.assertEqual(sha256(data).hexdigest(),
+                             READER_SHA256,
+                             "review reader changes or platform drift against the C99 seed before repinning")
+            self.assertEqual(run_primitive(data), (42, b""))
+
+    def test_alternate_dispatch_drift(self):
+        source = (ROOT / "runtime/aether_vm.c").read_text(encoding="utf-8")
+        parser = migration_inventory.aether_zero.build_parser()
+        with self.assertRaisesRegex(ValueError, "C99 dispatch"):
+            migration_inventory.stage_zero(parser, source.replace('strcmp(cmd, "forge")', 'strcmp(cmd, "other")'))
+        choices = next(action.choices for action in parser._actions if action.dest == "command")
+        choices["undocumented"] = choices["run"]
+        with self.assertRaisesRegex(ValueError, "Stage-0 dispatch"):
+            migration_inventory.stage_zero(parser, source)
+
+    def test_schema_protocol_and_ast_identity(self):
+        files = {p: (ROOT / p).read_text(encoding="utf-8") for p in migration_inventory.SCHEMAS}
+        path = "schemas/aether-edit-v8.schema.json"
+        for field in ("protocol", "schema"):
+            doc = json.loads(files[path])
+            doc["properties"][field]["const"] = "aether.ast/v7"
+            with self.assertRaisesRegex(ValueError, "schema identity"):
+                migration_inventory.protocols({**files, path: json.dumps(doc)})
+        del files[path]
+        with self.assertRaisesRegex(ValueError, "schema inventory"):
+            migration_inventory.protocols(files)
+
+    def test_rust_tests_reconcile_platform_and_duplicate_names(self):
+        names = ["repeat", "repeat", migration_inventory.UNIX_ONLY]
+        listing = "left::repeat: test\nright::repeat: test\n"
+        self.assertEqual(migration_inventory.compare_rust(names, listing, True), 2)
+        with self.assertRaisesRegex(ValueError, "Cargo test drift"):
+            migration_inventory.compare_rust(names, listing, False)
+        listing += "tests::" + migration_inventory.UNIX_ONLY + ": test\n"
+        self.assertEqual(migration_inventory.compare_rust(names, listing, False), 3)
+        with self.assertRaisesRegex(ValueError, "Cargo test drift"):
+            migration_inventory.compare_rust(names, listing.replace("right::repeat", "right::other"), False)
+
+    def test_product_wire_versions_check_decoder(self):
+        source = (ROOT / "crates/aether-core/src/lib.rs").read_text(encoding="utf-8")
+        head, marker, tail = source.partition("let version = bytecode[ARTIFACT_MAGIC.len()];")
+        self.assertTrue(marker)
+        for changed in (source.replace("ARTIFACT_VERSION_V7: u8 = 7", "ARTIFACT_VERSION_V7: u8 = 8"),
+                        head + marker + tail.replace("| ARTIFACT_VERSION_V8", "", 1)):
+            self.assertNotEqual(changed, source)
+            with self.assertRaisesRegex(ValueError, "wire versions"):
+                migration_inventory.versions(changed)
 
 
 class SeedWorkloads(unittest.TestCase):
@@ -169,7 +250,7 @@ class CiInventory(unittest.TestCase):
     def test_reviewed_workflow(self):
         report = ci_inventory.inventory()
         self.assertEqual(len(report["direct"]), 23)
-        self.assertEqual(len(report["helpers"]), 54)
+        self.assertEqual(len(report["helpers"]), 55)
         self.assertIn("execution_contracts", report["helpers"]["tools/stage0/bench_platforms.py"]["sef_imports"])
         missing = dict(report["helpers"])
         del missing["tools/stage0/tape_file.py"]
