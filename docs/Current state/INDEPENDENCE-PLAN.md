@@ -620,7 +620,7 @@ python -B tools/stage0/test_stage0.py CliInventory SeedInventory -v
 ```
 
 Nine tests passed locally on Linux. Two reports matched SHA-256
-`cc4e4ae7b98a2b0f1548009d193bce2ccb38293637a14e04b44563152221941d`.
+`935a8e93b41990eb3dd8f05bccf660eada04185ee17148621f85468a4e085737`.
 The observer checks 53 dispatcher leaves plus early help. It tracks help
 aliases and trailing flags, the legacy --product option on four routes,
 compile modes, bench --list and compare, and first provider calls for 14
@@ -651,3 +651,7 @@ and lower_verified_aeth_to_llvm_object through environment overrides, defaults
 and missing-tool errors. Require a negative control for an unlisted fallback.
 Transitive providers, runtime coverage, packages and resource accounting
 remain open.
+
+Run 50443335074 flagged Rust formatting in the new help test. The correction
+applies rustfmt's array layout. The digest above reflects the corrected Rust
+source and two Linux reruns. All nine focused tests passed again.

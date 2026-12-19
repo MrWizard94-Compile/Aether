@@ -2922,7 +2922,11 @@ mod tests {
             assert!(help.lines().any(|line| line.trim().starts_with(&prefix)));
         }
         let compile_help = command_help("compile").expect("compile help");
-        for mode in ["--native-object", "--native-llvm-ir", "--native-llvm-object"] {
+        for mode in [
+            "--native-object",
+            "--native-llvm-ir",
+            "--native-llvm-object",
+        ] {
             assert!(compile_help.contains(mode));
         }
     }
