@@ -609,3 +609,45 @@ Next, enumerate CLI commands and aliases from the actual dispatcher and
 compare against an independent expected set. Delete one alias to demonstrate
 rejection. Provider, fallback, fault, packaging and resource accounting
 remain open. Native support for the full compiler seed is unproved.
+
+## I01 CLI routes and checked compilation · 18 December 2026
+
+Baseline 85da999a97bea65327311d8ea7da0a08c7ee1af9. I01 remains open.
+
+```sh
+python -B tools/stage0/cli_inventory.py
+python -B tools/stage0/test_stage0.py CliInventory SeedInventory -v
+```
+
+Nine tests passed locally on Linux. Two reports matched SHA-256
+`cc4e4ae7b98a2b0f1548009d193bce2ccb38293637a14e04b44563152221941d`.
+The observer checks 53 dispatcher leaves plus early help. It tracks help
+aliases and trailing flags, the legacy --product option on four routes,
+compile modes, bench --list and compare, and first provider calls for 14
+routes. Other provider fields are null. Shared project arms have distinct
+record, weave and transaction actions. Count benchmark selections as modes.
+
+Baseline usage omitted three registry actions and workspace edit-lines
+from the invocation list. Three project rename lines were joined to the
+preceding line by literal backslash-n text. The CLI now separates the lines
+and documents native object, LLVM IR, LLVM object and legacy product options.
+The Rust test command_help_preserves_individual_usage_lines checks rendered help.
+
+Ordinary default check and compile still require the Rust validator.
+The seed supplies success bytes. Either rejection prevents output at
+present_checked_result. Framed inputs bypass that decision. Explicit
+--bootstrap selects a separate path. No claim about deeper fallbacks follows.
+
+The observer reads the current Rust layout statically. It checks a reviewed
+dispatcher digest and five core functions after newline normalization.
+Even formatting changes there require review. Inspect the actual branches
+and update cases before refreshing a digest. Ten mutation controls cover
+missing aliases, changed or duplicate routes, handler and option drift,
+missing usage, reversed shared routing and a provider added only on error.
+Revert the packet together to restore the previous help and test imports.
+
+Next, trace the native tool selectors from lower_verified_aeth_to_native_object
+and lower_verified_aeth_to_llvm_object through environment overrides, defaults
+and missing-tool errors. Require a negative control for an unlisted fallback.
+Transitive providers, runtime coverage, packages and resource accounting
+remain open.

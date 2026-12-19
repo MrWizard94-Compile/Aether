@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 
+import cli_inventory
 from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect, load
 from forge_primitive import execute, forge
 from run_atlas_memory import run as run_atlas_memory, run_state
@@ -53,6 +54,48 @@ INVALID_SOURCE = b"world witness\n\nweave main [] -> Whole:\n  yield dim\n"
 def compiler(code):
     return program(weave(b"main", whole(0) + b"\x09"),
                    weave(b"compile", code, params=b"\x01\x02", result=4, locals_=b"\x01\x00"))
+
+
+class CliInventory(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source, cls.bench, cls.core = (
+            (ROOT / path).read_text(encoding="utf-8")
+            for path in (cli_inventory.MAIN, cli_inventory.BENCH, cli_inventory.CORE)
+        )
+
+    def test_reviewed_routes(self):
+        report = cli_inventory.inventory()
+        self.assertEqual(len(report["routes"]), 54)
+        self.assertEqual(report["help"]["is_help_command"], ["--help", "-h", "help"])
+        self.assertEqual(report["routes"]["project rename-record-plan"]["handlers"],
+                         ["aether_core::plan_project_record_rename"])
+        self.assertFalse(report["checked_product"]["ordinary_source"]["bootstrap_output_fallback"])
+
+    def test_dispatch_controls(self):
+        for original, changed, reason in (
+            ('"help" | "--help" | "-h"', '"help" | "--help"', "is_help_command"),
+            ('extra == "--product"', 'extra == "--removed"', "legacy --product"),
+            ('"rename-record-plan" =>', '"renamed-plan" =>', "dispatch mismatch"),
+            ('"bench" =>', '"unknown" => Ok(()),\n        "bench" =>', "dispatch mismatch"),
+            ('"bench" =>', '"bench" => Ok(()),\n        "bench" =>', "dispatch mismatch"),
+            ('bench_runner::execute(', 'other_runner::execute(', "missing handler"),
+            ('aether registry rotate-key ', 'aether registry unknown ', "usage mismatch"),
+            ('extra == "--native-object"', 'extra == "--new-object"', "compile options"),
+            ('let plan = if is_record {', 'let plan = if !is_record {', "unreviewed dispatcher"),
+        ):
+            with self.subTest(original=original, changed=changed):
+                self.assertIn(original, self.source)
+                candidate = self.source.replace(original, changed, 1)
+                with self.assertRaisesRegex(ValueError, reason):
+                    cli_inventory.observe(candidate, self.bench, self.core)
+
+    def test_undeclared_error_provider(self):
+        original = "Err(choose_seed_only_failure(seed_error, source))"
+        self.assertIn(original, self.core)
+        changed = self.core.replace(original, "undeclared_provider(source)", 1)
+        with self.assertRaisesRegex(ValueError, "checked product decision"):
+            cli_inventory.observe(self.source, self.bench, changed)
 
 
 class SeedInventory(unittest.TestCase):
