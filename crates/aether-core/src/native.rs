@@ -344,10 +344,11 @@ pub const fn native_toolchain_probe_product() -> bool {
     true
 }
 
-/// M35i: optional hermetic tool path env vars are honored.
+/// M35i: the probe reports configured names without checking the paths.
 ///
-/// `AETHER_CC`, `AETHER_CLANG`, `AETHER_LLC` override PATH discovery when set.
-/// When `AETHER_NATIVE_HERMETIC=1`, missing explicit tool paths fail closed.
+/// Empty settings fall back to discovery. Hermetic mode requires a C
+/// compiler name in the probe result. Host object and executable emitters
+/// discover tools independently. Only cross linking reads AETHER_CC directly.
 #[must_use]
 pub const fn native_hermetic_toolchain_env() -> bool {
     true
@@ -405,7 +406,7 @@ pub fn probe_native_toolchain() -> NativeToolchainProbe {
     }
 }
 
-/// M35i hermetic gate: when hermetic env is set, require at least one usable cc.
+/// M35i probe gate requires a configured or discovered C compiler name.
 pub fn require_hermetic_native_toolchain() -> Result<NativeToolchainProbe, NativeError> {
     debug_assert!(
         f_native_authorized() && native_hermetic_toolchain_env(),

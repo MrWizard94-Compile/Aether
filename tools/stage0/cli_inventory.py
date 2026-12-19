@@ -181,6 +181,87 @@ def observe(source, bench, core):
             "unmeasured": ["transitive providers", "automatic fallback", "runtime coverage"]}
 
 
+NATIVE = "crates/aether-core/src/native.rs"
+TOOL_ENV = ["AETHER_NATIVE_HERMETIC", "AETHER_CC", "AETHER_CLANG", "AETHER_LLC",
+            "AETHER_NATIVE_TARGET"]
+TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu",
+           "x86_64-apple-darwin", "aarch64-apple-darwin"]
+# Scope includes the best-effort pilot and execution of the linked program.
+# Check commands by enclosing function, including duplicate invocation sites.
+PROCESS_SITES = {
+    "find_host_c_compiler": ["candidate"],
+    "find_host_llvm_object_tool": ["candidate"],
+    "find_named_tool": ["candidate"],
+    "lower_verified_aeth_to_llvm_object": ["&tool", "&tool"],
+    "lower_verified_aeth_to_native_object": ["&cc"],
+    "lower_verified_aeth_to_native_exe": ["&cc"],
+    "lower_verified_aeth_to_native_exe_for_target": ["&cc"],
+    "native_host_cc_dual_exec": ["&cc", "&cc"],
+    "command_for_linked_executable": ["linked_executable_invoke_path(exe_path)"],
+}
+
+
+def native_tools(source):
+    production, boundary, _ = source.partition("#[cfg(test)]\nmod tests {")
+    if not boundary:
+        raise ValueError("native test boundary changed")
+    selectors = {}
+    for name, symbol, expected in (
+        ("host_c", "find_host_c_compiler", ["cc", "clang", "gcc", "clang.exe", "gcc.exe"]),
+        ("host_llvm", "find_host_llvm_object_tool", ["clang", "clang.exe", "llc", "llc.exe"]),
+    ):
+        match = re.search(r"for candidate in (\[.*?\]) \{", function(production, symbol))
+        if not match or json.loads(match[1]) != expected:
+            raise ValueError(f"{name} order changed")
+        selectors[name] = expected
+    targets = re.findall(r'"([^"]+)"', function(production, "native_supported_target_triples"))
+    exact("target matrix", targets, TARGETS)
+    environment = re.findall(r'env::var\("([^"]+)"\)', production)
+    exact("native environment", environment, TOOL_ENV + ["AETHER_CC"])
+    pattern = r"^[^/\n]*?Command::new\((.*)\);?$"
+    for symbol, commands in PROCESS_SITES.items():
+        if re.findall(pattern, function(production, symbol), re.M) != commands:
+            raise ValueError(f"native process sites changed in {symbol}")
+    if len(re.findall(pattern, production, re.M)) != sum(map(len, PROCESS_SITES.values())):
+        raise ValueError("unclassified native process sites")
+    # A new helper or error branch may select another provider without adding
+    # a Command site. Review the entire production module before changing the pin.
+    reviewed = "03a76571df56a49de59c27942f994ee5957c7e229db66d4ae4a8b559a2e01f9f"
+    if sha256(production.encode()).hexdigest() != reviewed:
+        raise ValueError("unreviewed native policy change")
+    return {
+        "selectors": selectors, "targets": targets, "process_sites": PROCESS_SITES,
+        "discovery": "first candidate whose --version succeeds via OS executable search",
+        "probe": {
+            "environment": TOOL_ENV, "empty_is_unset": True,
+            "defaults": {"cc": "host_c", "clang": ["clang", "clang.exe"],
+                         "llc": ["llc", "llc.exe"], "target": "default_host_target_triple"},
+            "configured_names_checked": False, "hermetic_values": ["1", "true (case insensitive)"],
+            "missing_cc_in_hermetic_mode": "AE-NATIVE-006",
+        },
+        "consumers": {
+            "c_source": {"option": "--native-c", "external_tools": []},
+            "llvm_ir": {"option": "--native-llvm-ir", "external_tools": []},
+            "c_object": {"option": "--native-object", "selector": "host_c",
+                         "missing": "AE-NATIVE-004", "overrides": []},
+            "llvm_object": {"option": "--native-llvm-object", "selector": "host_llvm",
+                            "missing": "AE-NATIVE-004", "overrides": []},
+            "host_exe": {"option": "--native-exe", "selector": "host_c", "overrides": [],
+                         "explicit_host_target": "same route", "missing": "AE-NATIVE-004",
+                         "execute_linked_output": True},
+            "cross_exe": {"option": "--native-exe --target", "missing": "AE-NATIVE-007",
+                          "precedence": ["AETHER_CC", "clang", "clang.exe", "host_c"],
+                          "same_driver_attempts": ["--target=<triple>", "-target <triple>"],
+                          "execute_linked_output": False},
+            "pilot": {"api": "native_host_cc_dual_exec", "selector": "host_c",
+                      "missing": "cc_available=false", "overrides": []},
+        },
+        "evidence": "test_stage0.NativeToolInventory", "owner": "I09",
+        "replacement": "Aether native host lowering and direct image emission",
+        "last_supported_version": None, "unmeasured": ["driver subprocesses", "implicit SDK and libraries"],
+    }
+
+
 def inventory():
     hashes = {}
 
@@ -193,6 +274,7 @@ def inventory():
         return data.decode("utf-8").replace("\r\n", "\n")
 
     report = observe(read(MAIN), read(BENCH), read(CORE))
+    report["native_tools"] = native_tools(read(NATIVE))
     read("tools/stage0/cli_inventory.py")
     report.update(sha256=hashes, command="python -B tools/stage0/cli_inventory.py")
     return report

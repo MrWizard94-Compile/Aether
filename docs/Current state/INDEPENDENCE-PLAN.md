@@ -655,3 +655,53 @@ remain open.
 Run 50443335074 flagged Rust formatting in the new help test. The correction
 applies rustfmt's array layout. The digest above reflects the corrected Rust
 source and two Linux reruns. All nine focused tests passed again.
+
+## I01 native tool discovery · 19 December 2026
+
+Baseline bf4dffcc0d52f90dc1e4b33bf0cfb8299bdceaeb. I01 stays open.
+This packet observes the Rust CLI and corrects probe documentation.
+It leaves tool selection unchanged.
+
+```sh
+python -B tools/stage0/cli_inventory.py
+python -B tools/stage0/test_stage0.py NativeToolInventory CliInventory SeedInventory -v
+```
+
+Two Linux reports matched SHA-256
+`b1c805391c35b24e2b686bb8804c5790d3c5250d69bcffedb118bbee3f64a101`.
+Eleven tests passed locally. The compiled CLI test requires the absolute
+AETHER_STAGE0_REFERENCE supplied by the Windows and Linux Stage-0 CI step.
+It skipped locally. Its temporary empty search directory preserves the
+parent environment. It checks source and IR output, missing tools, missing
+configured names, the probe gate, cross linking and unsupported targets.
+No compiler is installed or removed by this test.
+
+The report covers seven consumers, 11 process construction sites, five
+environment keys and five target triples. Seven isolated mutations check
+candidate order, an extra LLVM candidate, env drift, target substitution,
+an unlisted selector, an error-only retry and a changed process invocation.
+Review the production native.rs digest on any change, including comments.
+The digest guards branches outside the narrow source patterns.
+
+| Consumer | Observed selection | Absent provider |
+|---|---|---|
+| C source and LLVM IR | Rust text emitters | No external driver needed |
+| Host C object and executable | First successful --version in cc, clang, gcc, clang.exe, gcc.exe order | AE-NATIVE-004 |
+| LLVM object | clang, clang.exe, llc, llc.exe | AE-NATIVE-004 |
+| Cross executable | Nonempty AETHER_CC, then clang discovery, then host C search. Retry two flag forms on the same driver | AE-NATIVE-007 |
+| Dual execution pilot | Host C search | Return cc_available=false |
+
+**Open discrepancy.** The probe accepts configured names without checking
+their usability. Its hermetic mode requires a C compiler name and allows
+discovery. AETHER_NATIVE_TARGET changes the probe report. The executable
+route takes its explicit target from the CLI. The host emitters ignore the
+probe overrides. An explicit host target returns to the host route. Do not
+treat probe success as evidence of a usable or isolated build environment.
+I09 owns direct image emission. Retained export compatibility still needs
+a disposition before I16. Compiler-internal linker calls, SDKs, implicit
+libraries and last supported tool versions are unmeasured.
+
+Next, reconcile Cargo workspace members, package identities, lockfile edges,
+build scripts and target dependencies. Inject a dependency only in a target
+table to test omission detection. Reverting this packet removes the observer
+extension, controls and documentation together.

@@ -56,6 +56,94 @@ def compiler(code):
                    weave(b"compile", code, params=b"\x01\x02", result=4, locals_=b"\x01\x00"))
 
 
+class NativeToolInventory(unittest.TestCase):
+    def test_native_routes(self):
+        report = cli_inventory.inventory()["native_tools"]
+        self.assertEqual(report["selectors"]["host_c"], ["cc", "clang", "gcc", "clang.exe", "gcc.exe"])
+        self.assertEqual(report["selectors"]["host_llvm"], ["clang", "clang.exe", "llc", "llc.exe"])
+        self.assertEqual(len(report["targets"]), 5)
+        self.assertEqual(report["consumers"]["cross_exe"]["missing"], "AE-NATIVE-007")
+
+    def test_native_drift(self):
+        source = (ROOT / cli_inventory.NATIVE).read_text(encoding="utf-8")
+        for before, after, reason in (
+            ('"cc", "clang", "gcc"', '"gcc", "clang", "cc"', "host_c order"),
+            ('"llc", "llc.exe"] {', '"llc", "llc.exe", "other"] {', "host_llvm order"),
+            ('var("AETHER_LLC")', 'var("AETHER_OTHER")', "environment"),
+            ('"aarch64-apple-darwin",', '"x86_64-apple-darwin",', "target matrix"),
+            ('let Some(cc) = find_host_c_compiler() else',
+             'let Some(cc) = find_host_c_compiler().or_else(unlisted_tool) else', "native policy"),
+            ('last_err = error.to_string();',
+             'last_err = retry_with_other_linker(error);', "native policy"),
+            ('Command::new(&tool)', 'Command::new("other")', "process sites"),
+        ):
+            with self.subTest(before=before):
+                self.assertIn(before, source)
+                with self.assertRaisesRegex(ValueError, reason):
+                    cli_inventory.native_tools(source.replace(before, after, 1))
+
+    @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"), "reference CLI not selected")
+    def test_native_missing_tools(self):
+        # Each invocation has its own environment. Never change the test runner's PATH.
+        cli = Path(os.environ["AETHER_STAGE0_REFERENCE"]).resolve(strict=True)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "answer.ae"
+            source.write_bytes(b"world pure\n\nweave main [] -> Whole:\n  yield 5\n")
+            env = {k: v for k, v in os.environ.items() if not k.upper().startswith("AETHER_")}
+            env["PATH"] = str(root)
+
+            def invoke(*args, **settings):
+                return subprocess.run([cli, *args], cwd=root, env={**env, **settings},
+                                      capture_output=True, timeout=60)
+
+            def refused(result, diagnostic):
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(diagnostic, result.stderr)
+
+            plain = invoke("native", "probe")
+            self.assertEqual(plain.returncode, 0, plain.stderr)
+            self.assertIn(b"hermetic=false cc=- clang=- llc=-", plain.stdout)
+            refused(invoke("native", "probe", AETHER_NATIVE_HERMETIC="1", AETHER_CC=""),
+                    b"AE-NATIVE-006")
+            # A configured name is currently reported without invoking it.
+            settings = dict(AETHER_CC="absent-cc", AETHER_CLANG="absent-clang",
+                            AETHER_LLC="absent-llc", AETHER_NATIVE_HERMETIC="true",
+                            AETHER_NATIVE_TARGET="probe-only")
+            configured = invoke("native", "probe", **settings)
+            self.assertEqual(configured.returncode, 0, configured.stderr)
+            self.assertIn(b"target=probe-only hermetic=true cc=absent-cc clang=absent-clang llc=absent-llc",
+                          configured.stdout)
+            # Emitting source or IR alone must still work without executables.
+            for flag in ("--native-c", "--native-llvm-ir"):
+                output = root / (flag[2:] + ".txt")
+                result = invoke("compile", source, "--output", output, flag)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertGreater(output.stat().st_size, 0)
+            for flag, message in (("--native-object", b"requires host cc/clang/gcc"),
+                                  ("--native-llvm-object", b"requires host clang or llc"),
+                                  ("--native-exe", b"requires host cc/clang/gcc")):
+                with self.subTest(flag=flag):
+                    output = root / (flag[2:] + ".bin")
+                    result = invoke("compile", source, "--output", output, flag, **settings)
+                    refused(result, b"AE-NATIVE-004")
+                    self.assertIn(message, result.stderr)
+                    self.assertFalse(output.exists())
+            target = ("x86_64-unknown-linux-gnu" if os.name == "nt" else "x86_64-pc-windows-msvc")
+            output = root / "cross.bin"
+            args = ("compile", source, "--output", output, "--native-exe", "--target", target)
+            unknown = invoke(*args[:-1], "outside-matrix", **settings)
+            refused(unknown, b"AE-NATIVE-007")
+            self.assertIn(b"outside the M35j supported matrix", unknown.stderr)
+            self.assertFalse(output.exists())
+            for options, expected in (({}, b"cross-compile requires host clang/cc"),
+                                      (settings, b"failed with absent-cc")):
+                result = invoke(*args, **options)
+                refused(result, b"AE-NATIVE-007")
+                self.assertIn(expected, result.stderr)
+                self.assertFalse(output.exists())
+
+
 class CliInventory(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
