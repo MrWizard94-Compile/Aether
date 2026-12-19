@@ -808,3 +808,43 @@ Both scripts now derive relative paths from filesystem objects and omit
 only the root checksum list. The original exact-name assertions remain.
 The corrected Linux policy report digest is
 `4a1a31e50a739e2dd10faba1dd94ef6633bbf3730ae582421ae6d8d052478b6e`.
+
+## I01 CI and shipped support files · 19 December 2026
+
+Baseline 7485b2f975a471dcb903026368edbb084143a764. I01 remains open.
+
+```sh
+python -B tools/stage0/ci_inventory.py
+python -B tools/stage0/ci_inventory.py --package dist/aether-0.37.0-tp
+python -B -W error tools/stage0/test_stage0.py CiInventory PreviewInventory CargoInventory NativeToolInventory CliInventory SeedInventory
+```
+
+The first command reads the reviewed CI workflow and 53 source files.
+It reconciles 23 direct scripts with the preview gates, C VM source and
+local Python imports, including the authoring benchmark path override.
+It records three pinned external checkouts, four action references, eight
+workflow environment names and indirect reads including the legacy CMSP
+override. It never captures environment values. Script changes can affect
+the graph even when workflow text stays unchanged. Review workflow syntax,
+helper identities and environment inputs before refreshing expectations.
+
+The second command verifies package membership and bytes before classifying
+support files by extension. The staged verifier is an execution dependency.
+Other bundled scripts may be archival or illustrative. The report leaves
+their execution unmeasured. Stage-0 logs counts by suffix for the real
+preview fixture. Dynamic imports, computed names, action internals and
+generated scripts still need execution evidence.
+
+The observer exposed an invalid escape in the journey test's embedded
+Python judge. A raw outer string preserves the intended regex. Two local
+Linux reports matched SHA-256
+`eb47180576d9336f862d7fae892ffa110014bdc733b0dda5c1c35a6423d5c791`.
+Twenty-three focused tests passed with warnings treated as errors. Three
+built-workspace checks skipped locally. Controls include an extra cleanup
+command, helper omission, an undeclared environment read, changed tool
+version and support-file classification. Revert the observer and tests
+together to undo this packet.
+
+Next, measure the I01 seed workload baseline for compile, compile_bundle
+and compile_modules, including frame depth, retained payload and copy cost.
+Keep measured values separate from static estimates and budget counters.

@@ -69,7 +69,7 @@ def driver(cli, run):
     judge.mkdir()
     sentinel = "PRIVATE_ONLY_CALIBRATION_43"
     json_file(judge / "rubric.json", {"canary": sentinel, "expected_exit_value": 43})
-    judge_code = """from pathlib import Path
+    judge_code = r"""from pathlib import Path
 import json,re,subprocess,sys
 p=subprocess.run(sys.argv[1:],capture_output=True,timeout=60)
 expected=json.loads(Path("rubric.json").read_bytes())["expected_exit_value"]

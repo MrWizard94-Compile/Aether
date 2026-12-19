@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 import cargo_inventory
+import ci_inventory
 import cli_inventory
 import preview_inventory
 from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect, load
@@ -57,6 +58,48 @@ INVALID_SOURCE = b"world witness\n\nweave main [] -> Whole:\n  yield dim\n"
 def compiler(code):
     return program(weave(b"main", whole(0) + b"\x09"),
                    weave(b"compile", code, params=b"\x01\x02", result=4, locals_=b"\x01\x00"))
+
+
+class CiInventory(unittest.TestCase):
+    def test_reviewed_workflow(self):
+        report = ci_inventory.inventory()
+        self.assertEqual(len(report["direct"]), 23)
+        self.assertEqual(len(report["helpers"]), 53)
+        self.assertIn("execution_contracts", report["helpers"]["tools/stage0/bench_platforms.py"]["sef_imports"])
+        missing = dict(report["helpers"])
+        del missing["tools/stage0/tape_file.py"]
+        with self.assertRaisesRegex(ValueError, "helper inventory"):
+            ci_inventory.check_helpers(missing)
+        self.assertEqual(len(report["checkouts"]), 3)
+        self.assertIn("AETHER_CGP_CHECKOUT",
+                      report["helpers"]["tools/stage0/cmsp_checkout.py"]["environment"])
+        self.assertIn("tools/stage0/cmsp_checkout.py",
+                      report["helpers"]["tools/stage0/test_cgp_aether.py"]["imports"])
+
+    def test_workflow_controls(self):
+        text = (ROOT / ci_inventory.WORKFLOW).read_text(encoding="utf-8")
+        for before, after, reason in (
+            ("tools/examples-smoke.py", "tools/recovery.py", "entry points"),
+            ("AETHER_REQUIRE_SIBLING_PARITY:", "AETHER_UNKNOWN:", "environment"),
+            ("node-version: 22", "node-version: 21", "workflow changed"),
+            ("finally {", "finally {\n            python tools/recovery.py", "entry points"),
+        ):
+            self.assertIn(before, text)
+            with self.subTest(before=before), self.assertRaisesRegex(ValueError, reason):
+                ci_inventory.workflow(text.replace(before, after))
+
+    def test_indirect_inputs(self):
+        source = 'import os\nif False:\n    fallback = os.getenv("REPAIR_TOOL")\n'
+        self.assertEqual(ci_inventory.python_inputs(source)[1], ["REPAIR_TOOL"])
+        with self.assertRaisesRegex(ValueError, "undeclared environment"):
+            ci_inventory.check_environment({"fixture": {"environment": ["REPAIR_TOOL"]}})
+
+    def test_support_file_classification(self):
+        rows = ci_inventory.support({"docs/recovery.py": "a", "stdlib/Demo.PS1": "b",
+                                     "docs/intro.md": "c", "verify-preview.ps1": "d"})
+        self.assertEqual(sorted(rows), ["docs/recovery.py", "stdlib/Demo.PS1", "verify-preview.ps1"])
+        self.assertEqual(rows["verify-preview.ps1"]["role"], "consumer verifier")
+        self.assertEqual(rows["docs/recovery.py"]["role"], "bundled, execution unmeasured")
 
 
 class PreviewInventory(unittest.TestCase):
@@ -149,6 +192,9 @@ class PreviewInventory(unittest.TestCase):
             run(script, "-SkipBuild")
             self.assertEqual(list(package.parent.iterdir()), [package])
             original = preview_inventory.compare(root, package, report)
+            support = ci_inventory.support(original)
+            self.assertEqual(support["verify-preview.ps1"]["sha256"], report["sha256"]["tools/verify-preview.ps1"])
+            print("I01 shipped support", json.dumps(ci_inventory.counts(support), sort_keys=True))
             print("I01 staged preview", preview_inventory.CLI, len(original), "files")
             for name in ("docs/.extra", "examples/SHA-256SUMS"):
                 extra = package / name
