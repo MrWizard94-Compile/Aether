@@ -705,3 +705,54 @@ Next, reconcile Cargo workspace members, package identities, lockfile edges,
 build scripts and target dependencies. Inject a dependency only in a target
 table to test omission detection. Reverting this packet removes the observer
 extension, controls and documentation together.
+
+## I01 Cargo graph · 19 December 2026
+
+Baseline 8c74558862db54237724123c15a36c63e50e1c33. I01 remains open.
+The migration observer uses Python 3.11+ tomllib. The first command reads
+the reviewed files without Cargo. The second adds metadata for the current
+rustc host and requires a populated Cargo cache. It uses --frozen.
+
+```sh
+python -B tools/stage0/cargo_inventory.py
+python -B tools/stage0/cargo_inventory.py --host
+python -B tools/stage0/test_stage0.py CargoInventory NativeToolInventory CliInventory SeedInventory -v
+```
+
+The lockfile has 97 identities and 182 edges. Three workspace members make
+11 dependency declarations including the core's development dependency
+on the 0.36.0 FFI pilot. The CLI and core are 0.37.0. No workspace member
+declares a build script or has an implicit build.rs. The seven direct
+registry dependencies reach all 94 registry identities. Resolve syn and
+webpki-roots by version. Do not add overlapping closure sizes.
+
+| Direct dependency | Locked identities including self | Exclusive to this root |
+|---|---:|---:|
+| ureq | 66 | 52 |
+| ed25519-dalek | 36 | 13 |
+| serde_json | 11 | 4 |
+| sha2 | 10 | 0 |
+| serde | 7 | 0 |
+| rand_core | 5 | 0 |
+| libloading | 3 | 2 |
+
+The path ureq → rustls → ring → cc exposes a native build dependency.
+The CI test checks the ring build edge, Cargo custom-build targets and
+the Windows-specific libloading edge. It prints an I01 Cargo host summary.
+Metadata shows resolution and target declarations. It cannot establish
+actual build-script effects or which code ships. The report maps each
+registry identity to its direct roots and proposed migration owners.
+Last supported versions remain undecided.
+
+Two local Linux static reports matched SHA-256
+`5e73ca68a4de9b862febe21045ef2943518f91305dbf3386e60041ea451366a6`.
+Seventeen focused tests passed. The two tests requiring a built reference
+skipped locally. Stage-0 CI supplies AETHER_STAGE0_REFERENCE. Controls
+include target-only dependencies, explicit and implicit build scripts,
+feature changes, ambiguous and substituted edges, and partial metadata.
+Review changed manifests and lockfile before updating the byte pins.
+
+Next, reconcile the build and release scripts with packaged assets.
+Introduce a helper used only on the repair path and require detection.
+I17 must replace this observer before retiring Python and Cargo.
+Reverting this packet removes the observer, its tests and this record.

@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 
+import cargo_inventory
 import cli_inventory
 from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect, load
 from forge_primitive import execute, forge
@@ -54,6 +55,98 @@ INVALID_SOURCE = b"world witness\n\nweave main [] -> Whole:\n  yield dim\n"
 def compiler(code):
     return program(weave(b"main", whole(0) + b"\x09"),
                    weave(b"compile", code, params=b"\x01\x02", result=4, locals_=b"\x01\x00"))
+
+
+class CargoInventory(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.files = cargo_inventory.inputs()
+
+    def test_locked_graph(self):
+        report = cargo_inventory.inventory(self.files)
+        self.assertEqual(len(report["packages"]), 97)
+        self.assertEqual(sum(len(p["edges"]) for p in report["packages"].values()), 182)
+        self.assertEqual(len(report["declarations"]), 11)
+        self.assertEqual(report["packages"]["aether-ffi-pilot@0.36.0"]["consumers"],
+                         ["aether-core:dev-dependencies"])
+        self.assertEqual(sum(key.startswith("syn@") for key in report["packages"]), 2)
+
+    def test_shared_and_exclusive_dependencies(self):
+        report = cargo_inventory.inventory(self.files)
+        packages = report["packages"]
+        self.assertEqual(packages["cc@1.4.2"]["registry_roots"], ["ureq"])
+        self.assertIn("ring@0.17.14", packages["cc@1.4.2"]["parents"])
+        self.assertGreater(len(packages["serde@1.0.229"]["registry_roots"]), 1)
+        self.assertEqual(packages["ureq@2.12.1"]["closure_including_self"], 66)
+
+    def test_host_metadata_controls(self):
+        report = cargo_inventory.inventory(self.files)
+        members = report["members"]
+        meta = {"workspace_members": members, "packages": [], "resolve": {"nodes": []}}
+        for key in members:
+            name, version = key.split("@")
+            meta["packages"].append(dict(name=name, version=version, id=key, source=None, targets=[]))
+            meta["resolve"]["nodes"].append({"id": key, "deps": []})
+        cli = next(n for n in meta["resolve"]["nodes"] if n["id"].startswith("aether-cli@"))
+        edge = {"pkg": "aether-core@0.37.0", "dep_kinds": [{"kind": None, "target": "cfg(windows)"}]}
+        cli["deps"].append(edge)
+        result = cargo_inventory.reconcile_host(report, "fixture", meta)
+        self.assertEqual(result["edges"][0]["target"], "cfg(windows)")
+        edge["pkg"] = "aether-ffi-pilot@0.36.0"
+        with self.assertRaisesRegex(ValueError, "unlocked Cargo edge"):
+            cargo_inventory.reconcile_host(report, "fixture", meta)
+        meta["resolve"]["nodes"].pop()
+        with self.assertRaisesRegex(ValueError, "incomplete Cargo resolution"):
+            cargo_inventory.reconcile_host(report, "fixture", meta)
+
+    def test_target_only_and_build_dependencies(self):
+        path = "apps/aether-cli/Cargo.toml"
+        for table in ("target.'cfg(windows)'.dependencies", "target.'cfg(unix)'.build-dependencies",
+                      "build-dependencies"):
+            with self.subTest(table=table):
+                files = dict(self.files)
+                files[path] += f'\n[{table}]\nadded = "1"\n'
+                with self.assertRaisesRegex(ValueError, "unreviewed dependency table"):
+                    cargo_inventory.inventory(files)
+
+    def test_changed_inputs(self):
+        core = "crates/aether-core/Cargo.toml"
+        for path, old, new, reason in (
+            ("Cargo.toml", '"apps/aether-cli"', '"apps/new-cli"', "workspace members"),
+            (core, "[package]", '[package]\nbuild = "custom.rs"', "build script"),
+            (core, 'features = ["tls"]', 'features = []', "manifest drift"),
+            ("Cargo.lock", '"syn 2.0.119"', '"syn"', "ambiguous"),
+            ("Cargo.lock", '"syn 2.0.119"', '"syn 2.0.999"', "unresolved"),
+            ("Cargo.lock", '"syn 2.0.119"', '"syn 3.0.3"', "lock graph drift"),
+            ("Cargo.lock", ' "aether-ffi-pilot",', '', "member edges"),
+        ):
+            with self.subTest(path=path, new=new):
+                files = dict(self.files)
+                self.assertIn(old, files[path])
+                files[path] = files[path].replace(old, new, 1)
+                with self.assertRaisesRegex(ValueError, reason):
+                    cargo_inventory.inventory(files)
+
+    def test_implicit_build_script(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "apps/aether-cli/build.rs"
+            path.parent.mkdir(parents=True)
+            path.touch()
+            with self.assertRaisesRegex(ValueError, "build script"):
+                cargo_inventory.check_scripts(Path(td))
+
+    @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"), "built workspace not selected")
+    def test_cargo_host_metadata(self):
+        report = cargo_inventory.inventory(self.files)
+        host = cargo_inventory.host_inventory(report)
+        self.assertIn("aether-cli@0.37.0", host["packages"])
+        self.assertIn("ring@0.17.14", host["build_scripts"])
+        self.assertTrue(any(row["kind"] == "build" and row["from"] == "ring@0.17.14"
+                            and row["to"] == "cc@1.4.2" for row in host["edges"]))
+        windows_loader = any(row["from"] == "libloading@0.8.9"
+                             and row["to"].startswith("windows-link@") for row in host["edges"])
+        self.assertEqual(windows_loader, "windows" in host["target"])
+        print("I01 Cargo host " + json.dumps(cargo_inventory.summary(host), sort_keys=True))
 
 
 class NativeToolInventory(unittest.TestCase):
