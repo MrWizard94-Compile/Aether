@@ -141,3 +141,15 @@ export weave is_bin_op [op: Whole] -> Truth:
   choose same op 26:
     revise ok <- bright
   yield ok
+
+# Checked frames save the cursor immediately below the operand stack.
+# The verified yield has exactly one item, already popped into RAX.
+export weave reclaim [returns_bytes: Truth] -> Bytes:
+  bind mutable tail <- bytes "415e"
+  choose returns_bytes:
+    # R11 is the saved cursor. External constants and caller-owned values
+    # remain valid across rewind. A newly allocated result moves down to
+    # the saved cursor, including its u32 length. Forward copy is safe
+    # even on overlap because the destination never exceeds the source.
+    revise tail <- bytes "415b4c39d8721c4c39f073174889c64c89df8b084883c1044c89d8fcf3a44989feeb034d89de"
+  yield move tail

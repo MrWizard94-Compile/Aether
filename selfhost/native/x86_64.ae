@@ -105,6 +105,8 @@ weave lower [borrow aeth: Bytes, checked: Truth] -> Bytes:
   bind mutable known <- dim
   bind mutable uses_bytes <- checked
   bind mutable checked_div <- dim
+  bind mutable returns_bytes <- dim
+  bind saved_cursor <- bytes "4156"
   while less wi wcount:
     choose failed:
       revise wi <- wcount
@@ -126,6 +128,13 @@ weave lower [borrow aeth: Bytes, checked: Truth] -> Bytes:
         revise failed <- bright
       otherwise:
         revise mc <- call frame.emit_prologue borrow mc pcount slots
+        choose checked:
+          revise mc <- fuse borrow mc borrow saved_cursor
+          revise meta <- product slots 2
+          revise meta <- difference cstart meta
+          revise meta <- difference meta 9
+          revise ty <- octet borrow aeth meta
+          revise returns_bytes <- same ty 4
       revise clen4 <- product clen 4
       revise off_map <- call rd.make_zero_bytes clen4
       revise jfix <- slice borrow empty 0 0
@@ -261,6 +270,9 @@ weave lower [borrow aeth: Bytes, checked: Truth] -> Bytes:
             revise produced <- dim
             revise handled <- bright
             revise mc <- append borrow mc 88
+            choose checked:
+              revise fragment <- call frame.reclaim returns_bytes
+              revise mc <- fuse borrow mc borrow fragment
             revise mc <- append borrow mc 72
             revise mc <- append borrow mc 137
             revise mc <- append borrow mc 236

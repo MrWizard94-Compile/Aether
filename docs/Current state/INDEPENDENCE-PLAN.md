@@ -1116,3 +1116,24 @@ lowering. A full error taxonomy, startup, partial I/O recovery, stack and
 allocation limits, and standalone compiler execution remain open. Revert
 the native helpers, tests and related inventory count together. The
 measured backend at this step contains 44 weaves and 4,117 instructions.
+
+## Checked frame cleanup · 19 December 2026
+
+The checked x64 route now saves the incoming byte cursor below the operand
+stack. A verified yield leaves one value. Scalar results rewind the entire
+frame. A returned Bytes pointer below the saved cursor or outside the
+allocation region is a caller value or literal and stays valid. For a
+frame-owned return, copy its four-byte length and payload forward to the
+saved cursor, then keep only that result. Forward relocation supports
+overlap. This assumes immutable, flat, complete Bytes handles, with no
+interior slices or pointer-containing objects. Preserve that restriction
+until ownership of nested references is implemented.
+
+Before the change two calls each copying 70,000 bytes and returning a
+four-byte subrange exhausted the arena. With the same 131,072-byte limit
+the native result is 42. The result transport test checks caller values,
+literals, overlapping copies, scalar cleanup, exact fit and one byte over.
+This recovers storage at calls. It does not recover overwritten temporaries
+inside long loops or introduce general garbage collection. The legacy
+exit-code route retains its prior allocation rules. Revert the frame
+helper, checked code emitter and related fixtures together.

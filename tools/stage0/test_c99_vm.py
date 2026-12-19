@@ -263,7 +263,7 @@ class C99VmTests(unittest.TestCase):
             def packet(kind, value):
                 return struct.pack("<4sIq", b"AER1", kind, value)
 
-            def run_case(raw, expected):
+            def run_case(raw, expected, *, native_limit=False):
                 plan, entries, _ = verified_program(raw)
                 if expected is None:
                     with self.assertRaises(ProfileError):
@@ -271,7 +271,7 @@ class C99VmTests(unittest.TestCase):
                     reference = packet(1, 254)
                 else:
                     self.assertEqual(execute(plan, entries["main"], ()), (expected, b""))
-                    reference = packet(0, expected)
+                    reference = packet(1, 254) if native_limit else packet(0, expected)
                 guest.write_bytes(raw)
                 for windows in (False, True):
                     emitter = "report_windows" if windows else "report_linux"
@@ -296,8 +296,8 @@ class C99VmTests(unittest.TestCase):
                     path.chmod(0o700)
                     result = subprocess.run([path], cwd=root, env={}, capture_output=True, timeout=10)
                     self.assertEqual((result.returncode, result.stdout, result.stderr), (0, reference, b""))
-                    self.assertEqual(export("report_kind", result.stdout), (int(expected is None), b""))
-                    value = b"" if expected is None else struct.pack("<q", expected)
+                    self.assertEqual(export("report_kind", result.stdout), (int(expected is None or native_limit), b""))
+                    value = b"" if expected is None or native_limit else struct.pack("<q", expected)
                     self.assertEqual(export("success_bytes", result.stdout), (value, b""))
                     if expected == 254:
                         with guest.open("rb") as readonly:
@@ -319,6 +319,34 @@ class C99VmTests(unittest.TestCase):
                     body = whole(left) + whole(right) + bytes([op, 9])
                     run_case(program(weave(b"main", b"\x15\x01\0\0\x09"), weave(b"leaf", body)), answer)
             run_case(program(weave(b"main", literal(b"x") + whole(0) + b"\x26\x09")), None)
+            # The callee creates 70 KB then returns a four-byte slice. Two
+            # calls exhaust a monotonic 128 KiB region even with no live leak.
+            param = b"\x04\x02"
+            slot = b"\x04\0"
+            load_slot = b"\x05\0\0"
+            call = load_slot + b"\x15\x01\0\x01"
+            big = literal(b"\x2a\0\0\0" * 17500)
+            copy = load_slot + whole(0) + whole(70000) + b"\x1f"
+            tiny = copy + whole(0) + whole(4) + b"\x1f"
+            helper = weave(b"tiny", tiny + b"\x09", params=param, result=4, locals_=slot)
+            root_code = big + b"\x04\0\0" + call * 2 + b"\x1b" + whole(4) + b"\x27\x09"
+            run_case(program(weave(b"main", root_code, locals_=slot), helper), 42)
+            scalar = weave(b"size", copy + b"\x1d\x09", params=param, locals_=slot)
+            sizes = big + b"\x04\0\0" + call * 2 + b"\x0a\x09"
+            run_case(program(weave(b"main", sizes, locals_=slot), scalar), 140000)
+            # Caller-owned bytes escape by identity. A four-byte temporary
+            # precedes a larger result in the overlapping relocation case.
+            data = bytes(range(64))
+            for inner in (load_slot, literal(data), whole(9) + b"\x25\x04\x01\0" + copy):
+                child = weave(b"child", inner + b"\x09", params=param, result=4, locals_=slot * 2)
+                producer = literal(data) + whole(0) + whole(64) + b"\x1f\x04\0\0"
+                consumer = producer + call + call + b"\x1b" + whole(124) + b"\x27\x09"
+                run_case(program(weave(b"main", consumer, locals_=slot), child), 0x3f3e3d3c)
+            # Exact fit is accepted. A single additional payload byte faults.
+            for size in (131068, 131069):
+                code = literal(bytes(size)) + whole(0) + whole(size) + b"\x1f\x1d\x09"
+                raw = program(weave(b"main", code))
+                run_case(raw, size, native_limit=size > 131068)
             valid = packet(0, 254)
             for bad in ([valid[:i] for i in range(16)] +
                         [valid + b"x", b"AER2" + valid[4:], packet(2, 1), packet(1, 0),
