@@ -9,7 +9,7 @@
   SHA-256SUMS covers every staged file except itself.
 
 .PARAMETER SkipBuild
-  Reuse an existing target/release/aether.exe after validating it exists.
+  Reuse the existing host executable in target/release. Verify it before promotion.
 
 .NOTES
   Rule IDs: REL-PACKAGE-001, REL-DETERM-001, OPS-DEL-001, SEC-INPUT-001.
@@ -80,7 +80,7 @@ $PackageName = "aether-$Version-tp"
 $DistRoot = Join-Path $RepoRoot "dist"
 New-Item -ItemType Directory -Force -Path $DistRoot | Out-Null
 $DistRoot = (Resolve-Path -LiteralPath $DistRoot).Path
-$PackageRoot = Assert-ChildPath $DistRoot (Join-Path $DistRoot $PackageName) "technical-preview package root"
+$FinalRoot = Assert-ChildPath $DistRoot (Join-Path $DistRoot $PackageName) "technical-preview package root"
 
 function Copy-FileToPackage([string]$SourceRelativePath, [string]$DestinationRelativePath = $SourceRelativePath) {
     Assert-RelativePath $SourceRelativePath "source path"
@@ -118,69 +118,101 @@ if (-not $SkipBuild) {
     if ($LASTEXITCODE -ne 0) { Fail "release build failed" }
 }
 
-$ExecutableSource = Join-Path $RepoRoot "target\release\aether.exe"
+$CliName = if ($IsWindows) { "aether.exe" } else { "aether" }
+$ExecutableSource = Join-Path $RepoRoot "target/release/$CliName"
 if (-not (Test-Path -LiteralPath $ExecutableSource -PathType Leaf)) {
     Fail "missing $ExecutableSource — run without -SkipBuild or build first"
 }
 
-if (Test-Path -LiteralPath $PackageRoot) {
-    Write-Host "=== replacing $PackageRoot ===" -ForegroundColor Cyan
-    Remove-Item -LiteralPath $PackageRoot -Recurse -Force
+# Both renames stay on the same filesystem. Preserve the old preview until
+# the staged consumer has run and the new directory is in place.
+$transaction = [Guid]::NewGuid().ToString("N")
+$PackageRoot = Join-Path $DistRoot "stage-$transaction"
+$backup = Join-Path $DistRoot "previous-$transaction"
+try {
+    New-Item -ItemType Directory -Force -Path $PackageRoot | Out-Null
+
+    Write-Host "=== staging $PackageRoot ===" -ForegroundColor Cyan
+    Copy-Item -LiteralPath $ExecutableSource -Destination (Join-Path $PackageRoot $CliName) -Force
+
+    if (-not $IsWindows) {
+        [System.IO.File]::SetUnixFileMode((Join-Path $PackageRoot $CliName), [System.IO.File]::GetUnixFileMode($ExecutableSource))
+    }
+
+    # The package root README is purpose-built for a portable local preview. The
+    # repository README contains checkout-specific engineering directions instead.
+    Copy-FileToPackage "RELEASE-README-0.37-LOCAL-PACKAGES.md" "README.md"
+    Copy-FileToPackage "MANIFEST.md"
+    Copy-DirectoryToPackage "docs"
+    Copy-DirectoryToPackage "seed"
+    Copy-DirectoryToPackage "schemas"
+    Copy-DirectoryToPackage "examples"
+    Copy-DirectoryToPackage "stdlib"
+    Copy-FileToPackage "tools\verify-preview.ps1" "verify-preview.ps1"
+
+    $metadata = [ordered]@{
+        schema = "aether.preview/v1"
+        product = "Aether"
+        packageVersion = $Version
+        languageSurface = "0.11"
+        aeth = [ordered]@{
+            withoutTaskFrames = 11
+            taskFrames = 12
+        }
+        authoring = [ordered]@{
+            ast = "aether.ast/v8"
+            edit = "aether.edit/v8"
+            diagnostic = "aether.diagnostic/v8"
+        }
+        channel = "local-folder"
+        license = "UNLICENSED"
+    }
+    $metadataJson = ($metadata | ConvertTo-Json -Depth 4) -replace "`r`n", "`n"
+    Write-Utf8NoBom (Join-Path $PackageRoot "RELEASE-METADATA.json") "$metadataJson`n"
+
+    Write-Host "=== SHA-256SUMS ===" -ForegroundColor Cyan
+    $sumsPath = Join-Path $PackageRoot "SHA-256SUMS"
+    $sumLines = New-Object System.Collections.Generic.List[string]
+    Get-ChildItem -LiteralPath $PackageRoot -Recurse -File -Force |
+        Where-Object { $_.FullName -cne $sumsPath } |
+        Sort-Object FullName |
+        ForEach-Object {
+            $relative = $_.FullName.Substring($PackageRoot.Length)
+            $relative = $relative.TrimStart([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+            $relative = $relative.Replace([System.IO.Path]::DirectorySeparatorChar, [char]"/")
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant()
+            $sumLines.Add("$hash  $relative")
+        }
+    $utf8NoBom = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::WriteAllLines($sumsPath, $sumLines, $utf8NoBom)
+
+    & pwsh -NoProfile -File (Join-Path $PackageRoot "verify-preview.ps1") -PackageRoot $PackageRoot
+    if ($LASTEXITCODE -ne 0) { Fail "staged consumer verification failed" }
+
+    $replacing = Test-Path -LiteralPath $FinalRoot -PathType Container
+    if ($replacing) {
+        [System.IO.Directory]::Move($FinalRoot, $backup)
+    }
+    try {
+        [System.IO.Directory]::Move($PackageRoot, $FinalRoot)
+    }
+    catch {
+        if ($replacing) {
+            Write-Host "Restoring previous preview from $backup"
+            [System.IO.Directory]::Move($backup, $FinalRoot)
+        }
+        throw
+    }
+    if ($replacing) {
+        Remove-Item -LiteralPath $backup -Recurse -Force
+    }
 }
-New-Item -ItemType Directory -Force -Path $PackageRoot | Out-Null
-
-Write-Host "=== staging $PackageRoot ===" -ForegroundColor Cyan
-Copy-Item -LiteralPath $ExecutableSource -Destination (Join-Path $PackageRoot "aether.exe") -Force
-
-# The package root README is purpose-built for a portable local preview. The
-# repository README contains checkout-specific engineering directions instead.
-Copy-FileToPackage "RELEASE-README-0.37-LOCAL-PACKAGES.md" "README.md"
-Copy-FileToPackage "MANIFEST.md"
-Copy-DirectoryToPackage "docs"
-Copy-DirectoryToPackage "seed"
-Copy-DirectoryToPackage "schemas"
-Copy-DirectoryToPackage "examples"
-Copy-DirectoryToPackage "stdlib"
-Copy-FileToPackage "tools\verify-preview.ps1" "verify-preview.ps1"
-
-$metadata = [ordered]@{
-    schema = "aether.preview/v1"
-    product = "Aether"
-    packageVersion = $Version
-    languageSurface = "0.11"
-    aeth = [ordered]@{
-        withoutTaskFrames = 11
-        taskFrames = 12
+finally {
+    if (Test-Path -LiteralPath $PackageRoot) {
+        Remove-Item -LiteralPath $PackageRoot -Recurse -Force
     }
-    authoring = [ordered]@{
-        ast = "aether.ast/v8"
-        edit = "aether.edit/v8"
-        diagnostic = "aether.diagnostic/v8"
-    }
-    channel = "local-folder"
-    license = "UNLICENSED"
 }
-$metadataJson = ($metadata | ConvertTo-Json -Depth 4) -replace "`r`n", "`n"
-Write-Utf8NoBom (Join-Path $PackageRoot "RELEASE-METADATA.json") "$metadataJson`n"
 
-Write-Host "=== SHA-256SUMS ===" -ForegroundColor Cyan
-$sumsPath = Join-Path $PackageRoot "SHA-256SUMS"
-$sumLines = New-Object System.Collections.Generic.List[string]
-Get-ChildItem -LiteralPath $PackageRoot -Recurse -File |
-    Where-Object { $_.Name -ne "SHA-256SUMS" } |
-    Sort-Object FullName |
-    ForEach-Object {
-        $relative = $_.FullName.Substring($PackageRoot.Length)
-        $relative = $relative.TrimStart([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
-        $relative = $relative.Replace([System.IO.Path]::DirectorySeparatorChar, [char]"/")
-        $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant()
-        $sumLines.Add("$hash  $relative")
-    }
-$utf8NoBom = New-Object System.Text.UTF8Encoding $false
-[System.IO.File]::WriteAllLines($sumsPath, $sumLines, $utf8NoBom)
-
-Write-Host "Package ready: $PackageRoot"
+Write-Host "Package ready: $FinalRoot"
 Write-Host "Files: $($sumLines.Count) plus SHA-256SUMS"
-Get-Content -LiteralPath $sumsPath | Select-Object -First 5
-Write-Host "..."
 exit 0

@@ -1,6 +1,6 @@
 # Aether 0.37.0 Local Technical Preview
 
-This offline Windows CLI package contains Aether 0.37.0. Aether parses only
+This offline Windows or Linux CLI package contains Aether 0.37.0. Aether parses only
 Aether source, emits deterministic AETH bytecode, verifies it before execution,
 and runs it in the Aether VM. Default compilation uses the checked-in
 Aether-written seed compiler; bootstrap flags remain recovery/oracle tools.
@@ -20,12 +20,16 @@ catalog-framed M11/M22 project/workspace resolution through the seed.
 
 ## Quick start
 
-Open PowerShell in this package directory:
+Open PowerShell 7 in the package directory. Keep the preview unchanged so
+its file list remains verifiable. Use the same session for the examples.
+The following commands create a temporary workspace outside the package.
 
 ```powershell
-.\aether.exe version
-.\aether.exe compile .\examples\welcome.ae --output .\welcome.aeth
-.\aether.exe run .\welcome.aeth
+$cli = Join-Path $PWD $(if ($IsWindows) { "aether.exe" } else { "aether" })
+$work = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()))
+& $cli version
+& $cli compile ./examples/welcome.ae --output "$work/welcome.aeth"
+& $cli run "$work/welcome.aeth"
 ```
 
 The successful VM command reports `Aether 0.37.0 exited with 73`.
@@ -36,12 +40,12 @@ The shipped source fixture is already project-locked. Every output path is
 explicit and must not already exist for `pack` or `install`.
 
 ```powershell
-.\aether.exe pkg pack .\examples\package-publish\source\aether.project.json --output .\local-math.bundle
-.\aether.exe pkg verify .\local-math.bundle
-.\aether.exe pkg publish .\local-math.bundle --cache .\local-package-cache
-.\aether.exe pkg verify-cache .\local-package-cache
-.\aether.exe pkg install --cache .\local-package-cache --name local_math --version 1.0.0 --output .\workspace\local_math
-.\aether.exe project verify .\workspace\local_math\aether.project.json
+& $cli pkg pack ./examples/package-publish/source/aether.project.json --output "$work/local-math.bundle"
+& $cli pkg verify "$work/local-math.bundle"
+& $cli pkg publish "$work/local-math.bundle" --cache "$work/local-package-cache"
+& $cli pkg verify-cache "$work/local-package-cache"
+& $cli pkg install --cache "$work/local-package-cache" --name local_math --version 1.0.0 --output "$work/local_math"
+& $cli project verify "$work/local_math/aether.project.json"
 ```
 
 Add the installed directory deliberately to an `aether.workspace/v1` file and
@@ -54,9 +58,9 @@ The v3 fixture demonstrates a fixed two-leaf library fan-in. It is safe to
 compile directly or through the checked-in seed artifact's explicit named ABI:
 
 ```powershell
-.\aether.exe compile .\examples\seed-bundle-fanin.aeb --output .\seed-bundle-fanin.aeth
-.\aether.exe run .\seed-bundle-fanin.aeth
-.\aether.exe forge-bundle .\seed\aether_seed.aeth .\examples\seed-bundle-fanin.aeb --output .\seed-bundle-fanin-forged.aeth
+& $cli compile ./examples/seed-bundle-fanin.aeb --output "$work/seed-bundle-fanin.aeth"
+& $cli run "$work/seed-bundle-fanin.aeth"
+& $cli forge-bundle ./seed/aether_seed.aeth ./examples/seed-bundle-fanin.aeb --output "$work/seed-bundle-fanin-forged.aeth"
 ```
 
 Both artifacts are verified before write. The program reports exit 84, and the
@@ -71,9 +75,9 @@ unreachable candidate library. The host transports the caller-selected catalog
 as opaque Text; the seed resolves the graph and emits verified AETH:
 
 ```powershell
-.\aether.exe compile .\examples\seed-modules-general.aem --output .\seed-modules-general.aeth
-.\aether.exe run .\seed-modules-general.aeth
-.\aether.exe forge-modules .\seed\aether_seed.aeth .\examples\seed-modules-general.aem --output .\seed-modules-general-forged.aeth
+& $cli compile ./examples/seed-modules-general.aem --output "$work/seed-modules-general.aeth"
+& $cli run "$work/seed-modules-general.aeth"
+& $cli forge-modules ./seed/aether_seed.aeth ./examples/seed-modules-general.aem --output "$work/seed-modules-general-forged.aeth"
 ```
 
 The program reports exit 85. Both artifacts must have identical SHA-256 values

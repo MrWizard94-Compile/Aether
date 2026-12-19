@@ -412,7 +412,7 @@ run the product gate, then build and verify the current package with:
 pwsh -NoProfile -File .\tools\aether-gate.ps1 -Mode release
 ```
 
-This runs the full source/seed gate, builds `aether.exe`, stages the
+This runs the full source/seed gate, builds the Windows or Linux host CLI, stages the
 version-derived `dist\aether-0.37.0-tp` package, verifies its exact hashes and
 behavior as a consumer, and proves the verifier rejects an unlisted package
 file. It does not commit, tag, push, or publish anything. The package is

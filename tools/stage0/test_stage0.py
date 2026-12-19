@@ -2,6 +2,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -9,6 +10,7 @@ import unittest
 
 import cargo_inventory
 import cli_inventory
+import preview_inventory
 from aeth11 import MAX_ARTIFACT, MAX_INSTRUCTIONS, ProfileError, inspect, load
 from forge_primitive import execute, forge
 from run_atlas_memory import run as run_atlas_memory, run_state
@@ -55,6 +57,115 @@ INVALID_SOURCE = b"world witness\n\nweave main [] -> Whole:\n  yield dim\n"
 def compiler(code):
     return program(weave(b"main", whole(0) + b"\x09"),
                    weave(b"compile", code, params=b"\x01\x02", result=4, locals_=b"\x01\x00"))
+
+
+class PreviewInventory(unittest.TestCase):
+    def test_recovery_only_helper(self):
+        report = preview_inventory.policy(ROOT)
+        self.assertEqual(len(report["required"]), 32)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "tools").mkdir()
+            for path in preview_inventory.SCRIPTS:
+                shutil.copyfile(ROOT / path, root / path)
+            script = root / "tools/package-preview.ps1"
+            body = script.read_bytes()
+            restore = b"[System.IO.Directory]::Move($backup, $FinalRoot)"
+            self.assertIn(restore, body)
+            script.write_bytes(body.replace(restore, b"& python repair.py\n            " + restore))
+            with self.assertRaisesRegex(ValueError, "unreviewed release script: tools/package-preview"):
+                preview_inventory.policy(root)
+
+    def test_asset_controls(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            package = root / "preview"
+            package.mkdir()
+            for name, source in preview_inventory.COPIES.items():
+                path = root / source
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_bytes(name.encode())
+                shutil.copyfile(path, package / name)
+            for folder in preview_inventory.TREES:
+                (root / folder).mkdir()
+            (root / "docs/SHA-256SUMS").write_bytes(b"nested")
+            (root / "docs/.hidden").write_bytes(b"hidden")
+            shutil.copytree(root / "docs", package / "docs")
+            (package / "RELEASE-METADATA.json").write_text(
+                '{"packageVersion":"1","schema":"aether.preview/v1"}', encoding="utf-8")
+            report = {"required": ["docs/.hidden"], "version": "1"}
+            sums = package / "SHA-256SUMS"
+            content = "".join(f"{preview_inventory.digest(p)}  {p.relative_to(package).as_posix()}\n"
+                              for p in preview_inventory.files(package))
+            sums.write_text(content, encoding="utf-8")
+            preview_inventory.compare(root, package, report)
+            sums.write_text(content + content, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate checksum"):
+                preview_inventory.compare(root, package, report)
+            sums.write_text(content, encoding="utf-8")
+            (package / "docs/.hidden").write_bytes(b"edited")
+            with self.assertRaisesRegex(ValueError, "differs from source"):
+                preview_inventory.compare(root, package, report)
+            (package / "docs/SHA-256SUMS").unlink()
+            with self.assertRaisesRegex(ValueError, "membership"):
+                preview_inventory.compare(root, package, report)
+
+    @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"), "built workspace not selected")
+    def test_host_preview_and_rollback(self):
+        report = preview_inventory.policy(ROOT)
+        subprocess.run(["cargo", "build", "--frozen", "--release", "-p", "aether-cli"],
+                       cwd=ROOT, check=True, timeout=1200)
+        # All packaging, tampering and rollback occur outside the checkout.
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for source in [*preview_inventory.COPIES.values(), preview_inventory.MANIFEST,
+                           "tools/package-preview.ps1"]:
+                path = root / source
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / source, path)
+            for folder in preview_inventory.TREES:
+                shutil.copytree(ROOT / folder, root / folder)
+            package = root / "dist" / ("aether-" + report["version"] + "-tp")
+            script = root / "tools/package-preview.ps1"
+
+            def run(path, *args, failure=None):
+                result = subprocess.run(["pwsh", "-NoProfile", "-File", path, *args], cwd=root,
+                                        timeout=600, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                log = result.stdout.decode("utf-8", "replace")
+                if failure:
+                    self.assertNotEqual(result.returncode, 0, log[-2000:])
+                    self.assertIn(failure, log)
+                else:
+                    self.assertEqual(result.returncode, 0, log[-3000:])
+                    self.assertIn("PREVIEW VERIFY PASS", log)
+
+            # Exercise successful replacement with two legitimate edge-case files.
+            for name in ("docs/.inventory-fixture", "docs/inventory-fixture/SHA-256SUMS"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"listed")
+            package.mkdir(parents=True)
+            (package / "previous.txt").write_bytes(b"previous")
+            run(script, "-SkipBuild")
+            self.assertEqual(list(package.parent.iterdir()), [package])
+            original = preview_inventory.compare(root, package, report)
+            print("I01 staged preview", preview_inventory.CLI, len(original), "files")
+            for name in ("docs/.extra", "examples/SHA-256SUMS"):
+                extra = package / name
+                self.assertFalse(extra.exists())
+                extra.write_bytes(b"unlisted")
+                run(package / "verify-preview.ps1", "-PackageRoot", package,
+                    failure="unlisted package file: " + name)
+                extra.unlink()
+            # Interruption between renames must restore the exact previous tree.
+            move = b"[System.IO.Directory]::Move($PackageRoot, $FinalRoot)"
+            body = script.read_bytes()
+            self.assertEqual(body.count(move), 1)
+            script.write_bytes(body.replace(move, b'throw "injected promotion failure"'))
+            run(script, "-SkipBuild", failure="Restoring previous preview")
+            self.assertEqual(list(package.parent.iterdir()), [package])
+            self.assertEqual(preview_inventory.compare(root, package, report), original)
+            run(package / "verify-preview.ps1", "-PackageRoot", package)
 
 
 class CargoInventory(unittest.TestCase):

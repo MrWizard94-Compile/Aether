@@ -756,3 +756,47 @@ Next, reconcile the build and release scripts with packaged assets.
 Introduce a helper used only on the repair path and require detection.
 I17 must replace this observer before retiring Python and Cargo.
 Reverting this packet removes the observer, its tests and this record.
+
+## I01 preview packaging and recovery · 19 December 2026
+
+Baseline fe3bd8e8188571c1fc87c2035585716466a20051. I01 and I17 remain open.
+The reviewed entry point is tools/aether-gate.ps1 -Mode release. It uses
+PowerShell, Python, Git, Rust and Cargo before staging. The preview is a
+local folder. Direct and cached pkg install operate on source projects.
+They do not install the toolchain. The consumer still needs PowerShell
+and a Rust-built CLI. No public release or license change is implied.
+
+```sh
+python -B tools/stage0/preview_inventory.py
+python -B tools/stage0/preview_inventory.py --package dist/aether-0.37.0-tp
+python -B tools/stage0/test_stage0.py PreviewInventory CargoInventory NativeToolInventory CliInventory SeedInventory -v
+```
+
+The first command inventories six scripts, five recursive trees, four
+individual copies and two generated files. The second compares every file
+to the checkout and built host executable, then reconciles the checksum
+manifest. Run after staging in the same clean checkout. Review script
+changes before updating pins, including helpers used only on failure.
+
+Two local Linux policy reports matched SHA-256
+`26a66fef1299c601098325dcdc55939a353fe83ebb3fdcf4c144ba03c0101ffc`.
+Nineteen focused tests passed locally. Three integration tests require
+AETHER_STAGE0_REFERENCE and skipped locally. Stage-0 CI uses a frozen Cargo
+release build and a private staging tree with two additional test assets.
+It exercises replacement, hidden and nested checksum entries, unlisted-file
+rejection, injected promotion failure, byte comparison and consumer replay.
+The recovery-only script mutation is rejected without invoking the helper.
+
+The old packager assumed a Windows executable and removed the preceding
+folder before collecting the payload. Both scripts previously skipped
+hidden files and all nested SHA-256SUMS names. Now only the root manifest
+is excluded. The new preview runs its consumer checks before the old
+directory moves. A caught second rename failure restores the prior folder.
+A hard stop between renames can still leave a previous-* folder in dist.
+Preserve that folder for recovery. Crash restart, concurrent publishers,
+user data migration, repair and uninstall remain unqualified. An old
+package folder is still replaced on success. Keep user outputs elsewhere.
+
+Next, inventory CI and release-only helpers outside these six scripts,
+including environment inputs and shipped support scripts in recursive trees.
+Keep the preview controls when migrating the lifecycle to Aether.

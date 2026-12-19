@@ -9,7 +9,7 @@
   surfaces without a source checkout.
 
 .PARAMETER PackageRoot
-  Package directory containing aether.exe and RELEASE-METADATA.json. When
+  Package directory containing the host executable and RELEASE-METADATA.json. When
   omitted, the script accepts its current directory, its own staged directory,
   or the current version-derived package under a source checkout's dist/.
 
@@ -24,6 +24,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
+$CliName = if ($IsWindows) { "aether.exe" } else { "aether" }
 
 function Fail([string]$Message) {
     Write-Host "FAIL: $Message" -ForegroundColor Red
@@ -68,19 +69,19 @@ function Get-ConfinedPackagePath([string]$Root, [string]$RelativePath, [string]$
 function Resolve-PackageRoot {
     if (-not [string]::IsNullOrWhiteSpace($PackageRoot)) {
         $candidate = (Resolve-Path -LiteralPath $PackageRoot).Path
-        if (-not (Test-Path -LiteralPath (Join-Path $candidate "aether.exe") -PathType Leaf)) {
-            Fail "-PackageRoot does not contain aether.exe: $candidate"
+        if (-not (Test-Path -LiteralPath (Join-Path $candidate $CliName) -PathType Leaf)) {
+            Fail "-PackageRoot does not contain ${CliName}: $candidate"
         }
         return $candidate
     }
 
     $currentDirectory = (Get-Location).Path
-    if (Test-Path -LiteralPath (Join-Path $currentDirectory "aether.exe") -PathType Leaf) {
+    if (Test-Path -LiteralPath (Join-Path $currentDirectory $CliName) -PathType Leaf) {
         return (Resolve-Path -LiteralPath $currentDirectory).Path
     }
 
     $scriptDirectory = if ([string]::IsNullOrWhiteSpace($PSScriptRoot)) { $currentDirectory } else { $PSScriptRoot }
-    if (Test-Path -LiteralPath (Join-Path $scriptDirectory "aether.exe") -PathType Leaf) {
+    if (Test-Path -LiteralPath (Join-Path $scriptDirectory $CliName) -PathType Leaf) {
         return (Resolve-Path -LiteralPath $scriptDirectory).Path
     }
 
@@ -90,7 +91,7 @@ function Resolve-PackageRoot {
         $sourceRoot = (Resolve-Path -LiteralPath $sourceRootCandidate).Path
         $version = Get-CliPackageVersion $sourceRoot
         $packageCandidate = Join-Path $sourceRoot "dist\aether-$version-tp"
-        if (Test-Path -LiteralPath (Join-Path $packageCandidate "aether.exe") -PathType Leaf) {
+        if (Test-Path -LiteralPath (Join-Path $packageCandidate $CliName) -PathType Leaf) {
             return (Resolve-Path -LiteralPath $packageCandidate).Path
         }
         Fail "current package not found: $packageCandidate. Run tools/package-preview.ps1 first."
@@ -111,7 +112,7 @@ function Assert-ExactChecksums([string]$Root) {
         Fail "SHA-256SUMS contains no entries"
     }
 
-    $entries = @{}
+    $entries = [System.Collections.Generic.Dictionary[string,bool]]::new([System.StringComparer]::Ordinal)
     foreach ($line in $lines) {
         if ($line -notmatch '^(?<hash>[0-9a-f]{64})\s{2}(?<path>[^\s].*)$') {
             Fail "malformed checksum line: $line"
@@ -135,8 +136,8 @@ function Assert-ExactChecksums([string]$Root) {
     }
 
     $actualPaths = @(
-        Get-ChildItem -LiteralPath $Root -Recurse -File |
-            Where-Object { $_.Name -ne "SHA-256SUMS" } |
+        Get-ChildItem -LiteralPath $Root -Recurse -File -Force |
+            Where-Object { $_.FullName -cne $sumsPath } |
             ForEach-Object {
                 $relative = $_.FullName.Substring($Root.Length)
                 $relative = $relative.TrimStart([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
@@ -150,7 +151,7 @@ function Assert-ExactChecksums([string]$Root) {
         }
     }
     foreach ($relativePath in $entries.Keys) {
-        if ($actualPaths -notcontains $relativePath) {
+        if ($actualPaths -cnotcontains $relativePath) {
             Fail "checksum entry has no package file: $relativePath"
         }
     }
@@ -197,7 +198,7 @@ function Get-ReleaseMetadata([string]$Root) {
 function Assert-RequiredPackageFiles([string]$Root, [string]$Version) {
     Write-Host "=== required package contents ===" -ForegroundColor Cyan
     $requiredFiles = @(
-        "aether.exe",
+        $CliName,
         "README.md",
         "MANIFEST.md",
         "RELEASE-METADATA.json",
@@ -337,7 +338,7 @@ Assert-ExactChecksums $Package
 $release = Get-ReleaseMetadata $Package
 Assert-RequiredPackageFiles $Package ([string]$release.packageVersion)
 
-$Executable = Join-Path $Package "aether.exe"
+$Executable = Join-Path $Package $CliName
 Write-Host "=== version ===" -ForegroundColor Cyan
 $versionOutput = & $Executable version 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) {
