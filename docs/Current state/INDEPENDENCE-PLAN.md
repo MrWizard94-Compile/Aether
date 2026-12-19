@@ -963,3 +963,36 @@ hashes the reader and observer and records operation faults separately
 from the common fuel and typed-stack checks. Revert this packet as a unit.
 The inventory is still open. Verification of effects beyond the primitive
 profile and independent execution are outside this cross-check.
+
+## I01 typed parity witness · 19 December 2026
+
+Run the same C99 reader test above. After structural validation the Aether
+`verify_primitive` entry checks main and the optional compiler signatures,
+slot initialization and mutability, moves, scalar and call operands, yields,
+fallthrough and full reachability. A positive instruction count is a
+comparison result for this immutable input. Zero rejects it. Resource
+failures in the host remain errors. No result is cached or used to run
+untrusted inputs. This is a differential witness for I01 and early verifier
+work. The I02 ABI, I03 and I04 gates remain open.
+
+The decoder marks branch targets. Only targets can join two paths. A
+first arrival records the full incoming slot and stack state in a chained
+table indexed by the low eight offset bits. The comparison includes the
+full offset, so collisions do not merge distinct targets. A conditional
+branch defers its target while processing fallthrough. Revisiting an equal
+state closes the path, and a different one fails. Every distinct reached
+instruction contributes incoming depth to the per-weave cell budget.
+The checked instruction count must match the reached count and at least
+one yield must be reached. Each history and pending buffer has a 1 MB cap
+and can reject otherwise valid, very branch-heavy input. Immutable buffer
+copies and repeated operand decoding remain migration costs.
+
+The suite compares the real seed, reader and native backend on both
+migration VMs, plus malformed programs, a nonsequential path, branch joins,
+back edges and stack and retained-cell limit neighbors. It also compiles
+the reader to a native image for the current host using the Aether backend.
+The image must return 42 after verifying a small embedded program and
+rejecting its altered return signature. This is a bounded native smoke
+test. The complete seed has not run through that native verifier. The
+current 128 KiB monotonic arena does not meet that requirement.
+Revert the typed reader, cross-check and inventory entry together.

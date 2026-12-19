@@ -133,6 +133,91 @@ class C99VmTests(unittest.TestCase):
                 self.assertEqual(scan(raw), int(size <= 1024))
 
 
+            # Only the locally forged and verified reader is lowered here.
+            # None of the malformed input fixtures become machine code.
+            self.assertEqual(invoke("run", reader).strip(), b"42")
+            self.assertEqual(execute(functions, names["main"], ()), (42, b""))
+            if os.name == "nt" or sys.platform.startswith("linux"):
+                windows = os.name == "nt"
+                target = "compile_pe64" if windows else "compile_elf64"
+                image = invoke("call", backend, target, reader)
+                self.assertTrue(image.startswith(b"MZ" if windows else b"\x7fELF"))
+                native = root / ("reader.exe" if windows else "reader")
+                native.write_bytes(image)
+                native.chmod(0o700)
+                process = subprocess.run([str(native)], capture_output=True, timeout=10)
+                self.assertEqual((process.returncode, process.stdout, process.stderr), (42, b"", b""))
+
+            def typed(raw, accepted):
+                if accepted:
+                    expected = verified_program(raw)[2]
+                else:
+                    with self.assertRaises(ProfileError):
+                        verified_program(raw)
+                    expected = 0
+                sample.write_bytes(raw)
+                self.assertEqual(int(invoke("call", reader, "verify_primitive", sample)), expected)
+                answer = execute(functions, names["verify_primitive"], (raw,))
+                self.assertEqual(answer, (expected, b""))
+
+            for path in (SEED_PATH, reader, backend):
+                with self.subTest(typed=path.name):
+                    typed(path.read_bytes(), True)
+
+            # A loop has a conditional exit at pc 12 and a back edge to pc 0.
+            loop = b"\x03\x01\x16" + uint(12, 4) + b"\x17" + uint(0, 4)
+            typed(main(loop + whole(7) + b"\x09"), True)
+            typed(main(b"\x03\x01\x16" + uint(7, 4) + whole(7) + b"\x09"), True)
+            typed(main(whole(5) + b"\x17" + uint(19, 4) + b"\x17" + uint(24, 4)
+                       + b"\x17" + uint(14, 4) + b"\x09"), True)
+            store, load_slot, move, revise = (bytes((tag, 0, 0)) for tag in range(4, 8))
+            initialized = whole(1) + store
+            for bad in (good + b"x", program(worker), program(weave(b"main", b"\x03\x01\x09", result=3)),
+                        program(worker, weave(b"main", b"\x15\0\0\0\x09"), weave(b"compile", whole(1) + b"\x09")),
+                        main(b"\x17\0\0\0\0"), main(whole(0)), main(b"\x09"), main(b"\x0a\x09"),
+                        main(whole(1) * 2 + b"\x09"), main(whole(1) + b"\x09\x09"),
+                        main(whole(1) + b"\x03\x01\x0e\x09"), main(literal(b"x") + b"\x14\x11\x09"),
+                        main(whole(1) + b"\x16" + uint(14, 4) + whole(0) + b"\x09"),
+                        main(b"\x03\x01\x16" + uint(16, 4) + whole(1) + whole(2) + b"\x09"),
+                        main(b"\x03\x01\x16" + uint(21, 4) + whole(1) + b"\x17" + uint(0, 4)
+                             + whole(0) + b"\x09"),
+                        program(weave(b"main", literal("wrong") + b"\x15\x01\0\x01\x09"),
+                                weave(b"callee", load_slot + b"\x09", params=b"\x02\x01", locals_=b"\x02\0"))):
+                with self.subTest(rejected=bad[:64]):
+                    typed(bad, False)
+            for code in (load_slot, move, initialized * 2 + load_slot,
+                         initialized + move + load_slot + b"\x0a",
+                         initialized + whole(2) + revise + load_slot,
+                         b"\x03\x01" + store + load_slot,
+                         b"\x03\x01\x16" + uint(19, 4) + initialized + whole(3),
+                         initialized + b"\x03\x01\x16" + uint(24, 4) + move + b"\x14\x08" + whole(3)):
+                typed(program(weave(b"main", code + b"\x09", locals_=b"\x02\0")), False)
+            typed(program(weave(b"main", initialized + whole(2) + revise + move + b"\x09",
+                                locals_=b"\x02\x01")), True)
+            for depth in (255, 256, 257):
+                typed(main(whole(1) * depth + b"\x0a" * (depth - 1) + b"\x09"), depth <= 256)
+            # Incoming depths on the pushes, reductions and final yield sum
+            # to 250 squared. Each pack/extent pair adds twice its depth.
+            for delta in (-1, 0, 1):
+                code = whole(1) * 250 + b"\x2a\x1d" * (1875 - int(delta < 0))
+                code += b"\x0a" + b"\x2a\x1d" * int(delta < 0) + b"\x0a" * 248
+                if delta:
+                    code += b"\x17" + uint(len(code) + 5, 4)
+                typed(main(code + b"\x09"), delta <= 0)
+            # All scalar transfer shapes are compared independently of reachability
+            # in today's seed. Corrupt each operand one at a time.
+            from verify_primitive import SIGNATURES
+            for op, (inputs, outputs) in SIGNATURES.items():
+                for tags in (inputs, *(inputs[:i] + (tag % 4 + 1,) + inputs[i+1:]
+                                       for i, tag in enumerate(inputs))):
+                    with self.subTest(op=op, tags=tags):
+                        state = bytes((0, *tags))
+                        result = execute(functions, names["scalar_step"], (state, 1, op))
+                        self.assertEqual(result, (bytes((0, *outputs)) if tags == inputs else b"", b""))
+                if inputs:
+                    result = execute(functions, names["scalar_step"], (b"\0", 1, op))
+                    self.assertEqual(result, (b"", b""))
+
     def test_seed_two_generation_fixpoint_zero_rust_zero_python(self) -> None:
         vm = self._vm()
         seed_bytes = SEED_PATH.read_bytes()

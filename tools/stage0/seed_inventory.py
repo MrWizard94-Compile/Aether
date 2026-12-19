@@ -163,6 +163,7 @@ def inventory(overrides=None):
             "command": "python -B tools/stage0/seed_inventory.py", "scan": scan,
             "source_bytes": len(source), "artifact_bytes": len(data), "units": UNITS,
             "providers": {"structural_cross_check": "primitive_reader.scan_primitive",
+                          "typed_cross_check": "primitive_reader.verify_primitive",
                           "verification": "verify_primitive.verified_program",
                           "execution": "forge_primitive.execute"},
             "operations": [operation(i, name, scan["entrypoints"], cases)
