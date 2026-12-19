@@ -17,10 +17,25 @@ if str(HERE) not in sys.path:
 from aether_zero import ROOT, SEED_PATH, build_project_catalog
 from aeth11 import ProfileError
 from forge_primitive import bounded_read, execute, forge
+from seed_inventory import NATIVE_CASES, REFUSED, native_cases
+from test_stage0 import program, weave, whole
 from verify_primitive import verified_program
 
 
 PROGRAMS: list[tuple[str, bytes, int]] = [
+    (
+        "truth_literal",
+        b"""world flags
+
+weave main [] -> Whole:
+  bind flag <- bright
+  bind mutable result <- 1
+  choose flag:
+    revise result <- 42
+  yield result
+""",
+        42,
+    ),
     (
         "binary_layout",
         b"""world binary_layout
@@ -168,9 +183,13 @@ class NativeCompilerTests(unittest.TestCase):
     def test_compile_and_execute_direct_native_x86_64_binaries(self) -> None:
         with tempfile.TemporaryDirectory(prefix="aether-native-x64-") as td:
             tmp = Path(td)
+            remaining = set(NATIVE_CASES)
             for name, src, expected in PROGRAMS:
                 aeth_bytes = forge(self.seed, src)
                 program, names, _ = verified_program(aeth_bytes)
+                actual = {op for w in program for _, op, _ in w.instructions.values()}
+                self.assertFalse(set(NATIVE_CASES.get(name, ())) - actual, name)
+                remaining.discard(name)
                 self.assertEqual(execute(program, names["main"], ()), (expected, b""), name)
                 elf_bytes, _ = execute(self.weaves, self.elf_idx, (aeth_bytes,), fuel=50_000_000)
                 pe_bytes, _ = execute(self.weaves, self.pe_idx, (aeth_bytes,), fuel=50_000_000)
@@ -205,6 +224,41 @@ class NativeCompilerTests(unittest.TestCase):
                     os.chmod(elf_path, 0o755)
                     proc = subprocess.run([str(elf_path)], check=False, capture_output=True, timeout=15)
                     self.assertEqual(proc.returncode, expected, f"ELF64 native execution failed for {name}")
+
+            self.assertFalse(remaining)
+
+    def test_classification_controls(self):
+        missing = dict(NATIVE_CASES)
+        del missing["truth_literal"]
+        for refused in (REFUSED, REFUSED + (1,)):
+            with self.assertRaisesRegex(ProfileError, "native classification"):
+                native_cases(missing, refused)
+
+    def test_isolated_unsupported_operations(self):
+        # Use parameters instead of Text literals so only the operation under
+        # test can cause rejection. The helper is never called by main.
+        signatures = {
+            1: ((), 1), 8: ((1,), 2), 16: ((1, 1), 1), 17: ((1,), 2),
+            18: ((1, 2), 2), 19: ((1, 2, 2), 1), 20: ((2,), 1),
+            32: ((1,), 4), 33: ((4,), 1), 34: ((1, 1, 2), 2), 35: ((1,), 2),
+        }
+        self.assertEqual(sorted(signatures), list(REFUSED))
+        for op, (args, result) in signatures.items():
+            with self.subTest(op=op):
+                params = b"".join(bytes((tag, 2 if tag in (1, 4) else 1)) for tag in args)
+                slots = b"".join(bytes((tag, 0)) for tag in args)
+                loads = b"".join(bytes((5, slot, 0)) for slot in range(len(args)))
+                code = loads + bytes([op])
+                if op == 1:
+                    code += b"\x01\0\0\0x"
+                if op == 8:
+                    code += whole(0)
+                helper = weave(b"probe", code + b"\x09", params, result, locals_=slots)
+                artifact = program(weave(b"main", whole(42) + b"\x09"), helper)
+                guest, _, _ = verified_program(artifact)
+                self.assertEqual({i for w in guest for _, i, _ in w.instructions.values()}
+                                 & set(REFUSED), {op})
+                self.assert_no_image(artifact)
 
     def run_host_image(self, artifact: bytes, expected: int) -> None:
         index = self.pe_idx if os.name == "nt" else self.elf_idx
@@ -264,6 +318,34 @@ weave main [] -> Whole:
             artifact = forge(self.seed, src.encode())
             verified_program(artifact)
             self.run_host_image(artifact, status)
+
+    def assert_no_image(self, artifact):
+        for index in (self.elf_idx, self.pe_idx):
+            with self.subTest(emitter=index):
+                self.assertEqual(execute(self.weaves, index, (artifact,), fuel=5_000_000),
+                                 (b"", b""))
+
+    def test_call_boundaries(self):
+        leaf = weave(b"leaf", whole(42) + b"\x09")
+        call = b"\x15\x01\0\0"
+        # Forward reference to the last row. Each truncation is followed by
+        # another weave so checking only the artifact end would be insufficient.
+        valid = program(weave(b"main", call + b"\x09"), leaf)
+        guest, names, _ = verified_program(valid)
+        self.assertEqual(execute(guest, names["main"], ()), (42, b""))
+        self.run_host_image(valid, 42)
+        for code in (call[:1], call[:2], call[:3], b"\x15\x02\0\0\x09",
+                     b"\x15\xff\xff\0\x09", b"\x15\x01\0\x01\x09"):
+            with self.subTest(code=code):
+                bad = program(weave(b"main", code), leaf)
+                with self.assertRaises(ProfileError):
+                    verified_program(bad)
+                self.assert_no_image(bad)
+        missing_slot = weave(b"leaf", whole(42) + b"\x09", params=b"\x02\x01")
+        bad = program(weave(b"main", whole(5) + b"\x15\x01\0\x01\x09"), missing_slot)
+        with self.assertRaises(ProfileError):
+            verified_program(bad)
+        self.assert_no_image(bad)
 
     def test_refuses_malformed_or_unsupported_opcodes_fail_closed(self) -> None:
         text_aeth = forge(self.seed, b'world txt_mod\n\nweave main [] -> Whole:\n  bind s <- "hi"\n  yield measure borrow s\n')

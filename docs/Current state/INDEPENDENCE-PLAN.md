@@ -569,3 +569,43 @@ execution. Next, reconcile every native lowering with a positive or rejection
 fixture, starting with call (21). Remove a classification to demonstrate
 failure. CLI, dependency, fallback, fault and resource inventories remain open.
 Reverting this packet removes only observer, tests and record.
+
+## I01 native opcode inventory · 18 December 2026
+
+Baseline 1729d366fa0e37ac8f99af2184525bab7bfd5be9. I01 stays open.
+
+The direct x86-64 backend previously produced ELF and PE images for a
+truncated call and an argument-count mismatch. A target equal to the
+weave count raised an unpack32 error. The backend now checks the caller's
+code boundary, target and arity before using target metadata. Frames must
+also have enough local slots for their parameters. This is a structural
+check only. Full stack and type verification remains required.
+
+Run from the repository root
+
+```sh
+python -B tools/stage0/seed_inventory.py
+python -B tools/stage0/test_stage0.py SeedInventory -v
+python -B tools/stage0/test_native_aether.py -v
+```
+
+Linux local results were six inventory and eight native tests passing.
+Two reports had SHA-256
+`eacc8d2aa2a839dd738f96f96bcbb198bd188230c4014029986b9507007be390`.
+All 42 primitive IDs now have an expected native disposition and fixture.
+For 31 IDs the named program contains the instruction and its host image
+runs with the expected result. This is static presence in a passing case,
+not a dynamic trace or complete semantic parity. For 11 IDs, each typed
+guest contains only one unsupported ID and both emitters return no image.
+Removing a classification or replacing it with a duplicate fails the check.
+
+The call controls cover a forward reference, three truncations before
+another weave, two invalid targets, a wrong argument count and a missing
+parameter slot. Malformed images are never executed. Reverting this change
+alone would restore the defective call handling. Retain the controls if
+reworking the backend.
+
+Next, enumerate CLI commands and aliases from the actual dispatcher and
+compare against an independent expected set. Delete one alias to demonstrate
+rejection. Provider, fallback, fault, packaging and resource accounting
+remain open. Native support for the full compiler seed is unproved.

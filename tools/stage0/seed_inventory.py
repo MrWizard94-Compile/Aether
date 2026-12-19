@@ -60,14 +60,39 @@ SPECIAL = {4: "slot type -> ()", 5: "() -> slot type", 6: "() -> moved slot type
            22: "Truth -> ()", 23: "() -> ()"}
 
 
-def operation(i, name, entries):
+# Each positive case is checked against the actual decoded guest, then
+# executed on the host. A case is a witness, not unrestricted support.
+NATIVE_CASES = {
+    "binary_layout": (2, 4, 5, 6, 7, 9, 14, 21, 22, 24, 27, 28, 29, 30, 36, 38, 39, 40, 41),
+    "truth_literal": (3,),
+    "slice_bounds": (11, 31, 42),
+    "content_equality": (15, 37),
+    "arith": (10, 12, 25, 26),
+    "fib_iter": (13, 23),
+}
+REFUSED = (1, 8, 16, 17, 18, 19, 20, 32, 33, 34, 35)
+
+
+def native_cases(cases, refused):
+    ids = [i for group in cases.values() for i in group] + list(refused)
+    if sorted(ids) != list(range(1, 43)) or not all(cases):
+        raise ProfileError("missing or duplicate native classification")
+    return {i: case for case, group in cases.items() for i in group}
+
+
+def operation(i, name, entries, cases):
     if i in SIGNATURES:
         stack = " -> ".join(" ".join(TYPES[t] for t in side) or "()" for side in SIGNATURES[i])
     else:
         stack = SPECIAL[i]
+    test = ("test_compile_and_execute_direct_native_x86_64_binaries" if i in cases
+            else "test_isolated_unsupported_operations")
     return {"id": i, "name": name, "operands_le": OPERANDS.get(i, "none"), "stack": stack,
             "entries": sorted(k for k, row in entries.items() if name in row["opcodes"]),
-            "native_support": None, "fault_contract": None,
+            "native_support": "fixture" if i in cases else "refused",
+            "native_fixture": f"test_native_aether.NativeCompilerTests.{test}/{cases.get(i, name)}",
+            "fault_contract": ("reject incomplete call, invalid target or arity mismatch"
+                               if i == 21 else None),
             "fixture": "test_stage0.SeedInventory.test_render_witness" if i == 20 else None}
 
 
@@ -103,12 +128,14 @@ def inventory(overrides=None):
         read(path)
     for module in ("seed_inventory", "aeth11", "verify_primitive", "forge_primitive"):
         read(f"tools/stage0/{module}.py")
+    cases = native_cases(NATIVE_CASES, REFUSED)
+    read("tools/stage0/test_native_aether.py")
     return {"schema": "aether.stage0.seed-inventory/v1", "sha256": hashes,
             "command": "python -B tools/stage0/seed_inventory.py", "scan": scan,
             "source_bytes": len(source), "artifact_bytes": len(data), "units": UNITS,
             "providers": {"verification": "verify_primitive.verified_program",
                           "execution": "forge_primitive.execute"},
-            "operations": [operation(i, name, scan["entrypoints"])
+            "operations": [operation(i, name, scan["entrypoints"], cases)
                            for i, name in enumerate(NAMES, 1)],
             "unmeasured": ["live_bytes", "copy_volume", "frame_depth", "wall_time", "output_size"]}
 

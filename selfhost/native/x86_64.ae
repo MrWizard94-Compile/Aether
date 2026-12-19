@@ -14,6 +14,28 @@ weave slot_bytes [borrow aeth: Bytes, start: Whole, count: Whole, slot: Whole] -
   bind tag <- octet borrow aeth at_pos
   yield same tag 4
 
+# A call occupies four bytes entirely inside its caller. Validate the
+# target row before reading result metadata or recording a relocation.
+weave valid_call [borrow aeth: Bytes, borrow tbl: Bytes, pc: Whole, limit: Whole, count: Whole] -> Truth:
+  bind mutable ok <- dim
+  bind mutable start <- 0
+  bind mutable target <- 0
+  bind mutable offset <- 0
+  bind mutable row <- 0
+  bind mutable expected <- 0
+  bind mutable actual <- 0
+  bind last <- sum pc 3
+  choose less last limit:
+    revise start <- sum pc 1
+    revise target <- unpack16 borrow aeth start
+    choose less target count:
+      revise offset <- product target 16
+      revise row <- sum offset 8
+      revise expected <- unpack32 borrow tbl row
+      revise actual <- octet borrow aeth last
+      revise ok <- same expected actual
+  yield ok
+
 export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
   bind tbl <- call rd.parse_weave_table borrow aeth
   bind tbl_len <- extent borrow tbl
@@ -48,6 +70,7 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
   bind mutable abs_p3 <- 0
   bind mutable abs_p9 <- 0
   bind mutable op <- 0
+  bind mutable valid <- dim
   bind mutable handled <- dim
   bind mutable bin_ok <- dim
   bind mutable step <- 0
@@ -98,7 +121,10 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
       revise mc_len <- extent borrow mc
       revise poke_off <- product wi 4
       revise weave_offs <- poke32 borrow weave_offs poke_off mc_len
-      revise mc <- call frame.emit_prologue borrow mc pcount slots
+      choose less slots pcount:
+        revise failed <- bright
+      otherwise:
+        revise mc <- call frame.emit_prologue borrow mc pcount slots
       revise clen4 <- product clen 4
       revise off_map <- call rd.make_zero_bytes clen4
       revise jfix <- slice borrow empty 0 0
@@ -276,36 +302,38 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
             revise pw <- pack32 tgt
             revise jfix <- fuse borrow jfix borrow pw
           choose same op 21:
-            revise handled <- bright
-            revise step <- 4
-            revise tgt <- unpack16 borrow aeth abs_p1
-            revise argc <- octet borrow aeth abs_p3
-            revise meta <- product tgt 16
-            revise meta <- sum meta 12
-            revise size <- unpack32 borrow tbl meta
-            revise meta <- sum meta 4
-            revise end_at <- unpack32 borrow tbl meta
-            revise meta <- product size 2
-            revise meta <- difference end_at meta
-            revise meta <- difference meta 9
-            revise ty <- octet borrow aeth meta
-            revise byte_top <- same ty 4
-            revise ppos <- sum mc_len 1
-            revise mc <- append borrow mc 232
-            revise pw <- pack32 0
-            revise mc <- fuse borrow mc borrow pw
-            revise pw <- pack32 ppos
-            revise cfix <- fuse borrow cfix borrow pw
-            revise pw <- pack32 tgt
-            revise cfix <- fuse borrow cfix borrow pw
-            choose less 0 argc:
-              revise arg_bytes <- product argc 8
-              revise mc <- append borrow mc 72
-              revise mc <- append borrow mc 129
-              revise mc <- append borrow mc 196
-              revise pw <- pack32 arg_bytes
+            revise valid <- call valid_call borrow aeth borrow tbl abs_pc cend wcount
+            choose valid:
+              revise handled <- bright
+              revise step <- 4
+              revise tgt <- unpack16 borrow aeth abs_p1
+              revise argc <- octet borrow aeth abs_p3
+              revise meta <- product tgt 16
+              revise meta <- sum meta 12
+              revise size <- unpack32 borrow tbl meta
+              revise meta <- sum meta 4
+              revise end_at <- unpack32 borrow tbl meta
+              revise meta <- product size 2
+              revise meta <- difference end_at meta
+              revise meta <- difference meta 9
+              revise ty <- octet borrow aeth meta
+              revise byte_top <- same ty 4
+              revise ppos <- sum mc_len 1
+              revise mc <- append borrow mc 232
+              revise pw <- pack32 0
               revise mc <- fuse borrow mc borrow pw
-            revise mc <- append borrow mc 80
+              revise pw <- pack32 ppos
+              revise cfix <- fuse borrow cfix borrow pw
+              revise pw <- pack32 tgt
+              revise cfix <- fuse borrow cfix borrow pw
+              choose less 0 argc:
+                revise arg_bytes <- product argc 8
+                revise mc <- append borrow mc 72
+                revise mc <- append borrow mc 129
+                revise mc <- append borrow mc 196
+                revise pw <- pack32 arg_bytes
+                revise mc <- fuse borrow mc borrow pw
+              revise mc <- append borrow mc 80
           choose not handled:
             revise failed <- bright
           otherwise:
