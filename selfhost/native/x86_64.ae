@@ -36,7 +36,7 @@ weave valid_call [borrow aeth: Bytes, borrow tbl: Bytes, pc: Whole, limit: Whole
       revise ok <- same expected actual
   yield ok
 
-export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
+weave lower [borrow aeth: Bytes, checked: Truth] -> Bytes:
   bind tbl <- call rd.parse_weave_table borrow aeth
   bind tbl_len <- extent borrow tbl
   bind empty <- bytes ""
@@ -103,7 +103,8 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
   bind mutable previous <- dim
   bind mutable produced <- dim
   bind mutable known <- dim
-  bind mutable uses_bytes <- dim
+  bind mutable uses_bytes <- checked
+  bind mutable checked_div <- dim
   while less wi wcount:
     choose failed:
       revise wi <- wcount
@@ -238,7 +239,16 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
               revise mc <- fuse borrow mc borrow fragment
           choose bin_ok:
             revise handled <- bright
-            revise mc <- call frame.emit_bin_tail op borrow mc
+            revise checked_div <- dim
+            choose checked:
+              revise checked_div <- less 24 op
+            choose checked_div:
+              revise mc <- call raw.checked_math op borrow mc
+            otherwise:
+              revise mc <- call frame.emit_bin_tail op borrow mc
+              choose checked:
+                choose less op 13:
+                  revise mc <- call raw.checked_math op borrow mc
           choose same op 15:
             revise handled <- bright
             revise mc <- append borrow mc 88
@@ -383,3 +393,9 @@ export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
     revise h_main <- pack32 main_off
     revise res <- fuse borrow h_main borrow mc
   yield move res
+
+export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
+  yield call lower borrow aeth dim
+
+export weave compile_checked [borrow aeth: Bytes] -> Bytes:
+  yield call lower borrow aeth bright

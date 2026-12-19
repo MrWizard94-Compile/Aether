@@ -1074,3 +1074,45 @@ limits for this fixture. They make no latency or host memory guarantee.
 The optimized 10,529-byte reader was compared across all three compilers
 on Windows and replaces the earlier hash. Revert the reader, digest and
 cost assertions together if behavior diverges.
+
+## Native result ambiguity and checked arithmetic · 19 December 2026
+
+The legacy images return guest results as process exit codes. A successful
+254 collides with the byte guard, and a POSIX exit cannot carry a signed
+64-bit value. Preserve that existing interface. To exercise the private,
+opt-in AER1 pilot on verified inputs, use
+
+```sh
+python -B tools/stage0/test_c99_vm.py --vm ./target/aether_vm --require-vm C99VmTests.test_native_whole_report_transport
+python -B tools/stage0/test_native_aether.py -v
+```
+
+Use aether_vm.exe on Windows. The Aether backend exports report_linux and
+report_windows for the migration host. Each requires a previously verified
+program in the existing native subset. No guest receives a file or OS
+capability. The trusted entry writes a single 16-byte record to redirected
+standard output. Require process success and the exact record length before
+decoding. Bytes 0–3 are ASCII AER1, 4–7 are a little-endian u32 status,
+8–15 are a little-endian signed Whole. Status zero admits every Whole.
+Status one requires the canonical fault detail 254. report_kind returns
+-1 for malformed data and success_bytes returns an empty value on any
+failure. Truncation, concatenated records, unknown versions and unknown
+status/detail combinations fail closed. A failed or incomplete write
+returns transport status 74 when the OS returns control. A signal,
+abnormal termination or missing result is also a host failure.
+
+The checked x64 wrapper owns R15 for the return stack, R14 for the bounded
+byte cursor and the carry flag at handoff. A normal checked return clears
+carry and preserves RAX. Faults restore the wrapper stack, set RAX to 254
+and set carry. Checked addition, subtraction and multiplication test signed
+overflow. Division and remainder reject zero and signed minimum divided
+by -1 before IDIV. The Linux shim writes to descriptor 1. Windows calls
+GetStdHandle, WriteFile and ExitProcess with separate shadow space and
+an explicit byte count. Neither route invokes a shell. The test compares
+both image formats, runs the local format and tests output denial.
+
+This is a narrow I02 ABI experiment. Verification rejection occurs before
+lowering. A full error taxonomy, startup, partial I/O recovery, stack and
+allocation limits, and standalone compiler execution remain open. Revert
+the native helpers, tests and related inventory count together. The
+measured backend at this step contains 44 weaves and 4,117 instructions.

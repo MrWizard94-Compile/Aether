@@ -241,6 +241,92 @@ class C99VmTests(unittest.TestCase):
                     result = execute(functions, names["scalar_step"], (b"\0", 1, op))
                     self.assertEqual(result, (b"", b""))
 
+    def test_native_whole_report_transport(self):
+        import struct
+        from forge_primitive import execute
+        from test_stage0 import literal, program, weave, whole
+        from verify_primitive import ProfileError, verified_program
+
+        vm = self._vm()
+        with tempfile.TemporaryDirectory(prefix="aether-result-") as td:
+            root = Path(td)
+            catalog, backend, guest = (root / name for name in ("catalog", "backend.aeth", "guest.aeth"))
+            catalog.write_bytes(build_project_catalog(ROOT / "native-compiler.project.json")[1])
+            subprocess.run([vm, "forge", SEED_PATH, catalog, backend, "--modules"],
+                           check=True, capture_output=True, timeout=120)
+            functions, names, _ = verified_program(backend.read_bytes())
+
+            def export(name, data):
+                symbol, = [key for key in names if key.endswith("_" + name)]
+                return execute(functions, names[symbol], (data,))
+
+            def packet(kind, value):
+                return struct.pack("<4sIq", b"AER1", kind, value)
+
+            def run_case(raw, expected):
+                plan, entries, _ = verified_program(raw)
+                if expected is None:
+                    with self.assertRaises(ProfileError):
+                        execute(plan, entries["main"], ())
+                    reference = packet(1, 254)
+                else:
+                    self.assertEqual(execute(plan, entries["main"], ()), (expected, b""))
+                    reference = packet(0, expected)
+                guest.write_bytes(raw)
+                for windows in (False, True):
+                    emitter = "report_windows" if windows else "report_linux"
+                    image = subprocess.check_output([vm, "call", backend, emitter, guest], timeout=30)
+                    self.assertTrue(image.startswith(b"MZ" if windows else b"\x7fELF"))
+                    if windows:
+                        # Resolve the import directory and both thunk tables.
+                        rva, offset = struct.unpack_from("<I4xI", image, 380)
+                        self.assertEqual(struct.unpack_from("<II", image, 296), (rva + 56, 32))
+                        self.assertEqual(struct.unpack_from("<I8xII", image, offset),
+                                         (rva + 160, rva + 88, rva + 56))
+                        for table in (56, 160):
+                            addresses = struct.unpack_from("<4Q", image, offset + table)
+                            self.assertEqual(addresses[-1], 0)
+                            self.assertEqual([image[offset + slot - rva + 2:].split(b"\0", 1)[0]
+                                              for slot in addresses[:3]],
+                                             [b"ExitProcess", b"GetStdHandle", b"WriteFile"])
+                    if windows != (os.name == "nt") or (not windows and not sys.platform.startswith("linux")):
+                        continue
+                    path = root / ("report.exe" if windows else "report")
+                    path.write_bytes(image)
+                    path.chmod(0o700)
+                    result = subprocess.run([path], cwd=root, env={}, capture_output=True, timeout=10)
+                    self.assertEqual((result.returncode, result.stdout, result.stderr), (0, reference, b""))
+                    self.assertEqual(export("report_kind", result.stdout), (int(expected is None), b""))
+                    value = b"" if expected is None else struct.pack("<q", expected)
+                    self.assertEqual(export("success_bytes", result.stdout), (value, b""))
+                    if expected == 254:
+                        with guest.open("rb") as readonly:
+                            failed = subprocess.run([path], cwd=root, env={}, stdout=readonly,
+                                                    stderr=subprocess.PIPE, timeout=10)
+                        self.assertEqual(failed.returncode, 74)
+                        self.assertEqual(guest.read_bytes(), raw)
+
+            minimum, maximum = -(1 << 63), (1 << 63) - 1
+            for value in (0, 254, 255, -1, minimum, maximum, 0x123456789ABCDEF):
+                with self.subTest(value=value):
+                    run_case(program(weave(b"main", whole(value) + b"\x09")), value)
+            for op, left, right, answer in (
+                    (10, maximum, 1, None), (11, minimum, 1, None), (12, minimum, -1, None),
+                    (25, 1, 0, None), (26, 1, 0, None), (25, minimum, -1, None), (26, minimum, -1, None),
+                    (10, maximum, 0, maximum), (11, minimum, 0, minimum), (12, -3, 5, -15),
+                    (25, -7, 3, -2), (26, -7, 3, -1), (25, 21, -1, -21)):
+                with self.subTest(op=op, left=left, right=right):
+                    body = whole(left) + whole(right) + bytes([op, 9])
+                    run_case(program(weave(b"main", b"\x15\x01\0\0\x09"), weave(b"leaf", body)), answer)
+            run_case(program(weave(b"main", literal(b"x") + whole(0) + b"\x26\x09")), None)
+            valid = packet(0, 254)
+            for bad in ([valid[:i] for i in range(16)] +
+                        [valid + b"x", b"AER2" + valid[4:], packet(2, 1), packet(1, 0),
+                         packet(1, -1), packet(1, (1 << 32) + 254), packet(256, 254)]):
+                self.assertEqual(export("report_kind", bad), (-1, b""))
+                self.assertEqual(export("success_bytes", bad), (b"", b""))
+
+
     def test_seed_two_generation_fixpoint_zero_rust_zero_python(self) -> None:
         vm = self._vm()
         seed_bytes = SEED_PATH.read_bytes()

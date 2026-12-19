@@ -269,3 +269,86 @@ export weave wrap_pe64 [main_off: Whole, borrow code: Bytes] -> Bytes:
   bind rdata_pad <- call rd.make_zero_bytes 410
   revise pe <- fuse borrow pe borrow rdata_pad
   yield move pe
+
+# Opt-in Whole result transport. Both entry shims save carry immediately
+# after the checked call. The 16-byte record is AER1, status and signed RAX.
+# A missing or short output is a transport error, never a guest result.
+export weave report_elf64 [main_off: Whole, borrow code: Bytes] -> Bytes:
+  bind head <- bytes "4883ec18e8000000000f92c10fb6c9894c24044889442408c7042441455231"
+  # write(1, rsp, 16) and return 0 on a complete write or 74 on failure.
+  bind write_body <- bytes "b801000000bf010000004889e6ba100000000f054883f810750431c0eb05b84a0000004883c418c3"
+  bind stub <- fuse borrow head borrow write_body
+  bind size <- extent borrow stub
+  bind target <- sum size main_off
+  bind delta <- difference target 9
+  bind patched <- poke32 borrow stub 5 delta
+  bind payload <- fuse borrow patched borrow code
+  yield call wrap_elf64 0 borrow payload
+
+weave result_imports [base: Whole] -> Bytes:
+  # Preserve the original ExitProcess slot at offset 56 and DLL name at
+  # offset 88. Move the lookup table to 160 so both arrays can grow.
+  bind ilt <- sum base 160
+  bind dll <- sum base 88
+  bind iat <- sum base 56
+  bind exit_name <- sum base 104
+  bind handle_name <- sum base 118
+  bind write_name <- sum base 134
+  bind mutable data <- call rd.make_zero_bytes 104
+  revise data <- poke32 borrow data 0 ilt
+  revise data <- poke32 borrow data 12 dll
+  revise data <- poke32 borrow data 16 iat
+  revise data <- poke32 borrow data 56 exit_name
+  revise data <- poke32 borrow data 64 handle_name
+  revise data <- poke32 borrow data 72 write_name
+  bind table <- slice borrow data 56 88
+  bind kernel <- bytes "4b45524e454c33322e646c6c00000000"
+  revise data <- slice borrow data 0 88
+  revise data <- fuse borrow data borrow kernel
+  bind exit_label <- bytes "00004578697450726f6365737300"
+  bind handle_label <- bytes "000047657453746448616e646c650000"
+  bind write_label <- bytes "0000577269746546696c6500"
+  revise data <- fuse borrow data borrow exit_label
+  revise data <- fuse borrow data borrow handle_label
+  revise data <- fuse borrow data borrow write_label
+  bind gap <- call rd.make_zero_bytes 14
+  revise data <- fuse borrow data borrow gap
+  revise data <- fuse borrow data borrow table
+  bind padding <- call rd.make_zero_bytes 320
+  yield fuse borrow data borrow padding
+
+export weave report_pe64 [main_off: Whole, borrow code: Bytes] -> Bytes:
+  # Reserve shadow space, the fifth argument, bytes written and the packet.
+  bind head <- bytes "4883ec58e8000000000f92c10fb6c9894c24344889442438c744243041455231"
+  bind stdout <- bytes "b9f5ffffffff1500000000"
+  bind write_body <- bytes "4889c1488d54243041b8100000004c8d4c242848c744242000000000ff1500000000"
+  bind tail <- bytes "85c0740b837c242810750431c0eb05b84a0000004883c458c3"
+  bind mutable stub <- fuse borrow head borrow stdout
+  bind handle_end <- extent borrow stub
+  revise stub <- fuse borrow stub borrow write_body
+  bind write_end <- extent borrow stub
+  revise stub <- fuse borrow stub borrow tail
+  bind size <- extent borrow stub
+  bind target <- sum size main_off
+  bind delta <- difference target 9
+  revise stub <- poke32 borrow stub 5 delta
+  bind payload <- fuse borrow stub borrow code
+  bind mutable image <- call wrap_pe64 0 borrow payload
+  # Two section headers at 328 and 368. Use the actual emitted data RVA.
+  bind base <- unpack32 borrow image 380
+  bind file_pos <- unpack32 borrow image 388
+  bind handle_slot <- sum base 64
+  bind write_slot <- sum base 72
+  bind handle_next <- sum 4128 handle_end
+  bind write_next <- sum 4128 write_end
+  bind handle_disp <- difference handle_slot handle_next
+  bind write_disp <- difference write_slot write_next
+  bind handle_patch <- sum 540 handle_end
+  bind write_patch <- sum 540 write_end
+  revise image <- poke32 borrow image handle_patch handle_disp
+  revise image <- poke32 borrow image write_patch write_disp
+  revise image <- poke32 borrow image 300 32
+  revise image <- poke32 borrow image 376 192
+  bind prefix <- slice borrow image 0 file_pos
+  bind imports <- call result_imports base
+  yield fuse borrow prefix borrow imports

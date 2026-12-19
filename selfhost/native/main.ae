@@ -31,3 +31,54 @@ export weave compile_pe64 [borrow aeth: Bytes] -> Bytes:
 
 export weave main [] -> Whole:
   yield 0
+
+weave result_image [borrow aeth: Bytes, windows: Truth] -> Bytes:
+  bind lowered <- call x64.compile_checked borrow aeth
+  bind size <- extent borrow lowered
+  bind mutable out <- bytes ""
+  bind mutable main_off <- 0
+  bind mutable code <- bytes ""
+  choose less 4 size:
+    revise main_off <- unpack32 borrow lowered 0
+    revise code <- slice borrow lowered 4 size
+    choose windows:
+      revise out <- call eb.report_pe64 main_off borrow code
+    otherwise:
+      revise out <- call eb.report_elf64 main_off borrow code
+  yield move out
+
+export weave report_windows [borrow aeth: Bytes] -> Bytes:
+  yield call result_image borrow aeth bright
+
+export weave report_linux [borrow aeth: Bytes] -> Bytes:
+  yield call result_image borrow aeth dim
+
+# AER1 uses one canonical fault payload. The 8-byte success record
+# stays in little-endian form, including negative and minimum Whole.
+export weave report_kind [borrow packet: Bytes] -> Whole:
+  bind size <- extent borrow packet
+  bind magic <- bytes "41455231"
+  bind prefix <- slice borrow packet 0 4
+  bind mutable kind <- -1
+  bind mutable status <- 0
+  bind mutable low <- 0
+  bind mutable high <- 0
+  choose same size 16:
+    choose same borrow prefix borrow magic:
+      revise status <- unpack32 borrow packet 4
+      choose same status 0:
+        revise kind <- 0
+      choose same status 1:
+        revise low <- unpack32 borrow packet 8
+        revise high <- unpack32 borrow packet 12
+        choose same low 254:
+          choose same high 0:
+            revise kind <- 1
+  yield kind
+
+export weave success_bytes [borrow packet: Bytes] -> Bytes:
+  bind kind <- call report_kind borrow packet
+  bind mutable value <- bytes ""
+  choose same kind 0:
+    revise value <- slice borrow packet 8 16
+  yield move value

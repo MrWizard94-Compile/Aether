@@ -68,7 +68,7 @@ class MigrationInventory(unittest.TestCase):
         report = migration_inventory.inventory(list_rust=check_host)
         self.assertEqual(report["counts"], {
             "python_routes": 9, "c99_routes": 4, "commands": 54, "opcodes": 42, "targets": 5, "packages": 97, "dependency_edges": 182,
-            "schemas": 25, "rust_test_declarations": 323, "python_test_functions": 214,
+            "schemas": 25, "rust_test_declarations": 323, "python_test_functions": 215,
             "projects": 46, "test_unit_references": 19, "direct_ci": 23, "ci_helpers": 55,
             "other_helpers": 17, "preview_required": 32,
         })

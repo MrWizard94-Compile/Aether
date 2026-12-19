@@ -13,13 +13,15 @@ export weave entry [offset: Whole, target: Whole] -> Bytes:
   bind rel <- pack32 delta
   bind jump <- append borrow probe 232
   bind body <- fuse borrow jump borrow rel
-  bind leave <- bytes "4c89fcc3"
+  # Ordinary returns clear carry. A guard bypasses this instruction.
+  bind leave <- bytes "4c89fcf8c3"
   yield fuse borrow body borrow leave
 
 # Every guard jumps over the same nine-byte return on success. Restore
 # the wrapper stack even if failure occurs many calls below main.
 weave guard [borrow code: Bytes] -> Bytes:
-  bind fail <- bytes "4c89fcb8fe000000c3"
+  # mov rsp,r15 / xor eax,eax / mov al,254 / stc / ret
+  bind fail <- bytes "4c89fc31c0b0fef9c3"
   yield fuse borrow code borrow fail
 
 # RAX = unsigned payload length. Reserve [u32 length, payload], push
@@ -161,3 +163,35 @@ export weave operation [op: Whole] -> Bytes:
   choose same op 42:
     revise code <- call pack_word 8
   yield move code
+
+export weave checked_math [op: Whole, borrow buf: Bytes] -> Bytes:
+  bind mutable out <- bytes ""
+  bind mutable check <- bytes ""
+  bind mutable jno <- bytes ""
+  bind mutable nonzero <- bytes ""
+  bind mutable checked <- bytes ""
+  bind mutable safe <- bytes ""
+  bind mutable test <- bytes ""
+  bind mutable guarded <- bytes ""
+  bind mutable divide <- bytes ""
+  bind mutable quotient_word <- bytes ""
+  choose less op 13:
+    # PUSH preserves the arithmetic flags. JNO skips the unwind.
+    revise jno <- bytes "7109"
+    revise check <- fuse borrow buf borrow jno
+    revise out <- call guard borrow check
+  otherwise:
+    # Reject a zero divisor and MIN / -1 before hardware IDIV.
+    revise nonzero <- bytes "5b584885db7509"
+    revise checked <- call guard borrow nonzero
+    revise safe <- bytes "4883fbff751848ba00000000000000804839d07509"
+    revise test <- fuse borrow checked borrow safe
+    revise guarded <- call guard borrow test
+    revise divide <- bytes "489948f7fb"
+    revise quotient_word <- fuse borrow guarded borrow divide
+    revise out <- fuse borrow buf borrow quotient_word
+    choose same op 25:
+      revise out <- append borrow out 80
+    otherwise:
+      revise out <- append borrow out 82
+  yield move out
