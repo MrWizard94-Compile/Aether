@@ -545,6 +545,8 @@ class SeedInventory(unittest.TestCase):
     def test_baseline(self):
         report = inventory()
         self.assertEqual(len(report["units"]), 7)
+        self.assertIn("selfhost/primitive_reader.ae", report["sha256"])
+        self.assertTrue(all(row["fault_contract"] for row in report["operations"]))
         self.assertEqual([row["id"] for row in report["operations"] if row["entries"]],
                          [i for i in range(1, 43) if i != 20])
 

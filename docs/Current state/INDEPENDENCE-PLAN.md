@@ -931,3 +931,35 @@ or changed behavior. Compare each field, inputs, diagnostics, and executed
 results on both hosts before updating the SHA-256 after a reviewed change.
 Revert the observer extension, tests and this section together. I01 stays
 open pending further inventory and independent reader checks.
+
+## I01 independent structural cross-check · 19 December 2026
+
+[The Aether primitive reader](../../selfhost/primitive_reader.ae) accepts
+immutable Bytes. It checks the closed primitive v11 envelope, names, types,
+modes, mutable flags, parameter slots, lengths, instructions, UTF-8 scalar
+encoding, calls and branch boundaries. Each 15-byte internal row holds a
+little-endian name length offset (u32), arity (u8), slots (u16), code start
+and exclusive end (u32 each). Target bits use the least significant bit
+first. Offsets in the branch operands are relative to the current weave.
+`scan_primitive` returns an instruction count or zero for structural refusal.
+`inspect_wire` counts rows only. Neither result authorizes execution.
+A host resource fault is a separate error. The existing typed verifier
+remains authoritative and no release path changed.
+
+After building the migration C99 VM as in CI, run
+
+```sh
+python -B tools/stage0/test_c99_vm.py --vm ./target/aether_vm --require-vm C99VmTests.test_aether_primitive_reader
+python -B tools/stage0/test_stage0.py SeedInventory CiInventory
+```
+
+Use the .exe suffix on Windows. The test compiles the reader from source
+using the seed. It runs the Aether procedure on both migration interpreters
+against the seed (27,204 instructions), compiled native backend (3,624)
+and reader itself. It checks truncations, bad tags, invalid Unicode,
+call targets, jumps into operands, boundary alignment and limits for
+artifact size, weave count, slot count and instructions. The inventory
+hashes the reader and observer and records operation faults separately
+from the common fuel and typed-stack checks. Revert this packet as a unit.
+The inventory is still open. Verification of effects beyond the primitive
+profile and independent execution are outside this cross-check.

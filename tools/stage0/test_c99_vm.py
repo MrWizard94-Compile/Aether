@@ -41,6 +41,98 @@ class C99VmTests(unittest.TestCase):
             self.skipTest("Compiled runtime/aether_vm executable not present on this host")
         return vm
 
+    def test_aether_primitive_reader(self):
+        from aeth11 import ProfileError, load
+        from forge_primitive import execute
+        from test_stage0 import literal, program, uint, weave, whole
+        from verify_primitive import verified_program
+
+        vm = self._vm()
+        with tempfile.TemporaryDirectory(prefix="primitive-reader-") as td:
+            root = Path(td)
+            reader = root / "reader.aeth"
+            sample = root / "sample.aeth"
+
+            def invoke(*args):
+                return subprocess.run([str(vm), *args], capture_output=True, check=True, timeout=120).stdout
+
+            invoke("forge", SEED_PATH, ROOT / "selfhost/primitive_reader.ae", reader)
+            functions, names, _ = verified_program(reader.read_bytes())
+
+            def scan(raw):
+                sample.write_bytes(raw)
+                return int(invoke("call", reader, "scan_primitive", sample))
+
+            def reference(raw):
+                values, _ = load(raw)
+                return sum(len(w.instructions) for w in values)
+
+            def local(raw):
+                answer, spoken = execute(functions, names["scan_primitive"], (raw,))
+                self.assertEqual(spoken, b"")
+                return answer
+
+            _, catalog, _, _ = build_project_catalog(ROOT / "native-compiler.project.json")
+            source, backend = root / "catalog", root / "backend.aeth"
+            source.write_bytes(catalog)
+            invoke("forge", SEED_PATH, source, backend, "--modules")
+            for path in (SEED_PATH, reader, backend):
+                with self.subTest(path=path.name):
+                    raw = path.read_bytes()
+                    self.assertEqual(scan(raw), reference(raw))
+                    self.assertEqual(local(raw), reference(raw))
+
+            def main(code):
+                return program(weave(b"main", code))
+
+            good = main(whole(42) + b"\x09")
+            for length in range(len(good)):
+                self.assertEqual(local(good[:length]), 0, length)
+            worker = weave(b"worker", whole(5) + b"\x09")
+            for raw in (good + b"\0", good[:4] + b"\x0c" + good[5:], program(worker, worker),
+                        program(weave(b"Upper", b"\x09")), program(weave(b"x", b"\x09", result=0)),
+                        program(weave(b"x", b"\x09", kind=1)), program(weave(b"x", b"\x09", effect=1)),
+                        program(weave(b"x", b"\x09", locals_=b"\x02\x02")),
+                        program(weave(b"x", b"\x09", params=b"\x02\x03", locals_=b"\x02\0")),
+                        program(weave(b"x", b"\x09", params=b"\x02\x01", locals_=b"\x01\0")),
+                        main(b""), main(b"\x03\x02"), main(b"\x05\0\0"), main(b"\x2b"),
+                        main(b"\x15\x01\0\0"), main(b"\x15\0\0\x01"), main(b"\x01\xff\xff\xff\xff"),
+                        main(b"\x17" + uint(1, 4)), main(b"\x16" + uint(5, 4)),
+                        main(b"\x17" + uint(10, 4) + literal(b"abc")),
+                        main(b"\x17" + uint(18, 4) + literal(bytes(16)))):
+                with self.subTest(raw=raw):
+                    with self.assertRaises(ProfileError):
+                        load(raw)
+                    self.assertEqual(local(raw), 0)
+                    self.assertEqual(scan(raw), 0)
+            for payload in (b"\x80", b"\xc0\xaf", b"\xe0\x9f\xbf", b"\xed\xa0\x80",
+                            b"\xf0\x80\x80\x80", b"\xf4\x90\x80\x80", b"\xf5\x80\x80\x80", b"\xe2\x82"):
+                raw = main(b"\x01" + uint(len(payload), 4) + payload)
+                self.assertEqual(local(raw), 0)
+                self.assertEqual(scan(raw), 0)
+                self.assertEqual(scan(main(literal(payload))), 1)
+            for padding in range(17):
+                code = b"\x17" + uint(10 + padding, 4) + literal(bytes(padding)) + b"\x09"
+                self.assertEqual(local(main(code)), 3)
+            for code in (literal("\x00\u0080\u0800\ud7ff\ue000\U00010000\U0010ffff"),
+                         b"\x17\0\0\0\0", b"\x15\0\0\0"):
+                self.assertEqual(scan(main(code)), reference(main(code)))
+            for count in (99999, 100000, 100001):
+                self.assertEqual(scan(main(b"\x09" * count)), count if count <= 100000 else 0)
+            for count in (255, 256, 257):
+                raw = program(*(weave(f"f{i}".encode(), b"\x09") for i in range(count)))
+                self.assertEqual(scan(raw), count if count <= 256 else 0)
+            # The call adapter has its own 1 MB file cap. Check over-limit
+            # input through the in-memory observer so its refusal is measured.
+            for size in (999999, 1000000, 1000001):
+                raw = main(literal(bytes(size - len(main(literal(b""))))))
+                self.assertEqual(len(raw), size)
+                self.assertEqual(local(raw), int(size <= 1000000))
+            for size in (1023, 1024, 1025):
+                raw = program(weave(b"main", b"\x09", locals_=b"\x02\0" * size))
+                self.assertEqual(scan(raw), int(size <= 1024))
+
+
     def test_seed_two_generation_fixpoint_zero_rust_zero_python(self) -> None:
         vm = self._vm()
         seed_bytes = SEED_PATH.read_bytes()

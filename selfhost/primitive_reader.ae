@@ -1,0 +1,386 @@
+world primitive_reader
+
+weave name_valid [borrow wire: Bytes, start: Whole, end: Whole] -> Truth:
+  bind mutable i <- start
+  bind mutable ok <- less start end
+  bind mutable c <- 0
+  bind mutable valid <- dim
+  while less i end:
+    revise c <- octet borrow wire i
+    revise valid <- same c 95
+    choose less 96 c:
+      choose less c 123:
+        revise valid <- bright
+    choose less start i:
+      choose less 47 c:
+        choose less c 58:
+          revise valid <- bright
+    choose not valid:
+      revise ok <- dim
+    revise i <- sum i 1
+  yield ok
+
+weave unique_name [borrow wire: Bytes, borrow rows: Bytes, start: Whole, end: Whole] -> Truth:
+  bind size <- extent borrow rows
+  bind name <- slice borrow wire start end
+  bind mutable pos <- 0
+  bind mutable prior <- 0
+  bind mutable length <- 0
+  bind mutable stop <- 0
+  bind mutable other <- bytes ""
+  bind mutable duplicate <- dim
+  while less pos size:
+    revise prior <- unpack32 borrow rows pos
+    revise length <- octet borrow wire prior
+    revise prior <- sum prior 1
+    revise stop <- sum prior length
+    revise other <- slice borrow wire prior stop
+    choose same borrow name borrow other:
+      revise duplicate <- bright
+    revise pos <- sum pos 15
+  yield not duplicate
+
+weave header_count [borrow wire: Bytes] -> Whole:
+  bind size <- extent borrow wire
+  bind mutable count <- 0
+  bind magic <- bytes "414554480b0000000000000000"
+  bind prefix <- slice borrow wire 0 13
+  choose same borrow prefix borrow magic:
+    choose less 14 size:
+      choose less size 1000001:
+        revise count <- unpack16 borrow wire 13
+        choose less 256 count:
+          revise count <- 0
+  yield count
+
+weave fields_valid [borrow wire: Bytes, params: Whole, arity: Whole, locals: Whole, slots: Whole] -> Truth:
+  bind mutable index <- 0
+  bind mutable pos <- locals
+  bind mutable par <- params
+  bind mutable tag <- 0
+  bind mutable flag <- 0
+  bind mutable expected <- 0
+  bind mutable mode <- 0
+  bind mutable matches <- dim
+  bind mutable failed <- less slots arity
+  while less index slots:
+    revise tag <- octet borrow wire pos
+    revise pos <- sum pos 1
+    revise flag <- octet borrow wire pos
+    revise pos <- sum pos 1
+    choose less tag 1:
+      revise failed <- bright
+    choose less 4 tag:
+      revise failed <- bright
+    choose less 1 flag:
+      revise failed <- bright
+    choose less index arity:
+      revise expected <- octet borrow wire par
+      revise par <- sum par 1
+      revise mode <- octet borrow wire par
+      revise par <- sum par 1
+      revise matches <- same tag expected
+      choose not matches:
+        revise failed <- bright
+      choose less mode 1:
+        revise failed <- bright
+      choose less 2 mode:
+        revise failed <- bright
+    revise index <- sum index 1
+  yield not failed
+
+weave read_row [borrow wire: Bytes, borrow rows: Bytes, pos: Whole] -> Bytes:
+  bind size <- extent borrow wire
+  bind length <- octet borrow wire pos
+  bind start <- sum pos 1
+  bind end <- sum start length
+  bind mutable ok <- less end size
+  choose less length 1:
+    revise ok <- dim
+  choose ok:
+    revise ok <- call name_valid borrow wire start end
+  choose ok:
+    revise ok <- call unique_name borrow wire borrow rows start end
+  bind arity <- octet borrow wire end
+  bind params <- sum end 1
+  bind pairs <- product arity 2
+  bind result_pos <- sum params pairs
+  bind locals <- sum result_pos 5
+  bind mutable cursor <- sum result_pos 1
+  bind mutable slots <- 0
+  bind mutable result_tag <- 0
+  bind mutable flags <- 0
+  bind mutable pair_size <- 0
+  bind mutable code_length <- 0
+  bind mutable code_start <- 0
+  bind mutable code_end <- 0
+  choose less size locals:
+    revise ok <- dim
+  choose ok:
+    revise result_tag <- octet borrow wire result_pos
+    choose less result_tag 1:
+      revise ok <- dim
+    choose less 4 result_tag:
+      revise ok <- dim
+    revise flags <- unpack16 borrow wire cursor
+    choose less 0 flags:
+      revise ok <- dim
+    revise cursor <- sum cursor 2
+    revise slots <- unpack16 borrow wire cursor
+    choose less 1024 slots:
+      revise ok <- dim
+    revise pair_size <- product slots 2
+    revise cursor <- sum locals pair_size
+    revise code_start <- sum cursor 4
+    choose less size code_start:
+      revise ok <- dim
+  choose ok:
+    revise ok <- call fields_valid borrow wire params arity locals slots
+    revise code_length <- unpack32 borrow wire cursor
+    revise code_end <- sum code_start code_length
+    choose less size code_end:
+      revise ok <- dim
+    choose same code_length 0:
+      revise ok <- dim
+  bind mutable row <- bytes ""
+  bind mutable field <- bytes ""
+  choose ok:
+    revise row <- pack32 pos
+    revise row <- append borrow row arity
+    revise field <- pack16 slots
+    revise row <- fuse borrow row borrow field
+    revise field <- pack32 code_start
+    revise row <- fuse borrow row borrow field
+    revise field <- pack32 code_end
+    revise row <- fuse borrow row borrow field
+  yield move row
+
+weave read_rows [borrow wire: Bytes] -> Bytes:
+  bind size <- extent borrow wire
+  bind count <- call header_count borrow wire
+  bind mutable pos <- 15
+  bind mutable index <- 0
+  bind mutable rows <- bytes ""
+  bind mutable row <- bytes ""
+  bind mutable n <- 0
+  bind mutable failed <- dim
+  while less index count:
+    revise row <- call read_row borrow wire borrow rows pos
+    revise n <- extent borrow row
+    choose same n 15:
+      revise rows <- fuse borrow rows borrow row
+      revise pos <- unpack32 borrow row 11
+    otherwise:
+      revise failed <- bright
+      revise index <- count
+    revise index <- sum index 1
+  bind exact <- same pos size
+  choose not exact:
+    revise failed <- bright
+  choose failed:
+    revise rows <- bytes ""
+  yield move rows
+
+weave inspect_wire [borrow wire: Bytes] -> Whole:
+  bind rows <- call read_rows borrow wire
+  bind n <- extent borrow rows
+  yield quotient n 15
+
+weave main [] -> Whole:
+  yield 0
+
+weave utf8_valid [borrow wire: Bytes, start: Whole, end: Whole] -> Truth:
+  bind mutable pos <- start
+  bind mutable need <- 0
+  bind mutable low <- 128
+  bind mutable high <- 191
+  bind mutable c <- 0
+  bind mutable failed <- dim
+  while less pos end:
+    revise c <- octet borrow wire pos
+    choose less 0 need:
+      choose less c low:
+        revise failed <- bright
+      choose less high c:
+        revise failed <- bright
+      revise low <- 128
+      revise high <- 191
+      revise need <- difference need 1
+    otherwise:
+      choose less 127 c:
+        choose less c 194:
+          revise failed <- bright
+        choose less 244 c:
+          revise failed <- bright
+        revise need <- 1
+        choose less 223 c:
+          revise need <- 2
+        choose less 239 c:
+          revise need <- 3
+        choose same c 224:
+          revise low <- 160
+        choose same c 237:
+          revise high <- 159
+        choose same c 240:
+          revise low <- 144
+        choose same c 244:
+          revise high <- 143
+    revise pos <- sum pos 1
+  choose less 0 need:
+    revise failed <- bright
+  yield not failed
+
+weave next_offset [borrow wire: Bytes, borrow rows: Bytes, slots: Whole, pos: Whole, end: Whole] -> Whole:
+  bind op <- octet borrow wire pos
+  bind arg <- sum pos 1
+  bind mutable after <- arg
+  bind mutable ok <- less 0 op
+  bind mutable value <- 0
+  bind mutable cursor <- 0
+  bind mutable arity <- 0
+  bind mutable count <- 0
+  bind mutable text <- same op 1
+  bind mutable literal <- text
+  choose less 42 op:
+    revise ok <- dim
+  choose same op 24:
+    revise literal <- bright
+  choose literal:
+    revise after <- sum arg 4
+    choose less end after:
+      revise ok <- dim
+    otherwise:
+      revise value <- unpack32 borrow wire arg
+      revise cursor <- after
+      revise after <- sum cursor value
+      choose less end after:
+        revise ok <- dim
+      otherwise:
+        choose text:
+          revise ok <- call utf8_valid borrow wire cursor after
+  choose same op 2:
+    revise after <- sum arg 8
+  choose same op 3:
+    revise after <- sum arg 1
+    revise value <- octet borrow wire arg
+    choose less 1 value:
+      revise ok <- dim
+  choose less 3 op:
+    choose less op 8:
+      revise after <- sum arg 2
+      choose less end after:
+        revise ok <- dim
+      otherwise:
+        revise value <- unpack16 borrow wire arg
+        revise ok <- less value slots
+  choose same op 21:
+    revise after <- sum arg 3
+    choose less end after:
+      revise ok <- dim
+    otherwise:
+      revise value <- unpack16 borrow wire arg
+      revise cursor <- product value 15
+      revise cursor <- sum cursor 4
+      revise arity <- octet borrow rows cursor
+      revise cursor <- sum arg 2
+      revise count <- octet borrow wire cursor
+      revise ok <- same arity count
+  choose same op 22:
+    revise after <- sum arg 4
+  choose same op 23:
+    revise after <- sum arg 4
+  choose less end after:
+    revise ok <- dim
+  choose not ok:
+    revise after <- -1
+  yield after
+
+weave boundary_set [borrow bits: Bytes, target: Whole] -> Truth:
+  bind offset <- quotient target 8
+  bind mutable value <- octet borrow bits offset
+  bind mutable shifts <- remainder target 8
+  while less 0 shifts:
+    revise value <- quotient value 2
+    revise shifts <- difference shifts 1
+  bind bit <- remainder value 2
+  yield same bit 1
+
+weave check_code [borrow wire: Bytes, borrow rows: Bytes, base: Whole, budget: Whole] -> Whole:
+  bind slot_pos <- sum base 5
+  bind slots <- unpack16 borrow rows slot_pos
+  bind start_pos <- sum base 7
+  bind start <- unpack32 borrow rows start_pos
+  bind end_pos <- sum base 11
+  bind end <- unpack32 borrow rows end_pos
+  bind length <- difference end start
+  bind mutable cursor <- start
+  bind mutable count <- 0
+  bind mutable bits <- bytes ""
+  bind mutable jumps <- bytes ""
+  bind mutable chunk <- 0
+  bind mutable mask <- 1
+  bind mutable bit_pos <- start
+  bind mutable op <- 0
+  bind mutable arg <- 0
+  bind mutable target <- 0
+  bind mutable offset <- bytes ""
+  bind mutable failed <- dim
+  while less cursor end:
+    while less bit_pos cursor:
+      revise mask <- product mask 2
+      choose same mask 256:
+        revise bits <- append borrow bits chunk
+        revise mask <- 1
+        revise chunk <- 0
+      revise bit_pos <- sum bit_pos 1
+    revise chunk <- sum chunk mask
+    revise op <- octet borrow wire cursor
+    revise arg <- sum cursor 1
+    revise cursor <- call next_offset borrow wire borrow rows slots cursor end
+    revise count <- sum count 1
+    choose less budget count:
+      revise failed <- bright
+    choose less cursor 0:
+      revise failed <- bright
+    otherwise:
+      choose less 21 op:
+        choose less op 24:
+          revise target <- unpack32 borrow wire arg
+          choose less target length:
+            revise offset <- pack32 target
+            revise jumps <- fuse borrow jumps borrow offset
+          otherwise:
+            revise failed <- bright
+    choose failed:
+      revise cursor <- end
+  revise bits <- append borrow bits chunk
+  bind jump_bytes <- extent borrow jumps
+  bind mutable i <- 0
+  bind mutable found <- dim
+  while less i jump_bytes:
+    revise target <- unpack32 borrow jumps i
+    revise found <- call boundary_set borrow bits target
+    choose not found:
+      revise failed <- bright
+    revise i <- sum i 4
+  choose failed:
+    revise count <- -1
+  yield count
+
+weave scan_primitive [borrow wire: Bytes] -> Whole:
+  bind rows <- call read_rows borrow wire
+  bind size <- extent borrow rows
+  bind mutable base <- 0
+  bind mutable total <- 0
+  bind mutable remaining <- 100000
+  bind mutable n <- 0
+  while less base size:
+    revise n <- call check_code borrow wire borrow rows base remaining
+    choose less n 1:
+      revise total <- 0
+      revise base <- size
+    otherwise:
+      revise remaining <- difference remaining n
+      revise total <- sum total n
+      revise base <- sum base 15
+  yield total

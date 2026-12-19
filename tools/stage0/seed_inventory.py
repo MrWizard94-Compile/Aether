@@ -80,6 +80,33 @@ def native_cases(cases, refused):
     return {i: case for case, group in cases.items() for i in group}
 
 
+# Every instruction can exhaust fuel. Stack signatures are verified before
+# dispatch; these are the additional per-operation failure conditions.
+FAULTS = {
+    **{i: "no additional fault after typed verification" for i in (13, 15, 17, 29)},
+    **{i: "out-of-range index returns -1" for i in (18, 30)},
+    1: "UTF-8, literal extent, live payload", 2: "truncated signed Whole",
+    3: "noncanonical Truth", 4: "local index or repeated initialization",
+    5: "local index, unavailable value or live payload", 6: "local index or unavailable value",
+    7: "local index, unavailable or immutable value", 8: "work, diagnostic or live limit",
+    9: "wrong result type or non-singleton stack",
+    **{i: "signed Whole overflow" for i in (10, 11, 12)},
+    14: "unequal operand types or work limit", 20: "unrenderable type or live limit",
+    21: "incomplete call, target, arity, argument types or frame limit",
+    22: "bad instruction boundary or missing fallthrough", 23: "bad instruction boundary",
+    24: "literal extent or live payload", 25: "zero divisor or signed quotient overflow",
+    26: "zero divisor or signed quotient overflow", 28: "bad octet, work, value or live limit",
+    33: "invalid UTF-8, work or live limit", 34: "work limit",
+    35: "noncanonical decimal or Whole overflow",
+    **{i: "work, value or live limit" for i in (16, 27)},
+    **{i: "work or live limit" for i in (19, 31, 32)},
+    **{i: "unsigned width or live limit" for i in (36, 37)},
+    **{i: "index or width outside value" for i in (38, 39)},
+    **{i: "index, unsigned width, work or live limit" for i in (40, 41)},
+    42: "live limit",
+}
+
+
 def operation(i, name, entries, cases):
     if i in SIGNATURES:
         stack = " -> ".join(" ".join(TYPES[t] for t in side) or "()" for side in SIGNATURES[i])
@@ -91,8 +118,7 @@ def operation(i, name, entries, cases):
             "entries": sorted(k for k, row in entries.items() if name in row["opcodes"]),
             "native_support": "fixture" if i in cases else "refused",
             "native_fixture": f"test_native_aether.NativeCompilerTests.{test}/{cases.get(i, name)}",
-            "fault_contract": ("reject incomplete call, invalid target or arity mismatch"
-                               if i == 21 else None),
+            "fault_contract": FAULTS[i],
             "fixture": "test_stage0.SeedInventory.test_render_witness" if i == 20 else None}
 
 
@@ -130,14 +156,19 @@ def inventory(overrides=None):
         read(f"tools/stage0/{module}.py")
     cases = native_cases(NATIVE_CASES, REFUSED)
     read("tools/stage0/test_native_aether.py")
+    read("tools/stage0/seed_workloads.py")
+    read("selfhost/primitive_reader.ae")
+    read("tools/stage0/test_c99_vm.py")
     return {"schema": "aether.stage0.seed-inventory/v1", "sha256": hashes,
             "command": "python -B tools/stage0/seed_inventory.py", "scan": scan,
             "source_bytes": len(source), "artifact_bytes": len(data), "units": UNITS,
-            "providers": {"verification": "verify_primitive.verified_program",
+            "providers": {"structural_cross_check": "primitive_reader.scan_primitive",
+                          "verification": "verify_primitive.verified_program",
                           "execution": "forge_primitive.execute"},
             "operations": [operation(i, name, scan["entrypoints"], cases)
                            for i, name in enumerate(NAMES, 1)],
-            "unmeasured": ["live_bytes", "copy_volume", "frame_depth", "wall_time", "output_size"]}
+            "workloads": "python -B tools/stage0/seed_workloads.py --allocations",
+            "unmeasured": ["native allocator footprint", "physical copy bytes", "host peak RSS"]}
 
 
 if __name__ == "__main__":
