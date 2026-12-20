@@ -1605,3 +1605,27 @@ source, Unicode source, bundle and module results (323, 3, 84 and 85).
 Rejected input, invalid UTF-8, over-limit input and I/O failures also
 passed. Two invocations of one image do not establish a two-generation
 native host rebuild. I07 through I11 remain open.
+
+## Standalone verified native emission · 20 December 2026
+
+Select --entry emit in the migration builder. The executable accepts
+AETH on stdin and writes a same-platform AEG1 guest executable to
+stdout on success. No submitted bytes execute in the emitter. Treat
+the resulting image as untrusted. An accepted program is not a grant
+to execute it. Require exit zero and a complete binary write.
+
+The builder links the verified reader and backend. The reader checks
+the full immutable input before a tail jump to the backend. Restore
+the input and scratch registers on both paths. Rejection returns 65.
+A checked fault, unsupported lowering or invalid image header returns
+70. I/O errors use the compiler adapter. The backend starts reclamation
+at 16 MiB free to accommodate intermediate copies of machine code.
+PE padding and imports now accumulate separately before one final fuse.
+Active scratch remains 32 MiB. This is a bounded native lowering route.
+It does not implement a verified interpreter or replace the full CLI.
+
+The Windows isolated compiler test compares every output to the
+migration reference before executing any of the generated programs.
+It includes the full seed, current backend, bundle, modules, Unicode
+and arithmetic, plus truncated and ill-typed inputs. Revert the linked
+entries, builder route, frame threshold and test together to roll back.

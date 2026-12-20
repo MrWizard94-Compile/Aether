@@ -96,9 +96,9 @@ weave verifier_image [borrow aeth: Bytes, windows: Truth, capacity: Whole, work:
     revise main_off <- unpack32 borrow lowered 0
     revise code <- slice borrow lowered 4 size
     choose windows:
-      revise out <- call verifier_pe64 main_off borrow code capacity dim
+      revise out <- call verifier_pe64 main_off borrow code capacity dim dim
     otherwise:
-      revise out <- call verifier_elf64 main_off borrow code capacity dim
+      revise out <- call verifier_elf64 main_off borrow code capacity dim dim
   yield move out
 
 export weave verifier_windows [borrow aeth: Bytes] -> Bytes:
@@ -164,12 +164,12 @@ weave verifier_code [main_off: Whole, borrow code: Bytes, windows: Truth, capaci
   revise stub <- poke32 borrow stub patch delta
   yield fuse borrow stub borrow code
 
-weave verifier_elf64 [main_off: Whole, borrow code: Bytes, capacity: Whole, compiler: Truth] -> Bytes:
+weave verifier_elf64 [main_off: Whole, borrow code: Bytes, capacity: Whole, compiler: Truth, native: Truth] -> Bytes:
   bind payload <- call verifier_code main_off borrow code dim capacity
   bind mutable image <- bytes ""
   bind mutable stub <- bytes ""
   choose compiler:
-    revise stub <- call io.writer dim borrow payload
+    revise stub <- call io.writer dim native borrow payload
     revise image <- call eb.wrap_elf64 0 borrow stub
   otherwise:
     revise image <- call eb.report_elf64 0 borrow payload bright
@@ -229,12 +229,12 @@ weave fix_slot [borrow image: Bytes, start: Whole, offset: Whole, target: Whole]
   bind delta <- difference target next_rva
   yield poke32 borrow image patch delta
 
-weave verifier_pe64 [main_off: Whole, borrow code: Bytes, capacity: Whole, compiler: Truth] -> Bytes:
+weave verifier_pe64 [main_off: Whole, borrow code: Bytes, capacity: Whole, compiler: Truth, native: Truth] -> Bytes:
   bind payload <- call verifier_code main_off borrow code bright capacity
   bind mutable image <- bytes ""
   bind mutable stub <- bytes ""
   choose compiler:
-    revise stub <- call io.writer bright borrow payload
+    revise stub <- call io.writer bright native borrow payload
     revise image <- call eb.wrap_pe64 0 borrow stub
   otherwise:
     revise image <- call eb.report_pe64 0 borrow payload bright
@@ -344,9 +344,9 @@ weave compiler_image [borrow request: Bytes, windows: Truth] -> Bytes:
     revise main_off <- unpack32 borrow lowered 0
     revise code <- slice borrow lowered 4 length
     choose windows:
-      revise out <- call verifier_pe64 main_off borrow code 33554432 bright
+      revise out <- call verifier_pe64 main_off borrow code 33554432 bright dim
     otherwise:
-      revise out <- call verifier_elf64 main_off borrow code 33554432 bright
+      revise out <- call verifier_elf64 main_off borrow code 33554432 bright dim
   yield move out
 
 export weave compiler_windows [borrow request: Bytes] -> Bytes:
@@ -354,3 +354,19 @@ export weave compiler_windows [borrow request: Bytes] -> Bytes:
 
 export weave compiler_linux [borrow request: Bytes] -> Bytes:
   yield call compiler_image borrow request dim
+
+export weave linker_windows [borrow request: Bytes] -> Bytes:
+  bind code <- call io.link borrow request bright
+  bind size <- extent borrow code
+  bind mutable out <- bytes ""
+  choose less 0 size:
+    revise out <- call verifier_pe64 0 borrow code 33554432 bright bright
+  yield move out
+
+export weave linker_linux [borrow request: Bytes] -> Bytes:
+  bind code <- call io.link borrow request dim
+  bind size <- extent borrow code
+  bind mutable out <- bytes ""
+  choose less 0 size:
+    revise out <- call verifier_elf64 0 borrow code 33554432 bright bright
+  yield move out

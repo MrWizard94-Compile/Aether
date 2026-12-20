@@ -79,6 +79,38 @@ class C99VmTests(unittest.TestCase):
                 self.assertEqual(proc.stderr, b"")
                 return proc.stdout
 
+            emitter = tool("emit")
+            guest = root / ("guest.exe" if windows else "guest")
+            from test_stage0 import program, weave, whole
+
+            # Verify before emission. A structural match alone would let
+            # the wrong main signature or an empty return stack through.
+            bad_main = program(weave(b"main", whole(42) + b"\x09", result=1))
+            for invalid in (b"", b"bad", SEED_PATH.read_bytes()[:-1], bad_main,
+                            program(weave(b"main", b"\x09"))):
+                self.assertEqual(run(emitter, invalid, 65), b"")
+
+            catalog = build_project_catalog(ROOT / "native-compiler.project.json")[1]
+            manifest = root / "catalog"
+            manifest.write_bytes(catalog)
+            backend = root / "backend.aeth"
+            subprocess.run([vm, "forge", SEED_PATH, manifest, backend, "--modules"],
+                           capture_output=True, check=True, timeout=120)
+            verified_program(backend.read_bytes())
+
+            def emit_and_run(candidate, expected):
+                raw = root / "input.aeth"
+                raw.write_bytes(candidate)
+                reference = subprocess.check_output(
+                    [vm, "call", backend, "guest_" + platform, raw], timeout=120)
+                image = run(emitter, candidate)
+                self.assertEqual(image, reference)
+                self.assertTrue(image.startswith(b"MZ" if windows else b"\x7fELF"))
+                guest.write_bytes(image)
+                guest.chmod(0o700)
+                self.assertEqual(run(guest, b""), b"AEG1" + bytes(4)
+                                 + expected.to_bytes(8, "little", signed=True) + bytes(4))
+
             compiler = tool("compile")
             checker = tool("verify")
             source = SEED_SOURCE_PATH.read_bytes()
@@ -87,6 +119,7 @@ class C99VmTests(unittest.TestCase):
                 self.assertEqual(candidate, SEED_PATH.read_bytes())
                 _, _, count = verified_program(candidate)
                 self.assertEqual(run(checker, candidate), b"AEV1" + bytes(4) + count.to_bytes(8, "little"))
+            emit_and_run(candidate, 0)
             self.assertIn(b"AE-SEED-005", run(compiler, b"", 65))
             self.assertIn(b"AE-SEED-006", run(compiler, b"bad", 65))
             for bad in (b"\xff", source + b"\xed\xa0\x80"):
@@ -110,7 +143,7 @@ class C99VmTests(unittest.TestCase):
                             '  bind value <- "a\u03a9\U0001f600"\n  yield measure borrow value\n').encode(), (), 3),
                 (bundle, (ROOT / "examples/seed-bundle-fanin.aeb").read_bytes(), ("--bundle",), 84),
                 (modules, (ROOT / "examples/seed-modules-general.aem").read_bytes(), ("--modules",), 85),
-                (modules, build_project_catalog(ROOT / "native-compiler.project.json")[1], ("--modules",), None),
+                (modules, catalog, ("--modules",), None),
             )
             for index, (path, data, flags, expected) in enumerate(cases):
                 with self.subTest(tool=path.name, case=index):
@@ -125,6 +158,7 @@ class C99VmTests(unittest.TestCase):
                     self.assertEqual(run(checker, candidate), b"AEV1" + bytes(4) + count.to_bytes(8, "little"))
                     if expected is not None:
                         self.assertEqual(execute(functions, names["main"], ()), (expected, b""))
+                    emit_and_run(candidate, expected if expected is not None else 0)
             self.assertEqual(list(isolated.iterdir()), [])
 
     def test_aether_primitive_reader(self):

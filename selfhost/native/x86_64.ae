@@ -11,7 +11,8 @@ weave lower [borrow aeth: Bytes, checked: Truth, mode: Whole, work: Whole, diagn
   bind input <- less 0 mode
   bind mutable validate <- bytes ""
   choose less 1 mode:
-    revise validate <- call tx.unary 33
+    choose less mode 5:
+      revise validate <- call tx.unary 33
   bind tbl_len <- extent borrow tbl
   bind empty <- bytes ""
   bind mutable mc <- slice borrow empty 0 0
@@ -105,7 +106,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, mode: Whole, work: Whole, diagn
       revise clen <- difference cend cstart
       choose compiler:
         revise collector <- extent borrow mc
-        revise fragment <- call frame.collector borrow aeth cstart slots
+        revise fragment <- call frame.collector borrow aeth cstart slots mode
         revise mc <- fuse borrow mc borrow fragment
       revise mc_len <- extent borrow mc
       revise poke_off <- product wi 4

@@ -15,10 +15,9 @@ export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Trut
     revise probe <- bytes "4989e76a004154fc"
   # Per invocation, R9D is available frames, R10D shared instructions.
   bind mutable limits <- bytes "660fefd241b94000000041ba00e1f505"
-  # Only the seed Text entry has a validation prefix. Match the
+  # Both seed and backend tools use the compiler work limit and
   # compiler's 250 million instructions, retaining the 64-frame cap.
-  bind prefix <- extent borrow validate
-  choose less 0 prefix:
+  choose less 34359738368 work:
     revise limits <- bytes "660fefd241b94000000041ba80b2e60e"
   # The verifier input pointer is already on the stack. R12 now holds
   # the remaining byte-work budget for the duration of the guest call.

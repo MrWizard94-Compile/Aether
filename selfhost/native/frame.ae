@@ -165,12 +165,16 @@ export weave reclaim [returns_bytes: Truth] -> Bytes:
   yield fuse borrow tail borrow release
 
 # Compiler loops can outlive the arena. Only collect at an empty operand
-# stack with <=8 MiB free. RSP+8 holds the frame's original cursor.
+# stack at the free-space threshold. RSP+8 holds the frame's original cursor.
 # Walk signed offsets of initialized handle slots, skipping literals and
 # caller storage. Stage copies above R13 before moving them back together.
 # Keep the ASCII proof only for a relocated copy of the proven handle.
-export weave collector [borrow aeth: Bytes, start: Whole, slots: Whole] -> Bytes:
+export weave collector [borrow aeth: Bytes, start: Whole, slots: Whole, mode: Whole] -> Bytes:
   bind mutable code <- bytes "488d8500000000488d5424084839d0750e4c89e84c29f0483d000080007601c34c8b5c24084c89ef660fefdb488d1d000000004863034883c30485c074474801e8488b304c39de72ea4c39f673e58b0e4883c1044889fa4c29ea4c01da4c8d040a4d39e8771648891066480f7ed04839c6750566480f6edaf3a4ebb74c89fc31c0b0fef9c34889f94c29e94c89ee4c89dff3a44989fe660f6fd3c3"
+  # The backend builds large immutable code buffers between backedges.
+  # Leave 16 MiB free for those copies, retaining 8 MiB for seed tools.
+  choose less 4 mode:
+    revise code <- poke32 borrow code 25 16777216
   bind more <- sum slots 1
   bind pairs <- quotient more 2
   bind rounded <- product pairs 2

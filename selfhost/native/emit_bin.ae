@@ -234,7 +234,9 @@ export weave wrap_pe64 [main_off: Whole, borrow code: Bytes] -> Bytes:
   revise pe <- fuse borrow pe borrow code
   bind text_pad_n <- difference text_raw_sz text_vsize
   bind text_pad <- call rd.make_zero_bytes text_pad_n
-  revise pe <- fuse borrow pe borrow text_pad
+  # Build the trailing padding and import section separately. Appending
+  # each field directly would copy the entire executable at every step.
+  bind mutable tail <- move text_pad
   bind ilt_rva <- sum rdata_rva 40
   bind hn_rva <- sum rdata_rva 72
   bind kname_rva <- sum rdata_rva 88
@@ -243,31 +245,32 @@ export weave wrap_pe64 [main_off: Whole, borrow code: Bytes] -> Bytes:
   bind id_fw <- pack32 0
   bind id_nm <- pack32 kname_rva
   bind id_iat <- pack32 iat_rva
-  revise pe <- fuse borrow pe borrow id_ilt
-  revise pe <- fuse borrow pe borrow id_ts
-  revise pe <- fuse borrow pe borrow id_fw
-  revise pe <- fuse borrow pe borrow id_nm
-  revise pe <- fuse borrow pe borrow id_iat
+  revise tail <- fuse borrow tail borrow id_ilt
+  revise tail <- fuse borrow tail borrow id_ts
+  revise tail <- fuse borrow tail borrow id_fw
+  revise tail <- fuse borrow tail borrow id_nm
+  revise tail <- fuse borrow tail borrow id_iat
   bind id_zero <- call rd.make_zero_bytes 20
-  revise pe <- fuse borrow pe borrow id_zero
+  revise tail <- fuse borrow tail borrow id_zero
   bind ilt_e <- pack64 hn_rva
   bind null64 <- pack64 0
-  revise pe <- fuse borrow pe borrow ilt_e
-  revise pe <- fuse borrow pe borrow null64
-  revise pe <- fuse borrow pe borrow ilt_e
-  revise pe <- fuse borrow pe borrow null64
+  revise tail <- fuse borrow tail borrow ilt_e
+  revise tail <- fuse borrow tail borrow null64
+  revise tail <- fuse borrow tail borrow ilt_e
+  revise tail <- fuse borrow tail borrow null64
   bind hn_hint <- pack16 0
   bind hn_str <- bytes "4578697450726f63657373"
   bind hn_z <- call rd.make_zero_bytes 3
-  revise pe <- fuse borrow pe borrow hn_hint
-  revise pe <- fuse borrow pe borrow hn_str
-  revise pe <- fuse borrow pe borrow hn_z
+  revise tail <- fuse borrow tail borrow hn_hint
+  revise tail <- fuse borrow tail borrow hn_str
+  revise tail <- fuse borrow tail borrow hn_z
   bind kn_str <- bytes "4b45524e454c33322e646c6c"
   bind kn_z <- call rd.make_zero_bytes 2
-  revise pe <- fuse borrow pe borrow kn_str
-  revise pe <- fuse borrow pe borrow kn_z
+  revise tail <- fuse borrow tail borrow kn_str
+  revise tail <- fuse borrow tail borrow kn_z
   bind rdata_pad <- call rd.make_zero_bytes 410
-  revise pe <- fuse borrow pe borrow rdata_pad
+  revise tail <- fuse borrow tail borrow rdata_pad
+  revise pe <- fuse borrow pe borrow tail
   yield move pe
 
 # Opt-in Whole result transport. Both entry shims save carry immediately
