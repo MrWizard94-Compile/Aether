@@ -84,7 +84,7 @@ export weave emit_rbp_mem [borrow buf: Bytes, is_store: Truth, disp32: Whole] ->
     revise out <- append borrow out 80
   yield move out
 
-export weave emit_prologue [borrow buf: Bytes, pcount: Whole, slots: Whole] -> Bytes:
+export weave emit_prologue [borrow buf: Bytes, pcount: Whole, slots: Whole, clear: Truth] -> Bytes:
   bind n <- extent borrow buf
   bind mutable out <- slice borrow buf 0 n
   revise out <- append borrow out 85
@@ -100,6 +100,14 @@ export weave emit_prologue [borrow buf: Bytes, pcount: Whole, slots: Whole] -> B
     revise out <- append borrow out 129
     revise out <- append borrow out 236
     revise out <- fuse borrow out borrow p_fb
+  bind fill <- bytes "4889e731c0b9"
+  bind words <- product half 2
+  bind count <- pack32 words
+  bind zero <- bytes "f348ab"
+  choose clear:
+    revise out <- fuse borrow out borrow fill
+    revise out <- fuse borrow out borrow count
+    revise out <- fuse borrow out borrow zero
   bind mutable pi <- 0
   bind mutable rev_i <- 0
   bind mutable sdisp <- 0
@@ -153,5 +161,49 @@ export weave reclaim [returns_bytes: Truth] -> Bytes:
     # even on overlap because the destination never exceeds the source.
     revise tail <- bytes "415b4c39d8721c4c39f073174889c64c89df8b084883c1044c89d8fcf3a44989feeb034d89de"
   # Only a normal checked return restores one frame. Fuel is shared.
-  bind release <- bytes "41ffc1"
+  bind release <- bytes "660fefd241ffc1"
   yield fuse borrow tail borrow release
+
+# Compiler loops can outlive the arena. Only collect at an empty operand
+# stack with <=8 MiB free. RSP+8 holds the frame's original cursor.
+# Walk signed offsets of initialized handle slots, skipping literals and
+# caller storage. Stage copies above R13 before moving them back together.
+# Keep the ASCII proof only for a relocated copy of the proven handle.
+export weave collector [borrow aeth: Bytes, start: Whole, slots: Whole] -> Bytes:
+  bind mutable code <- bytes "488d8500000000488d5424084839d0750e4c89e84c29f0483d000080007601c34c8b5c24084c89ef660fefdb488d1d000000004863034883c30485c074474801e8488b304c39de72ea4c39f673e58b0e4883c1044889fa4c29ea4c01da4c8d040a4d39e8771648891066480f7ed04839c6750566480f6edaf3a4ebb74c89fc31c0b0fef9c34889f94c29e94c89ee4c89dff3a44989fe660f6fd3c3"
+  bind more <- sum slots 1
+  bind pairs <- quotient more 2
+  bind rounded <- product pairs 2
+  bind cursor <- call slot_disp rounded
+  revise code <- poke32 borrow code 3 cursor
+  revise code <- poke32 borrow code 47 104
+  bind span <- product slots 2
+  bind base <- difference start 4
+  bind mutable pos <- difference base span
+  bind mutable i <- 0
+  bind mutable tag <- 0
+  bind mutable keep <- dim
+  bind mutable disp <- 0
+  bind mutable word <- pack32 0
+  while less i slots:
+    revise tag <- octet borrow aeth pos
+    revise keep <- same tag 1
+    choose same tag 4:
+      revise keep <- bright
+    choose keep:
+      revise disp <- call slot_disp i
+      revise word <- pack32 disp
+      revise code <- fuse borrow code borrow word
+    revise i <- sum i 1
+    revise pos <- sum pos 2
+  revise word <- pack32 0
+  yield fuse borrow code borrow word
+
+export weave safepoint [borrow mc: Bytes, target: Whole] -> Bytes:
+  bind n <- extent borrow mc
+  bind next <- sum n 5
+  bind dist <- difference next target
+  bind delta <- difference 4294967296 dist
+  bind word <- pack32 delta
+  bind out <- append borrow mc 232
+  yield fuse borrow out borrow word

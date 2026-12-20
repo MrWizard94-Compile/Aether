@@ -2,6 +2,7 @@ world aether_native_main
 
 import unit "selfhost/native/x86_64.ae" as x64
 import unit "selfhost/native/emit_bin.ae" as eb
+import unit "selfhost/native/compiler_io.ae" as io
 import unit "selfhost/native/aeth_reader.ae" as rd
 
 export weave compile_elf64 [borrow aeth: Bytes] -> Bytes:
@@ -95,9 +96,9 @@ weave verifier_image [borrow aeth: Bytes, windows: Truth, capacity: Whole, work:
     revise main_off <- unpack32 borrow lowered 0
     revise code <- slice borrow lowered 4 size
     choose windows:
-      revise out <- call verifier_pe64 main_off borrow code capacity
+      revise out <- call verifier_pe64 main_off borrow code capacity dim
     otherwise:
-      revise out <- call verifier_elf64 main_off borrow code capacity
+      revise out <- call verifier_elf64 main_off borrow code capacity dim
   yield move out
 
 export weave verifier_windows [borrow aeth: Bytes] -> Bytes:
@@ -163,9 +164,15 @@ weave verifier_code [main_off: Whole, borrow code: Bytes, windows: Truth, capaci
   revise stub <- poke32 borrow stub patch delta
   yield fuse borrow stub borrow code
 
-weave verifier_elf64 [main_off: Whole, borrow code: Bytes, capacity: Whole] -> Bytes:
+weave verifier_elf64 [main_off: Whole, borrow code: Bytes, capacity: Whole, compiler: Truth] -> Bytes:
   bind payload <- call verifier_code main_off borrow code dim capacity
-  bind image <- call eb.report_elf64 0 borrow payload bright
+  bind mutable image <- bytes ""
+  bind mutable stub <- bytes ""
+  choose compiler:
+    revise stub <- call io.writer dim borrow payload
+    revise image <- call eb.wrap_elf64 0 borrow stub
+  otherwise:
+    revise image <- call eb.report_elf64 0 borrow payload bright
   bind size <- extent borrow image
   bind total <- sum size 112
   bind mutable prefix <- slice borrow image 0 120
@@ -181,6 +188,8 @@ weave verifier_elf64 [main_off: Whole, borrow code: Bytes, capacity: Whole] -> B
   revise extra <- poke32 borrow extra 16 6291456
   revise extra <- poke32 borrow extra 24 6291456
   revise extra <- poke32 borrow extra 40 34603008
+  choose compiler:
+    revise extra <- poke32 borrow extra 40 68157440
   revise extra <- poke32 borrow extra 48 4096
   revise extra <- poke32 borrow extra 56 1685382481
   revise extra <- poke32 borrow extra 60 6
@@ -220,15 +229,26 @@ weave fix_slot [borrow image: Bytes, start: Whole, offset: Whole, target: Whole]
   bind delta <- difference target next_rva
   yield poke32 borrow image patch delta
 
-weave verifier_pe64 [main_off: Whole, borrow code: Bytes, capacity: Whole] -> Bytes:
+weave verifier_pe64 [main_off: Whole, borrow code: Bytes, capacity: Whole, compiler: Truth] -> Bytes:
   bind payload <- call verifier_code main_off borrow code bright capacity
-  bind mutable image <- call eb.report_pe64 0 borrow payload bright
+  bind mutable image <- bytes ""
+  bind mutable stub <- bytes ""
+  choose compiler:
+    revise stub <- call io.writer bright borrow payload
+    revise image <- call eb.wrap_pe64 0 borrow stub
+  otherwise:
+    revise image <- call eb.report_pe64 0 borrow payload bright
   bind base <- unpack32 borrow image 380
   bind file_pos <- unpack32 borrow image 388
   bind displacement <- unpack32 borrow image 549
-  bind start <- sum displacement 553
+  bind mutable start <- sum displacement 553
   bind buffer <- sum base 4096
   bind handle_slot <- sum base 64
+  bind write_slot <- sum base 72
+  choose compiler:
+    revise start <- sum 544 209
+    revise image <- call fix_slot borrow image 544 140 handle_slot
+    revise image <- call fix_slot borrow image 544 169 write_slot
   bind read_slot <- sum base 80
   bind error_slot <- sum base 88
   revise image <- call fix_slot borrow image start 7 buffer
@@ -237,10 +257,13 @@ weave verifier_pe64 [main_off: Whole, borrow code: Bytes, capacity: Whole] -> By
   revise image <- call fix_slot borrow image start 70 error_slot
   # Leave the on-disk imports at 512 bytes. Reserve zero-filled memory
   # after their first page in the writable, non-executable section.
-  bind total <- sum base 34607104
+  bind mutable reserve <- 34607104
+  choose compiler:
+    revise reserve <- 68161536
+  bind total <- sum base reserve
   revise image <- poke32 borrow image 144 total
   revise image <- poke32 borrow image 300 48
-  revise image <- poke32 borrow image 376 34607104
+  revise image <- poke32 borrow image 376 reserve
   bind prefix <- slice borrow image 0 file_pos
   bind imports <- call verifier_imports base
   yield fuse borrow prefix borrow imports
@@ -303,3 +326,31 @@ export weave guest_windows [borrow aeth: Bytes] -> Bytes:
 
 export weave guest_linux [borrow aeth: Bytes] -> Bytes:
   yield call guest_image borrow aeth dim
+
+# Request = entry selector (2 source, 3 bundle, 4 modules) and trusted seed.
+weave compiler_image [borrow request: Bytes, windows: Truth] -> Bytes:
+  bind mode <- octet borrow request 0
+  bind size <- extent borrow request
+  bind seed <- slice borrow request 1 size
+  bind mutable lowered <- bytes ""
+  bind mutable code <- bytes ""
+  bind mutable out <- bytes ""
+  bind mutable main_off <- 0
+  choose less 1 mode:
+    choose less mode 5:
+      revise lowered <- call x64.lower_compiler borrow seed mode
+  bind length <- extent borrow lowered
+  choose less 4 length:
+    revise main_off <- unpack32 borrow lowered 0
+    revise code <- slice borrow lowered 4 length
+    choose windows:
+      revise out <- call verifier_pe64 main_off borrow code 33554432 bright
+    otherwise:
+      revise out <- call verifier_elf64 main_off borrow code 33554432 bright
+  yield move out
+
+export weave compiler_windows [borrow request: Bytes] -> Bytes:
+  yield call compiler_image borrow request bright
+
+export weave compiler_linux [borrow request: Bytes] -> Bytes:
+  yield call compiler_image borrow request dim

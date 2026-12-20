@@ -1549,3 +1549,59 @@ returned zero with an empty AEG1 payload. This tests native startup.
 Actual compiler entry calls require a separate input and output adapter.
 Restore the checked entry, directory, dispatch and seed fixture together
 to revert this change.
+
+## Native seed entry points · 20 December 2026
+
+Build each migration tool with Python 3 and a trusted local C99 VM.
+For example, from the repository root on Windows, choose a fresh ignored output
+path for each command.
+
+```powershell
+py -3.14 -B tools/stage0/build_verifier.py --vm target/aether_vm.exe --platform windows --entry compile --output target/compile.exe
+py -3.14 -B tools/stage0/build_verifier.py --vm target/aether_vm.exe --platform windows --entry verify --output target/verify.exe
+```
+
+Use compile_bundle for a bundle and compile_modules for a **serialized
+catalog**. A project manifest still requires catalog construction. Select
+linux to emit ELF64. The builder checks the seed and reader digests and
+verifies the backend. The three compiler adapters lower the pinned seed
+only. The verifier remains the default. Keep binaries outside source
+control.
+
+Each compiler reads at most 1,000,000 bytes of UTF-8 from stdin. Use
+binary streams. On exit 0 stdout is a candidate v11 artifact. Require a
+separate verifier pass before use. Its AEV1 report must have status zero,
+a positive instruction count, exactly 16 bytes and process exit zero.
+Exit 65 indicates oversized input or a seed rejection. The latter sends
+the raw seed diagnostics to stderr. Exit 70 includes malformed UTF-8,
+checked faults and invalid output headers. Read failures and detected
+short or failed writes return 74. Discard all bytes on failure. No
+atomic installation or product front-end veto is provided here.
+
+The compiler has 250 million guest instructions, 256 GiB of byte work
+and 64 frames. Each compiler image reserves 1 MiB for input, 32 MiB
+active scratch and a separate 32 MiB staging area for relocation. All
+three are writable and non-executable. The seed exceeded active scratch
+while scanning its own source. At unconditional backedges with an empty
+operand stack and at most 8 MiB left, copy frame-local Text and Bytes
+through staging. Zero local slots before parameter assignment. Skip
+literal and caller addresses. Aliases and moved slots may retain extra
+copies. Fail closed if the retained set does not fit. Relocation costs
+are outside guest byte accounting. The verifier keeps its original
+arena and budgets.
+
+A full UTF-8 scan can prove that a large immutable value is ASCII. Only
+then may glyph, cut and seek use byte offsets for scalar positions.
+Reset the cached handle on entry and frame return, and update or clear
+it on relocation. Revert the selector, adapter, frame, Text, project
+membership, builder and tests together to roll back these entry points.
+
+C99VmTests.test_native_seed_compilers raises the reviewed Python test
+count to 218. On Windows, fresh processes with empty PATH and an empty
+working directory reproduced the 113,752-byte seed twice, compiled the
+native backend catalog to identical AETH as the migration VM and passed
+standalone verification. The reference interpreter checked the new
+source, Unicode source, bundle and module results (323, 3, 84 and 85).
+Rejected input, invalid UTF-8, over-limit input and I/O failures also
+passed. Two invocations of one image do not establish a two-generation
+native host rebuild. I07 through I11 remain open.

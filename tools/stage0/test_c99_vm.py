@@ -41,6 +41,92 @@ class C99VmTests(unittest.TestCase):
             self.skipTest("Compiled runtime/aether_vm executable not present on this host")
         return vm
 
+    @unittest.skipUnless(os.name == "nt" or sys.platform.startswith("linux"), "x64 PE or ELF")
+    def test_native_seed_compilers(self):
+        from build_verifier import build
+        from forge_primitive import execute
+        from verify_primitive import verified_program
+
+        vm = self._vm().resolve()
+        windows = os.name == "nt"
+        platform = "windows" if windows else "linux"
+        with tempfile.TemporaryDirectory(prefix="native-seed-") as td:
+            root = Path(td)
+            isolated = root / "empty"
+            isolated.mkdir()
+            env = {"PATH": ""}
+            if windows:
+                env["SystemRoot"] = os.environ["SystemRoot"]
+
+            def tool(entry):
+                image = build(vm, platform, entry)
+                if entry != "verify":
+                    offset = 376 if windows else 160
+                    self.assertEqual(int.from_bytes(image[offset:offset + 4], "little"),
+                                     (65 << 20) + (4096 if windows else 0))
+                path = root / (entry + (".exe" if windows else ""))
+                path.write_bytes(image)
+                path.chmod(0o700)
+                return path
+
+            def run(path, data, status=0):
+                proc = subprocess.run([path], input=data, capture_output=True, timeout=180,
+                                      cwd=isolated, env=env)
+                self.assertEqual(proc.returncode, status, proc.stderr[:256])
+                if status:
+                    self.assertEqual(proc.stdout, b"")
+                    return proc.stderr
+                self.assertEqual(proc.stderr, b"")
+                return proc.stdout
+
+            compiler = tool("compile")
+            checker = tool("verify")
+            source = SEED_SOURCE_PATH.read_bytes()
+            for _ in range(2):
+                candidate = run(compiler, source)
+                self.assertEqual(candidate, SEED_PATH.read_bytes())
+                _, _, count = verified_program(candidate)
+                self.assertEqual(run(checker, candidate), b"AEV1" + bytes(4) + count.to_bytes(8, "little"))
+            self.assertIn(b"AE-SEED-005", run(compiler, b"", 65))
+            self.assertIn(b"AE-SEED-006", run(compiler, b"bad", 65))
+            for bad in (b"\xff", source + b"\xed\xa0\x80"):
+                self.assertEqual(run(compiler, bad, 70), b"")
+            self.assertEqual(run(compiler, b"x" * 1000001, 65), b"")
+
+            with (root / "write-only").open("wb") as sink:
+                proc = subprocess.run([compiler], stdin=sink, capture_output=True, timeout=15,
+                                      cwd=isolated, env=env)
+                self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (74, b"", b""))
+            with (root / "write-only").open("rb") as source_handle:
+                proc = subprocess.run([compiler], input=b"bad", stdout=subprocess.PIPE,
+                                      stderr=source_handle, cwd=isolated, env=env, timeout=15)
+                self.assertEqual((proc.returncode, proc.stdout), (74, b""))
+
+            bundle = tool("compile_bundle")
+            modules = tool("compile_modules")
+            cases = (
+                (compiler, b"world witness\n\nweave main [] -> Whole:\n  yield product 17 19\n", (), 323),
+                (compiler, ('world unicode_case\n\nweave main [] -> Whole:\n'
+                            '  bind value <- "a\u03a9\U0001f600"\n  yield measure borrow value\n').encode(), (), 3),
+                (bundle, (ROOT / "examples/seed-bundle-fanin.aeb").read_bytes(), ("--bundle",), 84),
+                (modules, (ROOT / "examples/seed-modules-general.aem").read_bytes(), ("--modules",), 85),
+                (modules, build_project_catalog(ROOT / "native-compiler.project.json")[1], ("--modules",), None),
+            )
+            for index, (path, data, flags, expected) in enumerate(cases):
+                with self.subTest(tool=path.name, case=index):
+                    src = root / "source"
+                    src.write_bytes(data)
+                    ref = root / f"reference{index}.aeth"
+                    subprocess.run([vm, "forge", SEED_PATH, src, ref, *flags],
+                                   check=True, capture_output=True, timeout=120)
+                    candidate = run(path, data)
+                    self.assertEqual(candidate, ref.read_bytes())
+                    functions, names, count = verified_program(candidate)
+                    self.assertEqual(run(checker, candidate), b"AEV1" + bytes(4) + count.to_bytes(8, "little"))
+                    if expected is not None:
+                        self.assertEqual(execute(functions, names["main"], ()), (expected, b""))
+            self.assertEqual(list(isolated.iterdir()), [])
+
     def test_aether_primitive_reader(self):
         from aeth11 import ProfileError, load
         from forge_primitive import execute

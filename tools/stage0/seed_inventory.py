@@ -26,7 +26,7 @@ EXPECTED = {
     "compile_modules": (76, 4, SEED_OPS),
 }
 UNITS = {f"selfhost/native/{name}.ae": role for role, names in (
-    ("main", ["main"]), ("lib", ["aeth_reader", "emit_bin", "bytes", "text", "frame", "x86_64"]),
+    ("main", ["main"]), ("lib", ["aeth_reader", "emit_bin", "bytes", "compiler_io", "text", "frame", "x86_64"]),
     ("test", ["test"])) for name in names}
 
 

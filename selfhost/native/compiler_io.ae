@@ -1,0 +1,26 @@
+world aether_native_compiler_io
+
+# The stdin stub sits between this wrapper and the checked entry.
+# Its extra return address puts the capture count at RSP+56 and the
+# first diagnostic byte at RSP+60. Reserve 64 KiB plus call space.
+export weave writer [windows: Truth, borrow input_code: Bytes] -> Bytes:
+  bind mutable head <- bytes "b9100000004881ec00100000c6042400e2f34883ec58c744243800000000e800000000"
+  # Input statuses 1, 2 and 3 exit with 70, 65 and 74 respectively.
+  bind status <- bytes "85c97421b84600000083f901740fb84100000083f9027405b84a0000004881c458000100c3"
+  # Diagnostics always take precedence. Without diagnostics require
+  # a 15..1000000 byte AETH v11 candidate before selecting stdout.
+  bind mutable select_output <- bytes "8b7c243885ff752b8b3883ff0f724681ff40420f00773e8178044145544875358078080b752f488d700431dbb901000000eb0f488d74243cbb41000000b902000000"
+  bind mutable write_body <- bytes "89fa89cfb8010000000f0539d0"
+  choose windows:
+    revise select_output <- bytes "8b7c243885ff752b8b3883ff0f726681ff40420f00775e8178044145544875558078080b754f488d700431dbb9f5ffffffeb0f488d74243cbb41000000b9f4ffffff"
+    # RSI payload, EDI length, EBX exit code. GetStdHandle then WriteFile.
+    revise write_body <- bytes "ff15000000004889c14889f24189f84c8d4c242848c744242000000000ff150000000085c074138b44242839f8"
+  bind finish <- bytes "750b89d8eb0cb846000000eb05b84a0000004881c458000100c3"
+  revise head <- fuse borrow head borrow status
+  revise head <- fuse borrow head borrow select_output
+  revise head <- fuse borrow head borrow write_body
+  revise head <- fuse borrow head borrow finish
+  bind size <- extent borrow head
+  bind delta <- difference size 35
+  revise head <- poke32 borrow head 31 delta
+  yield fuse borrow head borrow input_code

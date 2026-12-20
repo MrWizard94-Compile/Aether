@@ -1,4 +1,4 @@
-"""Migration-only builder for the pinned Aether stdin verifier."""
+"""Migration-only builder for the pinned Aether stdin verifier and compiler entry points."""
 from hashlib import sha256
 from pathlib import Path
 import argparse
@@ -10,8 +10,11 @@ from seed_inventory import PINS, READER_SHA256
 from verify_primitive import verified_program
 
 
-def build(vm: Path, platform: str) -> bytes:
-    """Generate a checker from project sources only. Never lower stdin."""
+COMPILERS = {"compile": 2, "compile_bundle": 3, "compile_modules": 4}
+
+
+def build(vm: Path, platform: str, entry: str = "verify") -> bytes:
+    """Lower only a verified reader or the pinned compiler seed."""
     magic = {"linux": b"\x7fELF", "windows": b"MZ"}[platform]
     vm = vm.resolve(strict=True)
 
@@ -34,9 +37,15 @@ def build(vm: Path, platform: str) -> bytes:
         catalog.write_bytes(build_project_catalog(ROOT / "native-compiler.project.json")[1])
         invoke("forge", seed, catalog, backend, "--modules")
         verified_program(backend.read_bytes())
-        image = invoke("call", backend, "verifier_" + platform, reader)
+        if entry == "verify":
+            image = invoke("call", backend, "verifier_" + platform, reader)
+        else:
+            verified_program(raw)
+            request = root / "compiler.request"
+            request.write_bytes(bytes([COMPILERS[entry]]) + raw)
+            image = invoke("call", backend, "compiler_" + platform, request)
         if not image.startswith(magic):
-            raise ValueError("native verifier emission failed")
+            raise ValueError("native tool emission failed")
         return image
 
 
@@ -45,8 +54,9 @@ def main():
     parser.add_argument("--vm", type=Path, required=True)
     parser.add_argument("--platform", choices=("windows", "linux"), required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--entry", choices=("verify", *COMPILERS), default="verify")
     args = parser.parse_args()
-    image = build(args.vm, args.platform)
+    image = build(args.vm, args.platform, args.entry)
     with args.output.open("xb") as stream:
         stream.write(image)
     if args.platform == "linux":

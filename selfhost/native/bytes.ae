@@ -3,7 +3,7 @@ world aether_native_bytes
 # Private x64 ABI. The wrapper owns a 128 KiB monotonic arena for one
 # invocation. Probe each stack page for Windows. R15 saves the original
 # return slot and R14 advances from the low end toward that slot.
-export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Truth, work: Whole] -> Bytes:
+export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Truth, work: Whole, borrow validate: Bytes] -> Bytes:
   bind mutable probe <- bytes "4989e74d89fdb9200000004881ec00100000c6042400e2f34989e6fc"
   # Checked entries reserve R15-8 for a shared leaf's return address.
   # Keep the arena at exactly 128 KiB below this private slot.
@@ -14,7 +14,12 @@ export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Trut
     # Push the argument after preserving the unwind slot.
     revise probe <- bytes "4989e76a004154fc"
   # Per invocation, R9D is available frames, R10D shared instructions.
-  bind limits <- bytes "41b94000000041ba00e1f505"
+  bind mutable limits <- bytes "660fefd241b94000000041ba00e1f505"
+  # Only the seed Text entry has a validation prefix. Match the
+  # compiler's 250 million instructions, retaining the 64-frame cap.
+  bind prefix <- extent borrow validate
+  choose less 0 prefix:
+    revise limits <- bytes "660fefd241b94000000041ba80b2e60e"
   # The verifier input pointer is already on the stack. R12 now holds
   # the remaining byte-work budget for the duration of the guest call.
   bind set_work <- bytes "49bc"
@@ -23,6 +28,7 @@ export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Trut
     revise probe <- fuse borrow probe borrow limits
     revise probe <- fuse borrow probe borrow set_work
     revise probe <- fuse borrow probe borrow budget
+    revise probe <- fuse borrow probe borrow validate
   bind n <- extent borrow probe
   bind next <- sum offset n
   bind after <- sum next 5

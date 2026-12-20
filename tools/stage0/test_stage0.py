@@ -68,7 +68,7 @@ class MigrationInventory(unittest.TestCase):
         report = migration_inventory.inventory(list_rust=check_host)
         self.assertEqual(report["counts"], {
             "python_routes": 9, "c99_routes": 4, "commands": 54, "opcodes": 42, "targets": 5, "packages": 97, "dependency_edges": 182,
-            "schemas": 25, "rust_test_declarations": 323, "python_test_functions": 217,
+            "schemas": 25, "rust_test_declarations": 323, "python_test_functions": 218,
             "projects": 46, "test_unit_references": 19, "direct_ci": 23, "ci_helpers": 56,
             "other_helpers": 17, "preview_required": 32, "preview_sources": 3284, "preview_support": 131,
         })
@@ -707,7 +707,7 @@ class CliInventory(unittest.TestCase):
 class SeedInventory(unittest.TestCase):
     def test_baseline(self):
         report = inventory()
-        self.assertEqual(len(report["units"]), 8)
+        self.assertEqual(len(report["units"]), 9)
         self.assertEqual([row["id"] for row in report["operations"] if row["guest_output_fixture"]], [8])
         self.assertEqual([row["id"] for row in report["operations"] if row["checked_text_fixture"]],
                          [1, 16, 17, 18, 19, 20, 32, 33, 34, 35])

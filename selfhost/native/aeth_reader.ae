@@ -43,15 +43,22 @@ weave is_main_name [borrow aeth: Bytes, name_off: Whole, nlen: Whole] -> Truth:
             revise ok <- bright
   yield ok
 
-weave is_verifier [borrow aeth: Bytes, pos: Whole, nlen: Whole] -> Truth:
+weave entry_matches [borrow aeth: Bytes, pos: Whole, nlen: Whole, mode: Whole] -> Truth:
   bind end <- sum pos nlen
   bind stop <- sum end 4
   bind signature <- slice borrow aeth pos stop
   # verify_primitive plus arity 1, Bytes, borrow, Whole
-  bind expected <- bytes "7665726966795f7072696d697469766501040202"
+  bind mutable expected <- bytes "7665726966795f7072696d697469766501040202"
+  # Compiler entries take borrowed Text and return Bytes.
+  choose same mode 2:
+    revise expected <- bytes "636f6d70696c6501010204"
+  choose same mode 3:
+    revise expected <- bytes "636f6d70696c655f62756e646c6501010204"
+  choose same mode 4:
+    revise expected <- bytes "636f6d70696c655f6d6f64756c657301010204"
   yield same borrow signature borrow expected
 
-export weave select_table [borrow aeth: Bytes, verifier: Truth] -> Bytes:
+export weave select_table [borrow aeth: Bytes, mode: Whole] -> Bytes:
   bind total <- extent borrow aeth
   bind empty <- bytes ""
   bind mutable failed <- dim
@@ -140,8 +147,8 @@ export weave select_table [borrow aeth: Bytes, verifier: Truth] -> Bytes:
         choose less total need:
           revise failed <- bright
         otherwise:
-          choose verifier:
-            revise is_m <- call is_verifier borrow aeth pos nlen
+          choose less 0 mode:
+            revise is_m <- call entry_matches borrow aeth pos nlen mode
           otherwise:
             revise is_m <- call is_main_name borrow aeth pos nlen
           choose is_m:
@@ -213,7 +220,7 @@ export weave select_table [borrow aeth: Bytes, verifier: Truth] -> Bytes:
   yield move out
 
 export weave parse_weave_table [borrow aeth: Bytes] -> Bytes:
-  yield call select_table borrow aeth dim
+  yield call select_table borrow aeth 0
 
 # A call occupies four bytes entirely inside its caller. Validate the
 # target row before reading result metadata or recording a relocation.

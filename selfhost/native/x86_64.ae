@@ -6,8 +6,12 @@ import unit "selfhost/native/bytes.ae" as raw
 import unit "selfhost/native/text.ae" as tx
 import unit "selfhost/native/frame.ae" as frame
 
-weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, diagnostics: Truth] -> Bytes:
-  bind tbl <- call rd.select_table borrow aeth verifier
+weave lower [borrow aeth: Bytes, checked: Truth, mode: Whole, work: Whole, diagnostics: Truth] -> Bytes:
+  bind tbl <- call rd.select_table borrow aeth mode
+  bind input <- less 0 mode
+  bind mutable validate <- bytes ""
+  choose less 1 mode:
+    revise validate <- call tx.unary 33
   bind tbl_len <- extent borrow tbl
   bind empty <- bytes ""
   bind mutable mc <- slice borrow empty 0 0
@@ -26,6 +30,8 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
   bind mutable row_off <- 0
   bind mutable off_p <- 0
   bind mutable pcount <- 0
+  bind compiler <- less 1 mode
+  bind mutable collector <- 0
   bind mutable slots <- 0
   bind mutable cstart <- 0
   bind mutable cend <- 0
@@ -97,6 +103,10 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
       revise off_p <- sum row_off 12
       revise cend <- unpack32 borrow tbl off_p
       revise clen <- difference cend cstart
+      choose compiler:
+        revise collector <- extent borrow mc
+        revise fragment <- call frame.collector borrow aeth cstart slots
+        revise mc <- fuse borrow mc borrow fragment
       revise mc_len <- extent borrow mc
       revise poke_off <- product wi 4
       revise weave_offs <- poke32 borrow weave_offs poke_off mc_len
@@ -105,7 +115,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
       otherwise:
         choose checked:
           revise mc <- fuse borrow mc borrow frame_check
-        revise mc <- call frame.emit_prologue borrow mc pcount slots
+        revise mc <- call frame.emit_prologue borrow mc pcount slots compiler
         choose checked:
           revise mc <- fuse borrow mc borrow saved_cursor
           revise meta <- product slots 2
@@ -265,12 +275,8 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
                   revise mc <- call raw.checked_math op borrow mc
           choose same op 15:
             revise handled <- bright
-            revise mc <- append borrow mc 88
-            revise mc <- append borrow mc 72
-            revise mc <- append borrow mc 131
-            revise mc <- append borrow mc 240
-            revise mc <- append borrow mc 1
-            revise mc <- append borrow mc 80
+            revise fragment <- bytes "584883f00150"
+            revise mc <- fuse borrow mc borrow fragment
           choose same op 9:
             revise produced <- dim
             revise handled <- bright
@@ -278,11 +284,8 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
             choose checked:
               revise fragment <- call frame.reclaim returns_bytes
               revise mc <- fuse borrow mc borrow fragment
-            revise mc <- append borrow mc 72
-            revise mc <- append borrow mc 137
-            revise mc <- append borrow mc 236
-            revise mc <- append borrow mc 93
-            revise mc <- append borrow mc 195
+            revise fragment <- bytes "4889ec5dc3"
+            revise mc <- fuse borrow mc borrow fragment
           choose same op 23:
             revise produced <- dim
             revise handled <- bright
@@ -291,6 +294,10 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
             revise valid <- call rd.branch_ok borrow aeth cstart cend tgt
             choose not valid:
               revise failed <- bright
+            choose compiler:
+              choose less tgt rel_pc:
+                revise mc <- call frame.safepoint borrow mc collector
+                revise mc_len <- extent borrow mc
             revise ppos <- sum mc_len 1
             revise mc <- append borrow mc 233
             revise pw <- pack32 0
@@ -308,12 +315,8 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
             choose not valid:
               revise failed <- bright
             revise ppos <- sum mc_len 6
-            revise mc <- append borrow mc 88
-            revise mc <- append borrow mc 72
-            revise mc <- append borrow mc 133
-            revise mc <- append borrow mc 192
-            revise mc <- append borrow mc 15
-            revise mc <- append borrow mc 132
+            revise fragment <- bytes "584885c00f84"
+            revise mc <- fuse borrow mc borrow fragment
             revise pw <- pack32 0
             revise mc <- fuse borrow mc borrow pw
             revise pw <- pack32 ppos
@@ -338,9 +341,8 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
               revise cfix <- fuse borrow cfix borrow pw
               choose less 0 argc:
                 revise arg_bytes <- product argc 8
-                revise mc <- append borrow mc 72
-                revise mc <- append borrow mc 129
-                revise mc <- append borrow mc 196
+                revise fragment <- bytes "4881c4"
+                revise mc <- fuse borrow mc borrow fragment
                 revise pw <- pack32 arg_bytes
                 revise mc <- fuse borrow mc borrow pw
               revise mc <- append borrow mc 80
@@ -387,7 +389,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
     revise main_off <- unpack32 borrow weave_offs m4
     choose uses_bytes:
       revise mc_len <- extent borrow mc
-      revise fragment <- call raw.entry mc_len main_off verifier checked work
+      revise fragment <- call raw.entry mc_len main_off input checked work borrow validate
       revise mc <- fuse borrow mc borrow fragment
       revise main_off <- mc_len
     choose checked:
@@ -399,13 +401,16 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
   yield move res
 
 export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
-  yield call lower borrow aeth dim dim 0 dim
+  yield call lower borrow aeth dim 0 0 dim
 
 export weave compile_checked [borrow aeth: Bytes] -> Bytes:
-  yield call lower borrow aeth bright dim 34359738368 dim
+  yield call lower borrow aeth bright 0 34359738368 dim
 
 export weave lower_verifier [borrow aeth: Bytes, work: Whole] -> Bytes:
-  yield call lower borrow aeth bright bright work dim
+  yield call lower borrow aeth bright 1 work dim
 
 export weave lower_guest [borrow aeth: Bytes] -> Bytes:
-  yield call lower borrow aeth bright dim 34359738368 bright
+  yield call lower borrow aeth bright 0 34359738368 bright
+
+export weave lower_compiler [borrow aeth: Bytes, mode: Whole] -> Bytes:
+  yield call lower borrow aeth bright mode 274877906944 bright

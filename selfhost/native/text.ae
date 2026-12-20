@@ -29,9 +29,20 @@ weave scan [] -> Bytes:
   revise code <- fuse borrow code borrow limits
   revise code <- fuse borrow code borrow advance
   revise code <- fuse borrow code borrow fault
-  yield fuse borrow code borrow finish
+  revise code <- fuse borrow code borrow finish
+  # XMM2 caches a single validated, immutable ASCII handle. A full
+  # scalar count equal to its byte length proves the ASCII fast path.
+  # Entry and every frame rewind clear it before address reuse.
+  bind mutable fast <- bytes "66480f7ed04839f0751b8b0e4189cb48c7c0ffffffff4839cf73050fb6443e04e900000000"
+  bind save <- bytes "56"
+  bind cache <- bytes "5e81f90010000072093b0e750566480f6ed6"
+  bind mutable slow <- fuse borrow save borrow code
+  revise slow <- fuse borrow slow borrow cache
+  bind size <- extent borrow slow
+  revise fast <- poke32 borrow fast 33 size
+  yield fuse borrow fast borrow slow
 
-weave unary [op: Whole] -> Bytes:
+export weave unary [op: Whole] -> Bytes:
   bind mutable start <- bytes "488b342448c7c7ffffffff"
   bind body <- call scan
   bind mutable finish <- bytes ""
@@ -120,7 +131,9 @@ weave scalar_cut [] -> Bytes:
   revise code <- call raw.debit borrow code
   # RSI advances from RDI to RCX. Skip continuation bytes, pushing
   # the byte offsets for the existing unmetered subrange operation.
-  bind source <- bytes "488b34248b0e4883c6044889f74801f14829da"
+  # When the original scalar count equals the byte length both clamped
+  # indices already are byte offsets. Bypass both prefix walks.
+  bind source <- bytes "488b34243b0e75045352eb518b0e4883c6044889f74801f14829da"
   bind left <- bytes "4885db741548ffc64839ce730d8a0624c03c8074f048ffcb75eb4889f04829f850"
   bind right <- bytes "4885d2741548ffc64839ce730d8a0624c03c8074f048ffca75eb4889f04829f850"
   bind copy <- call raw.operation 31 dim
@@ -174,7 +187,7 @@ weave scalar_seek [] -> Bytes:
   revise code <- call raw.debit borrow code
   # RDI holds needle data, R8 its byte count. Advance RSI over whole
   # UTF-8 scalars to the first candidate. Empty needle returns start.
-  bind first <- bytes "5f5e448b074883c7048b164883c6044801f24889d84885db741748ffc64839d6730f8a0e80e1c080f98074ee48ffcb75e94d85c07432"
+  bind first <- bytes "5f5e448b074883c7048b164883c6044801f24889d83b4efc75054801deeb1c4885db741748ffc64839d6730f8a0e80e1c080f98074ee48ffcb75e94d85c07432"
   # Require enough bytes before REPE CMPSB. Restore both cursors,
   # then count one scalar and skip its continuation bytes on mismatch.
   bind compare <- bytes "4a8d0c064839d1772256574c89c1f3a65f5e741e48ffc048ffc64839d6730c8a1e80e3c080fb8074eeebd548c7c0ffffffff50"
