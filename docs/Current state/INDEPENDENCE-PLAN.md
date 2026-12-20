@@ -1302,3 +1302,19 @@ and no nonempty Bytes literals. Encoded sizes exclude the opcode and
 length prefix for literals and include them for code. The scanner test
 includes a four-byte scalar and a separate uncalled nine-byte literal.
 Revert the scanner fields and matching assertions together.
+
+## I01 preview input closure · 19 December 2026
+
+The combined migration report now compares tracked paths with all files in
+the five trees used by the preview packager before hashing them. It checks
+3,154 documentation files, 61 examples, 39 standard library files, 25
+schemas and two seed files. Three direct copies bring this to 3,284 source
+assets, including 131 support scripts. It lists the release CLI, metadata
+and checksums separately as generated outputs. A hidden extra file or a
+missing tracked file fails the controls. Investigate differences before
+updating counts. Do not remove local files to satisfy this check.
+
+Use PreviewInventory.test_host_preview_and_rollback for a disposable real
+stage and recovery. It adds two fixture files, so expect two more entries
+than a clean preview. The source inventory does not attest installed
+content. Revert preview_sources, the count assertions and fixtures together.

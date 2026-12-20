@@ -230,6 +230,29 @@ def environment_sites(rust, c_source):
             "limits": ["reviewed source forms only", "implicit tool and OS environment unmeasured"]}
 
 
+def preview_sources(root, paths, policy):
+    """Reconcile tracked release inputs with the trees the packager copies."""
+    folders = set(policy["trees"])
+    tracked = {path for path in paths if path.partition("/")[0] in folders}
+    actual = {file.relative_to(root).as_posix()
+              for name in folders for file in preview_inventory.files(root / name)}
+    if tracked != actual:
+        raise ValueError(f"preview tree drift: {sorted(tracked ^ actual)[:5]}")
+    copies = {name: source for name, source in policy["copies"].items()
+              if name != preview_inventory.CLI}
+    if not set(copies.values()) <= paths or copies.keys() & actual:
+        raise ValueError("untracked or duplicate preview copy")
+    sources = {**{name: name for name in actual}, **copies}
+    generated = sorted([preview_inventory.CLI, *policy["generated"]])
+    if sources.keys() & set(generated) or not set(policy["required"]) <= sources.keys() | set(generated):
+        raise ValueError("preview source and generated membership mismatch")
+    assets = {name: preview_inventory.digest(root / source) for name, source in sorted(sources.items())}
+    return {"source_sha256": assets, "generated": generated,
+            "support": ci_inventory.support(assets),
+            "trees": dict(Counter(name.partition("/")[0] for name in tracked)),
+            "owner": "I17", "evidence": "source only, run PreviewInventory for staging"}
+
+
 def inventory(*, list_rust=False):
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT, timeout=30)
     paths = set(tracked.decode("utf-8").rstrip("\0").split("\0"))
@@ -253,6 +276,7 @@ def inventory(*, list_rust=False):
     ci = ci_inventory.inventory()
     cargo = cargo_inventory.inventory(cargo_inventory.inputs())
     preview = preview_inventory.policy(ROOT)
+    assets = preview_sources(ROOT, paths, preview)
     schema = protocols({p: read(p) for p in paths if p.startswith("schemas/")})
     rust = {p: read(p) for p in paths if p.endswith(".rs")}
     names = rust_declarations(rust)
@@ -284,7 +308,8 @@ def inventory(*, list_rust=False):
               "python_test_functions": sum(map(len, tests.values())),
               "projects": len(projects), "test_unit_references": sum(map(len, projects.values())),
               "direct_ci": len(ci["direct"]), "ci_helpers": len(ci["helpers"]),
-              "other_helpers": len(extra), "preview_required": len(preview["required"])}
+              "other_helpers": len(extra), "preview_required": len(preview["required"]),
+              "preview_sources": len(assets["source_sha256"]), "preview_support": len(assets["support"])}
     listed = None
     if list_rust:
         listing = subprocess.check_output(
@@ -296,7 +321,7 @@ def inventory(*, list_rust=False):
             "stage_zero": stage, "rust_accepted_wire": accepted, "primitive_wire": 11, "schema_tags": schema,
             "rust_tests": names, "cargo_listed": listed, "python_test_functions": tests,
             "project_test_units": projects, "routes": migration(cli["routes"]),
-            "auxiliary_owners": AUXILIARY, "seed": seed, "native": cli["native_tools"],
+            "preview_inputs": assets, "auxiliary_owners": AUXILIARY, "seed": seed, "native": cli["native_tools"],
             "cargo": cargo, "cargo_exits": cargo_exits(cargo, rust), "ci": ci, "preview": preview,
             "command": "python -B tools/stage0/migration_inventory.py" + (" --list-rust" if list_rust else ""),
             "limits": ["source declarations include helpers", "listing is not execution",
