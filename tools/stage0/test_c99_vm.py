@@ -431,6 +431,12 @@ class C99VmTests(unittest.TestCase):
             def main(code):
                 return program(weave(b"main", code + b"\x09"))
 
+            # Whole-seed code-size regression. Only lower the reviewed
+            # compiler. This exercises its main entry, not a forge call.
+            from seed_inventory import PINS
+            seed_bytes = SEED_PATH.read_bytes()
+            self.assertEqual(sha256(seed_bytes).hexdigest(), PINS["seed/aether_seed.aeth"])
+            check(seed_bytes, 0, b"", speak=False)
             check(main(whole(-1)), -1, b"", speak=False)
             check(main(literal("") + b"\x08" + whole(254)), 254, b"")
             text = "line\n\0\u20ac\U00010000"

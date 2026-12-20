@@ -218,3 +218,46 @@ export weave capture [] -> Bytes:
   bind copy <- bytes "41894748498d7c174c4883c604f3a4"
   revise code <- fuse borrow code borrow bounded
   yield fuse borrow code borrow copy
+
+# Checked lowering keeps 36 u32 offsets ahead of the growing image.
+# The directory is removed after relocation. On first use, branch over
+# a shared leaf and call it by relative offset. Subsequent uses only call.
+# These leaves never nest. The guest operands stay at the top of the
+# stack while R15-8 temporarily holds the private return address.
+export weave shared [borrow code: Bytes, op: Whole] -> Bytes:
+  bind slot <- product op 4
+  bind mutable target <- unpack32 borrow code slot
+  bind mutable pos <- extent borrow code
+  bind mutable out <- bytes ""
+  bind mutable body <- bytes ""
+  bind mutable size <- 0
+  bind mutable jump <- bytes "e900000000418f47f8"
+  bind leave <- bytes "41ff77f8c3"
+  bind mutable branch <- bytes "e800000000"
+  choose same target 0:
+    choose same op 8:
+      revise body <- call capture
+    otherwise:
+      choose same op 14:
+        revise body <- call equal
+      otherwise:
+        revise body <- call operation op
+    revise size <- extent borrow body
+    revise size <- sum size 9
+    revise jump <- poke32 borrow jump 1 size
+    revise target <- sum pos 5
+    revise out <- poke32 borrow code slot target
+    revise out <- fuse borrow out borrow jump
+    revise out <- fuse borrow out borrow body
+    revise out <- fuse borrow out borrow leave
+    revise pos <- extent borrow out
+  bind next <- sum pos 5
+  bind distance <- difference next target
+  bind delta <- difference 4294967296 distance
+  revise branch <- poke32 borrow branch 1 delta
+  bind prefix <- extent borrow out
+  choose same prefix 0:
+    revise out <- fuse borrow code borrow branch
+  otherwise:
+    revise out <- fuse borrow out borrow branch
+  yield move out

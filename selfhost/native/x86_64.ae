@@ -81,6 +81,8 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
   bind saved_cursor <- bytes "4156"
   bind frame_check <- call raw.frame_check
   bind fuel_check <- call raw.fuel_check
+  choose checked:
+    revise mc <- call rd.make_zero_bytes 144
   while less wi wcount:
     choose failed:
       revise wi <- wcount
@@ -183,8 +185,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
                 revise fragment <- call raw.literal borrow data
                 revise mc <- fuse borrow mc borrow fragment
           choose string_op:
-            revise fragment <- call tx.operation op
-            revise mc <- fuse borrow mc borrow fragment
+            revise mc <- call tx.shared borrow mc op
             revise handled <- bright
             revise top_kind <- call tx.result_kind op
           choose less 26 op:
@@ -235,8 +236,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
             choose same op 8:
               revise produced <- dim
               revise handled <- bright
-              revise fragment <- call tx.capture
-              revise mc <- fuse borrow mc borrow fragment
+              revise mc <- call tx.shared borrow mc op
           revise bin_ok <- call frame.is_bin_op op
           choose same op 14:
             choose not known:
@@ -245,8 +245,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
               choose same previous 1:
                 revise handled <- bright
                 revise bin_ok <- dim
-                revise fragment <- call tx.equal
-                revise mc <- fuse borrow mc borrow fragment
+                revise mc <- call tx.shared borrow mc op
             choose same previous 4:
               revise handled <- bright
               revise bin_ok <- dim
@@ -391,6 +390,10 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, d
       revise fragment <- call raw.entry mc_len main_off verifier checked work
       revise mc <- fuse borrow mc borrow fragment
       revise main_off <- mc_len
+    choose checked:
+      revise main_off <- difference main_off 144
+      revise mc_len <- extent borrow mc
+      revise mc <- slice borrow mc 144 mc_len
     revise h_main <- pack32 main_off
     revise res <- fuse borrow h_main borrow mc
   yield move res

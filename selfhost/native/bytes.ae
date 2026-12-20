@@ -5,10 +5,14 @@ world aether_native_bytes
 # return slot and R14 advances from the low end toward that slot.
 export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Truth, work: Whole] -> Bytes:
   bind mutable probe <- bytes "4989e74d89fdb9200000004881ec00100000c6042400e2f34989e6fc"
+  # Checked entries reserve R15-8 for a shared leaf's return address.
+  # Keep the arena at exactly 128 KiB below this private slot.
+  choose checked:
+    revise probe <- bytes "4989e76a004989e5b9200000004881ec00100000c6042400e2f34989e6fc"
   choose verifier:
     # R12 points to the input Bytes. R14 and R13 bound private scratch.
     # Push the argument after preserving the unwind slot.
-    revise probe <- bytes "4989e74154fc"
+    revise probe <- bytes "4989e76a004154fc"
   # Per invocation, R9D is available frames, R10D shared instructions.
   bind limits <- bytes "41b94000000041ba00e1f505"
   # The verifier input pointer is already on the stack. R12 now holds

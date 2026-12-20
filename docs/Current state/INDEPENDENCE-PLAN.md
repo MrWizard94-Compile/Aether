@@ -1533,3 +1533,19 @@ full compiler seed currently exceeds the one-million-byte value ceiling
 during native emission. Preserve this ceiling while reducing duplicate
 code. Revert the guest exports, capture instructions, lowering switch
 and associated tests together on rollback.
+
+## Whole-seed native lowering · 20 December 2026
+
+Inlining a Unicode scanner at every Text operation exceeded the
+one-million-byte ceiling when lowering the 27,204-instruction compiler.
+The checked emitter now shares leaf routines by opcode. The first call
+branches over a body and subsequent calls use its relative address.
+The temporary 144-byte directory is removed after relocation. All
+internal relative targets move together. Leaf calls save one return
+address at R15-8, outside the guest operands and arena. No leaf may
+call another shared leaf. The verifier still fits at 8,880,654 scratch
+bytes. Windows produced a 682,496-byte seed executable and its main
+returned zero with an empty AEG1 payload. This tests native startup.
+Actual compiler entry calls require a separate input and output adapter.
+Restore the checked entry, directory, dispatch and seed fixture together
+to revert this change.
