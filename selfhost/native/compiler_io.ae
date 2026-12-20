@@ -43,13 +43,13 @@ export weave writer [windows: Truth, kind: Whole, borrow input_code: Bytes] -> B
   revise head <- poke32 borrow head 31 delta
   yield fuse borrow head borrow input_code
 
-# The host rebuilder accepts one selector byte (0..8) and backend AETH.
+# The host rebuilder accepts one selector byte (0..9) and backend AETH.
 # Save the selector, advance the length prefix in place and verify only
 # the backend. Restore the selector in DL. Only after success make room
 # for that byte and the length-prefixed reader literal in the input
 # buffer. Never execute submitted code. The tail call consumes a copy.
 weave host_stub [borrow reader: Bytes, borrow check: Bytes, borrow emit: Bytes] -> Bytes:
-  bind mutable code <- bytes "418b0c2485c9740a410fb64424043c08760331c0c3ffc949ffc441890c2450415441554156e800000000415e415d415c5a72064885c07501c3418b0c24498d740c03488dbe00000000fdf3a4fc41810424000000004188542404498d7c2405488d3500000000b900000000f3a4e900000000"
+  bind mutable code <- bytes "418b0c2485c9740a410fb64424043c09760331c0c3ffc949ffc441890c2450415441554156e800000000415e415d415c5a72064885c07501c3418b0c24498d740c03488dbe00000000fdf3a4fc41810424000000004188542404498d7c2405488d3500000000b900000000f3a4e900000000"
   bind n <- extent borrow reader
   bind count <- sum n 4
   bind shift <- sum count 1
@@ -79,9 +79,10 @@ weave host_stub [borrow reader: Bytes, borrow check: Bytes, borrow emit: Bytes] 
 # prefixes diagnostics with 0 or a candidate with 1. Copy diagnostics
 # to [RSP+76] with count at +72, or copy the candidate over stdin
 # before the second verifier reuses scratch. Never execute guest code
-# natively. Only the verified input buffer can reach the output writer.
+# natively. An empty internal result returns its zero-length handle
+# to the writer for status 70. Only verified artifacts reach stdout.
 weave forge_stub [borrow check: Bytes, borrow emit: Bytes] -> Bytes:
-  bind mutable code <- bytes "418b042483e8057207413b442404730331c0c34154415541564983c404e800000000415e415d415c72054885c07501c3415441554156e800000000415e415d415c72054885c07501c38b0885c974c1ffc9488d700580780400751581f90000010077ad894c2448488d7c244cf3a4eb3280780401759a81f940420f00779241890c24498d7c2404f3a4415441554156e800000000415e415d415c72054885c07501c34c89e0f8c3"
+  bind mutable code <- bytes "418b042483e8057207413b442404730331c0c34154415541564983c404e800000000415e415d415c72054885c07501c3415441554156e800000000415e415d415c72054885c07501c38b0885c974f9ffc9488d700580780400751581f90000010077ad894c2448488d7c244cf3a4eb3280780401759a81f940420f00779241890c24498d7c2404f3a4415441554156e800000000415e415d415c72054885c07501c34c89e0f8c3"
   bind reader <- unpack32 borrow check 0
   bind engine <- unpack32 borrow emit 0
   bind size <- extent borrow check
@@ -129,6 +130,8 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
     revise inject <- bytes ""
   choose same selector 8:
     revise mode <- 16
+  choose same selector 9:
+    revise mode <- 17
   bind mutable check <- bytes ""
   choose same selector 0:
     # Resolve overloaded instructions from the verified operand stack.
@@ -164,7 +167,7 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
       revise jump <- poke32 borrow jump patch delta
       choose same selector 5:
         revise jump <- call host_stub borrow reader borrow check borrow emit
-      choose same selector 8:
+      choose less 7 selector:
         revise jump <- call forge_stub borrow check borrow emit
       # Catalog input is raw source. Only the verified backend runs.
       choose same selector 6:
@@ -180,7 +183,7 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
   # Reserve enough room in the 1 MiB mapping for the complete prefix.
   choose less 48000 split:
     revise out <- bytes ""
-  choose less 8 selector:
+  choose less 9 selector:
     revise out <- bytes ""
   yield move out
 

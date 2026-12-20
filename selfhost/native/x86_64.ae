@@ -385,7 +385,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, mode: Whole, work: Whole, diagn
     revise main_off <- unpack32 borrow weave_offs m4
     choose uses_bytes:
       revise mc_len <- extent borrow mc
-      revise fragment <- call raw.entry mc_len main_off input checked work borrow validate
+      revise fragment <- call raw.entry mc_len main_off input checked work mode borrow validate
       revise mc <- fuse borrow mc borrow fragment
       revise main_off <- mc_len
     choose checked:

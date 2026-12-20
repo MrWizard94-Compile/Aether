@@ -3,7 +3,7 @@ world aether_native_bytes
 # Private x64 ABI. The wrapper owns a 128 KiB monotonic arena for one
 # invocation. Probe each stack page for Windows. R15 saves the original
 # return slot and R14 advances from the low end toward that slot.
-export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Truth, work: Whole, borrow validate: Bytes] -> Bytes:
+export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Truth, work: Whole, mode: Whole, borrow validate: Bytes] -> Bytes:
   bind mutable probe <- bytes "4989e74d89fdb9200000004881ec00100000c6042400e2f34989e6fc"
   # Checked entries reserve R15-8 for a shared leaf's return address.
   # Keep the arena at exactly 128 KiB below this private slot.
@@ -19,6 +19,10 @@ export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Trut
   # compiler's 250 million instructions, retaining the 64-frame cap.
   choose less 34359738368 work:
     revise limits <- bytes "660fefd241b94000000041ba80b2e60e"
+  # Only the explicit extended interpreter has this outer host budget.
+  # Neither reader invocation nor the guest instruction counter changes.
+  choose same mode 17:
+    revise limits <- bytes "660fefd241b94000000041ba002f6859"
   # The verifier input pointer is already on the stack. R12 now holds
   # the remaining byte-work budget for the duration of the guest call.
   bind set_work <- bytes "49bc"

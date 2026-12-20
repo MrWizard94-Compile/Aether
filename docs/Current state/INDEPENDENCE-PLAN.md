@@ -1886,3 +1886,45 @@ fallback between them. Exact resource and diagnostic parity, full
 compiler-as-input workloads, both clean rooms and adoption remain open.
 Restore the previous reader mode table, linker, interpreter and tooling
 pins together and regenerate the prior kit for rollback.
+
+## Interpreter storage and explicit compiler workload (I05-I07, I11)
+
+Use --entry forge_extended for an explicitly requested larger interpreter
+workload. Rebuild it with selector 9 and verified interpreter AETH. This
+fourteenth tool keeps the forge packet, both verifier calls, 64 frames,
+100 million guest instructions, scratch capacity, 256 GiB outer byte work
+and diagnostic cap. Only the interpreter's own outer instruction counter
+changes, from 250 million to 1.5 billion. The ordinary forge entry keeps
+its original ceiling. There is no implicit retry. The new limit does
+not establish equivalence with either reference budget.
+
+In the 16,234-byte earlier interpreter workload the reference executed
+2,383,305 seed instructions using 133 slots. Instrumented Windows images
+reported 1,253,171,370 outer instructions and 86,544,526,103 charged
+bytes with sequential lookup. Indexing reduced instructions to
+612,185,667 but still charged 83,882,685,783 bytes. Separate fixed-width
+scalar registers plus a private immutable reference for the compiler
+input reduced those measurements to 582,378,965 and 34,384,072,167.
+These are experimental counter totals before the final copy cleanup.
+They are neither elapsed time nor peak memory. The larger reader case
+needed about 1.28 billion outer instructions in the measurement build.
+
+Variable-sized values now use a table of relative end offsets. Change
+the suffix only when the new length differs. Numeric writes update
+separate registers. Save both stores over calls. The source handle
+travels through loads, calls and returns. Materialize it before a
+primitive consumes it or speak writes it. The handle tag is private
+and cannot occur in verified v11 value tags. The byte and metadata
+ceilings still apply to each serialized store and saved frame stack.
+
+The extended Windows path ran the seed on the interpreter and reader
+sources and reproduced both verified artifacts. Test the standard
+limit separately. Both profiles preserve 65,536 diagnostic bytes,
+fail with status 70 at 65,537, reject missing entries with status 65
+and withhold stdout on failure. Zero-length internal execution failure
+and a real compiler returning empty Bytes have distinct encodings.
+The self-hosted seed and backend still use direct compilation in the
+rebuild chain. The full interpreted fixed point, exact dynamic guest
+accounting and clean-room acceptance remain open. Restore the previous
+VM, native entry and selector tables, writer, tool inventory, fixtures
+and pins together on rollback.

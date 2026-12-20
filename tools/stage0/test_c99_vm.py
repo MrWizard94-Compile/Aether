@@ -276,10 +276,10 @@ class C99VmTests(unittest.TestCase):
                                      b"AEV1" + bytes(4) + count.to_bytes(8, "little"))
 
                 host = tools["rebuild_host"]
-                for bad in (b"", b"\x09" + native, b"\x05" + native[:-1]):
+                for bad in (b"", b"\x0a" + native, b"\x05" + native[:-1]):
                     self.assertEqual(run(host, bad, 65), b"")
                 for name, selector in EMITTERS.items():
-                    payload = interpreter if name in ("run", "forge") else native
+                    payload = interpreter if name in ("run", "forge", "forge_extended") else native
                     install(name, run(host, bytes([selector]) + payload))
                 self.assertEqual(run(tools["rebuild_compile"], seed[:-1], 65), b"")
                 for name in ("verify", *COMPILERS):
@@ -338,6 +338,20 @@ class C99VmTests(unittest.TestCase):
                            forge_request(custom(literal(program(small_main, weave(b"unused", b"\x09")))), 2, b"")):
                 self.assertEqual(run(forge_tool, broken, 65), b"")
             self.assertEqual(run(forge_tool, forge_request(constant, 2, b"\xff"), 70), b"")
+            echo = custom(b"\x05\0\0\x08" + literal(answer))
+            extended = tools["forge_extended"]
+            for tool in (forge_tool, extended):
+                self.assertEqual(run(tool, forge_request(echo, 2, diagnostic), 65), diagnostic)
+                self.assertEqual(run(tool, forge_request(echo, 2, b"X" * 65536), 65), b"X" * 65536)
+                self.assertEqual(run(tool, forge_request(echo, 2, b"X" * 65537), 70), b"")
+                self.assertEqual(run(tool, forge_request(custom(literal(bad_main)), 2, b""), 65), b"")
+                self.assertEqual(run(tool, forge_request(seed[:-1], 2, b""), 65), b"")
+            # Check the standard host limit independently. Never retry on
+            # behalf of a caller or infer the profile from the input size.
+            vm_input = forge_request(seed, 2, (ROOT / "selfhost/primitive_vm.ae").read_bytes())
+            self.assertEqual(run(forge_tool, vm_input, 70), b"")
+            self.assertEqual(run(extended, vm_input), interpreter)
+            self.assertEqual(run(extended, forge_request(seed, 2, reader_source)), reader)
             for selector, direct in ((2, compiler), (3, bundle), (4, modules)):
                 diagnostic = run(direct, b"bad", 65)
                 self.assertTrue(diagnostic)
