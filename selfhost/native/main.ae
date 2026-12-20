@@ -184,8 +184,6 @@ weave verifier_elf64 [main_off: Whole, borrow code: Bytes, capacity: Whole, comp
   revise extra <- poke32 borrow extra 16 6291456
   revise extra <- poke32 borrow extra 24 6291456
   revise extra <- poke32 borrow extra 40 34603008
-  choose compiler:
-    revise extra <- poke32 borrow extra 40 68157440
   revise extra <- poke32 borrow extra 48 4096
   revise extra <- poke32 borrow extra 56 1685382481
   revise extra <- poke32 borrow extra 60 6
@@ -255,9 +253,7 @@ weave verifier_pe64 [main_off: Whole, borrow code: Bytes, capacity: Whole, compi
   revise image <- call fix_slot borrow image start 70 error_slot
   # Leave the on-disk imports at 512 bytes. Reserve zero-filled memory
   # after their first page in the writable, non-executable section.
-  bind mutable reserve <- 34607104
-  choose compiler:
-    revise reserve <- 68161536
+  bind reserve <- 34607104
   bind total <- sum base reserve
   revise image <- poke32 borrow image 144 total
   revise image <- poke32 borrow image 300 48

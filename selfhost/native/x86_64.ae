@@ -31,7 +31,6 @@ weave lower [borrow aeth: Bytes, checked: Truth, mode: Whole, work: Whole, diagn
   bind mutable row_off <- 0
   bind mutable off_p <- 0
   bind mutable pcount <- 0
-  bind compiler <- less 1 mode
   bind mutable collector <- 0
   bind mutable slots <- 0
   bind mutable cstart <- 0
@@ -104,9 +103,9 @@ weave lower [borrow aeth: Bytes, checked: Truth, mode: Whole, work: Whole, diagn
       revise off_p <- sum row_off 12
       revise cend <- unpack32 borrow tbl off_p
       revise clen <- difference cend cstart
-      choose compiler:
+      choose input:
         revise collector <- extent borrow mc
-        revise fragment <- call frame.collector borrow aeth cstart slots mode
+        revise fragment <- call frame.collector borrow aeth cstart slots
         revise mc <- fuse borrow mc borrow fragment
       revise mc_len <- extent borrow mc
       revise poke_off <- product wi 4
@@ -116,7 +115,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, mode: Whole, work: Whole, diagn
       otherwise:
         choose checked:
           revise mc <- fuse borrow mc borrow frame_check
-        revise mc <- call frame.emit_prologue borrow mc pcount slots compiler
+        revise mc <- call frame.emit_prologue borrow mc pcount slots input
         choose checked:
           revise mc <- fuse borrow mc borrow saved_cursor
           revise meta <- product slots 2
@@ -291,7 +290,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, mode: Whole, work: Whole, diagn
             revise valid <- call rd.branch_ok borrow aeth cstart cend tgt
             choose not valid:
               revise failed <- bright
-            choose compiler:
+            choose input:
               choose less tgt rel_pc:
                 revise mc <- call frame.safepoint borrow mc collector
                 revise mc_len <- extent borrow mc

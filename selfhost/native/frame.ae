@@ -164,23 +164,22 @@ export weave reclaim [returns_bytes: Truth] -> Bytes:
   bind release <- bytes "660fefd241ffc1"
   yield fuse borrow tail borrow release
 
-# Compiler loops can outlive the arena. Only collect at an empty operand
-# stack at the free-space threshold. RSP+8 holds the frame's original cursor.
-# Walk signed offsets of initialized handle slots, skipping literals and
-# caller storage. Stage copies above R13 before moving them back together.
-# Keep the ASCII proof only for a relocated copy of the proven handle.
-export weave collector [borrow aeth: Bytes, start: Whole, slots: Whole, mode: Whole] -> Bytes:
-  bind mutable code <- bytes "488d8500000000488d5424084839d0750e4c89e84c29f0483d000080007601c34c8b5c24084c89ef660fefdb488d1d000000004863034883c30485c074474801e8488b304c39de72ea4c39f673e58b0e4883c1044889fa4c29ea4c01da4c8d040a4d39e8771648891066480f7ed04839c6750566480f6edaf3a4ebb74c89fc31c0b0fef9c34889f94c29e94c89ee4c89dff3a44989fe660f6fd3c3"
-  # The backend builds large immutable code buffers between backedges.
-  # Leave 16 MiB free for those copies, retaining 8 MiB for seed tools.
-  choose less 4 mode:
-    revise code <- poke32 borrow code 25 16777216
+# Checked input tools collect only on an empty operand stack after
+# 12 MiB of frame-local allocations. The saved cursor is at RSP+8.
+# R11 starts there. R8 selects the lowest remaining handle through
+# signed frame offsets, skipping caller data and inline literals.
+# Rewrite every matching alias to RDI before moving that object once.
+# Copy forward since the destination never exceeds its source. Advance
+# R11 past the old payload, so updated slots cannot re-enter the scan.
+# Retain the validated ASCII handle only when its object was relocated.
+export weave collector [borrow aeth: Bytes, start: Whole, slots: Whole] -> Bytes:
+  bind mutable code <- bytes "488d8500000000488d5424084839d075134c8b5c24084c89f04c29d8483d0000c0007301c34c89df660fefdb488d15000000004d89f04889d34863034883c30485c07413488b7428004c39de72eb4c39c64c0f42c6ebe24d39f0744c4889d34863034883c30485c0740d4801e84c390075ed488938ebe84c89c666480f7ed04839c6750566480f6edf8b0e4883c104488d040e4c39f07707f3a44989f3eb944c89fc31c0b0fef9c34989fe660f6fd3c3"
   bind more <- sum slots 1
   bind pairs <- quotient more 2
   bind rounded <- product pairs 2
   bind cursor <- call slot_disp rounded
   revise code <- poke32 borrow code 3 cursor
-  revise code <- poke32 borrow code 47 104
+  revise code <- poke32 borrow code 47 125
   bind span <- product slots 2
   bind base <- difference start 4
   bind mutable pos <- difference base span

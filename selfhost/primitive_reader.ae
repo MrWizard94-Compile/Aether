@@ -346,6 +346,8 @@ weave check_code [borrow wire: Bytes, borrow rows: Bytes, base: Whole, budget: W
   bind mutable marks <- call zeroes bytes_needed
   bind mutable found <- dim
   bind mutable jumps <- bytes ""
+  bind mutable linear <- dim
+  bind mutable next_pc <- 0
   bind mutable chunk <- 0
   bind mutable mask <- 1
   bind mutable bit_pos <- start
@@ -396,11 +398,16 @@ weave check_code [borrow wire: Bytes, borrow rows: Bytes, base: Whole, budget: W
         choose less op 24:
           revise target <- unpack32 borrow wire arg
           choose less target length:
-            revise found <- call boundary_set borrow marks target
-            choose not found:
-              revise marks <- call mark_target borrow marks target
-              revise offset <- pack32 target
-              revise jumps <- fuse borrow jumps borrow offset
+            revise linear <- dim
+            choose same op 23:
+              revise next_pc <- difference cursor start
+              revise linear <- same target next_pc
+            choose not linear:
+              revise found <- call boundary_set borrow marks target
+              choose not found:
+                revise marks <- call mark_target borrow marks target
+                revise offset <- pack32 target
+                revise jumps <- fuse borrow jumps borrow offset
           otherwise:
             revise failed <- bright
     choose failed:

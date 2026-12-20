@@ -67,7 +67,7 @@ class C99VmTests(unittest.TestCase):
                 def word(offset, width=4):
                     return int.from_bytes(image[offset:offset + width], "little")
 
-                reserve = (33 if entry == "verify" else 65) << 20
+                reserve = 33 << 20
                 if windows:
                     self.assertEqual((word(60), word(70, 2), word(88, 2)), (64, 2, 0x20B))
                     self.assertEqual((word(364) >> 29, word(404) >> 29), (3, 6))
@@ -501,12 +501,66 @@ class C99VmTests(unittest.TestCase):
                 check_stdin(main(b"\x17" + uint(2000, 4) + literal(bytes(4096))), 0)
                 # Deduplicate repeated targets. A branch-only loop has no yield.
                 check_stdin(main((b"\x17" + uint(0, 4)) * 5000), 0)
-                # A large distinct target set still hits the scratch limit.
-                # The native fault must be distinguishable from rejection.
+                # Collection lets the default checker reject this workload
+                # on its merits. A smaller arena still reports a checked fault.
                 many = main(b"".join(b"\x17" + uint(i * 5, 4) for i in range(5000)))
-                proc = subprocess.run([str(checker)], input=many, capture_output=True, timeout=15)
+                check_stdin(many, 0)
+                probe_image.write_bytes(limited(high, "windows" if windows else "linux"))
+                proc = subprocess.run([str(probe_image)], input=many, capture_output=True, timeout=15)
                 self.assertEqual((proc.returncode, proc.stdout, proc.stderr),
                                  (0, b"AEV1" + uint(1, 4) + uint(254, 8), b""))
+
+                # Visit even PCs then odd PCs. Retain thousands of distinct
+                # non-linear destinations across several compactions.
+                order = list(range(0, 5000, 2)) + list(range(1, 5000, 2)) + [5000]
+                targets = dict(zip(order, order[1:]))
+                jumps = b"".join(b"\x17" + uint(targets[i] * 5, 4) for i in range(5000))
+                valid_chain = main(jumps + whole(42) + b"\x09")
+                self.assertEqual(verified_program(valid_chain)[2], 5002)
+                check_stdin(valid_chain, 5002)
+                # An unconditional branch to the following instruction
+                # cannot erase the join from an independent incoming edge.
+                conflict = b"\x03\x01\x16" + uint(21, 4) + whole(1) + b"\x17" + uint(21, 4)
+                check_stdin(main(conflict + b"\x09"), 0)
+                dense = b"".join(b"\x17" + uint(i * 5, 4) for i in range(1, 100000))
+                for count in (99999, 100000, 100001):
+                    chain = main(dense[:5 * (count - 2)] + whole(42) + b"\x09")
+                    check_stdin(chain, count if count <= 100000 else 0)
+
+                # Leave a hole before a 900k payload. Two slots alias the
+                # payload while 100 loop iterations overwrite another slot.
+                # The destination overlaps the old source on the first move.
+                def local_op(op, slot):
+                    return bytes([op]) + uint(slot, 2)
+
+                def part(start, stop):
+                    return local_op(5, 0) + whole(start) + whole(stop) + b"\x1f"
+
+                def read_at(slot, index):
+                    return local_op(5, slot) + whole(index) + b"\x1e"
+
+                code = part(0, 400000) + local_op(4, 1) + part(1, 900001) + local_op(4, 2)
+                code += local_op(5, 2) + local_op(4, 3) + whole(100) + local_op(4, 4)
+                loop = len(code)
+                code += part(0, 999999) + local_op(7, 1)
+                code += local_op(5, 4) + whole(1) + b"\x0b" + local_op(7, 4)
+                code += whole(0) + local_op(5, 4) + b"\x0d\x16" + uint(len(code) + 23, 4)
+                code += b"\x17" + uint(loop, 4)
+                code += local_op(5, 2) + whole(0) + whole(42) + b"\x28" + local_op(7, 2)
+                code += read_at(2, 0) + read_at(3, 0) + b"\x0a" + read_at(3, 899999) + b"\x0a"
+                code += read_at(1, 0) + b"\x0a" + read_at(0, 0) + b"\x0a\x09"
+                fixture = program(weave(b"main", whole(0) + b"\x09"),
+                                  weave(b"verify_primitive", code, params=b"\x04\x02",
+                                        locals_=b"\x04\0\x04\x01\x04\x01\x04\0\x02\x01"))
+                fixture_functions, indices, _ = verified_program(fixture)
+                payload = b"\x07\x0b" + bytes(899998) + b"\x0d" + bytes(99999)
+                self.assertEqual(execute(fixture_functions, indices["verify_primitive"], (payload,)), (80, b""))
+                sample.write_bytes(fixture)
+                probe_image.write_bytes(invoke("call", backend, "verifier_windows" if windows else
+                                               "verifier_linux", sample))
+                proc = subprocess.run([str(probe_image)], input=payload, capture_output=True, timeout=15)
+                self.assertEqual((proc.returncode, proc.stdout, proc.stderr),
+                                 (0, b"AEV1" + uint(0, 4) + uint(80, 8), b""))
 
                 # Absence, duplication and incorrect calling conventions fail closed.
                 name = b"verify_primitive"

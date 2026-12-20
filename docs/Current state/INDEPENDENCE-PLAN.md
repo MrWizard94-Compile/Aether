@@ -1771,3 +1771,28 @@ The Windows branch corpus exercised 33 accepted and 103 rejected
 programs including mixed operands, a backedge and submitted private
 tags. Both compiler routes and C99 emitted the same 11,714-byte reader.
 The new backend is 35,323 bytes. No claim of complete I04 or I09.
+
+## In-place collection for checked input tools
+
+The eleven native tools now reserve one MiB for stdin and 32 MiB of
+scratch. The additional 32 MiB relocation area is gone. The PE import
+page is separate. After 12 MiB of allocations in the current frame,
+an unconditional backedge with an empty operand stack can reclaim
+space. Find the lowest remaining live object, update all matching
+initialized handle slots and move it toward the saved cursor once.
+Skip callers and literals. The destination never exceeds the source,
+so a forward copy also handles overlap. Dead moved slots can still
+retain storage. The collector scans the slot table per live object.
+Neither the instruction budget nor guest byte-work limits increased.
+
+The Windows verifier now distinguishes a typed rejection on 5,000
+distinct self-loops from a checked fault with deliberately limited
+scratch. A non-linear 5,000-jump chain passes. Unconditional jumps
+to the immediately following instruction need no separate target
+record. A second incoming branch still marks the destination for
+join checking. Linear chains at 99,999 and 100,000 instructions pass
+and 100,001 fails. The seed still needs 8,880,654 scratch bytes.
+Another control uses a million-byte input, overlapping relocation,
+two aliases to a 900,000-byte value and 100 rounds of allocation.
+The observer and native result both equal 80. Roll back the collector,
+zero initialization, mapping sizes, reader, pins and tests together.
