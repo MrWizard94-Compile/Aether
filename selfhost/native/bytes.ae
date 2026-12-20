@@ -21,6 +21,8 @@ export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Trut
     revise limits <- bytes "660fefd241b94000000041ba80b2e60e"
   # Only the explicit extended interpreter has this outer host budget.
   # Neither reader invocation nor the guest instruction counter changes.
+  choose same mode 19:
+    revise limits <- bytes "660fefd241b94000000041ba002f6859"
   choose same mode 17:
     revise limits <- bytes "660fefd241b94000000041ba002f6859"
   # The verifier input pointer is already on the stack. R12 now holds

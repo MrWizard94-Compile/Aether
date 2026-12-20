@@ -78,6 +78,12 @@ weave entry_matches [borrow aeth: Bytes, pos: Whole, nlen: Whole, mode: Whole] -
     revise expected <- bytes "7265736f6c76655f7072696d697469766501040204"
   choose same mode 15:
     revise expected <- bytes "657865637574655f766572696669656401040204"
+  choose same mode 20:
+    revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f636f6d70696c65725f696f5f7365616c01040204"
+  choose same mode 18:
+    revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f636f6d70696c65725f696f5f636f6d706f736501040204"
+  choose same mode 19:
+    revise expected <- bytes "64726976657201040204"
   choose same mode 17:
     revise expected <- bytes "666f7267655f766572696669656401040204"
   choose same mode 16:

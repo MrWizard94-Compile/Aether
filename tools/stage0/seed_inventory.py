@@ -8,12 +8,14 @@ from aeth11 import OPS, TYPES, ProfileError, inspect
 from verify_primitive import SIGNATURES, verified_program
 
 ROOT = Path(__file__).resolve().parents[2]
+DRIVER_SHA256 = "182665b13eaca415a646da9dcf550cdafdea20f10af928fc5014af568bc43015"
 VM_SHA256 = "9bb5e2065eac0abbb1dabac6e71235948635ab570c6ff5c31711fdf338a042b1"
 READER_SHA256 = "01c5d6f01fa70035f05968d386b329bbf25fa032692d6a5ad7d4f7699358c6d8"
-CATALOG_SHA256 = "25aa80ab577a2a9dbadb9057c5248bb9496d572b8d5dcf5919e435c0c5b64f18"
-BACKEND_SHA256 = "7ac935610d4fd87df93a98620635b5ce837c9fb5e11c047a4359ea608d4b0ee4"
+CATALOG_SHA256 = "cb45b6cc513ebbcd5477c65d004b690cb324d9cb067e62c66f313c6677a8fb85"
+BACKEND_SHA256 = "812f109227819218bc62d57dedca2bd83f5d3bba69fd3603f0dae439b27eb8f7"
 COMPILERS = {"compile": 2, "compile_bundle": 3, "compile_modules": 4}
 EMITTERS = {"emit": 0, "rebuild_verify": 1, "rebuild_host": 5, "catalog": 6, "run": 7, "forge": 8, "forge_extended": 9,
+            "compose": 10, "driver": 11, "seal": 12,
             **{"rebuild_" + name: mode for name, mode in COMPILERS.items()}}
 PINS = {
     "seed/aether_seed.ae": "23ce1fa728839ec347209851625fef304f874e95b218a1f93ff50b5436c460c3",
@@ -75,9 +77,12 @@ def native_entries():
         ("emit", "AETH", "AEG1 guest image", "I09"),
         ("forge_extended", "u32 length, compiler AETH, entry byte, source", "verified AETH", "I07"),
         ("forge", "u32 length, compiler AETH, entry byte, source", "verified AETH", "I07"),
+        ("compose", "reader, VM and driver fragment", "driver source", "I11"),
+        ("seal", "seed and compiled driver shell", "driver AETH candidate", "I11"),
+        ("driver", "command line and binary payload", "AEV1, AEG1 or verified AETH", "I10"),
         ("run", "primitive AETH", "AEG1", "I07"),
         ("catalog", "ordered backend sources", "UTF-8 catalog", "I11"),
-        ("rebuild_host", "selector and backend or interpreter AETH", "native tool", "I11"),
+        ("rebuild_host", "selector and verified tool AETH", "native tool", "I11"),
         ("rebuild_verify", "reader AETH", "verifier image", "I11"),
         *((f"rebuild_{key}", "seed AETH", f"{key} image", "I11") for key in COMPILERS),
     ):
@@ -207,6 +212,7 @@ def inventory(overrides=None):
     read("tools/stage0/seed_workloads.py")
     read("selfhost/primitive_reader.ae")
     read("selfhost/primitive_vm.ae")
+    read("selfhost/primitive_driver.ae.in")
     read("tools/stage0/test_c99_vm.py")
     return {"schema": "aether.stage0.seed-inventory/v1", "sha256": hashes,
             "command": "python -B tools/stage0/seed_inventory.py", "scan": scan,
@@ -215,6 +221,7 @@ def inventory(overrides=None):
                           "typed_cross_check": "primitive_reader.verify_primitive",
                           "verification": "verify_primitive.verified_program",
                           "execution": "forge_primitive.execute"},
+            "driver_artifact_sha256": DRIVER_SHA256,
             "vm_artifact_sha256": VM_SHA256,
             "reader_artifact_sha256": READER_SHA256,
             "native_bootstrap": {

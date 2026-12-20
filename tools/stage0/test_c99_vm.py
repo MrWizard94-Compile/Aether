@@ -43,8 +43,8 @@ class C99VmTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt" or sys.platform.startswith("linux"), "x64 PE or ELF")
     def test_native_seed_compilers(self):
-        from build_verifier import COMPILERS, EMITTERS, build
-        from seed_inventory import BACKEND_SHA256, READER_SHA256, VM_SHA256
+        from build_verifier import COMPILERS, EMITTERS, build, driver_parts, driver_source
+        from seed_inventory import BACKEND_SHA256, DRIVER_SHA256, READER_SHA256, VM_SHA256
         from forge_primitive import execute
         from verify_primitive import verified_program
 
@@ -270,16 +270,30 @@ class C99VmTests(unittest.TestCase):
                                  "review portable backend bytes on both hosts before changing this pin")
                 interpreter = run(compiler, (ROOT / "selfhost/primitive_vm.ae").read_bytes())
                 self.assertEqual(sha256(interpreter).hexdigest(), VM_SHA256)
-                for candidate in (seed, reader, native, interpreter):
+                parts = driver_parts()
+                assembled = run(tools["compose"], b"".join(parts))
+                self.assertEqual(assembled, driver_source(b"", parts))
+                shell = run(compiler, assembled)
+                _, _, shell_count = verified_program(shell)
+                self.assertEqual(run(tools["verify"], shell),
+                                 b"AEV1" + bytes(4) + shell_count.to_bytes(8, "little"))
+                for malformed in (seed + shell[:39], seed + bytes(40) + shell[40:],
+                                  bytes(5) + seed[5:] + shell):
+                    self.assertEqual(run(tools["seal"], malformed, 70), b"")
+                driver_wire = run(tools["seal"], seed + shell)
+                self.assertEqual(sha256(driver_wire).hexdigest(), DRIVER_SHA256)
+                for candidate in (seed, reader, native, interpreter, driver_wire):
                     _, _, count = verified_program(candidate)
                     self.assertEqual(run(tools["verify"], candidate),
                                      b"AEV1" + bytes(4) + count.to_bytes(8, "little"))
 
                 host = tools["rebuild_host"]
-                for bad in (b"", b"\x0a" + native, b"\x05" + native[:-1]):
+                for bad in (b"", b"\x0d" + native, b"\x05" + native[:-1]):
                     self.assertEqual(run(host, bad, 65), b"")
                 for name, selector in EMITTERS.items():
                     payload = interpreter if name in ("run", "forge", "forge_extended") else native
+                    if name == "driver":
+                        payload = driver_wire
                     install(name, run(host, bytes([selector]) + payload))
                 self.assertEqual(run(tools["rebuild_compile"], seed[:-1], 65), b"")
                 for name in ("verify", *COMPILERS):
@@ -352,6 +366,16 @@ class C99VmTests(unittest.TestCase):
             self.assertEqual(run(forge_tool, vm_input, 70), b"")
             self.assertEqual(run(extended, vm_input), interpreter)
             self.assertEqual(run(extended, forge_request(seed, 2, reader_source)), reader)
+            driver = tools["driver"]
+            for invalid in (b"", b"unknown\n", b"run\n", b"verify\n" + bad_main,
+                            b"run\n" + seed[:-1], b"forge\n" + b"\xff" * 5,
+                            b"forge\n" + forge_request(custom(literal(bad_main)), 2, b"")):
+                self.assertIn(b"AE-HOST-001", run(driver, invalid, 65))
+            self.assertEqual(run(driver, b"forge\n" + forge_request(constant, 2, b"ignored")), answer)
+            self.assertEqual(run(driver, b"forge\n" + forge_request(noisy, 2, b"ignored"), 65), diagnostic)
+            self.assertEqual(run(driver, b"compile\nbad", 65), run(compiler, b"bad", 65))
+            self.assertEqual(run(driver, b"compile\n\xff", 70), b"")
+            self.assertEqual(run(driver, b"run\n" + simple(one + zero + b"\x19"), 70), b"")
             for selector, direct in ((2, compiler), (3, bundle), (4, modules)):
                 diagnostic = run(direct, b"bad", 65)
                 self.assertTrue(diagnostic)
@@ -375,6 +399,10 @@ class C99VmTests(unittest.TestCase):
                     selector = {compiler: 2, bundle: 3, modules: 4}[path]
                     interpreted = run(forge_tool, forge_request(seed, selector, data))
                     self.assertEqual(interpreted, ref.read_bytes())
+                    command = {2: b"compile", 3: b"bundle", 4: b"modules"}[selector]
+                    self.assertEqual(run(driver, command + b"\r\n" + data), interpreted)
+                    self.assertEqual(run(driver, b"verify\n" + interpreted), run(checker, interpreted))
+                    self.assertEqual(run(driver, b"run\n" + interpreted), run(tools["run"], interpreted))
                     candidate = run(path, data)
                     self.assertEqual(candidate, ref.read_bytes())
                     functions, names, count = verified_program(candidate)

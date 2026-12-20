@@ -33,6 +33,15 @@ export weave writer [windows: Truth, kind: Whole, borrow input_code: Bytes] -> B
     revise select_output <- poke borrow select_output 12 20
     revise select_output <- poke32 borrow select_output 26 826754369
     revise select_output <- poke borrow select_output 35 0
+  choose same kind 10:
+    # Composed source begins with world.
+    revise select_output <- poke32 borrow select_output 26 1819438967
+    revise select_output <- poke borrow select_output 35 100
+  choose same kind 11:
+    # Driver validates the entire output. Require the common AE prefix.
+    revise select_output <- poke32 borrow select_output 23 75006310
+    revise select_output <- poke32 borrow select_output 26 2420457732
+    revise select_output <- poke32 borrow select_output 32 2425393296
   bind finish <- bytes "750b89d8eb0cb846000000eb05b84a0000004881c458000100c3"
   revise head <- fuse borrow head borrow status
   revise head <- fuse borrow head borrow select_output
@@ -43,13 +52,13 @@ export weave writer [windows: Truth, kind: Whole, borrow input_code: Bytes] -> B
   revise head <- poke32 borrow head 31 delta
   yield fuse borrow head borrow input_code
 
-# The host rebuilder accepts one selector byte (0..9) and backend AETH.
+# The host rebuilder accepts one selector byte (0..12) and backend AETH.
 # Save the selector, advance the length prefix in place and verify only
 # the backend. Restore the selector in DL. Only after success make room
 # for that byte and the length-prefixed reader literal in the input
 # buffer. Never execute submitted code. The tail call consumes a copy.
 weave host_stub [borrow reader: Bytes, borrow check: Bytes, borrow emit: Bytes] -> Bytes:
-  bind mutable code <- bytes "418b0c2485c9740a410fb64424043c09760331c0c3ffc949ffc441890c2450415441554156e800000000415e415d415c5a72064885c07501c3418b0c24498d740c03488dbe00000000fdf3a4fc41810424000000004188542404498d7c2405488d3500000000b900000000f3a4e900000000"
+  bind mutable code <- bytes "418b0c2485c9740a410fb64424043c0c760331c0c3ffc949ffc441890c2450415441554156e800000000415e415d415c5a72064885c07501c3418b0c24498d740c03488dbe00000000fdf3a4fc41810424000000004188542404498d7c2405488d3500000000b900000000f3a4e900000000"
   bind n <- extent borrow reader
   bind count <- sum n 4
   bind shift <- sum count 1
@@ -132,6 +141,8 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
     revise mode <- 16
   choose same selector 9:
     revise mode <- 17
+  choose less 9 selector:
+    revise mode <- sum selector 8
   bind mutable check <- bytes ""
   choose same selector 0:
     # Resolve overloaded instructions from the verified operand stack.
@@ -142,6 +153,9 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
   otherwise:
     revise check <- call x64.lower_verifier borrow reader 34359738368
   bind emit <- call x64.lower_compiler borrow backend mode
+  bind mutable skip_reader <- same selector 6
+  choose less 9 selector:
+    revise skip_reader <- bright
   bind a <- extent borrow check
   bind b <- extent borrow emit
   bind mutable out <- bytes ""
@@ -170,11 +184,11 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
       choose less 7 selector:
         revise jump <- call forge_stub borrow check borrow emit
       # Catalog input is raw source. Only the verified backend runs.
-      choose same selector 6:
+      choose skip_reader:
         revise jump <- bytes "e900000000"
         revise jump <- poke32 borrow jump 1 pos
       revise body <- slice borrow check 4 a
-      choose same selector 6:
+      choose skip_reader:
         revise body <- bytes ""
       revise out <- fuse borrow jump borrow body
       revise body <- slice borrow emit 4 b
@@ -183,7 +197,7 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
   # Reserve enough room in the 1 MiB mapping for the complete prefix.
   choose less 48000 split:
     revise out <- bytes ""
-  choose less 9 selector:
+  choose less 12 selector:
     revise out <- bytes ""
   yield move out
 
@@ -265,3 +279,59 @@ export weave catalog [borrow raw: Bytes] -> Bytes:
     revise text <- join borrow header borrow source
     revise output <- encode borrow text
   yield move output
+
+# Replace the first weave's single empty Bytes literal. This weave has
+# no branches. All other code offsets remain relative to their weave.
+# Input is the canonical seed followed by the compiled driver shell.
+# Verify both inputs and verify and pin the result before linking.
+export weave seal [borrow raw: Bytes] -> Bytes:
+  bind size <- extent borrow raw
+  bind seed <- slice borrow raw 0 113752
+  bind head <- slice borrow raw 113752 113792
+  bind marker <- bytes "414554480b00000000000000002c0008656d62656464656400040000000006000000180000000009"
+  bind magic <- slice borrow raw 0 5
+  bind version <- bytes "414554480b"
+  bind mutable out <- bytes ""
+  bind mutable tail <- bytes ""
+  choose same borrow magic borrow version:
+    choose same borrow head borrow marker:
+      revise out <- slice borrow head 0 39
+      revise out <- poke32 borrow out 30 113758
+      revise out <- poke32 borrow out 35 113752
+      revise out <- fuse borrow out borrow seed
+      revise tail <- slice borrow raw 113791 size
+      revise out <- fuse borrow out borrow tail
+  yield move out
+
+# Reader, VM and driver fragment. Retain only the last main.
+export weave compose [borrow raw: Bytes] -> Bytes:
+  bind source <- decode borrow raw
+  bind n <- measure borrow source
+  bind first <- seek borrow source "world primitive_reader\n" 0
+  bind m <- "\nweave main [] -> Whole:\n"
+  bind a <- seek borrow source borrow m 0
+  bind b <- seek borrow source "\nworld primitive_vm\n" 0
+  bind c <- seek borrow source borrow m b
+  bind d <- seek borrow source "\nworld primitive_driver\n" b
+  bind e <- seek borrow source borrow m d
+  bind mutable out <- bytes ""
+  bind mutable body <- ""
+  bind mutable part <- ""
+  bind mutable start <- 0
+  choose same first 0:
+    choose less 0 a:
+      choose less a b:
+        choose less b c:
+          choose less c d:
+            choose less d e:
+              revise body <- "world primitive_reader\n\nweave embedded [] -> Bytes:\n  yield bytes \"\"\n"
+              revise part <- cut borrow source 23 a
+              revise body <- join borrow body borrow part
+              revise start <- sum b 19
+              revise part <- cut borrow source start c
+              revise body <- join borrow body borrow part
+              revise start <- sum d 23
+              revise part <- cut borrow source start n
+              revise body <- join borrow body borrow part
+              revise out <- encode borrow body
+  yield move out

@@ -1928,3 +1928,80 @@ rebuild chain. The full interpreted fixed point, exact dynamic guest
 accounting and clean-room acceptance remain open. Restore the previous
 VM, native entry and selector tables, writer, tool inventory, fixtures
 and pins together on rollback.
+
+## Single executable primitive driver (I07, I10, I11)
+
+Select --entry driver in tools/stage0/build_verifier.py. The x64
+executable contains the seed, verifier and interpreter. It reads one
+command line (LF or CRLF, UTF-8 without a BOM) followed by its exact
+payload on stdin. The command excludes whitespace and options. The
+process handles one request. Use new files for redirected output.
+Shell redirection can truncate an existing file before startup.
+
+| First line | Remaining bytes | Successful stdout |
+| --- | --- | --- |
+| compile | UTF-8 single source | Verified primitive v11 AETH |
+| bundle | Seed bundle | Verified primitive v11 AETH |
+| modules | Seed module catalog | Verified primitive v11 AETH |
+| forge | Caller-selected forge packet described above | Verified primitive v11 AETH |
+| verify | Primitive v11 AETH | AEV1 count record |
+| run | Primitive v11 AETH | AEG1 result and diagnostic bytes |
+
+For a first test save the following as input.txt with a final LF.
+
+```text
+compile
+world copper
+
+weave main [] -> Whole:
+  yield difference 760 922
+```
+
+From a new Windows Command Prompt directory containing driver.exe
+and that file, run the following, stopping at any failure.
+
+```bat
+driver.exe < input.txt > copper.aeth
+>verify.txt echo verify
+>run.txt echo run
+copy /b verify.txt+copper.aeth check.input
+driver.exe < check.input > count.aev
+copy /b run.txt+copper.aeth start.input
+driver.exe < start.input > result.aeg
+```
+
+The result record should contain 41 45 47 31, four zero status bytes,
+5e ff ff ff ff ff ff ff (signed -162) and four zero diagnostic length
+bytes. Verification, interpretation and compilation share the explicit
+extended host limit within one request. Stdin is capped at 1,000,000
+bytes. The three embedded compiler commands also require room for
+113,752 seed bytes, a four-byte length and a selector in their internal
+packet. The driver verifies the compiler and every output weave before
+writing an artifact. It interprets guest instructions as data. Invalid
+commands, malformed wire and source diagnostics exit 65. Checked faults
+exit 70 and stream errors exit 74. A missing identifier can still cause
+the existing seed unpack16 fault with no source diagnostic.
+
+### Rebuild the driver
+
+The native chain now has seventeen tools. Rebuild compose and seal from
+the backend using selectors 10 and 12. Concatenate the reader source,
+VM source and primitive_driver.ae.in fragment without separators. Feed
+the result to compose. This retains the reader world, inserts a constant
+weave and uses only the driver's main. Compile the source with compile
+and verify the resulting shell. Feed the exact pinned seed followed by
+the shell to seal. It replaces the first weave's single empty Bytes
+literal. The first code length and literal length are the only patched
+fields. No branch crosses this weave. The name seal denotes assembly
+only. Always verify and compare the entire output against DRIVER_SHA256
+before passing selector 11 and the candidate to rebuild_host.
+
+The literal-source approach exceeded a 180-second native compile timeout.
+The smaller 56,466-byte source compiled to a 20,330-byte shell. Inserting
+the seed produced 134,082 bytes, identical to the independent literal
+build. The Windows 264,704-byte driver ran with an empty working directory
+and empty PATH. The Linux image passed structural inspection. Target
+execution, clean-room reproduction, explicit file grants, atomic writes
+and full product compatibility remain separate gates. Restore the prior
+backend, entry table, selector bounds, inventory and pins together on
+rollback. Keep the earlier trusted tools until comparison succeeds.

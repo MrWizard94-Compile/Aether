@@ -1,0 +1,124 @@
+world primitive_driver
+
+weave driver [borrow request: Bytes] -> Bytes:
+  bind seed <- call embedded
+  bind size <- extent borrow request
+  bind mutable pos <- 0
+  bind mutable reading <- bright
+  bind mutable op <- 0
+  bind mutable count <- 0
+  bind mutable byte <- 0
+  bind mutable length <- 0
+  bind mutable end <- 0
+  bind mutable start <- 0
+  bind mutable command <- ""
+  bind mutable part <- bytes ""
+  bind mutable wire <- bytes ""
+  bind mutable out <- bytes ""
+  bind mutable packet <- bytes ""
+  bind mutable diagnostic <- ""
+  bind mutable reported <- dim
+  bind mutable valid <- dim
+  bind mutable fault <- dim
+  while reading:
+    revise byte <- octet borrow request pos
+    choose same byte 10:
+      revise reading <- dim
+      revise end <- pos
+      revise start <- sum pos 1
+      revise valid <- bright
+    otherwise:
+      revise pos <- sum pos 1
+      choose less 32 pos:
+        revise reading <- dim
+      choose less size pos:
+        revise reading <- dim
+  choose valid:
+    revise pos <- difference end 1
+    revise byte <- octet borrow request pos
+    choose same byte 13:
+      revise end <- pos
+    revise part <- slice borrow request 0 end
+    revise command <- decode borrow part
+    revise length <- difference size start
+    choose same borrow command "verify":
+      revise op <- 1
+    choose same borrow command "run":
+      revise op <- 5
+    choose same borrow command "compile":
+      revise op <- 2
+    choose same borrow command "bundle":
+      revise op <- 3
+    choose same borrow command "modules":
+      revise op <- 4
+    choose same borrow command "forge":
+      revise op <- 6
+    choose same op 6:
+      revise op <- 0
+      choose less 4 length:
+        revise length <- unpack32 borrow request start
+        revise start <- sum start 4
+        revise end <- sum start length
+        choose less end size:
+          revise byte <- octet borrow request end
+          choose less 1 byte:
+            choose less byte 5:
+              revise op <- byte
+    otherwise:
+      choose less 1 op:
+        choose less op 5:
+          revise length <- 0
+    revise end <- sum start length
+    choose less size end:
+      revise op <- 0
+    choose less 0 op:
+      revise wire <- slice borrow request start end
+      choose same length 0:
+        choose less 1 op:
+          choose less op 5:
+            choose same borrow command "forge":
+              revise op <- 0
+            otherwise:
+              revise length <- extent borrow seed
+              revise wire <- slice borrow seed 0 length
+      revise count <- call verify_primitive borrow wire
+    choose less 0 count:
+      choose same op 1:
+        revise out <- bytes "4145563100000000"
+        revise part <- pack64 count
+        revise out <- fuse borrow out borrow part
+      choose same op 5:
+        revise out <- call execute_verified borrow wire
+        revise length <- extent borrow out
+        revise fault <- same length 0
+      choose less 1 op:
+        choose less op 5:
+          choose same borrow command "forge":
+            revise end <- sum end 1
+          revise packet <- pack32 length
+          revise packet <- fuse borrow packet borrow wire
+          revise packet <- append borrow packet op
+          revise part <- slice borrow request end size
+          revise packet <- fuse borrow packet borrow part
+          revise packet <- call forge_verified borrow packet
+          revise length <- extent borrow packet
+          revise fault <- same length 0
+          revise byte <- octet borrow packet 0
+          revise part <- slice borrow packet 1 length
+          choose same byte 0:
+            revise diagnostic <- decode borrow part
+            speak borrow diagnostic
+            revise reported <- bright
+          choose same byte 1:
+            revise count <- call verify_primitive borrow part
+            choose less 0 count:
+              revise out <- slice borrow part 0 length
+  revise length <- extent borrow out
+  choose same length 0:
+    choose not reported:
+      choose not fault:
+        speak "AE-HOST-001 invalid command, artifact or compiler result"
+  yield move out
+
+weave main [] -> Whole:
+  yield 0

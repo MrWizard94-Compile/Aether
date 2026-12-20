@@ -6,9 +6,25 @@ import subprocess
 import tempfile
 
 from aether_zero import ROOT, SEED_PATH, build_project_catalog
-from seed_inventory import (BACKEND_SHA256, CATALOG_SHA256, COMPILERS, EMITTERS, PINS,
+from seed_inventory import (BACKEND_SHA256, CATALOG_SHA256, COMPILERS, DRIVER_SHA256, EMITTERS, PINS,
                             READER_SHA256, VM_SHA256, check_native_digest, check_units)
 from verify_primitive import verified_program
+
+
+def driver_parts():
+    return tuple((ROOT / "selfhost" / name).read_bytes() for name in
+                 ("primitive_reader.ae", "primitive_vm.ae", "primitive_driver.ae.in"))
+
+
+def driver_source(seed, parts):
+    """Independent literal build. Native compose builds an empty slot first."""
+    reader, vm, fragment = parts
+    main = b"\nweave main [] -> Whole:\n"
+    if any(unit.count(main) != 1 for unit in parts):
+        raise ValueError("unexpected driver source boundaries")
+    header = b'world primitive_reader\n\nweave embedded [] -> Bytes:\n  yield bytes "' + seed.hex().encode() + b'"\n'
+    return (header + reader[reader.index(b"\n") + 1:reader.index(main)] +
+            vm[vm.index(b"\n"):vm.index(main)] + fragment[fragment.index(b"\n"):])
 
 
 def build(vm: Path, platform: str, entry: str = "verify") -> bytes:
@@ -48,6 +64,13 @@ def build(vm: Path, platform: str, entry: str = "verify") -> bytes:
                 invoke("forge", seed, ROOT / "selfhost/primitive_vm.ae", interpreter)
                 artifact = interpreter.read_bytes()
                 check_native_digest(artifact, VM_SHA256, "interpreter")
+                verified_program(artifact)
+            elif entry == "driver":
+                source, driver = root / "driver.ae", root / "driver.aeth"
+                source.write_bytes(driver_source(raw, driver_parts()))
+                invoke("forge", seed, source, driver)
+                artifact = driver.read_bytes()
+                check_native_digest(artifact, DRIVER_SHA256, "driver")
                 verified_program(artifact)
             request = root / "backend.request"
             request.write_bytes(bytes([EMITTERS[entry]]) + len(data).to_bytes(4, "little")
