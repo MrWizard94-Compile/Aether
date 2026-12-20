@@ -20,7 +20,7 @@ from run_atlas_memory import run as run_atlas_memory, run_state
 from run_primitive import run as run_primitive
 from run_whole import run
 from run_text_input import run as run_text_input
-from seed_inventory import READER_SHA256, ROOT, check_scan, check_units, inventory
+from seed_inventory import READER_SHA256, VM_SHA256, ROOT, check_scan, check_units, inventory
 from verify_primitive import verified_program, verify
 
 HERE = Path(__file__).resolve().parent
@@ -67,7 +67,7 @@ class MigrationInventory(unittest.TestCase):
         check_host = bool(os.environ.get("AETHER_STAGE0_FIXED_POINT"))
         report = migration_inventory.inventory(list_rust=check_host)
         self.assertEqual(report["counts"], {
-            "native_bootstrap_entries": 12, "python_routes": 9, "c99_routes": 4, "commands": 54, "opcodes": 42, "targets": 5, "packages": 97, "dependency_edges": 182,
+            "native_bootstrap_entries": 13, "python_routes": 9, "c99_routes": 4, "commands": 54, "opcodes": 42, "targets": 5, "packages": 97, "dependency_edges": 182,
             "schemas": 25, "rust_test_declarations": 323, "python_test_functions": 219,
             "projects": 46, "test_unit_references": 19, "direct_ci": 23, "ci_helpers": 56,
             "other_helpers": 17, "preview_required": 32, "preview_sources": 3284, "preview_support": 131,
@@ -119,19 +119,21 @@ class MigrationInventory(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"), "built workspace not selected")
     def test_primitive_reader_product_parity(self):
         cli = Path(os.environ["AETHER_STAGE0_REFERENCE"]).resolve(strict=True)
-        source = ROOT / "selfhost/primitive_reader.ae"
-        with tempfile.TemporaryDirectory() as td:
-            product = Path(td) / "product.aeth"
-            bootstrap = Path(td) / "bootstrap.aeth"
-            for output, flags in ((product, []), (bootstrap, ["--bootstrap"])):
-                subprocess.run([cli, "compile", source, "--output", output, *flags],
-                               check=True, timeout=90, capture_output=True)
-            data = product.read_bytes()
-            self.assertEqual(data, bootstrap.read_bytes())
-            self.assertEqual(sha256(data).hexdigest(),
-                             READER_SHA256,
-                             "review reader changes or platform drift against the C99 seed before repinning")
-            self.assertEqual(run_primitive(data), (42, b""))
+        for source, digest, expected in (
+            ("selfhost/primitive_reader.ae", READER_SHA256, 42),
+            ("selfhost/primitive_vm.ae", VM_SHA256, 0),
+        ):
+            with self.subTest(source=source), tempfile.TemporaryDirectory() as td:
+                product = Path(td) / "product.aeth"
+                bootstrap = Path(td) / "bootstrap.aeth"
+                for output, flags in ((product, []), (bootstrap, ["--bootstrap"])):
+                    subprocess.run([cli, "compile", ROOT / source, "--output", output, *flags],
+                                   check=True, timeout=90, capture_output=True)
+                data = product.read_bytes()
+                self.assertEqual(data, bootstrap.read_bytes())
+                self.assertEqual(sha256(data).hexdigest(), digest,
+                                 "review changes or platform drift against the C99 seed before repinning")
+                self.assertEqual(run_primitive(data), (expected, b""))
 
     def test_alternate_dispatch_drift(self):
         source = (ROOT / "runtime/aether_vm.c").read_text(encoding="utf-8")
@@ -763,12 +765,12 @@ class SeedInventory(unittest.TestCase):
             ("verifier", ["verify"]),
             ("compiler", ["compile", "compile_bundle", "compile_modules"]),
             ("linker", ["emit", "rebuild_verify", "rebuild_compile", "rebuild_compile_bundle",
-                        "rebuild_compile_modules", "rebuild_host", "catalog", "run"]),
+                        "rebuild_compile_modules", "rebuild_host", "catalog", "run", "forge"]),
         ):
             rows = [entries[key] for key in names]
             self.assertEqual({row["build_export"] for row in rows}, {route + "_{platform}"})
             self.assertEqual([row["selector"] for row in rows], {"verifier": [None], "compiler": [2, 3, 4],
-                                                                 "linker": list(range(8))}[route])
+                                                                 "linker": list(range(9))}[route])
         path = report["source_order"][0]
         with self.assertRaisesRegex(ProfileError, "catalog digest"):
             inventory({path: (ROOT / path).read_bytes() + b"\n"})

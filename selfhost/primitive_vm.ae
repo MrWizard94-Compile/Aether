@@ -27,22 +27,22 @@ weave payload [borrow item: Bytes] -> Bytes:
   bind n <- extent borrow item
   yield slice borrow item 1 n
 
-weave push [borrow stack: Bytes, borrow item: Bytes] -> Bytes:
+weave push [borrow stk: Bytes, borrow item: Bytes] -> Bytes:
   bind n <- extent borrow item
   bind size <- pack32 n
-  bind body <- fuse borrow stack borrow item
+  bind body <- fuse borrow stk borrow item
   yield fuse borrow body borrow size
 
-weave split [borrow stack: Bytes, take: Truth] -> Bytes:
-  bind n <- extent borrow stack
+weave split [borrow stk: Bytes, take: Truth] -> Bytes:
+  bind n <- extent borrow stk
   bind end <- difference n 4
-  bind size <- unpack32 borrow stack end
+  bind size <- unpack32 borrow stk end
   bind start <- difference end size
   bind mutable out <- bytes ""
   choose take:
-    revise out <- slice borrow stack start end
+    revise out <- slice borrow stk start end
   otherwise:
-    revise out <- slice borrow stack 0 start
+    revise out <- slice borrow stk 0 start
   yield move out
 
 weave locals_for [slots: Whole] -> Bytes:
@@ -73,38 +73,37 @@ weave access [borrow cells: Bytes, slot: Whole, write: Truth, borrow item: Bytes
   bind end <- sum start size
   bind mutable out <- bytes ""
   bind mutable tail <- bytes ""
-  bind length <- extent borrow cells
+  bind len <- extent borrow cells
   bind n <- extent borrow item
   bind width <- pack32 n
   choose write:
     revise out <- slice borrow cells 0 pos
     revise out <- fuse borrow out borrow width
     revise out <- fuse borrow out borrow item
-    revise tail <- slice borrow cells end length
+    revise tail <- slice borrow cells end len
     revise out <- fuse borrow out borrow tail
   otherwise:
     revise out <- slice borrow cells start end
   yield move out
 
-weave directory [borrow wire: Bytes] -> Bytes:
+weave directory [borrow wire: Bytes, borrow target: Bytes] -> Bytes:
   bind count <- unpack16 borrow wire 13
   bind mutable i <- 0
   bind mutable pos <- 15
   bind mutable n <- 0
   bind mutable end <- 0
   bind mutable name <- bytes ""
-  bind mutable table <- pack32 0
+  bind mutable table <- pack32 count
   bind mutable width <- 0
   bind mutable slots <- 0
   bind mutable size <- 0
   bind mutable word <- bytes ""
-  bind main_name <- bytes "6d61696e"
   while less i count:
     revise n <- octet borrow wire pos
     revise pos <- sum pos 1
     revise end <- sum pos n
     revise name <- slice borrow wire pos end
-    choose same borrow name borrow main_name:
+    choose same borrow name borrow target:
       revise table <- poke32 borrow table 0 i
     revise n <- octet borrow wire end
     revise width <- product n 2
@@ -124,140 +123,156 @@ weave directory [borrow wire: Bytes] -> Bytes:
     revise i <- sum i 1
   yield move table
 
-weave operation [op: Whole, borrow first: Bytes, borrow second: Bytes, borrow last: Bytes] -> Bytes:
+weave apply [op: Whole, borrow first: Bytes, borrow mid: Bytes, borrow last: Bytes] -> Bytes:
   bind aa <- call payload borrow first
-  bind bb <- call payload borrow second
+  bind bb <- call payload borrow mid
   bind cc <- call payload borrow last
-  bind bkind <- octet borrow second 0
-  bind ckind <- octet borrow last 0
+  bind bt <- octet borrow mid 0
+  bind ct <- octet borrow last 0
   bind mutable x <- 0
   bind mutable y <- 0
   bind mutable n <- 0
   bind mutable ok <- dim
   bind mutable left <- ""
   bind mutable right <- ""
-  bind mutable content <- ""
+  bind mutable txt <- ""
   bind mutable data <- bytes ""
   bind mutable out <- bytes ""
-  choose same bkind 2:
+  choose same bt 2:
     revise x <- call signed borrow bb
-  choose same ckind 2:
+  choose same ct 2:
     revise y <- call signed borrow cc
-  choose same bkind 1:
+  choose same bt 1:
     revise left <- decode borrow bb
-  choose same ckind 1:
+  choose same ct 1:
     revise right <- decode borrow cc
-  choose same op 10:
-    revise n <- sum x y
-    revise out <- call scalar n
-  choose same op 11:
-    revise n <- difference x y
-    revise out <- call scalar n
-  choose same op 12:
-    revise n <- product x y
-    revise out <- call scalar n
-  choose same op 13:
-    revise ok <- less x y
-    revise out <- call flag ok
-  choose same op 14:
-    revise ok <- same borrow second borrow last
-    revise out <- call flag ok
-  choose same op 15:
-    revise n <- octet borrow cc 0
-    revise ok <- same n 0
-    revise out <- call flag ok
-  choose same op 16:
-    revise content <- join borrow left borrow right
-    revise data <- encode borrow content
-    revise out <- call value 1 borrow data
-  choose same op 17:
-    revise n <- measure borrow right
-    revise out <- call scalar n
-  choose same op 18:
-    revise n <- glyph borrow left y
-    revise out <- call scalar n
-  choose same op 19:
-    revise left <- decode borrow aa
-    revise content <- cut borrow left x y
-    revise data <- encode borrow content
-    revise out <- call value 1 borrow data
-  choose same op 20:
-    choose same ckind 1:
-      revise content <- render borrow right
-    choose same ckind 2:
-      revise content <- render y
-    choose same ckind 3:
-      revise n <- octet borrow cc 0
-      revise ok <- same n 1
-      revise content <- render ok
-    revise data <- encode borrow content
-    revise out <- call value 1 borrow data
-  choose same op 25:
-    revise n <- quotient x y
-    revise out <- call scalar n
-  choose same op 26:
-    revise n <- remainder x y
-    revise out <- call scalar n
-  choose same op 27:
-    revise data <- fuse borrow bb borrow cc
-    revise out <- call value 4 borrow data
-  choose same op 28:
-    revise data <- append borrow bb y
-    revise out <- call value 4 borrow data
-  choose same op 29:
-    revise n <- extent borrow cc
-    revise out <- call scalar n
-  choose same op 30:
-    revise n <- octet borrow bb y
-    revise out <- call scalar n
-  choose same op 31:
-    revise data <- slice borrow aa x y
-    revise out <- call value 4 borrow data
-  choose same op 32:
-    revise out <- call value 4 borrow cc
-  choose same op 33:
-    revise content <- decode borrow cc
-    revise out <- call value 1 borrow cc
-  choose same op 34:
-    revise content <- decode borrow aa
-    revise n <- seek borrow content borrow left y
-    revise out <- call scalar n
-  choose same op 35:
-    revise n <- number borrow right
-    revise out <- call scalar n
-  choose same op 36:
-    revise data <- pack16 y
-    revise out <- call value 4 borrow data
-  choose same op 37:
-    revise data <- pack32 y
-    revise out <- call value 4 borrow data
-  choose same op 38:
-    revise n <- unpack16 borrow bb y
-    revise out <- call scalar n
-  choose same op 39:
-    revise n <- unpack32 borrow bb y
-    revise out <- call scalar n
-  choose same op 40:
-    revise data <- poke borrow aa x y
-    revise out <- call value 4 borrow data
-  choose same op 41:
-    revise data <- poke32 borrow aa x y
-    revise out <- call value 4 borrow data
-  choose same op 42:
-    revise data <- pack64 y
-    revise out <- call value 4 borrow data
+  choose less op 28:
+    choose less op 17:
+      choose less op 13:
+        choose same op 10:
+          revise n <- sum x y
+          revise out <- call scalar n
+        choose same op 11:
+          revise n <- difference x y
+          revise out <- call scalar n
+        choose same op 12:
+          revise n <- product x y
+          revise out <- call scalar n
+      otherwise:
+        choose same op 13:
+          revise ok <- less x y
+          revise out <- call flag ok
+        choose same op 14:
+          revise ok <- same borrow mid borrow last
+          revise out <- call flag ok
+        choose same op 15:
+          revise n <- octet borrow cc 0
+          revise ok <- same n 0
+          revise out <- call flag ok
+        choose same op 16:
+          revise txt <- join borrow left borrow right
+          revise data <- encode borrow txt
+          revise out <- call value 1 borrow data
+    otherwise:
+      choose less op 20:
+        choose same op 17:
+          revise n <- measure borrow right
+          revise out <- call scalar n
+        choose same op 18:
+          revise n <- glyph borrow left y
+          revise out <- call scalar n
+        choose same op 19:
+          revise left <- decode borrow aa
+          revise txt <- cut borrow left x y
+          revise data <- encode borrow txt
+          revise out <- call value 1 borrow data
+      otherwise:
+        choose same op 20:
+          choose same ct 1:
+            revise txt <- render borrow right
+          choose same ct 2:
+            revise txt <- render y
+          choose same ct 3:
+            revise n <- octet borrow cc 0
+            revise ok <- same n 1
+            revise txt <- render ok
+          revise data <- encode borrow txt
+          revise out <- call value 1 borrow data
+        choose same op 25:
+          revise n <- quotient x y
+          revise out <- call scalar n
+        choose same op 26:
+          revise n <- remainder x y
+          revise out <- call scalar n
+        choose same op 27:
+          revise data <- fuse borrow bb borrow cc
+          revise out <- call value 4 borrow data
+  otherwise:
+    choose less op 35:
+      choose less op 31:
+        choose same op 28:
+          revise data <- append borrow bb y
+          revise out <- call value 4 borrow data
+        choose same op 29:
+          revise n <- extent borrow cc
+          revise out <- call scalar n
+        choose same op 30:
+          revise n <- octet borrow bb y
+          revise out <- call scalar n
+      otherwise:
+        choose same op 31:
+          revise data <- slice borrow aa x y
+          revise out <- call value 4 borrow data
+        choose same op 32:
+          revise out <- call value 4 borrow cc
+        choose same op 33:
+          revise txt <- decode borrow cc
+          revise out <- call value 1 borrow cc
+        choose same op 34:
+          revise txt <- decode borrow aa
+          revise n <- seek borrow txt borrow left y
+          revise out <- call scalar n
+    otherwise:
+      choose less op 39:
+        choose same op 35:
+          revise n <- number borrow right
+          revise out <- call scalar n
+        choose same op 36:
+          revise data <- pack16 y
+          revise out <- call value 4 borrow data
+        choose same op 37:
+          revise data <- pack32 y
+          revise out <- call value 4 borrow data
+        choose same op 38:
+          revise n <- unpack16 borrow bb y
+          revise out <- call scalar n
+      otherwise:
+        choose same op 39:
+          revise n <- unpack32 borrow bb y
+          revise out <- call scalar n
+        choose same op 40:
+          revise data <- poke borrow aa x y
+          revise out <- call value 4 borrow data
+        choose same op 41:
+          revise data <- poke32 borrow aa x y
+          revise out <- call value 4 borrow data
+        choose same op 42:
+          revise data <- pack64 y
+          revise out <- call value 4 borrow data
   yield move out
 
-weave execute_verified [borrow wire: Bytes] -> Bytes:
-  bind table <- call directory borrow wire
-  bind index <- unpack32 borrow table 0
+weave interpret [borrow wire: Bytes, borrow table: Bytes, index: Whole, borrow arg: Bytes] -> Bytes:
+  bind len <- extent borrow arg
+  bind forge <- less 0 len
   bind mutable row <- product index 8
   revise row <- sum row 4
   bind mutable start <- unpack32 borrow table row
   revise row <- sum row 4
   bind mutable slots <- unpack32 borrow table row
   bind mutable cells <- call locals_for slots
-  bind mutable stack <- bytes ""
+  choose forge:
+    revise cells <- call access borrow cells 0 bright borrow arg
+  bind mutable stk <- bytes ""
   bind mutable frames <- bytes ""
   bind mutable spoken <- bytes ""
   bind mutable pc <- start
@@ -275,12 +290,12 @@ weave execute_verified [borrow wire: Bytes] -> Bytes:
   bind mutable width <- 0
   bind mutable slot <- 0
   bind mutable take <- dim
-  bind mutable running <- bright
+  bind mutable live <- bright
   bind mutable result <- bytes ""
   bind empty <- bytes ""
   bind widths <- bytes "00000000000000000000020202020201020102030100000000020202020102030101030101010202030301"
   bind magic <- bytes "4145473100000000"
-  while running:
+  while live:
     revise fuel <- difference fuel 1
     revise op <- octet borrow wire pc
     revise pc <- sum pc 1
@@ -288,117 +303,158 @@ weave execute_verified [borrow wire: Bytes] -> Bytes:
     choose less 0 width:
       revise a <- bytes ""
       revise b <- bytes ""
-      revise c <- call split borrow stack bright
-      revise stack <- call split borrow stack dim
+      revise c <- call split borrow stk bright
+      revise stk <- call split borrow stk dim
       choose less 1 width:
-        revise b <- call split borrow stack bright
-        revise stack <- call split borrow stack dim
+        revise b <- call split borrow stk bright
+        revise stk <- call split borrow stk dim
       choose less 2 width:
-        revise a <- call split borrow stack bright
-        revise stack <- call split borrow stack dim
-      revise item <- call operation op borrow a borrow b borrow c
-      revise stack <- call push borrow stack borrow item
-    choose same op 24:
-      revise n <- unpack32 borrow wire pc
-      revise pc <- sum pc 4
-      revise k <- sum pc n
-      revise data <- slice borrow wire pc k
-      revise item <- call value 4 borrow data
-      revise stack <- call push borrow stack borrow item
-      revise pc <- k
-    choose less op 4:
-      revise n <- 8
-      choose same op 3:
-        revise n <- 1
-      choose same op 1:
-        revise n <- unpack32 borrow wire pc
-        revise pc <- sum pc 4
-      revise k <- sum pc n
-      revise data <- slice borrow wire pc k
-      revise item <- call value op borrow data
-      revise stack <- call push borrow stack borrow item
-      revise pc <- k
-    choose less 3 op:
+        revise a <- call split borrow stk bright
+        revise stk <- call split borrow stk dim
+      revise item <- call apply op borrow a borrow b borrow c
+      revise stk <- call push borrow stk borrow item
+    otherwise:
       choose less op 8:
-        revise slot <- unpack16 borrow wire pc
-        revise pc <- sum pc 2
-        revise take <- same op 5
-        choose same op 6:
-          revise take <- bright
-        choose take:
-          revise item <- call access borrow cells slot dim borrow empty
-          revise stack <- call push borrow stack borrow item
-          choose same op 6:
-            revise cells <- call access borrow cells slot bright borrow empty
+        choose less op 4:
+          revise n <- 8
+          choose same op 3:
+            revise n <- 1
+          choose same op 1:
+            revise n <- unpack32 borrow wire pc
+            revise pc <- sum pc 4
+          revise k <- sum pc n
+          revise data <- slice borrow wire pc k
+          revise item <- call value op borrow data
+          revise stk <- call push borrow stk borrow item
+          revise pc <- k
         otherwise:
-          revise item <- call split borrow stack bright
-          revise stack <- call split borrow stack dim
-          revise cells <- call access borrow cells slot bright borrow item
-    choose same op 8:
-      revise item <- call split borrow stack bright
-      revise stack <- call split borrow stack dim
-      revise data <- call payload borrow item
-      revise spoken <- fuse borrow spoken borrow data
-      revise size <- extent borrow spoken
-      choose less 65536 size:
-        revise running <- dim
-    choose same op 9:
-      revise depth <- difference depth 1
-      choose same depth 0:
-        revise running <- dim
-        revise item <- call split borrow stack bright
-        revise data <- call payload borrow item
-        revise result <- fuse borrow magic borrow data
-        revise size <- extent borrow spoken
-        revise data <- pack32 size
-        revise result <- fuse borrow result borrow data
-        revise result <- fuse borrow result borrow spoken
+          revise slot <- unpack16 borrow wire pc
+          revise pc <- sum pc 2
+          revise take <- same op 5
+          choose same op 6:
+            revise take <- bright
+          choose take:
+            revise item <- call access borrow cells slot dim borrow empty
+            revise stk <- call push borrow stk borrow item
+            choose same op 6:
+              revise cells <- call access borrow cells slot bright borrow empty
+          otherwise:
+            revise item <- call split borrow stk bright
+            revise stk <- call split borrow stk dim
+            revise cells <- call access borrow cells slot bright borrow item
       otherwise:
-        revise item <- call split borrow frames bright
-        revise frames <- call split borrow frames dim
-        revise start <- unpack32 borrow item 0
-        revise pc <- unpack32 borrow item 4
-        revise size <- extent borrow item
-        revise cells <- slice borrow item 8 size
-    choose same op 21:
-      revise depth <- sum depth 1
-      choose less 64 depth:
-        revise running <- dim
-      otherwise:
-        revise n <- unpack16 borrow wire pc
-        revise pc <- sum pc 2
-        revise k <- octet borrow wire pc
-        revise pc <- sum pc 1
-        revise a <- pack32 start
-        revise b <- pack32 pc
-        revise c <- fuse borrow a borrow b
-        revise item <- fuse borrow c borrow cells
-        revise frames <- call push borrow frames borrow item
-        revise row <- product n 8
-        revise row <- sum row 4
-        revise start <- unpack32 borrow table row
-        revise row <- sum row 4
-        revise slots <- unpack32 borrow table row
-        revise cells <- call locals_for slots
-        revise pc <- start
-        while less 0 k:
-          revise k <- difference k 1
-          revise item <- call split borrow stack bright
-          revise stack <- call split borrow stack dim
-          revise cells <- call access borrow cells k bright borrow item
-    choose same op 22:
-      revise item <- call split borrow stack bright
-      revise stack <- call split borrow stack dim
-      revise n <- octet borrow item 1
-      revise k <- unpack32 borrow wire pc
-      revise pc <- sum pc 4
-      choose same n 0:
-        revise pc <- sum start k
-    choose same op 23:
-      revise k <- unpack32 borrow wire pc
-      revise pc <- sum start k
+        choose same op 24:
+          revise n <- unpack32 borrow wire pc
+          revise pc <- sum pc 4
+          revise k <- sum pc n
+          revise data <- slice borrow wire pc k
+          revise item <- call value 4 borrow data
+          revise stk <- call push borrow stk borrow item
+          revise pc <- k
+        choose same op 8:
+          revise item <- call split borrow stk bright
+          revise stk <- call split borrow stk dim
+          revise data <- call payload borrow item
+          revise spoken <- fuse borrow spoken borrow data
+          revise size <- extent borrow spoken
+          choose less 65536 size:
+            revise live <- dim
+        choose same op 9:
+          revise depth <- difference depth 1
+          choose same depth 0:
+            revise live <- dim
+            revise item <- call split borrow stk bright
+            revise data <- call payload borrow item
+            revise size <- extent borrow spoken
+            choose forge:
+              choose less 0 size:
+                revise result <- call value 0 borrow spoken
+              otherwise:
+                revise result <- call value 1 borrow data
+            otherwise:
+              revise result <- fuse borrow magic borrow data
+              revise data <- pack32 size
+              revise result <- fuse borrow result borrow data
+              revise result <- fuse borrow result borrow spoken
+          otherwise:
+            revise item <- call split borrow frames bright
+            revise frames <- call split borrow frames dim
+            revise start <- unpack32 borrow item 0
+            revise pc <- unpack32 borrow item 4
+            revise size <- extent borrow item
+            revise cells <- slice borrow item 8 size
+        choose same op 21:
+          revise depth <- sum depth 1
+          choose less 64 depth:
+            revise live <- dim
+          otherwise:
+            revise n <- unpack16 borrow wire pc
+            revise pc <- sum pc 2
+            revise k <- octet borrow wire pc
+            revise pc <- sum pc 1
+            revise a <- pack32 start
+            revise b <- pack32 pc
+            revise c <- fuse borrow a borrow b
+            revise item <- fuse borrow c borrow cells
+            revise frames <- call push borrow frames borrow item
+            revise row <- product n 8
+            revise row <- sum row 4
+            revise start <- unpack32 borrow table row
+            revise row <- sum row 4
+            revise slots <- unpack32 borrow table row
+            revise cells <- call locals_for slots
+            revise pc <- start
+            while less 0 k:
+              revise k <- difference k 1
+              revise item <- call split borrow stk bright
+              revise stk <- call split borrow stk dim
+              revise cells <- call access borrow cells k bright borrow item
+        choose same op 22:
+          revise item <- call split borrow stk bright
+          revise stk <- call split borrow stk dim
+          revise n <- octet borrow item 1
+          revise k <- unpack32 borrow wire pc
+          revise pc <- sum pc 4
+          choose same n 0:
+            revise pc <- sum start k
+        choose same op 23:
+          revise k <- unpack32 borrow wire pc
+          revise pc <- sum start k
     choose same fuel 0:
-      revise running <- dim
+      revise live <- dim
+  yield move result
+
+weave execute_verified [borrow wire: Bytes] -> Bytes:
+  bind target <- bytes "6d61696e"
+  bind table <- call directory borrow wire borrow target
+  bind index <- unpack32 borrow table 0
+  bind empty <- bytes ""
+  yield call interpret borrow wire borrow table index borrow empty
+
+weave forge_verified [borrow request: Bytes] -> Bytes:
+  bind n <- unpack32 borrow request 0
+  bind end <- sum n 4
+  bind wire <- slice borrow request 4 end
+  bind mode <- octet borrow request end
+  bind mutable target <- bytes ""
+  choose same mode 2:
+    revise target <- bytes "636f6d70696c65"
+  choose same mode 3:
+    revise target <- bytes "636f6d70696c655f62756e646c65"
+  choose same mode 4:
+    revise target <- bytes "636f6d70696c655f6d6f64756c6573"
+  bind table <- call directory borrow wire borrow target
+  bind index <- unpack32 borrow table 0
+  bind count <- unpack16 borrow wire 13
+  bind start <- sum end 1
+  bind size <- extent borrow request
+  bind raw <- slice borrow request start size
+  bind source <- decode borrow raw
+  bind input <- encode borrow source
+  bind arg <- call value 1 borrow input
+  bind mutable result <- bytes ""
+  choose less index count:
+    revise result <- call interpret borrow wire borrow table index borrow arg
   yield move result
 
 weave main [] -> Whole:

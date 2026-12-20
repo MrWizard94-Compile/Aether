@@ -1846,3 +1846,43 @@ budgets can stop execution earlier than guest limits. This evidence
 leaves named interpreted compiler dispatch, fault parity, Linux execution
 and clean-room adoption open. Roll back the interpreter, linker, writer,
 inventory and pins together and regenerate from the prior trusted kit.
+
+## Named interpreted forge (I06, I07, I10, I11)
+
+Select --entry forge in tools/stage0/build_verifier.py. This thirteenth
+tool accepts a caller-supplied primitive compiler. Its stdin packet has
+a little-endian u32 compiler byte length, those AETH bytes, one selector
+(2 compile, 3 compile_bundle, 4 compile_modules) and the source bytes to
+EOF. The entire packet must fit within 1,000,000 bytes. These selectors
+name calls. To rebuild the tool itself, use rebuild_host with selector
+8 and the verified interpreter artifact. Selector 7 still builds run.
+Both use the new 5,950-byte interpreter. The backend is 35,911 bytes.
+
+The wrapper checks the inner length without adding untrusted integers.
+The embedded reader validates the compiler including reserved signatures
+and unused weaves. The interpreter obtains the selected index from the
+directory and passes a single UTF-8 Text. The checked entry interprets
+the caller's bytecode as data. A missing name or unknown selector yields
+no artifact. On return an internal byte distinguishes diagnostics from
+the candidate. Never infer success from guest text. Any diagnostics go
+to stderr and invalidate the result. Copy the candidate out of scratch,
+verify the entire candidate again and only then write it to stdout.
+Rejections exit 65, checked execution faults 70 and stream errors 74.
+The supplied compiler must still be trusted for the intended semantics.
+
+The six-unit example first exhausted the 250-million host instruction
+budget. A separate instrumented image isolated the fuel guard. Grouping
+the opcode tests and skipping unrelated branches now passes with the
+original limit. Five Windows inputs matched the reference forge and
+direct seed compiler byte for byte, including a bundle returning 84 and
+the module example returning 85. A custom constant compiler worked,
+while an invalid signature, a malformed unused weave in the output and
+a diagnostic accompanying a valid artifact all failed closed.
+
+Large inputs still reach the checked host limit. In particular,
+interpreting the seed to compile primitive_vm.ae itself exits 70. The
+direct native seed compiler handles that source. There is no automatic
+fallback between them. Exact resource and diagnostic parity, full
+compiler-as-input workloads, both clean rooms and adoption remain open.
+Restore the previous reader mode table, linker, interpreter and tooling
+pins together and regenerate the prior kit for rollback.

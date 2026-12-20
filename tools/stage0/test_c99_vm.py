@@ -276,10 +276,10 @@ class C99VmTests(unittest.TestCase):
                                      b"AEV1" + bytes(4) + count.to_bytes(8, "little"))
 
                 host = tools["rebuild_host"]
-                for bad in (b"", b"\x08" + native, b"\x05" + native[:-1]):
+                for bad in (b"", b"\x09" + native, b"\x05" + native[:-1]):
                     self.assertEqual(run(host, bad, 65), b"")
                 for name, selector in EMITTERS.items():
-                    payload = interpreter if name == "run" else native
+                    payload = interpreter if name in ("run", "forge") else native
                     install(name, run(host, bytes([selector]) + payload))
                 self.assertEqual(run(tools["rebuild_compile"], seed[:-1], 65), b"")
                 for name in ("verify", *COMPILERS):
@@ -311,6 +311,38 @@ class C99VmTests(unittest.TestCase):
                                       stderr=source_handle, cwd=isolated, env=env, timeout=15)
                 self.assertEqual((proc.returncode, proc.stdout), (74, b""))
 
+            # The interpreter accepts an explicitly supplied compiler. Check
+            # its complete wire and the candidate, including unused weaves.
+            def forge_request(wire, selector, data):
+                return uint(len(wire), 4) + wire + bytes([selector]) + data
+
+            forge_tool = tools["forge"]
+            small_main = weave(b"main", whole(42) + b"\x09")
+            answer = program(small_main)
+
+            def custom(body, mode=2):
+                return program(small_main, weave(
+                    b"compile", body + b"\x09", params=bytes([1, mode]), locals_=b"\x01\0", result=4))
+
+            constant = custom(literal(answer))
+            self.assertEqual(run(forge_tool, forge_request(constant, 2, b"unrelated")), answer)
+            diagnostic = "problem\0\u03a9".encode()
+            noisy = custom(literal(diagnostic.decode()) + b"\x08" + literal(answer))
+            self.assertEqual(run(forge_tool, forge_request(noisy, 2, b"ignored"), 65), diagnostic)
+            for broken in (b"", bytes(4), b"\xff" * 5, uint(len(seed), 4) + seed,
+                           forge_request(seed[:-1], 2, b"bad"), forge_request(answer, 2, b""),
+                           forge_request(custom(literal(answer), 1), 2, b""),
+                           forge_request(constant, 3, b""), forge_request(constant, 255, b""),
+                           forge_request(custom(literal(answer[:-1])), 2, b""),
+                           forge_request(custom(literal(bad_main)), 2, b""),
+                           forge_request(custom(literal(program(small_main, weave(b"unused", b"\x09")))), 2, b"")):
+                self.assertEqual(run(forge_tool, broken, 65), b"")
+            self.assertEqual(run(forge_tool, forge_request(constant, 2, b"\xff"), 70), b"")
+            for selector, direct in ((2, compiler), (3, bundle), (4, modules)):
+                diagnostic = run(direct, b"bad", 65)
+                self.assertTrue(diagnostic)
+                self.assertEqual(run(forge_tool, forge_request(seed, selector, b"bad"), 65), diagnostic)
+
             cases = (
                 (compiler, b"world witness\n\nweave main [] -> Whole:\n  yield product 17 19\n", (), 323),
                 (compiler, ('world unicode_case\n\nweave main [] -> Whole:\n'
@@ -326,6 +358,9 @@ class C99VmTests(unittest.TestCase):
                     ref = root / f"reference{index}.aeth"
                     subprocess.run([vm, "forge", SEED_PATH, src, ref, *flags],
                                    check=True, capture_output=True, timeout=120)
+                    selector = {compiler: 2, bundle: 3, modules: 4}[path]
+                    interpreted = run(forge_tool, forge_request(seed, selector, data))
+                    self.assertEqual(interpreted, ref.read_bytes())
                     candidate = run(path, data)
                     self.assertEqual(candidate, ref.read_bytes())
                     functions, names, count = verified_program(candidate)

@@ -8,12 +8,12 @@ from aeth11 import OPS, TYPES, ProfileError, inspect
 from verify_primitive import SIGNATURES, verified_program
 
 ROOT = Path(__file__).resolve().parents[2]
-VM_SHA256 = "0831a22266ea9e87e267850718b4db782501eef1df4cc7fd7793096ca3ddb712"
+VM_SHA256 = "fb7b9aeaf0c8dd05f0b19d3e0d5aab302933cec2ac349abd2b087229530c8e68"
 READER_SHA256 = "01c5d6f01fa70035f05968d386b329bbf25fa032692d6a5ad7d4f7699358c6d8"
-CATALOG_SHA256 = "dec683ea1c97f6e7f1aa726cba4dccff3c80faeb49adb224693eef44d201ecad"
-BACKEND_SHA256 = "114dc10c4288bf098ad1a0df877ef48e0c1902125fd912401a2d4f646ddb6106"
+CATALOG_SHA256 = "8a97813dc6b4f140efc10dbd234150ce1599935193f5c80f3f4ad73eca1818cd"
+BACKEND_SHA256 = "2301e57a49651992d3d34a067d72367c008963a8917bcd47d9b6fd1877df8616"
 COMPILERS = {"compile": 2, "compile_bundle": 3, "compile_modules": 4}
-EMITTERS = {"emit": 0, "rebuild_verify": 1, "rebuild_host": 5, "catalog": 6, "run": 7,
+EMITTERS = {"emit": 0, "rebuild_verify": 1, "rebuild_host": 5, "catalog": 6, "run": 7, "forge": 8,
             **{"rebuild_" + name: mode for name, mode in COMPILERS.items()}}
 PINS = {
     "seed/aether_seed.ae": "23ce1fa728839ec347209851625fef304f874e95b218a1f93ff50b5436c460c3",
@@ -73,6 +73,7 @@ def native_entries():
         ("compile_bundle", "UTF-8 bundle", "candidate AETH", "I07"),
         ("compile_modules", "UTF-8 catalog", "candidate AETH", "I07"),
         ("emit", "AETH", "AEG1 guest image", "I09"),
+        ("forge", "u32 length, compiler AETH, entry byte, source", "verified AETH", "I07"),
         ("run", "primitive AETH", "AEG1", "I07"),
         ("catalog", "ordered backend sources", "UTF-8 catalog", "I11"),
         ("rebuild_host", "selector and backend or interpreter AETH", "native tool", "I11"),

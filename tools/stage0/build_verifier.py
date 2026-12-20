@@ -43,7 +43,7 @@ def build(vm: Path, platform: str, entry: str = "verify") -> bytes:
         if entry == "verify":
             image = invoke("call", backend, "verifier_" + platform, reader)
         elif entry in EMITTERS:
-            if entry == "run":
+            if entry in ("run", "forge"):
                 interpreter = root / "interpreter.aeth"
                 invoke("forge", seed, ROOT / "selfhost/primitive_vm.ae", interpreter)
                 artifact = interpreter.read_bytes()
