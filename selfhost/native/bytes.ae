@@ -40,7 +40,7 @@ weave guard [borrow code: Bytes] -> Bytes:
 
 # RAX = unsigned payload length. Reserve [u32 length, payload], push
 # the immutable handle and leave RDI at the payload for initialization.
-weave reserve [borrow code: Bytes] -> Bytes:
+export weave reserve [borrow code: Bytes] -> Bytes:
   bind check <- bytes "498d7c06044c39ef7609"
   bind start <- fuse borrow code borrow check
   bind safe <- call guard borrow start

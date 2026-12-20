@@ -1495,3 +1495,15 @@ decimal extrema, leading zeros and non-ASCII digits. Windows passed.
 The search is linear in candidate positions with a bounded comparison
 at each position. Worst-case byte comparisons can exceed the logical
 charge. Roll back the checked Text emitter and paired fixtures together.
+
+## Checked native rendering · 20 December 2026
+
+The checked emitter handles render directly after a known producer.
+Text preserves its immutable handle. Truth selects bright or dim.
+Whole uses unsigned magnitude and a stack buffer retained until the
+arena copy completes. The tests round-trip both signed extremes and
+compare complete output for Text and Truth. An otherwise verified
+branch directly into render is refused because this emitter still
+relies on the immediately preceding producer. A complete typed
+lowering pass must carry the verified incoming type instead. Roll
+back the call metadata, emitter and render cases as one change.

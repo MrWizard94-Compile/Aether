@@ -245,3 +245,27 @@ export weave slot_kind [borrow aeth: Bytes, start: Whole, count: Whole, slot: Wh
   bind at_pos <- difference base span
   bind tag <- octet borrow aeth at_pos
   yield tag
+
+# Direct producer information cannot safely cross a control-flow join.
+export weave branch_ok [borrow aeth: Bytes, start: Whole, end: Whole, target: Whole] -> Truth:
+  bind at_pos <- sum start target
+  bind mutable ok <- less at_pos end
+  bind mutable tag <- 0
+  choose ok:
+    revise tag <- octet borrow aeth at_pos
+    choose same tag 14:
+      revise ok <- dim
+    choose same tag 20:
+      revise ok <- dim
+  yield ok
+
+export weave call_kind [borrow aeth: Bytes, borrow tbl: Bytes, target: Whole] -> Whole:
+  bind row <- product target 16
+  bind slot_at <- sum row 12
+  bind code_at <- sum row 16
+  bind slots <- unpack32 borrow tbl slot_at
+  bind start <- unpack32 borrow tbl code_at
+  bind width <- product slots 2
+  bind base <- difference start width
+  bind pos <- difference base 9
+  yield octet borrow aeth pos

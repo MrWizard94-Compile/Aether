@@ -97,15 +97,15 @@ export weave supported [op: Whole] -> Truth:
 export weave result_kind [op: Whole] -> Whole:
   bind mutable kind <- 1
   choose same op 34:
-    revise kind <- 0
+    revise kind <- 2
   choose same op 35:
-    revise kind <- 0
+    revise kind <- 2
   choose same op 32:
     revise kind <- 4
   choose same op 17:
-    revise kind <- 0
+    revise kind <- 2
   choose same op 18:
-    revise kind <- 0
+    revise kind <- 2
   yield kind
 
 weave scalar_cut [] -> Bytes:
@@ -180,3 +180,29 @@ weave scalar_seek [] -> Bytes:
   bind compare <- bytes "4a8d0c064839d1772256574c89c1f3a65f5e741e48ffc048ffc64839d6730c8a1e80e3c080fb8074eeebd548c7c0ffffffff50"
   revise code <- fuse borrow code borrow first
   yield fuse borrow code borrow compare
+
+# Text identity requires no machine operation. Truth uses immutable
+# literals. Whole formats an unsigned magnitude after recording the sign.
+export weave render_value [kind: Whole] -> Bytes:
+  bind mutable code <- bytes ""
+  bind mutable left <- bytes ""
+  bind mutable right <- bytes ""
+  bind no <- bytes "0300000064696d"
+  bind yes <- bytes "06000000627269676874"
+  bind mutable ending <- bytes ""
+  choose same kind 3:
+    revise left <- call raw.literal borrow no
+    revise right <- call raw.literal borrow yes
+    revise code <- fuse borrow left borrow right
+    revise ending <- bytes "5a59584885c0480f44d152"
+    revise code <- fuse borrow code borrow ending
+  choose same kind 2:
+    # Keep the digits live on the stack until the payload copy finishes.
+    # Unsigned DIV admits 2^63 after NEG on MIN.
+    revise left <- bytes "584883ec20488d7424184889c34885c0790348f7d8b90a000000"
+    revise right <- bytes "31d248f7f180c23048ffce88164885c075ee4885db790648ffcec6062d488d4424184829f0"
+    revise code <- fuse borrow left borrow right
+    revise code <- call raw.reserve borrow code
+    revise ending <- bytes "4889c1f3a45a4883c42052"
+    revise code <- fuse borrow code borrow ending
+  yield move code

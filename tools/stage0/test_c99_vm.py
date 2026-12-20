@@ -500,6 +500,23 @@ class C99VmTests(unittest.TestCase):
                     expected = subject.find(needle, min(len(subject), max(0, start)))
                     run_case(program(weave(b"main", body)), expected)
 
+            for value in (0, -1, 1, -17, 12000, -(1 << 63), (1 << 63) - 1):
+                run_case(program(weave(b"main", whole(value) + b"\x14\x23\x09")), value)
+            for source, expected in ((b"\x03\0", "dim"), (b"\x03\1", "bright"),
+                                     (whole(1) + whole(2) + b"\x0d", "bright"),
+                                     (literal(text) + literal(text) + b"\x0e", "bright"),
+                                     (literal(text), text)):
+                head = source + b"\x14" + literal(expected) + b"\x0e\x16"
+                arms = struct.pack("<I", len(head) + 14) + whole(1) + b"\x09" + whole(0) + b"\x09"
+                run_case(program(weave(b"main", head + arms)), 1)
+
+            # Overloaded render must refuse an ambiguous direct producer.
+            ambiguous = whole(1) + b"\x17" + struct.pack("<I", 14) + b"\x14\x11\x09"
+            guest.write_bytes(program(weave(b"main", ambiguous)))
+            verified_program(guest.read_bytes())
+            for emitter in ("report_windows", "report_linux"):
+                self.assertEqual(subprocess.check_output([vm, "call", backend, emitter, guest], timeout=30), b"")
+
             # Main counts as one frame, and a return restores that slot.
             for depth in (63, 64, 65):
                 chain = program(*(weave(b"main" if i == 0 else f"f{i}".encode(),

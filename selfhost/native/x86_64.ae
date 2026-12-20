@@ -140,7 +140,25 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
           revise previous <- top_kind
           revise known <- produced
           revise produced <- bright
-          revise top_kind <- 0
+          revise top_kind <- 2
+          choose same op 3:
+            revise top_kind <- 3
+          choose same op 13:
+            revise top_kind <- 3
+          choose same op 14:
+            revise top_kind <- 3
+          choose same op 15:
+            revise top_kind <- 3
+          choose checked:
+            choose same op 20:
+              revise handled <- bright
+              choose not known:
+                revise failed <- bright
+              choose same previous 4:
+                revise failed <- bright
+              revise fragment <- call tx.render_value previous
+              revise mc <- fuse borrow mc borrow fragment
+              revise top_kind <- 1
           revise literal_op <- same op 24
           revise string_op <- dim
           choose checked:
@@ -178,13 +196,13 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
               revise mc <- fuse borrow mc borrow fragment
               revise top_kind <- 4
               choose same op 29:
-                revise top_kind <- 0
+                revise top_kind <- 2
               choose same op 30:
-                revise top_kind <- 0
+                revise top_kind <- 2
               choose same op 38:
-                revise top_kind <- 0
+                revise top_kind <- 2
               choose same op 39:
-                revise top_kind <- 0
+                revise top_kind <- 2
           choose same op 2:
             revise handled <- bright
             revise step <- 9
@@ -281,12 +299,8 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
             revise handled <- bright
             revise step <- 5
             revise tgt <- unpack32 borrow aeth abs_p1
-            revise meta <- sum cstart tgt
-            choose less meta cend:
-              revise ty <- octet borrow aeth meta
-              choose same ty 14:
-                revise failed <- bright
-            otherwise:
+            revise valid <- call rd.branch_ok borrow aeth cstart cend tgt
+            choose not valid:
               revise failed <- bright
             revise ppos <- sum mc_len 1
             revise mc <- append borrow mc 233
@@ -301,12 +315,8 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
             revise handled <- bright
             revise step <- 5
             revise tgt <- unpack32 borrow aeth abs_p1
-            revise meta <- sum cstart tgt
-            choose less meta cend:
-              revise ty <- octet borrow aeth meta
-              choose same ty 14:
-                revise failed <- bright
-            otherwise:
+            revise valid <- call rd.branch_ok borrow aeth cstart cend tgt
+            choose not valid:
               revise failed <- bright
             revise ppos <- sum mc_len 6
             revise mc <- append borrow mc 88
@@ -328,16 +338,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
               revise step <- 4
               revise tgt <- unpack16 borrow aeth abs_p1
               revise argc <- octet borrow aeth abs_p3
-              revise meta <- product tgt 16
-              revise meta <- sum meta 12
-              revise size <- unpack32 borrow tbl meta
-              revise meta <- sum meta 4
-              revise end_at <- unpack32 borrow tbl meta
-              revise meta <- product size 2
-              revise meta <- difference end_at meta
-              revise meta <- difference meta 9
-              revise ty <- octet borrow aeth meta
-              revise top_kind <- ty
+              revise top_kind <- call rd.call_kind borrow aeth borrow tbl tgt
               revise ppos <- sum mc_len 1
               revise mc <- append borrow mc 232
               revise pw <- pack32 0
