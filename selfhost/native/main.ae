@@ -5,7 +5,7 @@ import unit "selfhost/native/emit_bin.ae" as eb
 import unit "selfhost/native/compiler_io.ae" as io
 import unit "selfhost/native/aeth_reader.ae" as rd
 
-export weave compile_elf64 [borrow aeth: Bytes] -> Bytes:
+weave legacy [borrow aeth: Bytes, windows: Truth] -> Bytes:
   bind mc_pack <- call x64.compile_to_x86_64 borrow aeth
   bind plen <- extent borrow mc_pack
   bind empty <- bytes ""
@@ -15,21 +15,17 @@ export weave compile_elf64 [borrow aeth: Bytes] -> Bytes:
   choose less 4 plen:
     revise main_off <- unpack32 borrow mc_pack 0
     revise code <- slice borrow mc_pack 4 plen
-    revise out <- call eb.wrap_elf64 main_off borrow code
+    choose windows:
+      revise out <- call eb.wrap_pe64 main_off borrow code
+    otherwise:
+      revise out <- call eb.wrap_elf64 main_off borrow code
   yield move out
 
+export weave compile_elf64 [borrow aeth: Bytes] -> Bytes:
+  yield call legacy borrow aeth dim
+
 export weave compile_pe64 [borrow aeth: Bytes] -> Bytes:
-  bind mc_pack <- call x64.compile_to_x86_64 borrow aeth
-  bind plen <- extent borrow mc_pack
-  bind empty <- bytes ""
-  bind mutable out <- slice borrow empty 0 0
-  bind mutable main_off <- 0
-  bind mutable code <- slice borrow empty 0 0
-  choose less 4 plen:
-    revise main_off <- unpack32 borrow mc_pack 0
-    revise code <- slice borrow mc_pack 4 plen
-    revise out <- call eb.wrap_pe64 main_off borrow code
-  yield move out
+  yield call legacy borrow aeth bright
 
 export weave main [] -> Whole:
   yield 0
@@ -306,8 +302,8 @@ weave guest_windows_image [borrow payload: Bytes] -> Bytes:
   bind imports <- call eb.result_imports base
   yield fuse borrow prefix borrow imports
 
-weave guest_image [borrow aeth: Bytes, windows: Truth] -> Bytes:
-  bind lowered <- call x64.lower_guest borrow aeth
+weave guest_image [borrow aeth: Bytes, windows: Truth, bound: Truth] -> Bytes:
+  bind lowered <- call x64.lower_guest borrow aeth bound
   bind size <- extent borrow lowered
   bind mutable out <- bytes ""
   bind mutable main_off <- 0
@@ -324,10 +320,10 @@ weave guest_image [borrow aeth: Bytes, windows: Truth] -> Bytes:
   yield move out
 
 export weave guest_windows [borrow aeth: Bytes] -> Bytes:
-  yield call guest_image borrow aeth bright
+  yield call guest_image borrow aeth bright dim
 
 export weave guest_linux [borrow aeth: Bytes] -> Bytes:
-  yield call guest_image borrow aeth dim
+  yield call guest_image borrow aeth dim dim
 
 # Request = entry selector (2 source, 3 bundle, 4 modules) and trusted seed.
 weave compiler_image [borrow request: Bytes, windows: Truth] -> Bytes:
@@ -374,3 +370,9 @@ export weave linker_linux [borrow request: Bytes] -> Bytes:
   choose less 0 size:
     revise out <- call verifier_elf64 0 borrow code 33554432 bright kind
   yield move out
+
+export weave bound_windows [borrow ir: Bytes] -> Bytes:
+  yield call guest_image borrow ir bright bright
+
+export weave bound_linux [borrow ir: Bytes] -> Bytes:
+  yield call guest_image borrow ir dim bright

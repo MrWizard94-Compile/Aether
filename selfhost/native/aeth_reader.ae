@@ -57,9 +57,9 @@ weave entry_matches [borrow aeth: Bytes, pos: Whole, nlen: Whole, mode: Whole] -
   choose same mode 4:
     revise expected <- bytes "636f6d70696c655f6d6f64756c657301010204"
   choose same mode 5:
-    revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f6d61696e5f67756573745f77696e646f777301040204"
+    revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f6d61696e5f626f756e645f77696e646f777301040204"
   choose same mode 6:
-    revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f6d61696e5f67756573745f6c696e757801040204"
+    revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f6d61696e5f626f756e645f6c696e757801040204"
   choose same mode 7:
     revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f6d61696e5f636f6d70696c65725f77696e646f777301040204"
   choose same mode 8:
@@ -74,6 +74,8 @@ weave entry_matches [borrow aeth: Bytes, pos: Whole, nlen: Whole, mode: Whole] -
     revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f6d61696e5f6c696e6b65725f6c696e757801040204"
   choose same mode 13:
     revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f636f6d70696c65725f696f5f636174616c6f6701040204"
+  choose same mode 14:
+    revise expected <- bytes "7265736f6c76655f7072696d697469766501040204"
   yield same borrow signature borrow expected
 
 export weave select_table [borrow aeth: Bytes, mode: Whole] -> Bytes:
@@ -294,3 +296,27 @@ export weave call_kind [borrow aeth: Bytes, borrow tbl: Bytes, target: Whole] ->
   bind base <- difference start width
   bind pos <- difference base 9
   yield octet borrow aeth pos
+
+export weave basic_result [op: Whole] -> Whole:
+  bind mutable kind <- 2
+  choose same op 3:
+    revise kind <- 3
+  choose same op 13:
+    revise kind <- 3
+  choose same op 14:
+    revise kind <- 3
+  choose same op 15:
+    revise kind <- 3
+  yield kind
+
+export weave byte_result [op: Whole] -> Whole:
+  bind mutable kind <- 4
+  choose same op 29:
+    revise kind <- 2
+  choose same op 30:
+    revise kind <- 2
+  choose same op 38:
+    revise kind <- 2
+  choose same op 39:
+    revise kind <- 2
+  yield kind

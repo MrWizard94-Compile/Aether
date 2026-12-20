@@ -148,20 +148,24 @@ weave lower [borrow aeth: Bytes, checked: Truth, mode: Whole, work: Whole, diagn
           revise op <- octet borrow aeth abs_pc
           revise handled <- dim
           revise step <- 1
-          # same is overloaded. Accept a direct producer only, and
-          # reject branches into same below so its type is unambiguous.
           revise previous <- top_kind
           revise known <- produced
+          choose less mode 0:
+            choose same op 14:
+              revise failed <- bright
+            choose same op 20:
+              revise failed <- bright
+            choose less 42 op:
+              revise known <- bright
+              revise previous <- difference op 42
+              revise op <- 14
+              choose less 4 previous:
+                revise previous <- difference previous 4
+                revise op <- 20
+                choose less 3 previous:
+                  revise failed <- bright
           revise produced <- bright
-          revise top_kind <- 2
-          choose same op 3:
-            revise top_kind <- 3
-          choose same op 13:
-            revise top_kind <- 3
-          choose same op 14:
-            revise top_kind <- 3
-          choose same op 15:
-            revise top_kind <- 3
+          revise top_kind <- call rd.basic_result op
           choose checked:
             choose same op 20:
               revise handled <- bright
@@ -206,15 +210,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, mode: Whole, work: Whole, diagn
               revise uses_bytes <- bright
               revise handled <- bright
               revise mc <- fuse borrow mc borrow fragment
-              revise top_kind <- 4
-              choose same op 29:
-                revise top_kind <- 2
-              choose same op 30:
-                revise top_kind <- 2
-              choose same op 38:
-                revise top_kind <- 2
-              choose same op 39:
-                revise top_kind <- 2
+              revise top_kind <- call rd.byte_result op
           choose same op 2:
             revise handled <- bright
             revise step <- 9
@@ -410,8 +406,11 @@ export weave compile_checked [borrow aeth: Bytes] -> Bytes:
 export weave lower_verifier [borrow aeth: Bytes, work: Whole] -> Bytes:
   yield call lower borrow aeth bright 1 work dim
 
-export weave lower_guest [borrow aeth: Bytes] -> Bytes:
-  yield call lower borrow aeth bright 0 34359738368 bright
+export weave lower_guest [borrow aeth: Bytes, bound: Truth] -> Bytes:
+  bind mutable mode <- 0
+  choose bound:
+    revise mode <- -1
+  yield call lower borrow aeth bright mode 34359738368 bright
 
 export weave lower_compiler [borrow aeth: Bytes, mode: Whole] -> Bytes:
   yield call lower borrow aeth bright mode 274877906944 bright

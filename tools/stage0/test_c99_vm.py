@@ -111,7 +111,7 @@ class C99VmTests(unittest.TestCase):
             images = {name: path.read_bytes() for name, path in tools.items()}
             emitter = tools["emit"]
             guest = root / ("guest.exe" if windows else "guest")
-            from test_stage0 import program, weave, whole
+            from test_stage0 import literal, program, uint, weave, whole
 
             # Verify before emission. A structural match alone would let
             # the wrong main signature or an empty return stack through.
@@ -139,11 +139,12 @@ class C99VmTests(unittest.TestCase):
             self.assertEqual(sha256(backend.read_bytes()).hexdigest(), BACKEND_SHA256)
             verified_program(backend.read_bytes())
 
-            def emit_and_run(candidate, expected):
+            def emit_and_run(candidate, expected, typed=None):
                 raw = root / "input.aeth"
-                raw.write_bytes(candidate)
+                raw.write_bytes(candidate if typed is None else typed)
+                route = "guest_" if typed is None else "bound_"
                 reference = subprocess.check_output(
-                    [vm, "call", backend, "guest_" + platform, raw], timeout=120)
+                    [vm, "call", backend, route + platform, raw], timeout=120)
                 image = run(emitter, candidate)
                 self.assertEqual(image, reference)
                 self.assertTrue(image.startswith(b"MZ" if windows else b"\x7fELF"))
@@ -151,6 +152,45 @@ class C99VmTests(unittest.TestCase):
                 guest.chmod(0o700)
                 self.assertEqual(run(guest, b""), b"AEG1" + bytes(4)
                                  + expected.to_bytes(8, "little", signed=True) + bytes(4))
+
+            # Verify both sides of the private handoff against hand-tagged
+            # instructions. Published v11 must reject every private opcode.
+            reader_file = root / "reader.aeth"
+            subprocess.run([vm, "forge", SEED_PATH, ROOT / "selfhost/primitive_reader.ae", reader_file],
+                           capture_output=True, check=True, timeout=120)
+            self.assertEqual(sha256(reader_file.read_bytes()).hexdigest(), READER_SHA256)
+
+            def joined_case(prefix, operation, private, expected):
+                candidate = program(weave(b"main", prefix + operation + b"\x11\x09"))
+                typed = program(weave(b"main", prefix + private + b"\x11\x09"))
+                functions, names, _ = verified_program(candidate)
+                self.assertEqual(execute(functions, names["main"], ()), (expected, b""))
+                path = root / "join.aeth"
+                path.write_bytes(candidate)
+                self.assertEqual(subprocess.check_output(
+                    [vm, "call", reader_file, "resolve_primitive", path], timeout=30), typed)
+                self.assertEqual(run(emitter, typed, 65), b"")
+                emit_and_run(candidate, expected, typed)
+
+            for tag, value in enumerate((literal("abc"), whole(123), b"\x03\x01", literal(b"abc")), 1):
+                pair = value + value
+                prefix = pair + b"\x17" + uint(len(pair) + 5, 4)
+                joined_case(prefix, b"\x0e\x14", bytes((42 + tag, 49)), 6)
+                if tag != 4:
+                    prefix = value + b"\x17" + uint(len(value) + 5, 4)
+                    joined_case(prefix, b"\x14", bytes((46 + tag,)), 6 if tag == 3 else 3)
+
+            # A backedge to the first render must preserve a Whole.
+            edge = b"\x11\x03\x01\x16" + uint(9, 4)
+            joined_case(whole(12), b"\x14" + edge + b"\x14", b"\x30" + edge + b"\x30", 1)
+
+            # Opposite arms end at the same render instruction. A join
+            # conflict must invalidate even a path which never executes.
+            for truth, expected in ((1, 3), (0, 1)):
+                head = bytes((3, truth, 22)) + uint(21, 4) + whole(321) + b"\x17" + uint(30, 4)
+                joined_case(head + whole(7), b"\x14", b"\x30", expected)
+                conflict = head + literal("four") + b"\x14\x11\x09"
+                self.assertEqual(run(emitter, program(weave(b"main", conflict)), 65), b"")
 
             source = SEED_SOURCE_PATH.read_bytes()
             reader_source = (ROOT / "selfhost/primitive_reader.ae").read_bytes()

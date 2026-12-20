@@ -1742,3 +1742,32 @@ a hash match. The regression suite now declares 219 Python tests.
 Run SeedInventory.test_native_bootstrap_inventory and the migration
 inventory tests for reorder, source drift and backend substitution.
 Revert the joined counts, checks, inventory and builder as one unit.
+
+## Binding overloads to verifier state
+
+The linked emit tool now uses resolve_primitive. The ordinary v11 reader
+checks framing, operands, moves, returns and all control-flow joins on
+the original input. At each reachable same or render the current top
+stack type determines an internal byte in a private copy. Equality uses
+42 plus the type (1 Text, 2 Whole, 3 Truth, 4 Bytes). Render uses 46
+plus types 1 through 3. These tags occupy the original opcode position.
+Literals and offsets are unchanged. Reject invalid state, a missed
+instruction, conflicting paths, a changed length or an empty result.
+The reader never accepts these tags as v11 input.
+
+The linker copies a successful result into the private input buffer
+before reusing reader scratch. Only the bound backend entry consumes it.
+The normal report and guest entries still refuse branches directly to
+overloads. A typed entry refuses unresolved overloads. No cache or
+cross-process trust token is involved. Revert reader, pins, checked
+linker, bound dispatch, native fixtures and lowering together.
+
+The seed reader measures 8,880,654 native scratch bytes as before.
+Under the reference observer the extra borrowed input frame increased
+peak charged live bytes from 603,946 to 717,701 while peak unique
+payload moved from 141,920 to 141,921. These measurements cover
+ordinary verification, not the additional copies during resolution.
+The Windows branch corpus exercised 33 accepted and 103 rejected
+programs including mixed operands, a backedge and submitted private
+tags. Both compiler routes and C99 emitted the same 11,714-byte reader.
+The new backend is 35,323 bytes. No claim of complete I04 or I09.

@@ -8,9 +8,9 @@ from aeth11 import OPS, TYPES, ProfileError, inspect
 from verify_primitive import SIGNATURES, verified_program
 
 ROOT = Path(__file__).resolve().parents[2]
-READER_SHA256 = "246f534a974e09216a5ea3e3ebac49c70e4c25f410e32090675b63c0880987c1"
-CATALOG_SHA256 = "fc38865b721b9bf8dfd52aff66b29a7028ff5b72e70b59b195173b2ba07a5792"
-BACKEND_SHA256 = "e668f1d54dfa92f932ee2e6b6bc243c144da6852974c7e979821c2f8c8bb9655"
+READER_SHA256 = "c17a6c3eefde75e6e2b16d814b075ed946ae38f5f9df15ab6bc6a07e152ccf37"
+CATALOG_SHA256 = "2c59984d18fd1e847a9155c0f000f1231b0032d1a1b8626b27aa58424eb25cba"
+BACKEND_SHA256 = "fa8b1e7ae1cb363200ce5cfc04b7b1ace914c211d0ac38b1fb774df599e393a3"
 COMPILERS = {"compile": 2, "compile_bundle": 3, "compile_modules": 4}
 EMITTERS = {"emit": 0, "rebuild_verify": 1, "rebuild_host": 5, "catalog": 6,
             **{"rebuild_" + name: mode for name, mode in COMPILERS.items()}}

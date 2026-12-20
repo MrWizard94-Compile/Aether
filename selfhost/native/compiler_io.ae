@@ -96,7 +96,15 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
     revise mode <- sum mode 4
   choose same selector 6:
     revise mode <- 13
-  bind check <- call x64.lower_verifier borrow reader 34359738368
+  bind mutable check <- bytes ""
+  choose same selector 0:
+    # Resolve overloaded instructions from the verified operand stack.
+    # Reject empty or resized results. Copy only the sealed IR over
+    # input before the backend reuses the reader's scratch space.
+    revise check <- call x64.lower_compiler borrow reader 14
+    revise inject <- bytes "8b0885c97406413b0c24740331c0c34889c64c89e783c104f3a4"
+  otherwise:
+    revise check <- call x64.lower_verifier borrow reader 34359738368
   bind emit <- call x64.lower_compiler borrow backend mode
   bind a <- extent borrow check
   bind b <- extent borrow emit

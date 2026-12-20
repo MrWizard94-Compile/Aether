@@ -654,7 +654,12 @@ weave step_types [borrow wire: Bytes, borrow rows: Bytes, borrow state: Bytes, f
       revise out <- call scalar_step borrow state floor op
   yield move out
 
-weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow plan: Bytes] -> Truth:
+weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow plan: Bytes, borrow prior_code: Bytes] -> Bytes:
+  bind prior_size <- extent borrow prior_code
+  bind annotate <- less 1 prior_size
+  bind mutable code <- slice borrow prior_code 0 prior_size
+  bind mutable tag <- 0
+  bind mutable private_op <- 0
   bind name_pos <- unpack32 borrow rows base
   bind length <- octet borrow wire name_pos
   bind name_end <- sum name_pos length
@@ -779,6 +784,18 @@ weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow pl
       choose less expected visited:
         revise failed <- bright
       revise op <- octet borrow wire cursor
+      choose annotate:
+        revise private_op <- 0
+        choose same op 14:
+          revise private_op <- 42
+        choose same op 20:
+          revise private_op <- 46
+        choose less 0 private_op:
+          choose less floor state_size:
+            revise at <- difference state_size 1
+            revise tag <- octet borrow state at
+            revise private_op <- sum private_op tag
+            revise code <- poke borrow code cursor private_op
       choose same op 9:
         revise stop <- bright
         choose same state_size singleton:
@@ -843,9 +860,15 @@ weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow pl
     revise failed <- bright
   choose not yielded:
     revise failed <- bright
-  yield not failed
+  choose failed:
+    revise code <- bytes ""
+  yield move code
 
-weave verify_primitive [borrow wire: Bytes] -> Whole:
+weave verified_code [borrow wire: Bytes, annotate: Truth] -> Bytes:
+  bind length <- extent borrow wire
+  bind mutable code <- bytes "01"
+  choose annotate:
+    revise code <- slice borrow wire 0 length
   bind rows <- call read_rows borrow wire
   bind size <- extent borrow rows
   bind mutable base <- 0
@@ -873,14 +896,32 @@ weave verify_primitive [borrow wire: Bytes] -> Whole:
       revise n <- unpack32 borrow plan 0
       revise remaining <- difference remaining n
       revise total <- sum total n
-      revise ok <- call check_flow borrow wire borrow rows base borrow plan
+      revise code <- call check_flow borrow wire borrow rows base borrow plan borrow code
+      revise width <- extent borrow code
+      revise ok <- less 0 width
     choose not ok:
       revise total <- 0
       revise base <- size
     revise base <- sum base 15
   choose not main_found:
     revise total <- 0
-  yield total
+  choose same total 0:
+    revise code <- bytes ""
+  otherwise:
+    choose not annotate:
+      revise code <- pack32 total
+  yield move code
+
+weave verify_primitive [borrow wire: Bytes] -> Whole:
+  bind report <- call verified_code borrow wire dim
+  bind n <- extent borrow report
+  bind mutable count <- 0
+  choose same n 4:
+    revise count <- unpack32 borrow report 0
+  yield count
+
+weave resolve_primitive [borrow wire: Bytes] -> Bytes:
+  yield call verified_code borrow wire bright
 
 weave main [] -> Whole:
   bind sample <- bytes "414554480b00000000000000000100046d61696e0002000000000a000000022a0000000000000009"
