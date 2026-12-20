@@ -14,28 +14,6 @@ weave slot_bytes [borrow aeth: Bytes, start: Whole, count: Whole, slot: Whole] -
   bind tag <- octet borrow aeth at_pos
   yield same tag 4
 
-# A call occupies four bytes entirely inside its caller. Validate the
-# target row before reading result metadata or recording a relocation.
-weave valid_call [borrow aeth: Bytes, borrow tbl: Bytes, pc: Whole, limit: Whole, count: Whole] -> Truth:
-  bind mutable ok <- dim
-  bind mutable start <- 0
-  bind mutable target <- 0
-  bind mutable offset <- 0
-  bind mutable row <- 0
-  bind mutable expected <- 0
-  bind mutable actual <- 0
-  bind last <- sum pc 3
-  choose less last limit:
-    revise start <- sum pc 1
-    revise target <- unpack16 borrow aeth start
-    choose less target count:
-      revise offset <- product target 16
-      revise row <- sum offset 8
-      revise expected <- unpack32 borrow tbl row
-      revise actual <- octet borrow aeth last
-      revise ok <- same expected actual
-  yield ok
-
 weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth] -> Bytes:
   bind tbl <- call rd.select_table borrow aeth verifier
   bind tbl_len <- extent borrow tbl
@@ -107,6 +85,8 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth] -> Bytes:
   bind mutable checked_div <- dim
   bind mutable returns_bytes <- dim
   bind saved_cursor <- bytes "4156"
+  bind frame_check <- call raw.frame_check
+  bind fuel_check <- call raw.fuel_check
   while less wi wcount:
     choose failed:
       revise wi <- wcount
@@ -127,6 +107,8 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth] -> Bytes:
       choose less slots pcount:
         revise failed <- bright
       otherwise:
+        choose checked:
+          revise mc <- fuse borrow mc borrow frame_check
         revise mc <- call frame.emit_prologue borrow mc pcount slots
         choose checked:
           revise mc <- fuse borrow mc borrow saved_cursor
@@ -147,6 +129,9 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth] -> Bytes:
           revise mc_len <- extent borrow mc
           revise rel_pc4 <- product rel_pc 4
           revise off_map <- poke32 borrow off_map rel_pc4 mc_len
+          choose checked:
+            revise mc <- fuse borrow mc borrow fuel_check
+            revise mc_len <- extent borrow mc
           revise abs_pc <- sum cstart rel_pc
           revise abs_p1 <- sum abs_pc 1
           revise abs_p3 <- sum abs_pc 3
@@ -324,7 +309,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth] -> Bytes:
             revise pw <- pack32 tgt
             revise jfix <- fuse borrow jfix borrow pw
           choose same op 21:
-            revise valid <- call valid_call borrow aeth borrow tbl abs_pc cend wcount
+            revise valid <- call rd.valid_call borrow aeth borrow tbl abs_pc cend wcount
             choose valid:
               revise handled <- bright
               revise step <- 4
@@ -399,7 +384,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth] -> Bytes:
     revise main_off <- unpack32 borrow weave_offs m4
     choose uses_bytes:
       revise mc_len <- extent borrow mc
-      revise fragment <- call raw.entry mc_len main_off verifier
+      revise fragment <- call raw.entry mc_len main_off verifier checked
       revise mc <- fuse borrow mc borrow fragment
       revise main_off <- mc_len
     revise h_main <- pack32 main_off

@@ -399,6 +399,9 @@ class C99VmTests(unittest.TestCase):
                 else:
                     self.assertEqual(execute(plan, entries["main"], ()), (expected, b""))
                     reference = packet(1, 254) if native_limit else packet(0, expected)
+                native_case(raw, expected, native_limit, reference)
+
+            def native_case(raw, expected, native_limit, reference):
                 guest.write_bytes(raw)
                 for windows in (False, True):
                     emitter = "report_windows" if windows else "report_linux"
@@ -432,6 +435,45 @@ class C99VmTests(unittest.TestCase):
                                                     stderr=subprocess.PIPE, timeout=10)
                         self.assertEqual(failed.returncode, 74)
                         self.assertEqual(guest.read_bytes(), raw)
+
+            # Main counts as one frame, and a return restores that slot.
+            for depth in (63, 64, 65):
+                chain = program(*(weave(b"main" if i == 0 else f"f{i}".encode(),
+                                        (bytes((21, i+1, 0, 0)) if i+1 < depth else whole(42)) + b"\x09")
+                                  for i in range(depth)))
+                run_case(chain, 42 if depth <= 64 else None)
+            # Probe large frames without skipping a Windows guard page.
+            run_case(program(weave(b"main", whole(42) + b"\x09", locals_=b"\x02\0" * 1024)), 42)
+
+            def countdown(n, padding):
+                # Two setup instructions. Each iteration uses load, call,
+                # constant, yield, difference, revise, constant, load, less,
+                # conditional jump and (except on the last pass) a back edge.
+                code = whole(n) + b"\x04\0\0"
+                start = len(code)
+                code += b"\x05\0\0\x15\x01\0\0\x0b\x07\0\0" + whole(0) + b"\x05\0\0\x0d"
+                code += b"\x16" + struct.pack("<I", len(code) + 10) + b"\x17" + struct.pack("<I", start)
+                for _ in range(padding):
+                    code += b"\x17" + struct.pack("<I", len(code) + 5)
+                return program(weave(b"main", code + whole(42) + b"\x09", locals_=b"\x02\x01"),
+                               weave(b"one", whole(1) + b"\x09"))
+
+            # Independently confirm 11*n + 3 + padding on a small workload.
+            for n in (1, 4, 80):
+                probe = countdown(n, 9)
+                plan, entries, _ = verified_program(probe)
+                cost = 11*n + 12
+                self.assertEqual(execute(plan, entries["main"], (), fuel=cost), (42, b""))
+                with self.assertRaisesRegex(ProfileError, "fuel exhausted"):
+                    execute(plan, entries["main"], (), fuel=cost - 1)
+                run_case(probe, 42)
+            for padding in (8, 9, 10):
+                # 99,999,999 through 100,000,001. Avoid a 100M-step
+                # Python execution by using the counted fixture above.
+                probe = countdown(9_090_908, padding)
+                verified_program(probe)
+                fault = padding == 10
+                native_case(probe, 42, fault, packet(1, 254) if fault else packet(0, 42))
 
             minimum, maximum = -(1 << 63), (1 << 63) - 1
             for value in (0, 254, 255, -1, minimum, maximum, 0x123456789ABCDEF):

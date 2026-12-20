@@ -287,7 +287,7 @@ def primitive_limits(c_source):
         raise ValueError("primitive budget changed")
     return {"python": reference, "c99": limits, "different": sorted(
         name for name in reference if reference[name] != limits[name]),
-        "scope": "declared defaults only, native fuel and byte-work metering pending"}
+        "scope": "declared defaults only, native byte-work metering pending"}
 
 
 def inventory(*, list_rust=False):

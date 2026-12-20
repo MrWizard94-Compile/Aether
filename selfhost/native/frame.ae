@@ -152,4 +152,6 @@ export weave reclaim [returns_bytes: Truth] -> Bytes:
     # the saved cursor, including its u32 length. Forward copy is safe
     # even on overlap because the destination never exceeds the source.
     revise tail <- bytes "415b4c39d8721c4c39f073174889c64c89df8b084883c1044c89d8fcf3a44989feeb034d89de"
-  yield move tail
+  # Only a normal checked return restores one frame. Fuel is shared.
+  bind release <- bytes "41ffc1"
+  yield fuse borrow tail borrow release

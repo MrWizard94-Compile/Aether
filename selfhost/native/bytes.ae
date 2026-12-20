@@ -3,12 +3,16 @@ world aether_native_bytes
 # Private x64 ABI. The wrapper owns a 128 KiB monotonic arena for one
 # invocation. Probe each stack page for Windows. R15 saves the original
 # return slot and R14 advances from the low end toward that slot.
-export weave entry [offset: Whole, target: Whole, verifier: Truth] -> Bytes:
+export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Truth] -> Bytes:
   bind mutable probe <- bytes "4989e74d89fdb9200000004881ec00100000c6042400e2f34989e6fc"
   choose verifier:
     # R12 points to the input Bytes. R14 and R13 bound private scratch.
     # Push the argument after preserving the unwind slot.
     revise probe <- bytes "4989e74154fc"
+  # Per invocation, R9D is available frames, R10D shared instructions.
+  bind limits <- bytes "41b94000000041ba00e1f505"
+  choose checked:
+    revise probe <- fuse borrow probe borrow limits
   bind n <- extent borrow probe
   bind next <- sum offset n
   bind after <- sum next 5
@@ -199,3 +203,16 @@ export weave checked_math [op: Whole, borrow buf: Bytes] -> Bytes:
     otherwise:
       revise out <- append borrow out 82
   yield move out
+
+# DEC then JNS permits the last unit. A negative result faults before
+# the frame or instruction is entered. Probe both possible guard pages
+# before the prologue subtracts up to 1024 eight-byte local slots.
+export weave frame_check [] -> Bytes:
+  bind check <- bytes "41ffc97909"
+  bind safe <- call guard borrow check
+  bind pages <- bytes "f6842400f0ffff00f6842400e0ffff00"
+  yield fuse borrow safe borrow pages
+
+export weave fuel_check [] -> Bytes:
+  bind check <- bytes "41ffca7909"
+  yield call guard borrow check

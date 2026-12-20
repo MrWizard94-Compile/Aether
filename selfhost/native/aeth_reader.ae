@@ -214,3 +214,25 @@ export weave select_table [borrow aeth: Bytes, verifier: Truth] -> Bytes:
 
 export weave parse_weave_table [borrow aeth: Bytes] -> Bytes:
   yield call select_table borrow aeth dim
+
+# A call occupies four bytes entirely inside its caller. Validate the
+# target row before reading result metadata or recording a relocation.
+export weave valid_call [borrow aeth: Bytes, borrow tbl: Bytes, pc: Whole, limit: Whole, count: Whole] -> Truth:
+  bind mutable ok <- dim
+  bind mutable start <- 0
+  bind mutable target <- 0
+  bind mutable offset <- 0
+  bind mutable row <- 0
+  bind mutable expected <- 0
+  bind mutable actual <- 0
+  bind last <- sum pc 3
+  choose less last limit:
+    revise start <- sum pc 1
+    revise target <- unpack16 borrow aeth start
+    choose less target count:
+      revise offset <- product target 16
+      revise row <- sum offset 8
+      revise expected <- unpack32 borrow tbl row
+      revise actual <- octet borrow aeth last
+      revise ok <- same expected actual
+  yield ok

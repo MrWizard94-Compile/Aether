@@ -1420,3 +1420,23 @@ the complete failure contract have independent evidence.
 
 To roll back this observation, revert the budget comparison and its
 tests together. No compiler or interpreter limit was changed.
+
+## Checked native fuel and call depth · 19 December 2026
+
+Before this change a chain of 65 checked calls still succeeded. The
+checked native wrappers now initialize R9D with 64 available frames
+and R10D with 100,000,000 instructions, matching the Python reference.
+The entry counts as a frame. Each checked prologue consumes one frame
+before allocation and probes both possible 4 KiB local stack pages.
+Each normal return restores one frame. Fuel is shared and never restored.
+A branch lands on the fuel check at the target. Relocation starts at the
+subsequent operation. Exhaustion uses the checked fault transport.
+
+The report test verifies 63, 64 and 65 frames and a 1,024-slot frame.
+A counted loop calls a helper each iteration. Compare the small examples
+against the reference with exact and one-short budgets, then run the
+native loop for 99,999,999 through 100,000,001 instructions. The full
+seed checker still reports 27,204 instructions with the same scratch
+boundary. This covers the opt-in checked subset. Legacy entry paths
+remain unmetered. Revert the frame and instruction guards, relocation
+changes, tests and inventory qualification together.
