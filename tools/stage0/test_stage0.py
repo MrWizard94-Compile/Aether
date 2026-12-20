@@ -68,10 +68,22 @@ class MigrationInventory(unittest.TestCase):
         report = migration_inventory.inventory(list_rust=check_host)
         self.assertEqual(report["counts"], {
             "python_routes": 9, "c99_routes": 4, "commands": 54, "opcodes": 42, "targets": 5, "packages": 97, "dependency_edges": 182,
-            "schemas": 25, "rust_test_declarations": 323, "python_test_functions": 215,
+            "schemas": 25, "rust_test_declarations": 323, "python_test_functions": 216,
             "projects": 46, "test_unit_references": 19, "direct_ci": 23, "ci_helpers": 56,
             "other_helpers": 17, "preview_required": 32,
         })
+        sites = report["environment_sites"]
+        self.assertEqual((len(sites["compile"]), len(sites["runtime"])), (23, 8))
+        self.assertEqual(sites["dynamic"]["owner"], "I08")
+        rust = {path: (ROOT / path).read_text(encoding="utf-8")
+                for path in {row[0] for row in sites["compile"] + sites["runtime"]}}
+        with self.assertRaisesRegex(ValueError, "C99 environment"):
+            migration_inventory.environment_sites(rust, 'getenv("UNREVIEWED")')
+        core = cli_inventory.CORE
+        for old, new, message in (("!self.env_names.contains", "self.env_names.contains", "grant"),
+                                  ("var(&name)", 'var("OTHER")', "runtime environment")):
+            with self.assertRaisesRegex(ValueError, message):
+                migration_inventory.environment_sites({**rust, core: rust[core].replace(old, new)}, "")
         exits = report["cargo_exits"]
         self.assertEqual(exits["nodes"].keys(), report["cargo"]["packages"].keys())
         self.assertEqual(exits["nodes"]["cc@1.4.2"]["boundaries"], ["ureq"])
@@ -613,6 +625,35 @@ class CliInventory(unittest.TestCase):
         self.assertEqual(report["routes"]["project rename-record-plan"]["handlers"],
                          ["aether_core::plan_project_record_rename"])
         self.assertFalse(report["checked_product"]["ordinary_source"]["bootstrap_output_fallback"])
+
+    @unittest.skipUnless(os.environ.get("AETHER_STAGE0_REFERENCE"), "built workspace not selected")
+    def test_live_help_matches_dispatch(self):
+        cli = Path(os.environ["AETHER_STAGE0_REFERENCE"]).resolve(strict=True)
+        report = cli_inventory.inventory()
+
+        def help_text(*args):
+            result = subprocess.run([cli, *args], check=True, capture_output=True, timeout=15)
+            self.assertEqual(result.stderr, b"")
+            return result.stdout.decode("utf-8").replace("\r\n", "\n").rstrip("\n")
+
+        usage = help_text("--help")
+        for alias in report["help"]["is_help_command"]:
+            self.assertEqual(help_text(alias), usage)
+        routes = set()
+        for line in usage.splitlines():
+            words = line.strip().split()
+            if words[:1] == ["aether"] and words[1] != "<command>":
+                routes.add(" ".join(words[1:3]) if words[1] in cli_inventory.GROUPS else words[1])
+        self.assertEqual(routes, set(report["routes"]))
+        for topic in sorted({route.split()[0] for route in routes} - {"help"}):
+            with self.subTest(topic=topic):
+                result = help_text("help", topic)
+                self.assertEqual(help_text(topic, "-h"), result)
+                self.assertEqual(help_text(topic, "--help"), result)
+                self.assertTrue(result.endswith("run 'aether --help' for usage"))
+                for line in usage.splitlines():
+                    if line.strip().split()[:2] == ["aether", topic]:
+                        self.assertIn(line, result.splitlines())
 
     def test_dispatch_controls(self):
         for original, changed, reason in (

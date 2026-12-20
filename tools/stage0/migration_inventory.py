@@ -195,6 +195,41 @@ def cargo_exits(cargo, rust):
     return {"boundaries": boundaries, "nodes": nodes}
 
 
+def environment_sites(rust, c_source):
+    """Review explicit environment access in these sources without reading values."""
+    if re.search(r"\b(?:getenv|_wgetenv|getenv_s|environ|GetEnvironment\w*)\b", c_source):
+        raise ValueError("unreviewed C99 environment site")
+    static, runtime = [], []
+    for path, source in sorted(rust.items()):
+        macros = re.findall(r'\b(?:option_)?env!\s*\(\s*"([^"]+)"\s*\)', source)
+        if len(macros) != len(re.findall(r"\b(?:option_)?env\s*!", source)) or "option_env!" in source:
+            raise ValueError(f"unreviewed compile environment form: {path}")
+        static.extend((path, key) for key in macros)
+        calls = re.findall(r'\bstd::env::(var(?:_os)?)\(([^)]+)\)', source)
+        if len(calls) != len(re.findall(r"\benv\s*::\s*(?:var|vars|var_os|vars_os)\b", source)):
+            raise ValueError(f"unreviewed runtime environment form: {path}")
+        runtime.extend((path, op, arg) for op, arg in calls)
+    if Counter(key for _, key in static) != {"CARGO_MANIFEST_DIR": 21, "CARGO_BIN_EXE_aether": 2}:
+        raise ValueError("compile environment sites changed")
+    expected = [(cli_inventory.CORE, "var", "&name"),
+                (cli_inventory.CORE, "var_os", '"CARGO_TARGET_TMPDIR"')]
+    expected.extend((cli_inventory.NATIVE, "var", json.dumps(key))
+                    for key in [*cli_inventory.TOOL_ENV, "AETHER_CC"])
+    if Counter(runtime) != Counter(expected):
+        raise ValueError("runtime environment sites changed")
+    core = rust[cli_inventory.CORE]
+    marker = "HostServiceKind::EnvGet => {"
+    if core.count(marker) != 1:
+        raise ValueError("environment grant dispatch changed")
+    start = core.index(marker)
+    before_read = core[start:core.index("std::env::var(&name)", start)]
+    if not re.search(r"if !self\.env_names\.contains\(&name\)\s*\{\s*return Err", before_read):
+        raise ValueError("missing environment grant check")
+    return {"compile": static, "runtime": runtime, "c99": [],
+            "dynamic": {"argument": "&name", "policy": "explicit env_get grant", "owner": "I08"},
+            "limits": ["reviewed source forms only", "implicit tool and OS environment unmeasured"]}
+
+
 def inventory(*, list_rust=False):
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT, timeout=30)
     paths = set(tracked.decode("utf-8").rstrip("\0").split("\0"))
@@ -211,7 +246,8 @@ def inventory(*, list_rust=False):
         hashes[path] = sha256(raw).hexdigest()
         return raw.decode("utf-8-sig")
 
-    stage = stage_zero(aether_zero.build_parser(), read("runtime/aether_vm.c"))
+    c_source = read("runtime/aether_vm.c")
+    stage = stage_zero(aether_zero.build_parser(), c_source)
     seed = seed_inventory.inventory()
     cli = cli_inventory.inventory()
     ci = ci_inventory.inventory()
@@ -256,6 +292,7 @@ def inventory(*, list_rust=False):
             cwd=ROOT, timeout=1200, text=True)
         listed = compare_rust(names, listing, os.name == "nt")
     return {"schema": "aether.stage0.migration/v1", "counts": counts, "sha256": hashes,
+            "environment_sites": environment_sites(rust, c_source),
             "stage_zero": stage, "rust_accepted_wire": accepted, "primitive_wire": 11, "schema_tags": schema,
             "rust_tests": names, "cargo_listed": listed, "python_test_functions": tests,
             "project_test_units": projects, "routes": migration(cli["routes"]),

@@ -1223,3 +1223,21 @@ result, and the signed local file fixture leaves HTTPS unmeasured.
 Tests remove one root attribution and rename a witness while keeping
 counts unchanged. Restore the observer and its assertions together to
 roll back this reporting change.
+
+## I01 live help and environment checks · 19 December 2026
+
+With AETHER_STAGE0_REFERENCE set to the built CLI, run
+`python -B -W error tools/stage0/test_stage0.py CliInventory MigrationInventory`.
+The extra live help test brings the reviewed Python declaration count to
+216. It compares the three global aliases and the family-specific forms,
+then checks all 54 routed commands against the built usage text. It never
+invokes a command handler to infer coverage.
+
+The joined report lists 23 compile-time Rust environment macro sites and
+eight explicit runtime reads, including a test target override, six native
+tool selections and one dynamic guest name behind the grant check.
+No environment values are collected. Removing the denial or replacing
+the guest argument with a literal fails the controls. The C99 VM has
+no direct reads in the checked source forms. Tool subprocesses, aliases
+outside these patterns and implicit OS lookups still require tracing.
+Roll back the two observer files and this note as a unit.
