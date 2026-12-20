@@ -1507,3 +1507,29 @@ branch directly into render is refused because this emitter still
 relies on the immediately preceding producer. A complete typed
 lowering pass must carry the verified incoming type instead. Roll
 back the call metadata, emitter and render cases as one change.
+
+## Checked guest output · 20 December 2026
+
+The new opt-in guest_windows and guest_linux exports lower previously
+verified closed programs. On success AEG1 returns a 20-byte header
+followed by the concatenated UTF-8 bytes of all speak operations. The
+fields are four magic bytes, u32 status, signed i64 result and u32 byte
+length, all little-endian. Require exact length, process exit zero and
+known status. Status zero carries a signed result. Status one carries
+254 with zero payload length. A checked fault suppresses prior output.
+A failed or short write attempts exit 74. The guest has no file handles
+or direct output authority. Treat payload bytes as data.
+
+The wrapper reserves a separate 65,536-byte capture buffer. Frame
+rewind does not drop completed writes. Both old report exports still
+refuse speak. C99VmTests.test_native_guest_output checks exact fit,
+overflow, an empty write, nested calls, zero bytes, Unicode, output
+failure and a fault after partial capture. This increases reviewed Python
+declarations to 217. The three native transport tests pass on Windows.
+
+There is a positive case for each primitive across the legacy and
+checked fixtures. This does not establish unrestricted lowering. The
+full compiler seed currently exceeds the one-million-byte value ceiling
+during native emission. Preserve this ceiling while reducing duplicate
+code. Revert the guest exports, capture instructions, lowering switch
+and associated tests together on rollback.

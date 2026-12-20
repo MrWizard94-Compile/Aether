@@ -244,3 +244,62 @@ weave verifier_pe64 [main_off: Whole, borrow code: Bytes, capacity: Whole] -> By
   bind prefix <- slice borrow image 0 file_pos
   bind imports <- call verifier_imports base
   yield fuse borrow prefix borrow imports
+
+# AEG1 is separate from AER1. Probe 16 stack pages for the payload,
+# then reserve shadow space, write state and a 20-byte result header.
+weave guest_payload [main_off: Whole, borrow code: Bytes, windows: Truth] -> Bytes:
+  bind mutable stub <- bytes "b9100000004881ec00100000c6042400e2f34883ec58c744244000000000e800000000"
+  # Preserve carry, store status and RAX. Discard partial output on fault.
+  bind status <- bytes "0f92c10fb6c9894c24344889442438c74424304145473185c97408c744244000000000"
+  bind length <- bytes "8b44244083c0148944242c"
+  bind mutable writer <- bytes "b801000000bf01000000488d7424308b54242c0f05"
+  choose windows:
+    # GetStdHandle and WriteFile, then obtain the actual write length.
+    revise writer <- bytes "b9f5ffffffff15000000004889c1488d542430448b44242c4c8d4c242848c744242000000000ff150000000085c0740e8b442428"
+  bind leave <- bytes "3b44242c750431c0eb05b84a0000004881c458000100c3"
+  revise stub <- fuse borrow stub borrow status
+  revise stub <- fuse borrow stub borrow length
+  revise stub <- fuse borrow stub borrow writer
+  revise stub <- fuse borrow stub borrow leave
+  bind size <- extent borrow stub
+  bind target <- sum size main_off
+  bind delta <- difference target 35
+  revise stub <- poke32 borrow stub 31 delta
+  yield fuse borrow stub borrow code
+
+weave guest_windows_image [borrow payload: Bytes] -> Bytes:
+  bind mutable image <- call eb.wrap_pe64 0 borrow payload
+  bind base <- unpack32 borrow image 380
+  bind file_pos <- unpack32 borrow image 388
+  bind handle_slot <- sum base 64
+  bind write_slot <- sum base 72
+  revise image <- call fix_slot borrow image 544 88 handle_slot
+  revise image <- call fix_slot borrow image 544 121 write_slot
+  revise image <- poke32 borrow image 300 32
+  revise image <- poke32 borrow image 376 192
+  bind prefix <- slice borrow image 0 file_pos
+  bind imports <- call eb.result_imports base
+  yield fuse borrow prefix borrow imports
+
+weave guest_image [borrow aeth: Bytes, windows: Truth] -> Bytes:
+  bind lowered <- call x64.lower_guest borrow aeth
+  bind size <- extent borrow lowered
+  bind mutable out <- bytes ""
+  bind mutable main_off <- 0
+  bind mutable code <- bytes ""
+  bind mutable payload <- bytes ""
+  choose less 4 size:
+    revise main_off <- unpack32 borrow lowered 0
+    revise code <- slice borrow lowered 4 size
+    revise payload <- call guest_payload main_off borrow code windows
+    choose windows:
+      revise out <- call guest_windows_image borrow payload
+    otherwise:
+      revise out <- call eb.wrap_elf64 0 borrow payload
+  yield move out
+
+export weave guest_windows [borrow aeth: Bytes] -> Bytes:
+  yield call guest_image borrow aeth bright
+
+export weave guest_linux [borrow aeth: Bytes] -> Bytes:
+  yield call guest_image borrow aeth dim

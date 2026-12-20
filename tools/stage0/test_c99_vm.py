@@ -380,6 +380,70 @@ class C99VmTests(unittest.TestCase):
                     result = execute(functions, names["scalar_step"], (b"\0", 1, op))
                     self.assertEqual(result, (b"", b""))
 
+    def test_native_guest_output(self):
+        import struct
+        from forge_primitive import execute
+        from test_stage0 import literal, program, weave, whole
+        from verify_primitive import ProfileError, verified_program
+
+        vm = self._vm()
+        with tempfile.TemporaryDirectory(prefix="aether-guest-") as td:
+            root = Path(td)
+            catalog, backend, guest = (root / name for name in ("catalog", "backend.aeth", "guest.aeth"))
+            catalog.write_bytes(build_project_catalog(ROOT / "native-compiler.project.json")[1])
+
+            def invoke(*args):
+                return subprocess.check_output([vm, *args], timeout=120)
+
+            invoke("forge", SEED_PATH, catalog, backend, "--modules")
+            verified_program(backend.read_bytes())
+
+            def check(raw, value, output, *, speak=True):
+                weaves, names, _ = verified_program(raw)
+                if value is None:
+                    with self.assertRaises(ProfileError):
+                        execute(weaves, names["main"], ())
+                    expected = struct.pack("<4sIqI", b"AEG1", 1, 254, 0)
+                else:
+                    self.assertEqual(execute(weaves, names["main"], ()), (value, output))
+                    expected = struct.pack("<4sIqI", b"AEG1", 0, value, len(output)) + output
+                guest.write_bytes(raw)
+                for target in ("windows", "linux"):
+                    if speak:
+                        self.assertEqual(invoke("call", backend, "report_" + target, guest), b"")
+                    image = invoke("call", backend, "guest_" + target, guest)
+                    self.assertTrue(image.startswith(b"MZ" if target == "windows" else b"\x7fELF"))
+                    if (target == "windows" and os.name != "nt" or
+                            target == "linux" and not sys.platform.startswith("linux")):
+                        continue
+                    path = root / ("guest.exe" if os.name == "nt" else "guest")
+                    path.write_bytes(image)
+                    path.chmod(0o700)
+                    result = subprocess.run([path], cwd=root, env={}, capture_output=True, timeout=10)
+                    self.assertEqual((result.returncode, result.stdout, result.stderr), (0, expected, b""))
+                    if value == 254:
+                        with guest.open("rb") as blocked:
+                            failed = subprocess.run([path], cwd=root, env={}, stdout=blocked,
+                                                    stderr=subprocess.PIPE, timeout=10)
+                        self.assertEqual(failed.returncode, 74)
+                        self.assertEqual(guest.read_bytes(), raw)
+
+            def main(code):
+                return program(weave(b"main", code + b"\x09"))
+
+            check(main(whole(-1)), -1, b"", speak=False)
+            check(main(literal("") + b"\x08" + whole(254)), 254, b"")
+            text = "line\n\0\u20ac\U00010000"
+            helper = weave(b"child", literal(text) + b"\x08" + whole(42) + b"\x09")
+            prefix = literal("first") + b"\x08"
+            check(program(weave(b"main", prefix + b"\x15\x01\0\0\x09"), helper),
+                  42, b"first" + text.encode())
+            check(main(prefix + whole(1) + whole(0) + b"\x19"), None, b"")
+            for size in (65535, 65536, 65537):
+                data = "x" * (size - 8) + "\u20ac"
+                code = prefix + literal(data) + b"\x08" + whole(-(1 << 63))
+                check(main(code), -(1 << 63) if size <= 65536 else None, b"first" + data.encode())
+
     def test_native_whole_report_transport(self):
         import struct
         from forge_primitive import execute

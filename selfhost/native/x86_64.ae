@@ -6,7 +6,7 @@ import unit "selfhost/native/bytes.ae" as raw
 import unit "selfhost/native/text.ae" as tx
 import unit "selfhost/native/frame.ae" as frame
 
-weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -> Bytes:
+weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole, diagnostics: Truth] -> Bytes:
   bind tbl <- call rd.select_table borrow aeth verifier
   bind tbl_len <- extent borrow tbl
   bind empty <- bytes ""
@@ -217,36 +217,26 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
             revise imm8 <- octet borrow aeth abs_p1
             revise mc <- append borrow mc 106
             revise mc <- append borrow mc imm8
-          choose same op 4:
-            revise produced <- dim
-            revise handled <- bright
-            revise step <- 3
-            revise slot <- unpack16 borrow aeth abs_p1
-            revise disp <- call frame.slot_disp slot
-            revise mc <- call frame.emit_rbp_mem borrow mc bright disp
-          choose same op 7:
-            revise produced <- dim
-            revise handled <- bright
-            revise step <- 3
-            revise slot <- unpack16 borrow aeth abs_p1
-            revise disp <- call frame.slot_disp slot
-            revise mc <- call frame.emit_rbp_mem borrow mc bright disp
-          choose same op 5:
-            revise handled <- bright
-            revise step <- 3
-            revise slot <- unpack16 borrow aeth abs_p1
-            revise disp <- call frame.slot_disp slot
-            revise mc <- call frame.emit_rbp_mem borrow mc dim disp
-          choose same op 6:
-            revise handled <- bright
-            revise step <- 3
-            revise slot <- unpack16 borrow aeth abs_p1
-            revise disp <- call frame.slot_disp slot
-            revise mc <- call frame.emit_rbp_mem borrow mc dim disp
-          choose same op 5:
-            revise top_kind <- call rd.slot_kind borrow aeth cstart slots slot
-          choose same op 6:
-            revise top_kind <- call rd.slot_kind borrow aeth cstart slots slot
+          choose less 3 op:
+            choose less op 8:
+              revise handled <- bright
+              revise step <- 3
+              revise slot <- unpack16 borrow aeth abs_p1
+              revise disp <- call frame.slot_disp slot
+              revise produced <- same op 5
+              choose same op 6:
+                revise produced <- bright
+              choose produced:
+                revise mc <- call frame.emit_rbp_mem borrow mc dim disp
+                revise top_kind <- call rd.slot_kind borrow aeth cstart slots slot
+              otherwise:
+                revise mc <- call frame.emit_rbp_mem borrow mc bright disp
+          choose diagnostics:
+            choose same op 8:
+              revise produced <- dim
+              revise handled <- bright
+              revise fragment <- call tx.capture
+              revise mc <- fuse borrow mc borrow fragment
           revise bin_ok <- call frame.is_bin_op op
           choose same op 14:
             choose not known:
@@ -406,10 +396,13 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
   yield move res
 
 export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
-  yield call lower borrow aeth dim dim 0
+  yield call lower borrow aeth dim dim 0 dim
 
 export weave compile_checked [borrow aeth: Bytes] -> Bytes:
-  yield call lower borrow aeth bright dim 34359738368
+  yield call lower borrow aeth bright dim 34359738368 dim
 
 export weave lower_verifier [borrow aeth: Bytes, work: Whole] -> Bytes:
-  yield call lower borrow aeth bright bright work
+  yield call lower borrow aeth bright bright work dim
+
+export weave lower_guest [borrow aeth: Bytes] -> Bytes:
+  yield call lower borrow aeth bright dim 34359738368 bright

@@ -119,6 +119,7 @@ def operation(i, name, entries, cases):
     return {"id": i, "name": name, "operands_le": OPERANDS.get(i, "none"), "stack": stack,
             "entries": sorted(k for k, row in entries.items() if name in row["opcodes"]),
             "native_support": "fixture" if i in cases else "refused",
+            "guest_output_fixture": "test_c99_vm.C99VmTests.test_native_guest_output" if i == 8 else None,
             "checked_text_fixture": ("test_c99_vm.C99VmTests.test_native_whole_report_transport"
                                      if i in CHECKED_TEXT else None),
             "native_fixture": f"test_native_aether.NativeCompilerTests.{test}/{cases.get(i, name)}",

@@ -206,3 +206,15 @@ export weave render_value [kind: Whole] -> Bytes:
     revise ending <- bytes "4889c1f3a45a4883c42052"
     revise code <- fuse borrow code borrow ending
   yield move code
+
+# AEG1 only. Collect validated UTF-8 in the wrapper's output buffer.
+# R15+72 holds the length and R15+76 starts the 64 KiB payload.
+export weave capture [] -> Bytes:
+  bind source <- bytes "488b342448c7c7ffffffff"
+  bind body <- call scan
+  bind mutable code <- fuse borrow source borrow body
+  revise code <- call raw.debit borrow code
+  bind bounded <- bytes "5e8b0e418b57488d040a3d0000010076094c89fc31c0b0fef9c3"
+  bind copy <- bytes "41894748498d7c174c4883c604f3a4"
+  revise code <- fuse borrow code borrow bounded
+  yield fuse borrow code borrow copy
