@@ -85,7 +85,7 @@ export weave success_bytes [borrow packet: Bytes] -> Bytes:
   yield move value
 
 # Only lower a trusted checker with the borrowed Bytes -> Whole ABI.
-weave verifier_image [borrow aeth: Bytes, windows: Truth] -> Bytes:
+weave verifier_image [borrow aeth: Bytes, windows: Truth, capacity: Whole] -> Bytes:
   bind lowered <- call x64.lower_verifier borrow aeth
   bind size <- extent borrow lowered
   bind mutable out <- bytes ""
@@ -95,21 +95,41 @@ weave verifier_image [borrow aeth: Bytes, windows: Truth] -> Bytes:
     revise main_off <- unpack32 borrow lowered 0
     revise code <- slice borrow lowered 4 size
     choose windows:
-      revise out <- call verifier_pe64 main_off borrow code
+      revise out <- call verifier_pe64 main_off borrow code capacity
     otherwise:
-      revise out <- call verifier_elf64 main_off borrow code
+      revise out <- call verifier_elf64 main_off borrow code capacity
   yield move out
 
 export weave verifier_windows [borrow aeth: Bytes] -> Bytes:
-  yield call verifier_image borrow aeth bright
+  yield call verifier_image borrow aeth bright 33554432
 
 export weave verifier_linux [borrow aeth: Bytes] -> Bytes:
-  yield call verifier_image borrow aeth dim
+  yield call verifier_image borrow aeth dim 33554432
+
+# Migration probes lower only the logical scratch ceiling. The physical
+# reservation stays fixed. Request layout is u32 capacity then reader.
+weave limited_image [borrow request: Bytes, windows: Truth] -> Bytes:
+  bind size <- extent borrow request
+  bind mutable out <- bytes ""
+  bind mutable capacity <- 0
+  bind mutable reader <- bytes ""
+  choose less 4 size:
+    revise capacity <- unpack32 borrow request 0
+    choose less capacity 33554433:
+      revise reader <- slice borrow request 4 size
+      revise out <- call verifier_image borrow reader windows capacity
+  yield move out
+
+export weave limited_windows [borrow request: Bytes] -> Bytes:
+  yield call limited_image borrow request bright
+
+export weave limited_linux [borrow request: Bytes] -> Bytes:
+  yield call limited_image borrow request dim
 
 # Read at most 1,000,001 bytes into R12+4. Count in EBX, probe one
 # byte beyond the limit. Return rejection (2) or read failure (3)
 # without calling the checker. Only EOF commits the length at R12.
-weave verifier_code [main_off: Whole, borrow code: Bytes, windows: Truth] -> Bytes:
+weave verifier_code [main_off: Whole, borrow code: Bytes, windows: Truth, capacity: Whole] -> Bytes:
   bind mutable entry <- bytes "41bc0000600031db"
   # read(0, buffer+count, remaining), retry EINTR
   bind mutable loop_body <- bytes "31c031ff498d741c04ba41420f0029da0f0583f8fc74e985c07814741a01c381fb40420f0076d9"
@@ -122,7 +142,8 @@ weave verifier_code [main_off: Whole, borrow code: Bytes, windows: Truth] -> Byt
     revise errors <- bytes "31c0b9020000004883c438c331c0b9030000004883c438c34883c438"
     revise patch <- 147
   # R14 starts one MiB above input. R13 bounds 32 MiB of scratch.
-  bind invoke <- bytes "41891c244d8db424000010004d8dae00000002e800000000"
+  bind template <- bytes "41891c244d8db424000010004d8dae00000002e800000000"
+  bind invoke <- poke32 borrow template 15 capacity
   # Carry signals a checked fault (1). A zero count means rejection.
   bind result <- bytes "0f92c10fb6c94885c07505b902000000c3"
   bind mutable stub <- fuse borrow entry borrow loop_body
@@ -133,8 +154,8 @@ weave verifier_code [main_off: Whole, borrow code: Bytes, windows: Truth] -> Byt
   revise stub <- poke32 borrow stub patch delta
   yield fuse borrow stub borrow code
 
-weave verifier_elf64 [main_off: Whole, borrow code: Bytes] -> Bytes:
-  bind payload <- call verifier_code main_off borrow code dim
+weave verifier_elf64 [main_off: Whole, borrow code: Bytes, capacity: Whole] -> Bytes:
+  bind payload <- call verifier_code main_off borrow code dim capacity
   bind image <- call eb.report_elf64 0 borrow payload bright
   bind size <- extent borrow image
   bind total <- sum size 112
@@ -190,8 +211,8 @@ weave fix_slot [borrow image: Bytes, start: Whole, offset: Whole, target: Whole]
   bind delta <- difference target next_rva
   yield poke32 borrow image patch delta
 
-weave verifier_pe64 [main_off: Whole, borrow code: Bytes] -> Bytes:
-  bind payload <- call verifier_code main_off borrow code bright
+weave verifier_pe64 [main_off: Whole, borrow code: Bytes, capacity: Whole] -> Bytes:
+  bind payload <- call verifier_code main_off borrow code bright capacity
   bind mutable image <- call eb.report_pe64 0 borrow payload bright
   bind base <- unpack32 borrow image 380
   bind file_pos <- unpack32 borrow image 388

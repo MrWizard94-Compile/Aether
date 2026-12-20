@@ -1241,3 +1241,24 @@ the guest argument with a literal fails the controls. The C99 VM has
 no direct reads in the checked source forms. Tool subprocesses, aliases
 outside these patterns and implicit OS lookups still require tracing.
 Roll back the two observer files and this note as a unit.
+
+## Native scratch measurement · 19 December 2026
+
+C99VmTests.test_aether_primitive_reader now bisects the logical arena
+ceiling consumed by the native checker on the exact seed. The Aether
+limited_windows and limited_linux probes read a little-endian u32 ceiling
+followed by the same trusted checker bytes. They reject values over
+33,554,432. At the default limit both images must equal the production
+verifier outputs byte for byte. Each probe run permits only the four
+capacity bytes to differ. Process errors, read failures, rejection and
+unexpected counts fail the experiment. A checked fault forms the lower
+bound and 27,204 forms the upper bound. The ordinary command line and
+AEV1 transport remain unchanged.
+
+On Windows 17,972,874 bytes faulted and 17,972,875 succeeded. This is
+the required capacity of a monotonic scratch allocator with frame
+rewind for this input. It excludes the input region, stack, loader,
+physical page commitment and the build tools. Record a fresh bisection
+for changes to allocation behavior. The measurement exports increased
+the backend fixture from 4,635 to 4,687 instructions. Remove the limited
+exports and their test together if reverting the experiment.

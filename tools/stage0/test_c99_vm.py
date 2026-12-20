@@ -179,6 +179,52 @@ class C99VmTests(unittest.TestCase):
                 checker.write_bytes(produced)
                 checker.chmod(0o700)
 
+                # Observe the minimum successful logical scratch limit.
+                # Every other byte of the image stays fixed. Run only the
+                # platform's own executable, with the same pinned reader.
+                ceiling = 32 << 20
+                request = root / "request"
+                probe_image = root / ("probe.exe" if windows else "probe")
+                seed_bytes = SEED_PATH.read_bytes()
+                reader_bytes = reader.read_bytes()
+
+                def limited(limit, platform):
+                    request.write_bytes(uint(limit, 4) + reader_bytes)
+                    return invoke("call", backend, "limited_" + platform, request)
+
+                for platform, original in (("linux", elf), ("windows", pe)):
+                    self.assertEqual(limited(ceiling, platform), original)
+                    self.assertEqual(limited(ceiling + 1, platform), b"")
+                    self.assertEqual(limited(0xFFFFFFFF, platform), b"")
+
+                def fits(limit):
+                    image = limited(limit, "windows" if windows else "linux")
+                    setup = bytes.fromhex("4d8db424000010004d8dae")
+                    self.assertEqual(produced.count(setup), 1)
+                    offset = produced.index(setup) + len(setup)
+                    self.assertEqual(image, produced[:offset] + uint(limit, 4) + produced[offset + 4:])
+                    probe_image.write_bytes(image)
+                    probe_image.chmod(0o700)
+                    proc = subprocess.run([str(probe_image)], input=seed_bytes, capture_output=True,
+                                          timeout=15, check=True)
+                    self.assertEqual(proc.stderr, b"")
+                    if proc.stdout == b"AEV1" + uint(1, 4) + uint(254, 8):
+                        return False
+                    self.assertEqual(proc.stdout, b"AEV1" + uint(0, 4) + uint(27204, 8))
+                    return True
+
+                low, high = 0, ceiling
+                self.assertFalse(fits(low))
+                self.assertTrue(fits(high))
+                while high - low > 1:
+                    middle = (low + high) // 2
+                    if fits(middle):
+                        high = middle
+                    else:
+                        low = middle
+                print("Native seed verifier scratch bytes", high, flush=True)
+                self.assertEqual((low, high), (17_972_874, 17_972_875))
+
                 def check_stdin(raw, expected):
                     proc = subprocess.run([str(checker)], input=raw, capture_output=True, timeout=15)
                     record = b"AEV1" + uint(0 if expected else 2, 4) + uint(expected, 8)
