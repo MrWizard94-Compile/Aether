@@ -236,3 +236,12 @@ export weave valid_call [borrow aeth: Bytes, borrow tbl: Bytes, pc: Whole, limit
       revise actual <- octet borrow aeth last
       revise ok <- same expected actual
   yield ok
+
+# Local descriptors precede the four-byte code length.
+export weave slot_kind [borrow aeth: Bytes, start: Whole, count: Whole, slot: Whole] -> Whole:
+  bind remaining <- difference count slot
+  bind span <- product remaining 2
+  bind base <- difference start 4
+  bind at_pos <- difference base span
+  bind tag <- octet borrow aeth at_pos
+  yield tag

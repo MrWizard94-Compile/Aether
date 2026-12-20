@@ -3,16 +3,8 @@ world aether_native_x86_64
 import unit "selfhost/native/aeth_reader.ae" as rd
 import unit "selfhost/native/emit_bin.ae" as eb
 import unit "selfhost/native/bytes.ae" as raw
+import unit "selfhost/native/text.ae" as tx
 import unit "selfhost/native/frame.ae" as frame
-
-# Local descriptors precede the four-byte code length.
-weave slot_bytes [borrow aeth: Bytes, start: Whole, count: Whole, slot: Whole] -> Truth:
-  bind remaining <- difference count slot
-  bind span <- product remaining 2
-  bind base <- difference start 4
-  bind at_pos <- difference base span
-  bind tag <- octet borrow aeth at_pos
-  yield same tag 4
 
 weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -> Bytes:
   bind tbl <- call rd.select_table borrow aeth verifier
@@ -77,8 +69,10 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
   bind mutable end_at <- 0
   bind mutable meta <- 0
   bind mutable ty <- 0
-  bind mutable byte_top <- dim
-  bind mutable previous <- dim
+  bind mutable top_kind <- 0
+  bind mutable previous <- 0
+  bind mutable string_op <- dim
+  bind mutable literal_op <- dim
   bind mutable produced <- dim
   bind mutable known <- dim
   bind mutable uses_bytes <- checked
@@ -117,6 +111,8 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
           revise meta <- difference meta 9
           revise ty <- octet borrow aeth meta
           revise returns_bytes <- same ty 4
+          choose same ty 1:
+            revise returns_bytes <- bright
       revise clen4 <- product clen 4
       revise off_map <- call rd.make_zero_bytes clen4
       revise jfix <- slice borrow empty 0 0
@@ -141,14 +137,20 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
           revise step <- 1
           # same is overloaded. Accept a direct producer only, and
           # reject branches into same below so its type is unambiguous.
-          revise previous <- byte_top
+          revise previous <- top_kind
           revise known <- produced
           revise produced <- bright
-          revise byte_top <- dim
-          choose same op 24:
+          revise top_kind <- 0
+          revise literal_op <- same op 24
+          revise string_op <- dim
+          choose checked:
+            choose same op 1:
+              revise literal_op <- bright
+            revise string_op <- call tx.supported op
+          choose literal_op:
             revise handled <- bright
             revise uses_bytes <- bright
-            revise byte_top <- bright
+            revise top_kind <- 4
             revise end_at <- sum abs_p1 4
             choose less cend end_at:
               revise failed <- bright
@@ -162,6 +164,11 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
                 revise data <- slice borrow aeth abs_p1 end_at
                 revise fragment <- call raw.literal borrow data
                 revise mc <- fuse borrow mc borrow fragment
+          choose string_op:
+            revise fragment <- call tx.unary op
+            revise mc <- fuse borrow mc borrow fragment
+            revise handled <- bright
+            revise top_kind <- call tx.result_kind op
           choose less 26 op:
             revise fragment <- call raw.operation op checked
             revise size <- extent borrow fragment
@@ -169,15 +176,15 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
               revise uses_bytes <- bright
               revise handled <- bright
               revise mc <- fuse borrow mc borrow fragment
-              revise byte_top <- bright
+              revise top_kind <- 4
               choose same op 29:
-                revise byte_top <- dim
+                revise top_kind <- 0
               choose same op 30:
-                revise byte_top <- dim
+                revise top_kind <- 0
               choose same op 38:
-                revise byte_top <- dim
+                revise top_kind <- 0
               choose same op 39:
-                revise byte_top <- dim
+                revise top_kind <- 0
           choose same op 2:
             revise handled <- bright
             revise step <- 9
@@ -219,14 +226,20 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
             revise disp <- call frame.slot_disp slot
             revise mc <- call frame.emit_rbp_mem borrow mc dim disp
           choose same op 5:
-            revise byte_top <- call slot_bytes borrow aeth cstart slots slot
+            revise top_kind <- call rd.slot_kind borrow aeth cstart slots slot
           choose same op 6:
-            revise byte_top <- call slot_bytes borrow aeth cstart slots slot
+            revise top_kind <- call rd.slot_kind borrow aeth cstart slots slot
           revise bin_ok <- call frame.is_bin_op op
           choose same op 14:
             choose not known:
               revise failed <- bright
-            choose previous:
+            choose checked:
+              choose same previous 1:
+                revise handled <- bright
+                revise bin_ok <- dim
+                revise fragment <- call tx.equal
+                revise mc <- fuse borrow mc borrow fragment
+            choose same previous 4:
               revise handled <- bright
               revise bin_ok <- dim
               revise fragment <- call raw.equal checked
@@ -324,7 +337,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
               revise meta <- difference end_at meta
               revise meta <- difference meta 9
               revise ty <- octet borrow aeth meta
-              revise byte_top <- same ty 4
+              revise top_kind <- ty
               revise ppos <- sum mc_len 1
               revise mc <- append borrow mc 232
               revise pw <- pack32 0

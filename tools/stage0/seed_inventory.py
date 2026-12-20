@@ -26,7 +26,7 @@ EXPECTED = {
     "compile_modules": (76, 4, SEED_OPS),
 }
 UNITS = {f"selfhost/native/{name}.ae": role for role, names in (
-    ("main", ["main"]), ("lib", ["aeth_reader", "emit_bin", "bytes", "frame", "x86_64"]),
+    ("main", ["main"]), ("lib", ["aeth_reader", "emit_bin", "bytes", "text", "frame", "x86_64"]),
     ("test", ["test"])) for name in names}
 
 
@@ -71,6 +71,7 @@ NATIVE_CASES = {
     "arith": (10, 12, 25, 26),
     "fib_iter": (13, 23),
 }
+CHECKED_TEXT = {1, 17, 18, 32, 33}
 REFUSED = (1, 8, 16, 17, 18, 19, 20, 32, 33, 34, 35)
 
 
@@ -118,6 +119,8 @@ def operation(i, name, entries, cases):
     return {"id": i, "name": name, "operands_le": OPERANDS.get(i, "none"), "stack": stack,
             "entries": sorted(k for k, row in entries.items() if name in row["opcodes"]),
             "native_support": "fixture" if i in cases else "refused",
+            "checked_text_fixture": ("test_c99_vm.C99VmTests.test_native_whole_report_transport"
+                                     if i in CHECKED_TEXT else None),
             "native_fixture": f"test_native_aether.NativeCompilerTests.{test}/{cases.get(i, name)}",
             "fault_contract": FAULTS[i],
             "fixture": "test_stage0.SeedInventory.test_render_witness" if i == 20 else None}

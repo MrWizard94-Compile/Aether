@@ -56,7 +56,7 @@ export weave literal [borrow data: Bytes] -> Bytes:
   yield fuse borrow code borrow data
 
 # R11 is the cost. Unsigned underflow faults before the operation.
-weave debit [borrow code: Bytes] -> Bytes:
+export weave debit [borrow code: Bytes] -> Bytes:
   bind subtract <- bytes "4d29dc7309"
   bind tail <- fuse borrow code borrow subtract
   yield call guard borrow tail

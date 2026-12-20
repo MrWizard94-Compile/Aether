@@ -448,6 +448,34 @@ class C99VmTests(unittest.TestCase):
                         self.assertEqual(failed.returncode, 74)
                         self.assertEqual(guest.read_bytes(), raw)
 
+            # Opt-in checked Text. Scalar indices include embedded NUL,
+            # combining sequences, surrogate boundaries and the final scalar.
+            text = "\0A\x7f\x80\u07ff\u0800\ud7ff\ue000\uffff\U00010000\U0010ffffe\u0301"
+            for value in ("", "ASCII", text):
+                cases = [(literal(value) + b"\x11", len(value)),
+                         (literal(value) + b"\x20\x1d", len(value.encode())),
+                         (literal(value.encode()) + b"\x21\x11", len(value))]
+                for code, expected in cases:
+                    run_case(program(weave(b"main", code + b"\x09")), expected)
+            for i in (-1, *range(len(text)), len(text), (1 << 63) - 1):
+                code = literal(text) + whole(i) + b"\x12\x09"
+                run_case(program(weave(b"main", code)), ord(text[i]) if 0 <= i < len(text) else -1)
+            for malformed in (b"\x80", b"\xbf", b"\xc0\x80", b"\xc1\xbf", b"\xc2", b"\xc2A",
+                              b"\xe0\x80\x80", b"\xe0\xa0", b"\xed\xa0\x80", b"\xed\xbf\xbf",
+                              b"\xf0\x80\x80\x80", b"\xf0\x90\x80", b"\xf4\x90\x80\x80",
+                              b"\xf5\x80\x80\x80", b"\xff"):
+                run_case(program(weave(b"main", literal(b"ok" + malformed) + b"\x21\x11\x09")), None)
+            # A returned Text handle, a local and a fresh decode must use
+            # content equality, including canonical-equivalent distinct text.
+            for rhs in (text, text[:-2] + "\xe9", "x" * len(text.encode())):
+                helper = weave(b"as_text", b"\x05\0\0\x21\x09", params=b"\x04\x02",
+                               locals_=b"\x04\0", result=1)
+                prefix = literal(text.encode()) + b"\x15\x01\0\x01\x04\0\0"
+                for pair in (literal(rhs) + b"\x05\0\0", b"\x05\0\0" + literal(rhs.encode()) + b"\x15\x01\0\x01"):
+                    head = prefix + pair + b"\x0e\x16"
+                    arm = struct.pack("<I", len(head) + 14) + whole(1) + b"\x09" + whole(0) + b"\x09"
+                    run_case(program(weave(b"main", head + arm, locals_=b"\x01\0"), helper), int(text == rhs))
+
             # Main counts as one frame, and a return restores that slot.
             for depth in (63, 64, 65):
                 chain = program(*(weave(b"main" if i == 0 else f"f{i}".encode(),

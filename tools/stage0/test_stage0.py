@@ -707,7 +707,9 @@ class CliInventory(unittest.TestCase):
 class SeedInventory(unittest.TestCase):
     def test_baseline(self):
         report = inventory()
-        self.assertEqual(len(report["units"]), 7)
+        self.assertEqual(len(report["units"]), 8)
+        self.assertEqual([row["id"] for row in report["operations"] if row["checked_text_fixture"]],
+                         [1, 17, 18, 32, 33])
         self.assertIn("selfhost/primitive_reader.ae", report["sha256"])
         self.assertTrue(all(row["fault_contract"] for row in report["operations"]))
         self.assertEqual([row["id"] for row in report["operations"] if row["entries"]],

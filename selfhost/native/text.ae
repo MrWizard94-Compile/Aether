@@ -1,0 +1,88 @@
+world aether_native_text
+
+import unit "selfhost/native/bytes.ae" as raw
+
+# A Text handle has the same immutable length and UTF-8 payload as Bytes.
+# RSI points at the length, RDI is a scalar index or -1 for a full scan.
+# Full scan returns ECX scalar count, R11 weight and RAX = -1.
+# Indexed scan of validated input returns the requested scalar in RAX.
+weave scan [] -> Bytes:
+  # Push the target, calculate the exclusive end in RDX, clear counters.
+  bind mutable code <- bytes "578b164883c6044801f231c94531db"
+  # Check end before reading. ASCII advances directly to scalar handling.
+  bind next <- bytes "4839d60f83a00000000fb60648ffc63c800f827c000000"
+  # Reject leads outside C2..F4. EBX holds the minimum scalar for
+  # this width and R8D holds the number of continuation bytes left.
+  bind lead <- bytes "3cc20f82810000003cf50f837900000041bb01000000bb8000000041b8010000003ce07218bb0008000041ffc03cf07210bb0000010041ffc02407eb06241feb02240f"
+  # Check remaining input and 80..BF before each six-bit accumulation.
+  bind tail <- bytes "4839d673410fb63e48ffc681ef8000000083ff3f7730c1e00609f841ffc875e0"
+  # Reject overlong encodings, values above 10FFFF and D800..DFFF.
+  bind limits <- bytes "39d872223dffff1000771b8db80028ffff81ffff070000760d"
+  bind advance <- bytes "483b0c247429ffc1e960ffffff"
+  # Use the same checked unwind as the other primitive faults.
+  bind fault <- bytes "4c89fc31c0b0fef9c3"
+  # Weight is the scalar count for ASCII, four times that otherwise.
+  bind finish <- bytes "8d048d000000004585db440f44d9440f45d848c7c0ffffffff4883c408"
+  revise code <- fuse borrow code borrow next
+  revise code <- fuse borrow code borrow lead
+  revise code <- fuse borrow code borrow tail
+  revise code <- fuse borrow code borrow limits
+  revise code <- fuse borrow code borrow advance
+  revise code <- fuse borrow code borrow fault
+  yield fuse borrow code borrow finish
+
+export weave unary [op: Whole] -> Bytes:
+  bind mutable start <- bytes "488b342448c7c7ffffffff"
+  bind body <- call scan
+  bind mutable finish <- bytes ""
+  bind mutable code <- bytes ""
+  choose same op 17:
+    revise start <- bytes "5e48c7c7ffffffff"
+    revise finish <- bytes "51"
+  choose same op 18:
+    revise start <- bytes "5f5e"
+    revise finish <- bytes "50"
+  choose same op 33:
+    # Decode charges the raw length even if validation fails.
+    revise start <- bytes "488b342448c7c7ffffffff448b1e"
+    revise start <- call raw.debit borrow start
+  revise code <- fuse borrow start borrow body
+  choose same op 32:
+    revise code <- call raw.debit borrow code
+  yield fuse borrow code borrow finish
+
+export weave equal [] -> Bytes:
+  # Scan both operands, preserving the first weight above the handles.
+  bind first <- bytes "488b342448c7c7ffffffff"
+  bind second <- bytes "4153488b74241048c7c7ffffffff"
+  bind minimum <- bytes "584939c34c0f47d8"
+  bind body <- call scan
+  bind mutable code <- fuse borrow first borrow body
+  revise code <- fuse borrow code borrow second
+  revise code <- fuse borrow code borrow body
+  revise code <- fuse borrow code borrow minimum
+  revise code <- call raw.debit borrow code
+  bind compare <- call raw.equal dim
+  yield fuse borrow code borrow compare
+
+export weave supported [op: Whole] -> Truth:
+  bind mutable ok <- same op 1
+  choose same op 17:
+    revise ok <- bright
+  choose same op 18:
+    revise ok <- bright
+  choose same op 32:
+    revise ok <- bright
+  choose same op 33:
+    revise ok <- bright
+  yield ok
+
+export weave result_kind [op: Whole] -> Whole:
+  bind mutable kind <- 1
+  choose same op 32:
+    revise kind <- 4
+  choose same op 17:
+    revise kind <- 0
+  choose same op 18:
+    revise kind <- 0
+  yield kind

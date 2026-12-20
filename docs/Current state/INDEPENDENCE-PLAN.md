@@ -1460,3 +1460,24 @@ compares both probe fields with ordinary output and rejects every other
 byte change. Sixteen legacy images across the eight program fixtures
 matched a0090c3 byte for byte on Windows. Restore the emitter, test and
 limited entry layout together if rolling back.
+
+## Checked native Text · 19 December 2026
+
+The eighth native project unit, [text.ae](../../selfhost/native/text.ae),
+emits checked x64 support for Text literals, measure, glyph, encode and
+decode. Text and Bytes share an immutable u32 length and UTF-8 or raw
+payload. Decode validates the complete byte sequence before exposing
+Text. Encode and decode may preserve the handle because values are
+immutable. Checked frame return applies the same escape rules to both.
+Text equality uses byte equality after validation, with work charged by
+the smaller Text weight. No normalization is implied. The full scan
+counts scalars and determines whether the input is ASCII.
+
+The shared transport test covers Unicode boundaries, embedded zero,
+negative and out-of-range indices, overlong and truncated sequences,
+surrogates, out-of-range values, local slots and returned Text. Keep
+checked_text_fixture distinct from legacy native_support. Sixteen
+legacy fixture images still match a0090c3 exactly. The updated verifier
+still passes the native seed boundary tests. This does not qualify Text
+for adoption or provide a complete standalone compiler. Restore the
+project manifest, new module, lowering, inventory and tests together.
