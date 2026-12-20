@@ -134,6 +134,67 @@ def migration(routes):
     return owners
 
 
+# One retained behavior per replacement boundary. These witnesses do not
+# establish that a particular transitive package runs on either host.
+MEMBER_EXITS = {
+    "aether-cli": ("I15", "Aether command driver and reports"),
+    "aether-core": ("I12", "Aether compiler, verifier and virtual machine"),
+    "aether-ffi-pilot": ("I14", "explicit ABI conformance fixture"),
+}
+REGISTRY_RS = "crates/aether-core/src/registry.rs"
+FFI_TEST = ("crates/aether-core/src/lib.rs", "m21_foreign_whole_inc_requires_lib_grant_and_runs")
+REPORT_TEST = ("apps/aether-cli/src/main.rs", "test_runner_writes_structured_reports")
+SIGNING_TEST = (REGISTRY_RS, "ed25519_signed_pin_round_trip")
+WITNESSES = {
+    "aether-cli": REPORT_TEST,
+    "aether-core": ("crates/aether-core/tests/seed_self_host.rs",
+                    "seed_profile_compiler_forges_multi_weave_calls_byte_identically"),
+    "aether-ffi-pilot": FFI_TEST,
+    "libloading": FFI_TEST,
+    "serde": REPORT_TEST,
+    "serde_json": ("crates/aether-core/src/authoring.rs",
+                   "product_structure_json_accepts_without_bootstrap_ast"),
+    "sha2": (REGISTRY_RS, "verify_rejects_tampered_artifact"),
+    "ed25519-dalek": SIGNING_TEST,
+    "rand_core": SIGNING_TEST,
+    "ureq": (REGISTRY_RS, "signed_pin_and_file_fetch_round_trip"),
+}
+
+
+def cargo_exits(cargo, rust):
+    """Attribute every locked node, preserving all shared replacement obligations."""
+    scopes = {**MEMBER_EXITS, **cargo_inventory.MIGRATION}
+    if scopes.keys() != WITNESSES.keys() or set(cargo_inventory.MEMBERS.values()) != MEMBER_EXITS.keys():
+        raise ValueError("unreviewed Cargo replacement boundary")
+    boundaries = {}
+    for name, (owner, replacement) in scopes.items():
+        path, test = WITNESSES[name]
+        source = rust.get(path, "")
+        pattern = rf"(?m)^[ \t]*#\[test\]\s*(?:#\[.+?\]\s*)*fn {test}\("
+        if len(re.findall(pattern, source)) != 1:
+            raise ValueError(f"missing or ambiguous Cargo witness: {path}::{test}")
+        boundaries[name] = {
+            "owner": owner, "replacement": replacement, "test": test, "source": path,
+            "evidence": "declaration only", "last_supported_version": None,
+            "open": "HTTPS transport untested by file fetch" if name == "ureq"
+                    else "replacement parity pending",
+        }
+    nodes = {}
+    for key, row in sorted(cargo["packages"].items()):
+        if row["source"]:
+            roots = row["registry_roots"]
+            if not roots or not row["parents"] or not set(roots) <= cargo["migration"].keys():
+                raise ValueError(f"unattributed Cargo dependency: {key}")
+        else:
+            roots = [key.split("@")[0]]
+            if key not in cargo["members"] or roots[0] not in MEMBER_EXITS:
+                raise ValueError(f"unclassified workspace identity: {key}")
+        nodes[key] = {"consumers": row["parents"] or ["workspace"],
+                      "boundaries": roots, "owners": sorted({boundaries[r]["owner"] for r in roots}),
+                      "disposition": "retire after all linked replacements pass"}
+    return {"boundaries": boundaries, "nodes": nodes}
+
+
 def inventory(*, list_rust=False):
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT, timeout=30)
     paths = set(tracked.decode("utf-8").rstrip("\0").split("\0"))
@@ -199,7 +260,7 @@ def inventory(*, list_rust=False):
             "rust_tests": names, "cargo_listed": listed, "python_test_functions": tests,
             "project_test_units": projects, "routes": migration(cli["routes"]),
             "auxiliary_owners": AUXILIARY, "seed": seed, "native": cli["native_tools"],
-            "cargo": cargo, "ci": ci, "preview": preview,
+            "cargo": cargo, "cargo_exits": cargo_exits(cargo, rust), "ci": ci, "preview": preview,
             "command": "python -B tools/stage0/migration_inventory.py" + (" --list-rust" if list_rust else ""),
             "limits": ["source declarations include helpers", "listing is not execution",
                        "project references can repeat", "archived observers are hashed only"]}

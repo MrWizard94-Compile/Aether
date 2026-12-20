@@ -72,6 +72,24 @@ class MigrationInventory(unittest.TestCase):
             "projects": 46, "test_unit_references": 19, "direct_ci": 23, "ci_helpers": 56,
             "other_helpers": 17, "preview_required": 32,
         })
+        exits = report["cargo_exits"]
+        self.assertEqual(exits["nodes"].keys(), report["cargo"]["packages"].keys())
+        self.assertEqual(exits["nodes"]["cc@1.4.2"]["boundaries"], ["ureq"])
+        self.assertEqual(exits["nodes"]["serde@1.0.229"]["owners"], ["I14", "I15"])
+        self.assertIn("HTTPS", exits["boundaries"]["ureq"]["open"])
+        self.assertEqual(exits["nodes"]["aether-cli@0.37.0"]["consumers"], ["workspace"])
+        # Preserve counts while invalidating evidence and attribution separately.
+        sources = {path: (ROOT / path).read_text(encoding="utf-8")
+                   for path, _ in migration_inventory.WITNESSES.values()}
+        path, name = migration_inventory.REPORT_TEST
+        with self.assertRaisesRegex(ValueError, "Cargo witness"):
+            migration_inventory.cargo_exits(report["cargo"], {
+                **sources, path: sources[path].replace("fn " + name, "fn missing_witness")})
+        packages = report["cargo"]["packages"]
+        lost = dict(packages["cc@1.4.2"], registry_roots=[])
+        with self.assertRaisesRegex(ValueError, "unattributed Cargo"):
+            migration_inventory.cargo_exits(dict(report["cargo"],
+                                                  packages={**packages, "cc@1.4.2": lost}), sources)
         self.assertEqual(report["routes"]["compile"]["owner"], "I13")
         self.assertEqual(report["routes"]["registry verify-cache"]["owner"], "I14")
         self.assertEqual(report["rust_accepted_wire"], list(range(4, 13)))

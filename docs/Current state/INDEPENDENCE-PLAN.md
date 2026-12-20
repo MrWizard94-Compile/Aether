@@ -1204,3 +1204,22 @@ remain open. This checker is a migration witness for I02 through I05.
 It does not authorize native compilation of unchecked artifacts or close
 the independent bootstrap gates. Roll back the builder, helper inventory,
 reader pin, emitter changes and transport tests together.
+
+## I01 dependency replacement evidence · 19 December 2026
+
+The joined inventory now emits cargo_exits. Look up a locked identity
+in nodes for immediate consumers and the full set of linked boundaries.
+For each boundary, use the named source and test, replacement scope and
+owner. A shared package remains in scope until **all** its replacement
+checks pass. A null last supported version means retirement has not
+been approved. The table covers the lock, including conditional packages.
+
+Run each distinct named test with
+`cargo test --locked --offline --workspace TEST_NAME` and inspect the
+matching passed test name. All seven ran successfully on Windows. These
+are current product observations. The structured report, compiler and
+ABI tests also cover the workspace members. A declaration is never a
+result, and the signed local file fixture leaves HTTPS unmeasured.
+Tests remove one root attribution and rename a witness while keeping
+counts unchanged. Restore the observer and its assertions together to
+roll back this reporting change.
