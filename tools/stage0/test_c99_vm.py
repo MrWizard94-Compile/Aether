@@ -114,11 +114,21 @@ class C99VmTests(unittest.TestCase):
             compiler = tool("compile")
             checker = tool("verify")
             source = SEED_SOURCE_PATH.read_bytes()
-            for _ in range(2):
+            # Only run a rebuilt tool after complete reference equality.
+            # Make the second compilation depend on the first native image.
+            rebuild = tool("rebuild_compile")
+            original = compiler.read_bytes()
+            for generation in (1, 2):
                 candidate = run(compiler, source)
                 self.assertEqual(candidate, SEED_PATH.read_bytes())
                 _, _, count = verified_program(candidate)
                 self.assertEqual(run(checker, candidate), b"AEV1" + bytes(4) + count.to_bytes(8, "little"))
+                self.assertEqual(run(rebuild, candidate[:-1], 65), b"")
+                image = run(rebuild, candidate)
+                self.assertEqual(image, original)
+                compiler = root / (f"gen{generation}" + (".exe" if windows else ""))
+                compiler.write_bytes(image)
+                compiler.chmod(0o700)
             emit_and_run(candidate, 0)
             self.assertIn(b"AE-SEED-005", run(compiler, b"", 65))
             self.assertIn(b"AE-SEED-006", run(compiler, b"bad", 65))
@@ -137,6 +147,14 @@ class C99VmTests(unittest.TestCase):
 
             bundle = tool("compile_bundle")
             modules = tool("compile_modules")
+            reader = run(compiler, (ROOT / "selfhost/primitive_reader.ae").read_bytes())
+            from seed_inventory import READER_SHA256
+            self.assertEqual(sha256(reader).hexdigest(), READER_SHA256)
+            for name, path, data in (("verify", checker, reader), ("compile_bundle", bundle, candidate),
+                                     ("compile_modules", modules, candidate)):
+                rebuilt = run(tool("rebuild_" + name), data)
+                self.assertEqual(rebuilt, path.read_bytes())
+                path.write_bytes(rebuilt)
             cases = (
                 (compiler, b"world witness\n\nweave main [] -> Whole:\n  yield product 17 19\n", (), 323),
                 (compiler, ('world unicode_case\n\nweave main [] -> Whole:\n'

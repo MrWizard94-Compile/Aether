@@ -11,6 +11,7 @@ from verify_primitive import verified_program
 
 
 COMPILERS = {"compile": 2, "compile_bundle": 3, "compile_modules": 4}
+EMITTERS = {"emit": 0, "rebuild_verify": 1, **{"rebuild_" + name: mode for name, mode in COMPILERS.items()}}
 
 
 def build(vm: Path, platform: str, entry: str = "verify") -> bytes:
@@ -39,9 +40,10 @@ def build(vm: Path, platform: str, entry: str = "verify") -> bytes:
         verified_program(backend.read_bytes())
         if entry == "verify":
             image = invoke("call", backend, "verifier_" + platform, reader)
-        elif entry == "emit":
+        elif entry in EMITTERS:
             request = root / "backend.request"
-            request.write_bytes(len(data).to_bytes(4, "little") + data + backend.read_bytes())
+            request.write_bytes(bytes([EMITTERS[entry]]) + len(data).to_bytes(4, "little")
+                                + data + backend.read_bytes())
             image = invoke("call", backend, "linker_" + platform, request)
         else:
             verified_program(raw)
@@ -58,7 +60,7 @@ def main():
     parser.add_argument("--vm", type=Path, required=True)
     parser.add_argument("--platform", choices=("windows", "linux"), required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--entry", choices=("verify", "emit", *COMPILERS), default="verify")
+    parser.add_argument("--entry", choices=("verify", *EMITTERS, *COMPILERS), default="verify")
     args = parser.parse_args()
     image = build(args.vm, args.platform, args.entry)
     with args.output.open("xb") as stream:

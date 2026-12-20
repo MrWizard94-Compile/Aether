@@ -1629,3 +1629,22 @@ migration reference before executing any of the generated programs.
 It includes the full seed, current backend, bundle, modules, Unicode
 and arithmetic, plus truncated and ill-typed inputs. Revert the linked
 entries, builder route, frame threshold and test together to roll back.
+
+## Native compiler regeneration and recovery control
+
+The migration builder accepts rebuild_compile, rebuild_compile_bundle,
+rebuild_compile_modules and rebuild_verify. Each resulting tool reads
+one verified AETH artifact on stdin and produces a same-platform native
+image. Supply compiler AETH for the three seed entry points and reader
+AETH for the verifier. The compiler selector is fixed at tool build
+time. A truncated input must fail before emission. Require full image
+equality against trusted bytes before executing a reproduction.
+
+On Windows the first generated compiler compiled the seed source, the
+rebuilder converted that output into the next compiler and the test
+repeated the operation with that image. Both generations matched the
+pinned AETH and migration-built PE bytes. The second compiler produced
+the pinned reader. Rebuilt verifier, bundle and module images matched
+and ran the same workload. These tests still use migration-built
+rebuilders, a prepared project catalog and a Python harness. Revert
+the additional entry signatures, selectors and tests as a unit.

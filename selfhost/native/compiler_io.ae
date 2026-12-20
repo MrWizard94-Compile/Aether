@@ -35,37 +35,55 @@ export weave writer [windows: Truth, native: Truth, borrow input_code: Bytes] ->
   revise head <- poke32 borrow head 31 delta
   yield fuse borrow head borrow input_code
 
-# Trusted build input: u32 reader size, pinned reader, verified backend.
+# Trusted build input: selector, u32 reader size, pinned reader, verified backend.
 # The two entries share the original immutable stdin. Save R12-R14,
 # call the reader, restore scratch and tail-jump to the emitter only
 # after successful verification. Carry and zero return directly.
 export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
   bind size <- extent borrow request
-  bind split <- unpack32 borrow request 0
-  bind start <- sum split 4
-  bind reader <- slice borrow request 4 start
+  bind selector <- octet borrow request 0
+  bind split <- unpack32 borrow request 1
+  bind start <- sum split 5
+  bind reader <- slice borrow request 5 start
   bind backend <- slice borrow request start size
   bind mutable mode <- 6
   choose windows:
     revise mode <- 5
+  bind mutable inject <- bytes ""
+  choose same selector 1:
+    revise mode <- sum mode 4
+  choose less 1 selector:
+    revise mode <- sum mode 2
+    # Only after the reader accepts, prefix the trusted build selector
+    # for compiler_windows/linux. Move the input one byte to the right
+    # inside the 1 MiB buffer and restore forward direction immediately.
+    revise inject <- bytes "418b0c24498d740c03488d7e01fdf3a4fc41ff042441c6442404"
+    revise inject <- append borrow inject selector
   bind check <- call x64.lower_verifier borrow reader 34359738368
   bind emit <- call x64.lower_compiler borrow backend mode
   bind a <- extent borrow check
   bind b <- extent borrow emit
   bind mutable out <- bytes ""
-  bind mutable jump <- bytes "415441554156e800000000415e415d415c720a4885c07405e900000000c3"
+  bind mutable jump <- bytes "415441554156e800000000415e415d415c72064885c07501c3"
+  revise jump <- fuse borrow jump borrow inject
+  revise jump <- append borrow jump 233
+  bind patch <- extent borrow jump
+  bind zero <- pack32 0
+  revise jump <- fuse borrow jump borrow zero
+  bind prefix <- extent borrow jump
   bind mutable pos <- 0
   bind mutable delta <- 0
   bind mutable body <- bytes ""
   choose less 4 a:
     choose less 4 b:
       revise pos <- unpack32 borrow check 0
-      revise delta <- sum pos 19
+      revise delta <- sum pos prefix
+      revise delta <- difference delta 11
       revise jump <- poke32 borrow jump 7 delta
       revise pos <- unpack32 borrow emit 0
       revise delta <- sum pos a
-      revise delta <- difference delta 3
-      revise jump <- poke32 borrow jump 25 delta
+      revise delta <- difference delta 4
+      revise jump <- poke32 borrow jump patch delta
       revise body <- slice borrow check 4 a
       revise out <- fuse borrow jump borrow body
       revise body <- slice borrow emit 4 b
