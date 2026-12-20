@@ -12,7 +12,7 @@ import preview_inventory as preview
 
 ROOT = preview.ROOT
 WORKFLOW = ".github/workflows/ci.yml"
-PIN = "cc6b8a236074fa32325ba17b42356f93260c2fd08cf4c9a0661f4042c5e33d92"
+PIN = "53c3a498d229f668d2f9fcdd501659c2e47b7b9b9ca7bcc15c567f2acf834f76"
 DIRECT = {
     "tools/check-constitution.py", "tools/examples-smoke.py", "tools/test-constitution-gate.py",
     "tools/stage0/test_stage0.py", "tools/preregister-authorability.py",
