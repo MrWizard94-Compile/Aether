@@ -64,10 +64,34 @@ class C99VmTests(unittest.TestCase):
 
             def tool(entry):
                 image = build(vm, platform, entry)
-                if entry != "verify":
-                    offset = 376 if windows else 160
-                    self.assertEqual(int.from_bytes(image[offset:offset + 4], "little"),
-                                     (65 << 20) + (4096 if windows else 0))
+                def word(offset, width=4):
+                    return int.from_bytes(image[offset:offset + width], "little")
+
+                reserve = (33 if entry == "verify" else 65) << 20
+                if windows:
+                    self.assertEqual((word(60), word(70, 2), word(88, 2)), (64, 2, 0x20B))
+                    self.assertEqual((word(364) >> 29, word(404) >> 29), (3, 6))
+                    base, raw = word(380), word(388)
+                    self.assertEqual((word(376), word(144)), (reserve + 4096, base + reserve + 4096))
+                    self.assertEqual(raw + 512, len(image))
+                    self.assertEqual((word(208), word(212), word(296), word(300)), (base, 40, base + 56, 48))
+                    self.assertEqual((word(raw), word(raw + 16)), (base + 192, base + 56))
+                    self.assertEqual(image[raw + 20:raw + 40], bytes(20))
+                    dll = raw + word(raw + 12) - base
+                    self.assertEqual(image[dll:dll + 13], b"KERNEL32.dll\0")
+                    self.assertEqual(image[raw + 56:raw + 104], image[raw + 192:raw + 240])
+                    self.assertEqual(word(raw + 96, 8), 0)
+                    names = [raw + word(raw + 56 + i * 8, 8) - base + 2 for i in range(5)]
+                    self.assertEqual([image[n:image.index(b"\0", n)] for n in names],
+                                     [b"ExitProcess", b"GetStdHandle", b"WriteFile", b"ReadFile", b"GetLastError"])
+                else:
+                    # Exactly two load segments and GNU_STACK. No dynamic
+                    # loader or interpreter. Only the code segment executes.
+                    self.assertEqual((word(56, 2), word(96, 8), word(160, 8)), (3, len(image), reserve))
+                    self.assertEqual([(word(i), word(i + 4)) for i in (64, 120, 176)],
+                                     [(1, 5), (1, 6), (0x6474E551, 6)])
+                    self.assertEqual((word(24, 8), word(136, 8)), (0x400000 + 232, 0x600000))
+                    self.assertLess(len(image), 0x200000)
                 path = baseline / (entry + (".exe" if windows else ""))
                 path.write_bytes(image)
                 path.chmod(0o700)
@@ -96,7 +120,17 @@ class C99VmTests(unittest.TestCase):
                             program(weave(b"main", b"\x09"))):
                 self.assertEqual(run(emitter, invalid, 65), b"")
 
-            catalog = build_project_catalog(ROOT / "native-compiler.project.json")[1]
+            _, catalog, _, units = build_project_catalog(ROOT / "native-compiler.project.json")
+            sources = [raw for _, role, _, raw in units if role != "test"]
+            joined = b"".join(sources)
+            for bad in (b"", joined[:-1], b"".join(reversed(sources)), joined + b"world extra\n", b"\xff"):
+                self.assertEqual(run(tools["catalog"], bad, 70), b"")
+            # Changing one ASCII scalar to a supplementary scalar adds
+            # UTF-8 bytes but leaves every scalar count unchanged.
+            extra = "\U0001f600".encode()
+            self.assertIn(b"# ", joined)
+            self.assertEqual(run(tools["catalog"], joined.replace(b"# ", b"#" + extra, 1)),
+                             catalog.replace(b"# ", b"#" + extra, 1))
             manifest = root / "catalog"
             manifest.write_bytes(catalog)
             backend = root / "backend.aeth"
@@ -137,10 +171,12 @@ class C99VmTests(unittest.TestCase):
                 self.assertEqual(seed, SEED_PATH.read_bytes())
                 reader = run(compiler, reader_source)
                 self.assertEqual(sha256(reader).hexdigest(), READER_SHA256)
-                native = run(tools["compile_modules"], catalog)
+                framed = run(tools["catalog"], joined)
+                self.assertEqual(framed, catalog)
+                native = run(tools["compile_modules"], framed)
                 self.assertEqual(native, backend.read_bytes())
                 self.assertEqual(sha256(native).hexdigest(),
-                                 "368909b9724f8f0fea2301bcaa2b77139c0466987c799ffefe40df2dab709af8",
+                                 "e668f1d54dfa92f932ee2e6b6bc243c144da6852974c7e979821c2f8c8bb9655",
                                  "review portable backend bytes on both hosts before changing this pin")
                 for candidate in (seed, reader, native):
                     _, _, count = verified_program(candidate)
@@ -148,7 +184,7 @@ class C99VmTests(unittest.TestCase):
                                      b"AEV1" + bytes(4) + count.to_bytes(8, "little"))
 
                 host = tools["rebuild_host"]
-                for bad in (b"", b"\x06" + native, b"\x05" + native[:-1]):
+                for bad in (b"", b"\x07" + native, b"\x05" + native[:-1]):
                     self.assertEqual(run(host, bad, 65), b"")
                 for name, selector in EMITTERS.items():
                     install(name, run(host, bytes([selector]) + native))

@@ -5,7 +5,7 @@ import unit "selfhost/native/x86_64.ae" as x64
 # The stdin stub sits between this wrapper and the checked entry.
 # Its extra return address puts the capture count at RSP+56 and the
 # first diagnostic byte at RSP+60. Reserve 64 KiB plus call space.
-export weave writer [windows: Truth, native: Truth, borrow input_code: Bytes] -> Bytes:
+export weave writer [windows: Truth, kind: Whole, borrow input_code: Bytes] -> Bytes:
   bind mutable head <- bytes "b9100000004881ec00100000c6042400e2f34883ec58c744243800000000e800000000"
   # Input statuses 1, 2 and 3 exit with 70, 65 and 74 respectively.
   bind status <- bytes "85c97421b84600000083f901740fb84100000083f9027405b84a0000004881c458000100c3"
@@ -18,13 +18,16 @@ export weave writer [windows: Truth, native: Truth, borrow input_code: Bytes] ->
     # RSI payload, EDI length, EBX exit code. GetStdHandle then WriteFile.
     revise write_body <- bytes "ff15000000004889c14889f24189f84c8d4c242848c744242000000000ff150000000085c074138b44242839f8"
   # For native output check the 5-byte MZ or ELF64 prefix instead.
-  choose native:
+  choose less kind 6:
     choose windows:
       revise select_output <- poke32 borrow select_output 26 23117
       revise select_output <- poke borrow select_output 35 0
     otherwise:
       revise select_output <- poke32 borrow select_output 26 1179403647
       revise select_output <- poke borrow select_output 35 2
+  choose same kind 6:
+    revise select_output <- poke32 borrow select_output 26 1752458593
+    revise select_output <- poke borrow select_output 35 101
   bind finish <- bytes "750b89d8eb0cb846000000eb05b84a0000004881c458000100c3"
   revise head <- fuse borrow head borrow status
   revise head <- fuse borrow head borrow select_output
@@ -35,13 +38,13 @@ export weave writer [windows: Truth, native: Truth, borrow input_code: Bytes] ->
   revise head <- poke32 borrow head 31 delta
   yield fuse borrow head borrow input_code
 
-# The host rebuilder accepts one selector byte (0..5) and backend AETH.
+# The host rebuilder accepts one selector byte (0..6) and backend AETH.
 # Save the selector, advance the length prefix in place and verify only
 # the backend. Restore the selector in DL. Only after success make room
 # for that byte and the length-prefixed reader literal in the input
 # buffer. Never execute submitted code. The tail call consumes a copy.
 weave host_stub [borrow reader: Bytes, borrow check: Bytes, borrow emit: Bytes] -> Bytes:
-  bind mutable code <- bytes "418b0c2485c9740a410fb64424043c05760331c0c3ffc949ffc441890c2450415441554156e800000000415e415d415c5a72064885c07501c3418b0c24498d740c03488dbe00000000fdf3a4fc41810424000000004188542404498d7c2405488d3500000000b900000000f3a4e900000000"
+  bind mutable code <- bytes "418b0c2485c9740a410fb64424043c06760331c0c3ffc949ffc441890c2450415441554156e800000000415e415d415c5a72064885c07501c3418b0c24498d740c03488dbe00000000fdf3a4fc41810424000000004188542404498d7c2405488d3500000000b900000000f3a4e900000000"
   bind n <- extent borrow reader
   bind count <- sum n 4
   bind shift <- sum count 1
@@ -91,6 +94,8 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
     revise inject <- append borrow inject selector
   choose same selector 5:
     revise mode <- sum mode 4
+  choose same selector 6:
+    revise mode <- 13
   bind check <- call x64.lower_verifier borrow reader 34359738368
   bind emit <- call x64.lower_compiler borrow backend mode
   bind a <- extent borrow check
@@ -118,7 +123,13 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
       revise jump <- poke32 borrow jump patch delta
       choose same selector 5:
         revise jump <- call host_stub borrow reader borrow check borrow emit
+      # Catalog input is raw source. Only the verified backend runs.
+      choose same selector 6:
+        revise jump <- bytes "e900000000"
+        revise jump <- poke32 borrow jump 1 pos
       revise body <- slice borrow check 4 a
+      choose same selector 6:
+        revise body <- bytes ""
       revise out <- fuse borrow jump borrow body
       revise body <- slice borrow emit 4 b
       revise out <- fuse borrow out borrow body
@@ -126,6 +137,85 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
   # Reserve enough room in the 1 MiB mapping for the complete prefix.
   choose less 48000 split:
     revise out <- bytes ""
-  choose less 5 selector:
+  choose less 6 selector:
     revise out <- bytes ""
   yield move out
+
+# Fixed bootstrap manifest only. The stream is the eight UTF-8 sources
+# in manifest order with their final LF intact. A top-level world line
+# starts each unit. Use scalar counts for the catalog, not byte counts.
+export weave catalog [borrow raw: Bytes] -> Bytes:
+  bind source <- decode borrow raw
+  bind n <- measure borrow source
+  bind mutable header <- "aether.seed-modules/v1\nentry selfhost/native/main.ae\npackages 0\nunits 8\n"
+  bind mutable pos <- 0
+  bind mutable i <- 0
+  bind mutable end <- 0
+  bind mutable line <- 0
+  bind mutable name <- ""
+  bind mutable expected <- ""
+  bind mutable role <- ""
+  bind mutable path <- ""
+  bind mutable length <- 0
+  bind mutable size <- ""
+  bind mutable valid <- less 0 n
+  bind mutable output <- bytes ""
+  bind mutable text <- ""
+  bind last <- difference n 1
+  bind final <- glyph borrow source last
+  bind mutable matched <- same final 10
+  choose not matched:
+    revise valid <- dim
+  while less i 8:
+    revise name <- "main"
+    revise role <- "main"
+    choose less 0 i:
+      revise role <- "lib"
+    choose same i 1:
+      revise name <- "aeth_reader"
+    choose same i 2:
+      revise name <- "emit_bin"
+    choose same i 3:
+      revise name <- "bytes"
+    choose same i 4:
+      revise name <- "compiler_io"
+    choose same i 5:
+      revise name <- "text"
+    choose same i 6:
+      revise name <- "frame"
+    choose same i 7:
+      revise name <- "x86_64"
+    revise expected <- join "world aether_native_" borrow name
+    choose same i 1:
+      revise expected <- "world aether_native_reader"
+    revise line <- seek borrow source "\n" pos
+    revise text <- cut borrow source pos line
+    revise matched <- same borrow text borrow expected
+    choose not matched:
+      revise valid <- dim
+    revise end <- seek borrow source "\nworld " pos
+    choose less end 0:
+      revise end <- n
+    otherwise:
+      revise end <- sum end 1
+    revise length <- difference end pos
+    choose less 16384 length:
+      revise valid <- dim
+    revise size <- render length
+    revise path <- join "unit selfhost/native/" borrow name
+    revise path <- join borrow path ".ae "
+    revise path <- join borrow path borrow role
+    revise path <- join borrow path " "
+    revise path <- join borrow path borrow size
+    revise path <- join borrow path "\n"
+    revise header <- join borrow header borrow path
+    revise pos <- end
+    revise i <- sum i 1
+  revise matched <- same pos n
+  choose not matched:
+    revise valid <- dim
+  choose valid:
+    revise header <- join borrow header "source\n"
+    revise text <- join borrow header borrow source
+    revise output <- encode borrow text
+  yield move output

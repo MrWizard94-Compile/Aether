@@ -1685,3 +1685,43 @@ reproduction check with migration tools present, separate from I11.
 The operating system still permits access to earlier files, the harness
 supplies the project catalog, and clean-room dependency tracing and
 physical host acceptance remain open.
+
+## Native backend source catalog and image checks
+
+Selector 6 adds catalog to the ten previous tools. The migration
+builder accepts --entry catalog. Concatenate the eight LF-terminated,
+UTF-8 production sources listed in native-compiler.project.json in
+manifest order, excluding test.ae. Do not insert separators. Send
+the result to catalog and pass its successful output to compile_modules.
+Only this fixed host layout is supported. The adapter recognizes the
+expected world lines and order, enforces the unit scalar limit and
+requires a final LF. It frames source for the compiler. It does not
+parse a general manifest or check source semantics.
+
+The regression builds three successive generations in separate output
+directories. Each generation uses the preceding catalog tool to frame
+raw sources, compares the catalog to the migration reference and feeds
+the **native** result to the module compiler. It checks all eleven
+images, the seed, the reader and the portable backend. A supplementary
+scalar replacing a single ASCII scalar must not change the declared
+unit lengths. Reversed, empty, missing-final-LF, extra-world and invalid
+UTF-8 inputs fail. The test harness still orders and streams the inputs.
+Clean-room isolation, independent dependency tracing, the public driver
+and the general project loader remain open.
+
+Independent PE inspection exposed the old DLL name in the upper half
+of the fifth lookup entry. Clear the high dword of GetLastError before
+copying the table. Check both copies, all five imports, the terminating
+slot, KERNEL32.dll, section permissions and image size. ELF checks cover
+both load segments, GNU_STACK, entry and memory sizes. Header inspection
+does not establish execution on a second operating system. On rollback
+restore the catalog entry, wrapper selectors and manifest-specific tests
+together. Preserve the PE correction and import regression.
+
+Windows evidence for portable backend SHA-256
+`e668f1d54dfa92f932ee2e6b6bc243c144da6852974c7e979821c2f8c8bb9655`
+covers three generations of all eleven tools. The backend contains 6,772
+instructions in 34,771 bytes. The corrected PE images also passed the
+Command Prompt source, catalog, guest and host comparisons. A new sample
+returned 1234. The matching ELF artifacts passed structural checks only
+at this checkpoint. No clean-room or full independence claim follows.

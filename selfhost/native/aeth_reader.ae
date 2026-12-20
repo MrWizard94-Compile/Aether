@@ -72,6 +72,8 @@ weave entry_matches [borrow aeth: Bytes, pos: Whole, nlen: Whole, mode: Whole] -
     revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f6d61696e5f6c696e6b65725f77696e646f777301040204"
   choose same mode 12:
     revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f6d61696e5f6c696e6b65725f6c696e757801040204"
+  choose same mode 13:
+    revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f636f6d70696c65725f696f5f636174616c6f6701040204"
   yield same borrow signature borrow expected
 
 export weave select_table [borrow aeth: Bytes, mode: Whole] -> Bytes:
