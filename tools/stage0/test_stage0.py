@@ -735,6 +735,25 @@ class StageZero(unittest.TestCase):
         self.assertEqual(inventory["weaves"], 90)
         self.assertEqual(inventory["instruction_count"], 27204)
         self.assertEqual(inventory["max_local_slots"], 133)
+        self.assertEqual((inventory["artifact_bytes"], inventory["code_bytes"]), (113752, 107920))
+        self.assertEqual(inventory["largest_literal_bytes"], {"text": 239, "bytes": 0})
+        self.assertEqual(inventory["total_literal_bytes"], {"text": 8363, "bytes": 0})
+        for entry, expected in {
+            "main": (2, 10, 0, 0),
+            "compile": (12751, 52725, 133, 200),
+            "compile_bundle": (19406, 77589, 133, 200),
+            "compile_modules": (20612, 83318, 133, 239),
+        }.items():
+            row = inventory["entrypoints"][entry]
+            self.assertEqual((row["instruction_count"], row["code_bytes"], row["max_local_slots"],
+                              row["largest_literal_bytes"]["text"]), expected)
+        # A multibyte scalar counts by wire length. Uncalled code still
+        # contributes to the whole artifact, never to main's call closure.
+        fixture = program(weave(b"main", literal("\U0001f310") + b"\x11\x09"),
+                          weave(b"helper", literal(bytes(9)) + b"\x1d\x09"))
+        measured = inspect(fixture)
+        self.assertEqual(measured["largest_literal_bytes"], {"text": 4, "bytes": 9})
+        self.assertEqual(measured["entrypoints"]["main"]["total_literal_bytes"], {"text": 4, "bytes": 0})
         self.assertEqual(len(inventory["opcodes"]), 41)
         plain = inventory["entrypoints"]["compile"]
         self.assertEqual((plain["weaves"], len(plain["opcodes"]), plain["direct_call_sites"]), (1, 39, 0))

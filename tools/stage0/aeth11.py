@@ -299,6 +299,25 @@ def load(data: bytes, *, atlas_ports=False, text_input_port=False, record_values
     return ordered, by_name
 
 
+def code_dimensions(weaves):
+    """Static encoded sizes. Count each weave once per call closure."""
+    sizes = {"text": 0, "bytes": 0}
+    totals = dict(sizes)
+    slots = count = encoded = 0
+    for weave in weaves:
+        slots = max(slots, weave.slots)
+        count += len(weave.instructions)
+        for pc, (end, op, _) in weave.instructions.items():
+            encoded += end - pc
+            if op in (1, 24):
+                kind = "text" if op == 1 else "bytes"
+                size = end - pc - 5
+                sizes[kind] = max(sizes[kind], size)
+                totals[kind] += size
+    return {"max_local_slots": slots, "instruction_count": count, "code_bytes": encoded,
+            "largest_literal_bytes": sizes, "total_literal_bytes": totals}
+
+
 def inspect(data: bytes) -> dict:
     ordered, by_name = load(data)
     totals = Counter()
@@ -317,7 +336,8 @@ def inspect(data: bytes) -> dict:
                 closure.add(i)
                 todo.extend(target for target, _ in ordered[i].calls)
         symbols = sorted({op for i in closure for op in ordered[i].ops})
-        return {"weaves": len(closure), "opcodes": symbols, "direct_call_sites": len(ordered[root].calls)}
+        return {"weaves": len(closure), "opcodes": symbols, "direct_call_sites": len(ordered[root].calls),
+                **code_dimensions(ordered[i] for i in closure)}
 
     entries = {"main": entry("main", (), 2)}
     for symbol in ("compile", "compile_bundle", "compile_modules"):
@@ -325,8 +345,8 @@ def inspect(data: bytes) -> dict:
             entries[symbol] = entry(symbol, ((1, 2),), 4)
     return {
         "schema": "aether.stage0.scan/v1", "sha256": hashlib.sha256(data).hexdigest(),
-        "weaves": len(ordered), "instruction_count": sum(totals.values()),
-        "max_local_slots": max(w.slots for w in ordered), "opcodes": dict(sorted(totals.items())),
+        "weaves": len(ordered), "artifact_bytes": len(data), **code_dimensions(ordered),
+        "opcodes": dict(sorted(totals.items())),
         "entrypoints": entries,
     }
 

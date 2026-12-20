@@ -1282,3 +1282,23 @@ Windows product, bootstrap and C99 seed produced the same 11,191 bytes
 for the reader. The test covers nested full and compact pending states,
 conflicts, all four histories and same-slot collisions. Restore the
 previous reader, SHA and measured boundary as one change on rollback.
+
+## I01 encoded sizes · 19 December 2026
+
+The v11 scanner reports static dimensions for the whole artifact and
+each reachable call graph. Each weave counts once per graph. These
+graphs overlap, so their totals cannot be added.
+
+| Scope | Instructions | Code bytes | Maximum slots | Largest Text in UTF-8 bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Full seed | 27,204 | 107,920 | 133 | 239 |
+| main | 2 | 10 | 0 | 0 |
+| compile | 12,751 | 52,725 | 133 | 200 |
+| compile_bundle | 19,406 | 77,589 | 133 | 200 |
+| compile_modules | 20,612 | 83,318 | 133 | 239 |
+
+The 113,752-byte seed contains 8,363 bytes of Text literal payloads
+and no nonempty Bytes literals. Encoded sizes exclude the opcode and
+length prefix for literals and include them for code. The scanner test
+includes a four-byte scalar and a separate uncalled nine-byte literal.
+Revert the scanner fields and matching assertions together.
