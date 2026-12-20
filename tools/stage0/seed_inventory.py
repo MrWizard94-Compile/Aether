@@ -8,7 +8,7 @@ from aeth11 import OPS, TYPES, ProfileError, inspect
 from verify_primitive import SIGNATURES, verified_program
 
 ROOT = Path(__file__).resolve().parents[2]
-READER_SHA256 = "da45a72993714ef2cb5011ca43e4f8b41b3225b42483c5922a1efc032917ba8b"
+READER_SHA256 = "246f534a974e09216a5ea3e3ebac49c70e4c25f410e32090675b63c0880987c1"
 PINS = {
     "seed/aether_seed.ae": "23ce1fa728839ec347209851625fef304f874e95b218a1f93ff50b5436c460c3",
     "seed/aether_seed.aeth": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51",

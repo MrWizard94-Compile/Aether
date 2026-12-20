@@ -223,7 +223,7 @@ class C99VmTests(unittest.TestCase):
                     else:
                         low = middle
                 print("Native seed verifier scratch bytes", high, flush=True)
-                self.assertEqual((low, high), (17_972_874, 17_972_875))
+                self.assertEqual((low, high), (8_880_653, 8_880_654))
 
                 def check_stdin(raw, expected):
                     proc = subprocess.run([str(checker)], input=raw, capture_output=True, timeout=15)
@@ -304,6 +304,16 @@ class C99VmTests(unittest.TestCase):
                 typed(main(code), True)
                 # Shift the second target into its own operand.
                 self.assertEqual(local(main(a + b[:-4] + uint(20, 4) + code[len(a+b):])), 0)
+            # First join at 5 has an empty operand stack. Keep a compact
+            # pending state below a full one and pop both in LIFO order.
+            for hops in range(1, 5):
+                jumps = b"".join(b"\x17" + uint(5 * (n + 1), 4) for n in range(hops))
+                pc = len(jumps)
+                outer = b"\x03\x01\x16" + uint(pc + 24, 4)
+                inner = whole(3) + b"\x03\x01\x16" + uint(pc + 23, 4)
+                typed(main(jumps + outer + inner + b"\x09" + whole(4) + b"\x09"), True)
+                conflict = b"\x03\x01\x16" + uint(pc + 23, 4)
+                typed(main(jumps + conflict + inner + b"\x09"), False)
             # A loop has a conditional exit at pc 12 and a back edge to pc 0.
             loop = b"\x03\x01\x16" + uint(12, 4) + b"\x17" + uint(0, 4)
             typed(main(loop + whole(7) + b"\x09"), True)

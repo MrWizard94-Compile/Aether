@@ -1262,3 +1262,23 @@ physical page commitment and the build tools. Record a fresh bisection
 for changes to allocation behavior. The measurement exports increased
 the backend fixture from 4,635 to 4,687 instructions. Remove the limited
 exports and their test together if reverting the experiment.
+
+## Compact native verification state · 19 December 2026
+
+All join offsets sharing one of the 256 head slots also have the same
+remainder modulo four. Store their one-based links relative to one of
+four smaller histories. Check the aggregate size against the original
+one-million-byte cap. Branches suspending exactly the first join state
+now store zero as the state length. No valid live state is empty because
+of its sentinel. Restore the original bytes on pop and charge the full
+logical width plus six bytes of framing on every push.
+
+On Windows the seed required 17,972,875 scratch bytes before the change,
+14,485,705 after splitting histories and 8,880,654 after compacting
+pending states. One byte less faults. The observer moved from 39,863,344
+to 20,416,721 logical result bytes and from 67,768,295 to 36,370,937
+charged work units. Instructions increased from 18,578,579 to 18,691,209.
+Windows product, bootstrap and C99 seed produced the same 11,191 bytes
+for the reader. The test covers nested full and compact pending states,
+conflicts, all four histories and same-slot collisions. Restore the
+previous reader, SHA and measured boundary as one change on rollback.

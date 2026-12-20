@@ -678,11 +678,17 @@ weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow pl
   bind marks <- slice borrow plan 4 plan_size
   bind mutable state <- call initial_state slots arity
   bind mutable heads <- call zeroes 1024
-  bind mutable history <- bytes ""
+  bind mutable history_a <- bytes ""
+  bind mutable history_b <- bytes ""
+  bind mutable history_c <- bytes ""
+  bind mutable history_d <- bytes ""
+  bind mutable history_bytes <- 0
+  bind mutable bucket <- 0
   bind mutable first_join <- bytes ""
   bind mutable encoded <- bytes ""
   bind mutable first_size <- 0
   bind mutable pending <- bytes ""
+  bind mutable pending_bytes <- 0
   bind mutable cursor <- start
   bind mutable offset <- 0
   bind mutable target <- 0
@@ -722,18 +728,40 @@ weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow pl
         otherwise:
           revise size <- extent borrow state
           revise encoded <- slice borrow state 0 size
-        revise match <- call compare_join borrow history prior offset borrow encoded
+        revise bucket <- remainder offset 4
+        choose same bucket 0:
+          revise match <- call compare_join borrow history_a prior offset borrow encoded
+        otherwise:
+          choose same bucket 1:
+            revise match <- call compare_join borrow history_b prior offset borrow encoded
+          otherwise:
+            choose same bucket 2:
+              revise match <- call compare_join borrow history_c prior offset borrow encoded
+            otherwise:
+              revise match <- call compare_join borrow history_d prior offset borrow encoded
         choose same match 0:
           revise item <- call join_row prior offset borrow encoded
-          revise size <- extent borrow history
-          revise link <- sum size 1
-          revise heads <- poke32 borrow heads at link
           revise needed <- extent borrow item
-          revise needed <- sum needed size
-          choose less 1000000 needed:
+          revise history_bytes <- sum history_bytes needed
+          choose less 1000000 history_bytes:
             revise failed <- bright
           otherwise:
-            revise history <- fuse borrow history borrow item
+            choose same bucket 0:
+              revise size <- extent borrow history_a
+              revise history_a <- fuse borrow history_a borrow item
+            otherwise:
+              choose same bucket 1:
+                revise size <- extent borrow history_b
+                revise history_b <- fuse borrow history_b borrow item
+              otherwise:
+                choose same bucket 2:
+                  revise size <- extent borrow history_c
+                  revise history_c <- fuse borrow history_c borrow item
+                otherwise:
+                  revise size <- extent borrow history_d
+                  revise history_d <- fuse borrow history_d borrow item
+            revise link <- sum size 1
+            revise heads <- poke32 borrow heads at link
         otherwise:
           revise stop <- bright
           choose less match 0:
@@ -773,14 +801,16 @@ weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow pl
         revise cursor <- call next_offset borrow wire borrow rows slots cursor end
         choose same op 22:
           revise target <- unpack32 borrow wire arg
-          revise part <- pack32 target
-          revise item <- fuse borrow part borrow state
-          revise part <- pack16 state_size
+          revise item <- pack32 target
+          choose same borrow state borrow first_join:
+            revise part <- pack16 0
+          otherwise:
+            revise item <- fuse borrow item borrow state
+            revise part <- pack16 state_size
           revise item <- fuse borrow item borrow part
-          revise needed <- extent borrow item
-          revise size <- extent borrow pending
-          revise needed <- sum needed size
-          choose less 1000000 needed:
+          revise pending_bytes <- sum pending_bytes state_size
+          revise pending_bytes <- sum pending_bytes 6
+          choose less 1000000 pending_bytes:
             revise failed <- bright
           otherwise:
             revise pending <- fuse borrow pending borrow item
@@ -795,7 +825,13 @@ weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow pl
         revise at <- difference size 2
         revise state_size <- unpack16 borrow pending at
         revise prior <- difference at state_size
-        revise state <- slice borrow pending prior at
+        choose same state_size 0:
+          revise state <- slice borrow first_join 0 first_size
+        otherwise:
+          revise state <- slice borrow pending prior at
+        revise state_size <- extent borrow state
+        revise pending_bytes <- difference pending_bytes state_size
+        revise pending_bytes <- difference pending_bytes 6
         revise prior <- difference prior 4
         revise target <- unpack32 borrow pending prior
         revise cursor <- sum start target
