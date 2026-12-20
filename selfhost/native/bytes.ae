@@ -3,8 +3,12 @@ world aether_native_bytes
 # Private x64 ABI. The wrapper owns a 128 KiB monotonic arena for one
 # invocation. Probe each stack page for Windows. R15 saves the original
 # return slot and R14 advances from the low end toward that slot.
-export weave entry [offset: Whole, target: Whole] -> Bytes:
-  bind probe <- bytes "4989e7b9200000004881ec00100000c6042400e2f34989e6fc"
+export weave entry [offset: Whole, target: Whole, verifier: Truth] -> Bytes:
+  bind mutable probe <- bytes "4989e74d89fdb9200000004881ec00100000c6042400e2f34989e6fc"
+  choose verifier:
+    # R12 points to the input Bytes. R14 and R13 bound private scratch.
+    # Push the argument after preserving the unwind slot.
+    revise probe <- bytes "4989e74154fc"
   bind n <- extent borrow probe
   bind next <- sum offset n
   bind after <- sum next 5
@@ -27,7 +31,7 @@ weave guard [borrow code: Bytes] -> Bytes:
 # RAX = unsigned payload length. Reserve [u32 length, payload], push
 # the immutable handle and leave RDI at the payload for initialization.
 weave reserve [borrow code: Bytes] -> Bytes:
-  bind check <- bytes "498d7c06044c39ff7609"
+  bind check <- bytes "498d7c06044c39ef7609"
   bind start <- fuse borrow code borrow check
   bind safe <- call guard borrow start
   bind init <- bytes "41564189064989fe4829c7"

@@ -36,8 +36,8 @@ weave valid_call [borrow aeth: Bytes, borrow tbl: Bytes, pc: Whole, limit: Whole
       revise ok <- same expected actual
   yield ok
 
-weave lower [borrow aeth: Bytes, checked: Truth] -> Bytes:
-  bind tbl <- call rd.parse_weave_table borrow aeth
+weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth] -> Bytes:
+  bind tbl <- call rd.select_table borrow aeth verifier
   bind tbl_len <- extent borrow tbl
   bind empty <- bytes ""
   bind mutable mc <- slice borrow empty 0 0
@@ -399,7 +399,7 @@ weave lower [borrow aeth: Bytes, checked: Truth] -> Bytes:
     revise main_off <- unpack32 borrow weave_offs m4
     choose uses_bytes:
       revise mc_len <- extent borrow mc
-      revise fragment <- call raw.entry mc_len main_off
+      revise fragment <- call raw.entry mc_len main_off verifier
       revise mc <- fuse borrow mc borrow fragment
       revise main_off <- mc_len
     revise h_main <- pack32 main_off
@@ -407,7 +407,10 @@ weave lower [borrow aeth: Bytes, checked: Truth] -> Bytes:
   yield move res
 
 export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
-  yield call lower borrow aeth dim
+  yield call lower borrow aeth dim dim
 
 export weave compile_checked [borrow aeth: Bytes] -> Bytes:
-  yield call lower borrow aeth bright
+  yield call lower borrow aeth bright dim
+
+export weave lower_verifier [borrow aeth: Bytes] -> Bytes:
+  yield call lower borrow aeth bright bright

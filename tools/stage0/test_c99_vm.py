@@ -142,6 +142,7 @@ class C99VmTests(unittest.TestCase):
             # None of the malformed input fixtures become machine code.
             self.assertEqual(invoke("run", reader).strip(), b"42")
             self.assertEqual(execute(functions, names["main"], ()), (42, b""))
+            checker = None
             if os.name == "nt" or sys.platform.startswith("linux"):
                 windows = os.name == "nt"
                 target = "compile_pe64" if windows else "compile_elf64"
@@ -153,6 +154,74 @@ class C99VmTests(unittest.TestCase):
                 process = subprocess.run([str(native)], capture_output=True, timeout=10)
                 self.assertEqual((process.returncode, process.stdout, process.stderr), (42, b"", b""))
 
+                # Emit both formats from the pinned reader. Only stdin varies.
+                elf = invoke("call", backend, "verifier_linux", reader)
+                pe = invoke("call", backend, "verifier_windows", reader)
+
+                def word(image, offset, width=4):
+                    return int.from_bytes(image[offset:offset + width], "little")
+
+                self.assertEqual(word(elf, 56, 2), 3)
+                self.assertEqual(word(elf, 24, 8), 0x400000 + 232)
+                self.assertEqual(word(elf, 96, 8), len(elf))
+                self.assertLess(len(elf), 0x200000)
+                self.assertEqual([word(elf, i) for i in (68, 120, 124, 136, 152, 160, 176, 180)],
+                                 [5, 1, 6, 0x600000, 0, 33 << 20, 0x6474E551, 6])
+                self.assertEqual(word(pe, 376), (33 << 20) + 4096)
+                self.assertEqual(word(pe, 144), word(pe, 380) + word(pe, 376))
+                self.assertEqual(word(pe, 404) & 0xE0000000, 0xC0000000)
+                self.assertEqual(word(pe, 364) & 0xE0000000, 0x60000000)
+                self.assertEqual(word(pe, 300), 48)
+                checker = root / ("verify.exe" if windows else "verify")
+                from build_verifier import build
+                produced = build(vm, "windows" if windows else "linux")
+                self.assertEqual(produced, pe if windows else elf)
+                checker.write_bytes(produced)
+                checker.chmod(0o700)
+
+                def check_stdin(raw, expected):
+                    proc = subprocess.run([str(checker)], input=raw, capture_output=True, timeout=15)
+                    record = b"AEV1" + uint(0 if expected else 2, 4) + uint(expected, 8)
+                    self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, record, b""))
+
+                for raw in (b"", b"bad", SEED_PATH.read_bytes()[:-1], good + b"\0"):
+                    check_stdin(raw, 0)
+                # A truncated read at the cap would accept the last input.
+                suffix = b"\x1d\x09"
+                overhead = len(main(literal(b"") + suffix))
+                for size in (999999, 1000000):
+                    full = main(literal(bytes(size - overhead)) + suffix)
+                    self.assertEqual(len(full), size)
+                    check_stdin(full, 3)
+                check_stdin(full + b"\0", 0)
+
+                # Write-only stdin is an I/O failure, distinct from EOF.
+                with (root / "write-only").open("wb") as sink:
+                    proc = subprocess.run([str(checker)], stdin=sink, capture_output=True, timeout=15)
+                self.assertEqual((proc.returncode, proc.stdout, proc.stderr),
+                                 (0, b"AEV1" + uint(3, 4) + bytes(8), b""))
+
+                # Target the interior of the final literal, past the last
+                # encoded instruction boundary. Reject without an arena fault.
+                check_stdin(main(b"\x17" + uint(2000, 4) + literal(bytes(4096))), 0)
+                # Deduplicate repeated targets. A branch-only loop has no yield.
+                check_stdin(main((b"\x17" + uint(0, 4)) * 5000), 0)
+                # A large distinct target set still hits the scratch limit.
+                # The native fault must be distinguishable from rejection.
+                many = main(b"".join(b"\x17" + uint(i * 5, 4) for i in range(5000)))
+                proc = subprocess.run([str(checker)], input=many, capture_output=True, timeout=15)
+                self.assertEqual((proc.returncode, proc.stdout, proc.stderr),
+                                 (0, b"AEV1" + uint(1, 4) + uint(254, 8), b""))
+
+                # Absence, duplication and incorrect calling conventions fail closed.
+                name = b"verify_primitive"
+                valid = weave(name, whole(1) + b"\x09", params=b"\x04\x02", locals_=b"\x04\0")
+                for raw in (good, program(valid, valid), program(weave(name, whole(1) + b"\x09")),
+                            program(weave(name, b"\x09", params=b"\x04\x02", result=3,
+                                          locals_=b"\x04\0"))):
+                    sample.write_bytes(raw)
+                    self.assertEqual(invoke("call", backend, "verifier_linux", sample), b"")
+
             def typed(raw, accepted, probe=None):
                 if accepted:
                     expected = verified_program(raw)[2]
@@ -162,6 +231,8 @@ class C99VmTests(unittest.TestCase):
                     expected = 0
                 sample.write_bytes(raw)
                 self.assertEqual(int(invoke("call", reader, "verify_primitive", sample)), expected)
+                if checker is not None:
+                    check_stdin(raw, expected)
                 answer = execute(functions, names["verify_primitive"], (raw,), observer=probe)
                 self.assertEqual(answer, (expected, b""))
 

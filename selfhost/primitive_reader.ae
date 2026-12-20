@@ -294,7 +294,10 @@ weave next_offset [borrow wire: Bytes, borrow rows: Bytes, slots: Whole, pos: Wh
 
 weave boundary_set [borrow bits: Bytes, target: Whole] -> Truth:
   bind offset <- quotient target 8
-  bind mutable value <- octet borrow bits offset
+  bind size <- extent borrow bits
+  bind mutable value <- 0
+  choose less offset size:
+    revise value <- octet borrow bits offset
   bind mutable shifts <- remainder target 8
   while less 0 shifts:
     revise value <- quotient value 2
@@ -338,10 +341,18 @@ weave check_code [borrow wire: Bytes, borrow rows: Bytes, base: Whole, budget: W
   bind mutable bits <- bytes ""
   bind mutable bit_block <- bytes ""
   bind mutable block_size <- 0
+  bind rounded <- sum length 7
+  bind bytes_needed <- quotient rounded 8
+  bind mutable marks <- call zeroes bytes_needed
+  bind mutable found <- dim
   bind mutable jumps <- bytes ""
   bind mutable chunk <- 0
   bind mutable mask <- 1
   bind mutable bit_pos <- start
+  bind mutable distance <- 0
+  bind mutable skip <- 0
+  bind mutable skip_bits <- 0
+  bind mutable gap <- bytes ""
   bind mutable op <- 0
   bind mutable arg <- 0
   bind mutable target <- 0
@@ -359,6 +370,17 @@ weave check_code [borrow wire: Bytes, borrow rows: Bytes, base: Whole, budget: W
           revise bit_block <- bytes ""
         revise mask <- 1
         revise chunk <- 0
+        revise distance <- difference cursor bit_pos
+        choose less 1024 distance:
+          revise distance <- difference distance 1
+          revise skip <- quotient distance 8
+          revise skip_bits <- product skip 8
+          revise bit_pos <- sum bit_pos skip_bits
+          revise gap <- call zeroes skip
+          revise bits <- fuse borrow bits borrow bit_block
+          revise bits <- fuse borrow bits borrow gap
+          revise block_size <- 0
+          revise bit_block <- bytes ""
       revise bit_pos <- sum bit_pos 1
     revise chunk <- sum chunk mask
     revise op <- octet borrow wire cursor
@@ -374,28 +396,24 @@ weave check_code [borrow wire: Bytes, borrow rows: Bytes, base: Whole, budget: W
         choose less op 24:
           revise target <- unpack32 borrow wire arg
           choose less target length:
-            revise offset <- pack32 target
-            revise jumps <- fuse borrow jumps borrow offset
+            revise found <- call boundary_set borrow marks target
+            choose not found:
+              revise marks <- call mark_target borrow marks target
+              revise offset <- pack32 target
+              revise jumps <- fuse borrow jumps borrow offset
           otherwise:
             revise failed <- bright
     choose failed:
       revise cursor <- end
   revise bit_block <- append borrow bit_block chunk
   revise bits <- fuse borrow bits borrow bit_block
-  bind rounded <- sum length 7
-  bind bytes_needed <- quotient rounded 8
-  bind mutable marks <- call zeroes bytes_needed
   bind jump_bytes <- extent borrow jumps
   bind mutable i <- 0
-  bind mutable found <- dim
   while less i jump_bytes:
     revise target <- unpack32 borrow jumps i
     revise found <- call boundary_set borrow bits target
     choose not found:
       revise failed <- bright
-    revise found <- call boundary_set borrow marks target
-    choose not found:
-      revise marks <- call mark_target borrow marks target
     revise i <- sum i 4
   bind mutable out <- bytes ""
   choose not failed:

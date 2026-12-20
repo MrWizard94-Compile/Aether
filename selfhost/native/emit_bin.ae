@@ -273,8 +273,10 @@ export weave wrap_pe64 [main_off: Whole, borrow code: Bytes] -> Bytes:
 # Opt-in Whole result transport. Both entry shims save carry immediately
 # after the checked call. The 16-byte record is AER1, status and signed RAX.
 # A missing or short output is a transport error, never a guest result.
-export weave report_elf64 [main_off: Whole, borrow code: Bytes] -> Bytes:
-  bind head <- bytes "4883ec18e8000000000f92c10fb6c9894c24044889442408c7042441455231"
+export weave report_elf64 [main_off: Whole, borrow code: Bytes, verifier: Truth] -> Bytes:
+  bind mutable head <- bytes "4883ec18e8000000000f92c10fb6c9894c24044889442408c7042441455231"
+  choose verifier:
+    revise head <- bytes "4883ec18e800000000894c24044889442408c7042441455631"
   # write(1, rsp, 16) and return 0 on a complete write or 74 on failure.
   bind write_body <- bytes "b801000000bf010000004889e6ba100000000f054883f810750431c0eb05b84a0000004883c418c3"
   bind stub <- fuse borrow head borrow write_body
@@ -285,7 +287,7 @@ export weave report_elf64 [main_off: Whole, borrow code: Bytes] -> Bytes:
   bind payload <- fuse borrow patched borrow code
   yield call wrap_elf64 0 borrow payload
 
-weave result_imports [base: Whole] -> Bytes:
+export weave result_imports [base: Whole] -> Bytes:
   # Preserve the original ExitProcess slot at offset 56 and DLL name at
   # offset 88. Move the lookup table to 160 so both arrays can grow.
   bind ilt <- sum base 160
@@ -317,9 +319,11 @@ weave result_imports [base: Whole] -> Bytes:
   bind padding <- call rd.make_zero_bytes 320
   yield fuse borrow data borrow padding
 
-export weave report_pe64 [main_off: Whole, borrow code: Bytes] -> Bytes:
+export weave report_pe64 [main_off: Whole, borrow code: Bytes, verifier: Truth] -> Bytes:
   # Reserve shadow space, the fifth argument, bytes written and the packet.
-  bind head <- bytes "4883ec58e8000000000f92c10fb6c9894c24344889442438c744243041455231"
+  bind mutable head <- bytes "4883ec58e8000000000f92c10fb6c9894c24344889442438c744243041455231"
+  choose verifier:
+    revise head <- bytes "4883ec58e800000000894c24344889442438c744243041455631"
   bind stdout <- bytes "b9f5ffffffff1500000000"
   bind write_body <- bytes "4889c1488d54243041b8100000004c8d4c242848c744242000000000ff1500000000"
   bind tail <- bytes "85c0740b837c242810750431c0eb05b84a0000004883c458c3"

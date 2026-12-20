@@ -87,7 +87,7 @@ INDIRECT = {
     "tools/authorability_model_port.py", "tools/authoring-bench/compare_rust.py",
     "tools/authoring-bench/run.py",
 } | {"tools/stage0/" + name + ".py" for name in (
-    "aeth11", "audit_rename_candidate", "cargo_inventory", "cgp_host", "cgp_player",
+    "aeth11", "audit_rename_candidate", "build_verifier", "cargo_inventory", "cgp_host", "cgp_player",
     "ci_inventory", "cli_inventory", "cmsp_checkout", "forge_primitive", "preview_inventory",
     "run_atlas_memory", "run_primitive", "run_text_input", "run_whole", "seed_inventory", "seed_workloads", "migration_inventory",
     "sef_host", "tape_file", "text_memory", "verify_primitive",

@@ -69,7 +69,7 @@ class MigrationInventory(unittest.TestCase):
         self.assertEqual(report["counts"], {
             "python_routes": 9, "c99_routes": 4, "commands": 54, "opcodes": 42, "targets": 5, "packages": 97, "dependency_edges": 182,
             "schemas": 25, "rust_test_declarations": 323, "python_test_functions": 215,
-            "projects": 46, "test_unit_references": 19, "direct_ci": 23, "ci_helpers": 55,
+            "projects": 46, "test_unit_references": 19, "direct_ci": 23, "ci_helpers": 56,
             "other_helpers": 17, "preview_required": 32,
         })
         self.assertEqual(report["routes"]["compile"]["owner"], "I13")
@@ -250,7 +250,7 @@ class CiInventory(unittest.TestCase):
     def test_reviewed_workflow(self):
         report = ci_inventory.inventory()
         self.assertEqual(len(report["direct"]), 23)
-        self.assertEqual(len(report["helpers"]), 55)
+        self.assertEqual(len(report["helpers"]), 56)
         self.assertIn("execution_contracts", report["helpers"]["tools/stage0/bench_platforms.py"]["sef_imports"])
         missing = dict(report["helpers"])
         del missing["tools/stage0/tape_file.py"]

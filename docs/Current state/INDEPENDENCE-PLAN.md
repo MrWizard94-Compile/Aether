@@ -1137,3 +1137,70 @@ This recovers storage at calls. It does not recover overwritten temporaries
 inside long loops or introduce general garbage collection. The legacy
 exit-code route retains its prior allocation rules. Revert the frame
 helper, checked code emitter and related fixtures together.
+
+## Standalone primitive verifier · 19 December 2026
+
+From a trusted checkout, use a locally built migration VM. Create the
+target directory first and select a fresh output name. On Windows use
+`py -3.14` for Python and the actual path of the VM executable.
+
+```sh
+python -B tools/stage0/build_verifier.py --vm target/aether_vm --platform linux --output target/verify
+python -B tools/stage0/build_verifier.py --vm target/aether_vm.exe --platform windows --output target/verify.exe
+python -B -W error tools/stage0/test_c99_vm.py --vm target/aether_vm --require-vm C99VmTests.test_aether_primitive_reader
+```
+
+The [builder](../../tools/stage0/build_verifier.py) is a migration helper
+owned by I17. It raises the CI helper count from 55 to 56. It accepts only
+the repository's pinned seed and forged reader, checks the reader and
+backend with the Python verifier, then calls the Aether emitter on the
+C99 VM. Trust the build machine, VM and backend sources. Never substitute
+an arbitrary checker. The emitter checks the entry signature only. The
+private entry is verify_primitive with one borrowed Bytes argument and
+a Whole result. The checker treats all stdin as data and has no operation
+that executes the submitted program.
+
+Feed one raw v11 artifact to stdin and close the stream. For example,
+from the repository root after building the Windows executable, use this
+binary-safe example. On Linux replace verify.exe with verify.
+
+```sh
+python -c "import pathlib,struct,subprocess; print(struct.unpack('<4sIq',subprocess.check_output(['target/verify.exe'],input=pathlib.Path('seed/aether_seed.aeth').read_bytes())))"
+```
+
+Expect (b'AEV1', 0, 27204). The example uses Python to display a binary
+packet. The executable itself needs only the target OS. Require successful
+process termination and exactly 16 bytes. Reject unknown versions, status
+values and inconsistent payloads. A short write attempts to exit 74.
+Never infer acceptance from the exit code alone.
+
+| Little-endian status after AEV1 | Signed 64-bit payload | Meaning |
+| --- | --- | --- |
+| 0 | 1 through 100000 | Accepted instruction count |
+| 1 | 254 | Checked runtime fault, including exhausted scratch |
+| 2 | 0 | Rejected artifact or input over 1,000,000 bytes |
+| 3 | 0 | Read failure |
+
+The adapter probes byte 1,000,001 to distinguish exact fit from truncation.
+The input starts at R12 with a four-byte length. R14 starts 1 MiB above
+R12. R13 is the exclusive upper bound 32 MiB above that. Windows uses
+a zero-filled extension of the writable import section. Linux uses a
+separate RW load segment at 0x600000 and requests a non-executable stack.
+Neither maps input as code. The test emits both formats and runs the local
+one. Windows executed alone with an empty PATH and just SystemRoot in a
+fresh directory. It reported 27,204 instructions for the seed, 2,582 for
+the 10,750-byte reader and 4,635 for the backend. The reader matched both
+Windows product compilers and the C99 seed. Linux execution requires its
+own job.
+
+Long literals previously exhausted scratch just building a bitmap. Skip
+whole zero bytes between boundaries, treat positions beyond the last
+boundary as unset and collect each branch destination once. The seed
+observer now reports 39,863,344 logical result bytes and 67,768,295 charged
+work units. Distinct targets can still exhaust scratch. A 5,000-target
+case exercises status 1. The same branch repeated 5,000 times now reaches
+typed rejection. Further allocation work and a deterministic work limit
+remain open. This checker is a migration witness for I02 through I05.
+It does not authorize native compilation of unchecked artifacts or close
+the independent bootstrap gates. Roll back the builder, helper inventory,
+reader pin, emitter changes and transport tests together.

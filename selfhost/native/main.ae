@@ -2,6 +2,7 @@ world aether_native_main
 
 import unit "selfhost/native/x86_64.ae" as x64
 import unit "selfhost/native/emit_bin.ae" as eb
+import unit "selfhost/native/aeth_reader.ae" as rd
 
 export weave compile_elf64 [borrow aeth: Bytes] -> Bytes:
   bind mc_pack <- call x64.compile_to_x86_64 borrow aeth
@@ -42,9 +43,9 @@ weave result_image [borrow aeth: Bytes, windows: Truth] -> Bytes:
     revise main_off <- unpack32 borrow lowered 0
     revise code <- slice borrow lowered 4 size
     choose windows:
-      revise out <- call eb.report_pe64 main_off borrow code
+      revise out <- call eb.report_pe64 main_off borrow code dim
     otherwise:
-      revise out <- call eb.report_elf64 main_off borrow code
+      revise out <- call eb.report_elf64 main_off borrow code dim
   yield move out
 
 export weave report_windows [borrow aeth: Bytes] -> Bytes:
@@ -82,3 +83,134 @@ export weave success_bytes [borrow packet: Bytes] -> Bytes:
   choose same kind 0:
     revise value <- slice borrow packet 8 16
   yield move value
+
+# Only lower a trusted checker with the borrowed Bytes -> Whole ABI.
+weave verifier_image [borrow aeth: Bytes, windows: Truth] -> Bytes:
+  bind lowered <- call x64.lower_verifier borrow aeth
+  bind size <- extent borrow lowered
+  bind mutable out <- bytes ""
+  bind mutable main_off <- 0
+  bind mutable code <- bytes ""
+  choose less 4 size:
+    revise main_off <- unpack32 borrow lowered 0
+    revise code <- slice borrow lowered 4 size
+    choose windows:
+      revise out <- call verifier_pe64 main_off borrow code
+    otherwise:
+      revise out <- call verifier_elf64 main_off borrow code
+  yield move out
+
+export weave verifier_windows [borrow aeth: Bytes] -> Bytes:
+  yield call verifier_image borrow aeth bright
+
+export weave verifier_linux [borrow aeth: Bytes] -> Bytes:
+  yield call verifier_image borrow aeth dim
+
+# Read at most 1,000,001 bytes into R12+4. Count in EBX, probe one
+# byte beyond the limit. Return rejection (2) or read failure (3)
+# without calling the checker. Only EOF commits the length at R12.
+weave verifier_code [main_off: Whole, borrow code: Bytes, windows: Truth] -> Bytes:
+  bind mutable entry <- bytes "41bc0000600031db"
+  # read(0, buffer+count, remaining), retry EINTR
+  bind mutable loop_body <- bytes "31c031ff498d741c04ba41420f0029da0f0583f8fc74e985c07814741a01c381fb40420f0076d9"
+  bind mutable errors <- bytes "31c0b902000000c331c0b903000000c3"
+  bind mutable patch <- 83
+  choose windows:
+    # GetStdHandle(-10), ReadFile, GetLastError. A closed pipe is EOF.
+    revise entry <- bytes "4883ec384c8d2500000000b9f6ffffffff15000000004889c731db"
+    revise loop_body <- bytes "4889f9498d541c0441b841420f004129d84c8d4c242848c744242000000000ff150000000085c0750dff150000000083f86d742ceb1e8b44242885c0742201c381fb40420f0076b8"
+    revise errors <- bytes "31c0b9020000004883c438c331c0b9030000004883c438c34883c438"
+    revise patch <- 147
+  # R14 starts one MiB above input. R13 bounds 32 MiB of scratch.
+  bind invoke <- bytes "41891c244d8db424000010004d8dae00000002e800000000"
+  # Carry signals a checked fault (1). A zero count means rejection.
+  bind result <- bytes "0f92c10fb6c94885c07505b902000000c3"
+  bind mutable stub <- fuse borrow entry borrow loop_body
+  revise stub <- fuse borrow stub borrow errors
+  revise stub <- fuse borrow stub borrow invoke
+  revise stub <- fuse borrow stub borrow result
+  bind delta <- sum main_off 17
+  revise stub <- poke32 borrow stub patch delta
+  yield fuse borrow stub borrow code
+
+weave verifier_elf64 [main_off: Whole, borrow code: Bytes] -> Bytes:
+  bind payload <- call verifier_code main_off borrow code dim
+  bind image <- call eb.report_elf64 0 borrow payload bright
+  bind size <- extent borrow image
+  bind total <- sum size 112
+  bind mutable prefix <- slice borrow image 0 120
+  revise prefix <- poke32 borrow prefix 24 4194536
+  # Three program headers and the existing 64-byte section header size.
+  revise prefix <- poke32 borrow prefix 56 4194307
+  revise prefix <- poke32 borrow prefix 96 total
+  revise prefix <- poke32 borrow prefix 104 total
+  # Empty RW PT_LOAD at 0x600000 and a non-executable GNU_STACK.
+  bind mutable extra <- call rd.make_zero_bytes 112
+  revise extra <- poke32 borrow extra 0 1
+  revise extra <- poke32 borrow extra 4 6
+  revise extra <- poke32 borrow extra 16 6291456
+  revise extra <- poke32 borrow extra 24 6291456
+  revise extra <- poke32 borrow extra 40 34603008
+  revise extra <- poke32 borrow extra 48 4096
+  revise extra <- poke32 borrow extra 56 1685382481
+  revise extra <- poke32 borrow extra 60 6
+  revise extra <- poke32 borrow extra 104 16
+  bind body <- slice borrow image 120 size
+  revise prefix <- fuse borrow prefix borrow extra
+  yield fuse borrow prefix borrow body
+
+weave verifier_imports [base: Whole] -> Bytes:
+  bind old <- call eb.result_imports base
+  bind mutable data <- slice borrow old 0 104
+  bind ilt <- sum base 192
+  bind dll <- sum base 176
+  bind read_name <- sum base 146
+  bind error_name <- sum base 158
+  revise data <- poke32 borrow data 0 ilt
+  revise data <- poke32 borrow data 12 dll
+  revise data <- poke32 borrow data 80 read_name
+  revise data <- poke32 borrow data 88 error_name
+  revise data <- poke32 borrow data 96 0
+  revise data <- poke32 borrow data 100 0
+  bind table <- slice borrow data 56 104
+  bind names <- slice borrow old 104 146
+  bind extra <- bytes "00005265616446696c65000000004765744c6173744572726f7200000000"
+  bind kernel <- slice borrow old 88 104
+  revise data <- fuse borrow data borrow names
+  revise data <- fuse borrow data borrow extra
+  revise data <- fuse borrow data borrow kernel
+  revise data <- fuse borrow data borrow table
+  bind padding <- call rd.make_zero_bytes 272
+  yield fuse borrow data borrow padding
+
+weave fix_slot [borrow image: Bytes, start: Whole, offset: Whole, target: Whole] -> Bytes:
+  bind patch <- sum start offset
+  # .text starts at file offset 512, RVA 4096. RIP follows disp32.
+  bind next_rva <- sum patch 3588
+  bind delta <- difference target next_rva
+  yield poke32 borrow image patch delta
+
+weave verifier_pe64 [main_off: Whole, borrow code: Bytes] -> Bytes:
+  bind payload <- call verifier_code main_off borrow code bright
+  bind mutable image <- call eb.report_pe64 0 borrow payload bright
+  bind base <- unpack32 borrow image 380
+  bind file_pos <- unpack32 borrow image 388
+  bind displacement <- unpack32 borrow image 549
+  bind start <- sum displacement 553
+  bind buffer <- sum base 4096
+  bind handle_slot <- sum base 64
+  bind read_slot <- sum base 80
+  bind error_slot <- sum base 88
+  revise image <- call fix_slot borrow image start 7 buffer
+  revise image <- call fix_slot borrow image start 18 handle_slot
+  revise image <- call fix_slot borrow image start 60 read_slot
+  revise image <- call fix_slot borrow image start 70 error_slot
+  # Leave the on-disk imports at 512 bytes. Reserve zero-filled memory
+  # after their first page in the writable, non-executable section.
+  bind total <- sum base 34607104
+  revise image <- poke32 borrow image 144 total
+  revise image <- poke32 borrow image 300 48
+  revise image <- poke32 borrow image 376 34607104
+  bind prefix <- slice borrow image 0 file_pos
+  bind imports <- call verifier_imports base
+  yield fuse borrow prefix borrow imports
