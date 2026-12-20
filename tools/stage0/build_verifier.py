@@ -11,7 +11,7 @@ from verify_primitive import verified_program
 
 
 COMPILERS = {"compile": 2, "compile_bundle": 3, "compile_modules": 4}
-EMITTERS = {"emit": 0, "rebuild_verify": 1, **{"rebuild_" + name: mode for name, mode in COMPILERS.items()}}
+EMITTERS = {"emit": 0, "rebuild_verify": 1, "rebuild_host": 5, **{"rebuild_" + name: mode for name, mode in COMPILERS.items()}}
 
 
 def build(vm: Path, platform: str, entry: str = "verify") -> bytes:

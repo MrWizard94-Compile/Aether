@@ -35,6 +35,36 @@ export weave writer [windows: Truth, native: Truth, borrow input_code: Bytes] ->
   revise head <- poke32 borrow head 31 delta
   yield fuse borrow head borrow input_code
 
+# The host rebuilder accepts one selector byte (0..5) and backend AETH.
+# Save the selector, advance the length prefix in place and verify only
+# the backend. Restore the selector in DL. Only after success make room
+# for that byte and the length-prefixed reader literal in the input
+# buffer. Never execute submitted code. The tail call consumes a copy.
+weave host_stub [borrow reader: Bytes, borrow check: Bytes, borrow emit: Bytes] -> Bytes:
+  bind mutable code <- bytes "418b0c2485c9740a410fb64424043c05760331c0c3ffc949ffc441890c2450415441554156e800000000415e415d415c5a72064885c07501c3418b0c24498d740c03488dbe00000000fdf3a4fc41810424000000004188542404498d7c2405488d3500000000b900000000f3a4e900000000"
+  bind n <- extent borrow reader
+  bind count <- sum n 4
+  bind shift <- sum count 1
+  bind word <- pack32 n
+  bind literal <- fuse borrow word borrow reader
+  revise code <- poke32 borrow code 69 shift
+  revise code <- poke32 borrow code 81 shift
+  revise code <- poke32 borrow code 98 12
+  revise code <- poke32 borrow code 103 count
+  # Reader starts after the literal. Both lowered buffers include an
+  # entry offset which is stripped when the code sections are appended.
+  bind verify_at <- unpack32 borrow check 0
+  bind skip <- sum count 72
+  bind first <- sum skip verify_at
+  revise code <- poke32 borrow code 38 first
+  bind emit_at <- unpack32 borrow emit 0
+  bind size <- extent borrow check
+  bind body <- difference size 4
+  bind span <- sum body count
+  bind second <- sum span emit_at
+  revise code <- poke32 borrow code 110 second
+  yield fuse borrow code borrow literal
+
 # Trusted build input: selector, u32 reader size, pinned reader, verified backend.
 # The two entries share the original immutable stdin. Save R12-R14,
 # call the reader, restore scratch and tail-jump to the emitter only
@@ -59,6 +89,8 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
     # inside the 1 MiB buffer and restore forward direction immediately.
     revise inject <- bytes "418b0c24498d740c03488d7e01fdf3a4fc41ff042441c6442404"
     revise inject <- append borrow inject selector
+  choose same selector 5:
+    revise mode <- sum mode 4
   bind check <- call x64.lower_verifier borrow reader 34359738368
   bind emit <- call x64.lower_compiler borrow backend mode
   bind a <- extent borrow check
@@ -84,8 +116,16 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
       revise delta <- sum pos a
       revise delta <- difference delta 4
       revise jump <- poke32 borrow jump patch delta
+      choose same selector 5:
+        revise jump <- call host_stub borrow reader borrow check borrow emit
       revise body <- slice borrow check 4 a
       revise out <- fuse borrow jump borrow body
       revise body <- slice borrow emit 4 b
       revise out <- fuse borrow out borrow body
+  # The input occupies at most one million bytes and a u32 length.
+  # Reserve enough room in the 1 MiB mapping for the complete prefix.
+  choose less 48000 split:
+    revise out <- bytes ""
+  choose less 5 selector:
+    revise out <- bytes ""
   yield move out

@@ -43,7 +43,8 @@ class C99VmTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt" or sys.platform.startswith("linux"), "x64 PE or ELF")
     def test_native_seed_compilers(self):
-        from build_verifier import build
+        from build_verifier import COMPILERS, EMITTERS, build
+        from seed_inventory import READER_SHA256
         from forge_primitive import execute
         from verify_primitive import verified_program
 
@@ -58,13 +59,16 @@ class C99VmTests(unittest.TestCase):
             if windows:
                 env["SystemRoot"] = os.environ["SystemRoot"]
 
+            baseline = root / "g0"
+            baseline.mkdir()
+
             def tool(entry):
                 image = build(vm, platform, entry)
                 if entry != "verify":
                     offset = 376 if windows else 160
                     self.assertEqual(int.from_bytes(image[offset:offset + 4], "little"),
                                      (65 << 20) + (4096 if windows else 0))
-                path = root / (entry + (".exe" if windows else ""))
+                path = baseline / (entry + (".exe" if windows else ""))
                 path.write_bytes(image)
                 path.chmod(0o700)
                 return path
@@ -79,7 +83,9 @@ class C99VmTests(unittest.TestCase):
                 self.assertEqual(proc.stderr, b"")
                 return proc.stdout
 
-            emitter = tool("emit")
+            tools = {name: tool(name) for name in ("verify", *COMPILERS, *EMITTERS)}
+            images = {name: path.read_bytes() for name, path in tools.items()}
+            emitter = tools["emit"]
             guest = root / ("guest.exe" if windows else "guest")
             from test_stage0 import program, weave, whole
 
@@ -111,25 +117,56 @@ class C99VmTests(unittest.TestCase):
                 self.assertEqual(run(guest, b""), b"AEG1" + bytes(4)
                                  + expected.to_bytes(8, "little", signed=True) + bytes(4))
 
-            compiler = tool("compile")
-            checker = tool("verify")
             source = SEED_SOURCE_PATH.read_bytes()
-            # Only run a rebuilt tool after complete reference equality.
-            # Make the second compilation depend on the first native image.
-            rebuild = tool("rebuild_compile")
-            original = compiler.read_bytes()
-            for generation in (1, 2):
-                candidate = run(compiler, source)
-                self.assertEqual(candidate, SEED_PATH.read_bytes())
-                _, _, count = verified_program(candidate)
-                self.assertEqual(run(checker, candidate), b"AEV1" + bytes(4) + count.to_bytes(8, "little"))
-                self.assertEqual(run(rebuild, candidate[:-1], 65), b"")
-                image = run(rebuild, candidate)
-                self.assertEqual(image, original)
-                compiler = root / (f"gen{generation}" + (".exe" if windows else ""))
-                compiler.write_bytes(image)
-                compiler.chmod(0o700)
-            emit_and_run(candidate, 0)
+            reader_source = (ROOT / "selfhost/primitive_reader.ae").read_bytes()
+            # Save the last accepted tools. Compare complete bytes against
+            # the migration build before executing any generated image.
+            def install(name, image):
+                self.assertEqual(image, images[name], name)
+                path = output / tools[name].name
+                path.write_bytes(image)
+                path.chmod(0o700)
+                tools[name] = path
+
+            for generation in (1, 2, 3):
+                output = root / f"g{generation}"
+                output.mkdir()
+                self.assertEqual({p.parent for p in tools.values()}, {root / f"g{generation - 1}"})
+                compiler = tools["compile"]
+                seed = run(compiler, source)
+                self.assertEqual(seed, SEED_PATH.read_bytes())
+                reader = run(compiler, reader_source)
+                self.assertEqual(sha256(reader).hexdigest(), READER_SHA256)
+                native = run(tools["compile_modules"], catalog)
+                self.assertEqual(native, backend.read_bytes())
+                self.assertEqual(sha256(native).hexdigest(),
+                                 "368909b9724f8f0fea2301bcaa2b77139c0466987c799ffefe40df2dab709af8",
+                                 "review portable backend bytes on both hosts before changing this pin")
+                for candidate in (seed, reader, native):
+                    _, _, count = verified_program(candidate)
+                    self.assertEqual(run(tools["verify"], candidate),
+                                     b"AEV1" + bytes(4) + count.to_bytes(8, "little"))
+
+                host = tools["rebuild_host"]
+                for bad in (b"", b"\x06" + native, b"\x05" + native[:-1]):
+                    self.assertEqual(run(host, bad, 65), b"")
+                for name, selector in EMITTERS.items():
+                    install(name, run(host, bytes([selector]) + native))
+                self.assertEqual(run(tools["rebuild_compile"], seed[:-1], 65), b"")
+                for name in ("verify", *COMPILERS):
+                    install(name, run(tools["rebuild_" + name], reader if name == "verify" else seed))
+
+                self.assertEqual(set(output.iterdir()), set(tools.values()))
+                print(f"Native generation {generation} ({platform}) matched all {len(tools)} tools, "
+                      f"seed, reader and backend {sha256(native).hexdigest()}", flush=True)
+
+            compiler = tools["compile"]
+            checker = tools["verify"]
+            emitter = tools["emit"]
+            bundle = tools["compile_bundle"]
+            modules = tools["compile_modules"]
+            emit_and_run(seed, 0)
+            emit_and_run(native, 0)
             self.assertIn(b"AE-SEED-005", run(compiler, b"", 65))
             self.assertIn(b"AE-SEED-006", run(compiler, b"bad", 65))
             for bad in (b"\xff", source + b"\xed\xa0\x80"):
@@ -145,23 +182,13 @@ class C99VmTests(unittest.TestCase):
                                       stderr=source_handle, cwd=isolated, env=env, timeout=15)
                 self.assertEqual((proc.returncode, proc.stdout), (74, b""))
 
-            bundle = tool("compile_bundle")
-            modules = tool("compile_modules")
-            reader = run(compiler, (ROOT / "selfhost/primitive_reader.ae").read_bytes())
-            from seed_inventory import READER_SHA256
-            self.assertEqual(sha256(reader).hexdigest(), READER_SHA256)
-            for name, path, data in (("verify", checker, reader), ("compile_bundle", bundle, candidate),
-                                     ("compile_modules", modules, candidate)):
-                rebuilt = run(tool("rebuild_" + name), data)
-                self.assertEqual(rebuilt, path.read_bytes())
-                path.write_bytes(rebuilt)
             cases = (
                 (compiler, b"world witness\n\nweave main [] -> Whole:\n  yield product 17 19\n", (), 323),
                 (compiler, ('world unicode_case\n\nweave main [] -> Whole:\n'
                             '  bind value <- "a\u03a9\U0001f600"\n  yield measure borrow value\n').encode(), (), 3),
                 (bundle, (ROOT / "examples/seed-bundle-fanin.aeb").read_bytes(), ("--bundle",), 84),
                 (modules, (ROOT / "examples/seed-modules-general.aem").read_bytes(), ("--modules",), 85),
-                (modules, catalog, ("--modules",), None),
+                (compiler, b"world witness\n\nweave main [] -> Whole:\n  yield product 18 19\n", (), 342),
             )
             for index, (path, data, flags, expected) in enumerate(cases):
                 with self.subTest(tool=path.name, case=index):
@@ -174,9 +201,8 @@ class C99VmTests(unittest.TestCase):
                     self.assertEqual(candidate, ref.read_bytes())
                     functions, names, count = verified_program(candidate)
                     self.assertEqual(run(checker, candidate), b"AEV1" + bytes(4) + count.to_bytes(8, "little"))
-                    if expected is not None:
-                        self.assertEqual(execute(functions, names["main"], ()), (expected, b""))
-                    emit_and_run(candidate, expected if expected is not None else 0)
+                    self.assertEqual(execute(functions, names["main"], ()), (expected, b""))
+                    emit_and_run(candidate, expected)
             self.assertEqual(list(isolated.iterdir()), [])
 
     def test_aether_primitive_reader(self):

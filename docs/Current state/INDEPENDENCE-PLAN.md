@@ -1648,3 +1648,40 @@ the pinned reader. Rebuilt verifier, bundle and module images matched
 and ran the same workload. These tests still use migration-built
 rebuilders, a prepared project catalog and a Python harness. Revert
 the additional entry signatures, selectors and tests as a unit.
+
+## Regenerating the native tools from backend AETH
+
+The migration builder's rebuild_host entry contains the checked reader
+and the native backend. On stdin supply a single selector byte followed
+by the complete backend AETH. The selector is excluded from the reader
+input. Require a positive reader result before constructing the linker
+request. The reader literal is capped at 48,000 bytes so that the input
+and prefix fit in the existing 1 MiB mapping. No executable receives
+ambient file authority from this protocol.
+
+| Byte | Generated tool |
+|---|---|
+| 0 | emit |
+| 1 | rebuild_verify |
+| 2 | rebuild_compile |
+| 3 | rebuild_compile_bundle |
+| 4 | rebuild_compile_modules |
+| 5 | rebuild_host |
+
+C99VmTests.test_native_seed_compilers uses a migration-built baseline
+and an empty PATH and working directory for every native invocation.
+Each generation uses its predecessor to compile the seed, reader and
+serialized backend catalog. Compare portable AETH and verify each
+artifact. Regenerate all six emitters from backend AETH, then use the
+new emitters to regenerate the verifier and three compiler images.
+Keep the predecessor intact. Compare the complete bytes of each image
+before executing it. Exercise invalid selectors, broken inputs and a
+source change from 17 times 19 to 18 times 19. Restore the entry names,
+host stub, builder and test together on rollback.
+
+The embedded reader comes from the prior generation. Its separately
+rebuilt AETH must match the reviewed digest. The regression is a local
+reproduction check with migration tools present, separate from I11.
+The operating system still permits access to earlier files, the harness
+supplies the project catalog, and clean-room dependency tracing and
+physical host acceptance remain open.
