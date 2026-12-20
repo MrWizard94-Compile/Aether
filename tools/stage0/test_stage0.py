@@ -67,8 +67,8 @@ class MigrationInventory(unittest.TestCase):
         check_host = bool(os.environ.get("AETHER_STAGE0_FIXED_POINT"))
         report = migration_inventory.inventory(list_rust=check_host)
         self.assertEqual(report["counts"], {
-            "python_routes": 9, "c99_routes": 4, "commands": 54, "opcodes": 42, "targets": 5, "packages": 97, "dependency_edges": 182,
-            "schemas": 25, "rust_test_declarations": 323, "python_test_functions": 218,
+            "native_bootstrap_entries": 11, "python_routes": 9, "c99_routes": 4, "commands": 54, "opcodes": 42, "targets": 5, "packages": 97, "dependency_edges": 182,
+            "schemas": 25, "rust_test_declarations": 323, "python_test_functions": 219,
             "projects": 46, "test_unit_references": 19, "direct_ci": 23, "ci_helpers": 56,
             "other_helpers": 17, "preview_required": 32, "preview_sources": 3284, "preview_support": 131,
         })
@@ -740,9 +740,40 @@ class SeedInventory(unittest.TestCase):
 
     def test_catalog(self):
         units = json.loads((ROOT / "native-compiler.project.json").read_bytes())["units"]
-        for changed in (units[:-1], units + units[:1], [dict(units[0], role="lib")] + units[1:]):
+        for changed in (units[:-1], units + units[:1], [dict(units[0], role="lib")] + units[1:],
+                        units[:1] + [units[2], units[1]] + units[3:]):
             with self.assertRaisesRegex(ProfileError, "native units"):
                 check_units(changed)
+
+    def test_native_bootstrap_inventory(self):
+        import build_verifier
+        from aether_zero import build_project_catalog
+        from seed_inventory import check_native_digest
+
+        report = inventory()["native_bootstrap"]
+        catalog = build_project_catalog(ROOT / "native-compiler.project.json")[1]
+        self.assertEqual(report["catalog_bytes"], len(catalog))
+        self.assertEqual(report["catalog_sha256"], sha256(catalog).hexdigest())
+        self.assertEqual(report["expected_backend_sha256"], build_verifier.BACKEND_SHA256)
+        self.assertEqual(report["source_order"][0], "selfhost/native/main.ae")
+        self.assertEqual(len(report["source_order"]), 8)
+        entries = report["entries"]
+        self.assertEqual(set(entries), {"verify", *build_verifier.COMPILERS, *build_verifier.EMITTERS})
+        for route, names in (
+            ("verifier", ["verify"]),
+            ("compiler", ["compile", "compile_bundle", "compile_modules"]),
+            ("linker", ["emit", "rebuild_verify", "rebuild_compile", "rebuild_compile_bundle",
+                        "rebuild_compile_modules", "rebuild_host", "catalog"]),
+        ):
+            rows = [entries[key] for key in names]
+            self.assertEqual({row["build_export"] for row in rows}, {route + "_{platform}"})
+            self.assertEqual([row["selector"] for row in rows], {"verifier": [None], "compiler": [2, 3, 4],
+                                                                 "linker": list(range(7))}[route])
+        path = report["source_order"][0]
+        with self.assertRaisesRegex(ProfileError, "catalog digest"):
+            inventory({path: (ROOT / path).read_bytes() + b"\n"})
+        with self.assertRaisesRegex(ProfileError, "backend digest"):
+            check_native_digest(SEED.read_bytes(), build_verifier.BACKEND_SHA256, "backend")
 
     def test_render_witness(self):
         # Hand-encoded v11 main: push 42, render, speak, push 0, yield.
@@ -2761,9 +2792,9 @@ weave main [] -> Whole:
     def test_forge_checks_scalar_index_and_signed_arithmetic(self):
         good = program(weave(b"main", whole(42) + b"\x09"))
         checks = (
-            literal("é😀z") + whole(1) + b"\x12" + whole(0x1f600),
-            literal("é😀z") + literal("z") + whole(1) + b"\x22" + whole(2),
-            literal("é😀z") + whole(-9) + whole(2) + b"\x13" + literal("é😀"),
+            literal("Ã©ðŸ˜€z") + whole(1) + b"\x12" + whole(0x1f600),
+            literal("Ã©ðŸ˜€z") + literal("z") + whole(1) + b"\x22" + whole(2),
+            literal("Ã©ðŸ˜€z") + whole(-9) + whole(2) + b"\x13" + literal("Ã©ðŸ˜€"),
             whole(-7) + whole(3) + b"\x19" + whole(-2),
             whole(-7) + whole(3) + b"\x1a" + whole(-1),
         )

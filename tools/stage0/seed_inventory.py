@@ -9,6 +9,11 @@ from verify_primitive import SIGNATURES, verified_program
 
 ROOT = Path(__file__).resolve().parents[2]
 READER_SHA256 = "246f534a974e09216a5ea3e3ebac49c70e4c25f410e32090675b63c0880987c1"
+CATALOG_SHA256 = "fc38865b721b9bf8dfd52aff66b29a7028ff5b72e70b59b195173b2ba07a5792"
+BACKEND_SHA256 = "e668f1d54dfa92f932ee2e6b6bc243c144da6852974c7e979821c2f8c8bb9655"
+COMPILERS = {"compile": 2, "compile_bundle": 3, "compile_modules": 4}
+EMITTERS = {"emit": 0, "rebuild_verify": 1, "rebuild_host": 5, "catalog": 6,
+            **{"rebuild_" + name: mode for name, mode in COMPILERS.items()}}
 PINS = {
     "seed/aether_seed.ae": "23ce1fa728839ec347209851625fef304f874e95b218a1f93ff50b5436c460c3",
     "seed/aether_seed.aeth": "7725d9f5bea1f4e892dba4e1f55b60bcf13dc362594f120699a5ed11985f2f51",
@@ -47,9 +52,35 @@ def check_scan(scan):
 
 
 def check_units(units):
-    if not isinstance(units, list) or len(units) != len(UNITS) or any(
-            {"path": path, "role": role} not in units for path, role in UNITS.items()):
-        raise ProfileError("native units or roles changed")
+    expected = [{"path": path, "role": role} for path, role in UNITS.items()]
+    if units != expected:
+        raise ProfileError("native units, roles or order changed")
+
+
+def check_native_digest(data, expected, label):
+    if sha256(data).hexdigest() != expected:
+        raise ProfileError(f"native {label} digest mismatch")
+
+
+def native_entries():
+    # Selectors belong to two different build interfaces. In particular
+    # compiler input is source, whereas its rebuilder consumes seed AETH.
+    rows = {}
+    for name, source, result, owner in (
+        ("verify", "AETH", "AEV1", "I04"),
+        ("compile", "UTF-8 source", "candidate AETH", "I07"),
+        ("compile_bundle", "UTF-8 bundle", "candidate AETH", "I07"),
+        ("compile_modules", "UTF-8 catalog", "candidate AETH", "I07"),
+        ("emit", "AETH", "AEG1 guest image", "I09"),
+        ("catalog", "ordered backend sources", "UTF-8 catalog", "I11"),
+        ("rebuild_host", "selector and backend AETH", "native tool", "I11"),
+        ("rebuild_verify", "reader AETH", "verifier image", "I11"),
+        *((f"rebuild_{key}", "seed AETH", f"{key} image", "I11") for key in COMPILERS),
+    ):
+        route = "compiler" if name in COMPILERS else "linker" if name in EMITTERS else "verifier"
+        rows[name] = {"build_export": route + "_{platform}", "owner": owner,
+                      "selector": COMPILERS.get(name, EMITTERS.get(name)), "stdin": source, "stdout": result}
+    return rows
 
 
 OPERANDS = {1: "u32 length + UTF-8", 2: "i64", 3: "u8 boolean",
@@ -155,8 +186,16 @@ def inventory(overrides=None):
         row.update(parameters=weave.parameters, result=weave.result)
     project = json.loads(read("native-compiler.project.json"))
     check_units(project.get("units") if isinstance(project, dict) else None)
-    for path in sorted(UNITS):
-        read(path)
+    from aether_zero import frame_modules_catalog
+    sources = []
+    for path, role in UNITS.items():
+        content = read(path)
+        if role != "test":
+            sources.append((path, role, content.decode("utf-8")))
+    catalog = frame_modules_catalog(sources[0][0], sources)
+    check_native_digest(catalog, CATALOG_SHA256, "catalog")
+    read("tools/stage0/build_verifier.py")
+    read("tools/stage0/aether_zero.py")
     for module in ("seed_inventory", "aeth11", "verify_primitive", "forge_primitive"):
         read(f"tools/stage0/{module}.py")
     cases = native_cases(NATIVE_CASES, REFUSED)
@@ -172,6 +211,13 @@ def inventory(overrides=None):
                           "verification": "verify_primitive.verified_program",
                           "execution": "forge_primitive.execute"},
             "reader_artifact_sha256": READER_SHA256,
+            "native_bootstrap": {
+                "build": "python -B tools/stage0/build_verifier.py --vm VM --platform PLATFORM --entry ENTRY --output NEW_FILE",
+                "test": "test_c99_vm.C99VmTests.test_native_seed_compilers",
+                "platforms": ["linux", "windows"], "architecture": "x86_64",
+                "source_order": [path for path, _, _ in sources],
+                "catalog_bytes": len(catalog), "catalog_sha256": CATALOG_SHA256,
+                "expected_backend_sha256": BACKEND_SHA256, "entries": native_entries()},
             "operations": [operation(i, name, scan["entrypoints"], cases)
                            for i, name in enumerate(NAMES, 1)],
             "workloads": "python -B tools/stage0/seed_workloads.py --allocations",

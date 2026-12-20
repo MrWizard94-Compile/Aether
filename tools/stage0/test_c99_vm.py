@@ -44,7 +44,7 @@ class C99VmTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt" or sys.platform.startswith("linux"), "x64 PE or ELF")
     def test_native_seed_compilers(self):
         from build_verifier import COMPILERS, EMITTERS, build
-        from seed_inventory import READER_SHA256
+        from seed_inventory import BACKEND_SHA256, READER_SHA256
         from forge_primitive import execute
         from verify_primitive import verified_program
 
@@ -136,6 +136,7 @@ class C99VmTests(unittest.TestCase):
             backend = root / "backend.aeth"
             subprocess.run([vm, "forge", SEED_PATH, manifest, backend, "--modules"],
                            capture_output=True, check=True, timeout=120)
+            self.assertEqual(sha256(backend.read_bytes()).hexdigest(), BACKEND_SHA256)
             verified_program(backend.read_bytes())
 
             def emit_and_run(candidate, expected):
@@ -176,7 +177,7 @@ class C99VmTests(unittest.TestCase):
                 native = run(tools["compile_modules"], framed)
                 self.assertEqual(native, backend.read_bytes())
                 self.assertEqual(sha256(native).hexdigest(),
-                                 "e668f1d54dfa92f932ee2e6b6bc243c144da6852974c7e979821c2f8c8bb9655",
+                                 BACKEND_SHA256,
                                  "review portable backend bytes on both hosts before changing this pin")
                 for candidate in (seed, reader, native):
                     _, _, count = verified_program(candidate)

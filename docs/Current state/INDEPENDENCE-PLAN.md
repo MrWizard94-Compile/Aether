@@ -1725,3 +1725,20 @@ instructions in 34,771 bytes. The corrected PE images also passed the
 Command Prompt source, catalog, guest and host comparisons. A new sample
 returned 1234. The matching ELF artifacts passed structural checks only
 at this checkpoint. No clean-room or full independence claim follows.
+
+## I01 native bootstrap tool inventory
+
+The ordered production units are part of the catalog contract. Changing
+their order changes the framed input even when membership is unchanged.
+The inventory checks the order and the catalog digest and records the
+eleven entries separately from the Python driver, C99 and product CLI.
+Selectors are scoped by build export. Compiler selector 2 builds the
+source compiler. Linker selector 2 builds its rebuilder. The builder
+checks the catalog before forging the backend and the portable artifact
+before calling it. Review new output against the independent compiler
+chain before changing either digest. Never infer target execution from
+a hash match. The regression suite now declares 219 Python tests.
+
+Run SeedInventory.test_native_bootstrap_inventory and the migration
+inventory tests for reorder, source drift and backend substitution.
+Revert the joined counts, checks, inventory and builder as one unit.

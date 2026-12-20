@@ -337,7 +337,8 @@ def inventory(*, list_rust=False):
         if p.endswith(".project.json"):
             units = json.loads(read(p))["units"]
             projects[p] = [u["path"] for u in units if u["role"] == "test"]
-    counts = {"python_routes": len(stage["python"]), "c99_routes": len(stage["c99"]),
+    counts = {"native_bootstrap_entries": len(seed["native_bootstrap"]["entries"]),
+              "python_routes": len(stage["python"]), "c99_routes": len(stage["c99"]),
               "commands": len(cli["routes"]), "opcodes": len(seed["operations"]),
               "targets": len(cli["native_tools"]["targets"]), "packages": len(cargo["packages"]),
               "dependency_edges": sum(len(p["edges"]) for p in cargo["packages"].values()),

@@ -6,13 +6,9 @@ import subprocess
 import tempfile
 
 from aether_zero import ROOT, SEED_PATH, build_project_catalog
-from seed_inventory import PINS, READER_SHA256
+from seed_inventory import (BACKEND_SHA256, CATALOG_SHA256, COMPILERS, EMITTERS, PINS,
+                            READER_SHA256, check_native_digest, check_units)
 from verify_primitive import verified_program
-
-
-COMPILERS = {"compile": 2, "compile_bundle": 3, "compile_modules": 4}
-EMITTERS = {"emit": 0, "rebuild_verify": 1, "rebuild_host": 5, "catalog": 6,
-            **{"rebuild_" + name: mode for name, mode in COMPILERS.items()}}
 
 
 def build(vm: Path, platform: str, entry: str = "verify") -> bytes:
@@ -36,15 +32,20 @@ def build(vm: Path, platform: str, entry: str = "verify") -> bytes:
         if sha256(data).hexdigest() != READER_SHA256:
             raise ValueError("reader digest mismatch")
         verified_program(data)
-        catalog.write_bytes(build_project_catalog(ROOT / "native-compiler.project.json")[1])
+        project, framed, _, _ = build_project_catalog(ROOT / "native-compiler.project.json")
+        check_units(project["units"])
+        check_native_digest(framed, CATALOG_SHA256, "catalog")
+        catalog.write_bytes(framed)
         invoke("forge", seed, catalog, backend, "--modules")
-        verified_program(backend.read_bytes())
+        artifact = backend.read_bytes()
+        check_native_digest(artifact, BACKEND_SHA256, "backend")
+        verified_program(artifact)
         if entry == "verify":
             image = invoke("call", backend, "verifier_" + platform, reader)
         elif entry in EMITTERS:
             request = root / "backend.request"
             request.write_bytes(bytes([EMITTERS[entry]]) + len(data).to_bytes(4, "little")
-                                + data + backend.read_bytes())
+                                + data + artifact)
             image = invoke("call", backend, "linker_" + platform, request)
         else:
             verified_program(raw)
