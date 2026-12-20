@@ -1796,3 +1796,24 @@ Another control uses a million-byte input, overlapping relocation,
 two aliases to a 900,000-byte value and 100 rounds of allocation.
 The observer and native result both equal 80. Roll back the collector,
 zero initialization, mapping sizes, reader, pins and tests together.
+
+## Large non-linear verifier workloads
+
+With in-place reclamation, a 50,000-instruction chain that visits even
+branches before odd branches still exhausted the instruction budget.
+At 100,000 instructions the target list alone consumed too much byte
+work. Batch unique branch addresses in groups of 128. Use the 8 masks
+directly to test individual bits. Above 20,000 instructions in one
+weave, use 8,192 history heads and a bitmap for offsets reached with
+the first recorded state. Check both the bitmap and the other state
+histories before inserting anything. A bitmap hit with different locals
+or stack fails. The logical ten-byte header charge still applies even
+when the full row is omitted.
+
+The Windows native checker accepted valid non-linear chains of 99,999
+and 100,000 instructions and rejected 100,001. The seed boundary is
+7,275,330 scratch bytes. The reference observer reports 17,496,941
+instructions and 32,729,195 units of byte work, down from 18,788,277
+and 36,371,027. This measures the specified workloads only. Other
+graph shapes can still reach resource limits. Restore the reader,
+digest and workload expectations together on rollback.

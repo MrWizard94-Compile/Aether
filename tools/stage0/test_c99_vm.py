@@ -472,7 +472,7 @@ class C99VmTests(unittest.TestCase):
                     else:
                         low = middle
                 print("Native seed verifier scratch bytes", high, flush=True)
-                self.assertEqual((low, high), (8_880_653, 8_880_654))
+                self.assertEqual((low, high), (7_275_329, 7_275_330))
 
                 def check_stdin(raw, expected):
                     proc = subprocess.run([str(checker)], input=raw, capture_output=True, timeout=15)
@@ -526,6 +526,35 @@ class C99VmTests(unittest.TestCase):
                 for count in (99999, 100000, 100001):
                     chain = main(dense[:5 * (count - 2)] + whole(42) + b"\x09")
                     check_stdin(chain, count if count <= 100000 else 0)
+
+                # The same limit applies when every edge except the last
+                # goes somewhere other than the following instruction.
+                for hops in (99997, 99998, 99999):
+                    order = list(range(0, hops, 2)) + list(range(1, hops, 2)) + [hops]
+                    targets = dict(zip(order, order[1:]))
+                    code = b"".join(b"\x17" + uint(targets[i] * 5, 4) for i in range(hops))
+                    chain = main(code + whole(42) + b"\x09")
+                    if hops <= 99998:
+                        self.assertEqual(verified_program(chain)[2], hops + 2)
+                    else:
+                        with self.assertRaises(ProfileError):
+                            verified_program(chain)
+                    check_stdin(chain, hops + 2 if hops <= 99998 else 0)
+
+                # Revisit empty and nonempty states on both sides of the
+                # wide-table threshold, including conflicting pending paths.
+                for hops in (19994, 19995, 20001):
+                    pad = dense[:5 * hops]
+                    pc = len(pad)
+                    empty = b"\x03\x01\x16" + uint(pc + 7, 4)
+                    pair = whole(7) + b"\x03\x01\x16" + uint(pc + 23, 4)
+                    check_stdin(main(pad + empty + pair + b"\x09"), hops + 6)
+                    split = b"\x03\x01\x16" + uint(pc + 16, 4)
+                    check_stdin(main(pad + split + whole(7) + b"\x09"), 0)
+                    # Pre-mark an empty common state before a second join
+                    # receives incompatible empty and singleton stacks.
+                    split2 = b"\x03\x01\x16" + uint(pc + 23, 4)
+                    check_stdin(main(pad + empty + split2 + whole(7) + b"\x09"), 0)
 
                 # Leave a hole before a 900k payload. Two slots alias the
                 # payload while 100 loop iterations overwrite another slot.

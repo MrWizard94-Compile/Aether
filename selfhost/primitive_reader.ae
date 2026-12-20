@@ -298,10 +298,10 @@ weave boundary_set [borrow bits: Bytes, target: Whole] -> Truth:
   bind mutable value <- 0
   choose less offset size:
     revise value <- octet borrow bits offset
-  bind mutable shifts <- remainder target 8
-  while less 0 shifts:
-    revise value <- quotient value 2
-    revise shifts <- difference shifts 1
+  bind masks <- bytes "0102040810204080"
+  bind index <- remainder target 8
+  bind divisor <- octet borrow masks index
+  revise value <- quotient value divisor
   bind bit <- remainder value 2
   yield same bit 1
 
@@ -346,6 +346,8 @@ weave check_code [borrow wire: Bytes, borrow rows: Bytes, base: Whole, budget: W
   bind mutable marks <- call zeroes bytes_needed
   bind mutable found <- dim
   bind mutable jumps <- bytes ""
+  bind mutable targets <- bytes ""
+  bind mutable target_count <- 0
   bind mutable linear <- dim
   bind mutable next_pc <- 0
   bind mutable chunk <- 0
@@ -407,13 +409,19 @@ weave check_code [borrow wire: Bytes, borrow rows: Bytes, base: Whole, budget: W
               choose not found:
                 revise marks <- call mark_target borrow marks target
                 revise offset <- pack32 target
-                revise jumps <- fuse borrow jumps borrow offset
+                revise targets <- fuse borrow targets borrow offset
+                revise target_count <- sum target_count 1
+                choose same target_count 128:
+                  revise jumps <- fuse borrow jumps borrow targets
+                  revise targets <- bytes ""
+                  revise target_count <- 0
           otherwise:
             revise failed <- bright
     choose failed:
       revise cursor <- end
   revise bit_block <- append borrow bit_block chunk
   revise bits <- fuse borrow bits borrow bit_block
+  revise jumps <- fuse borrow jumps borrow targets
   bind jump_bytes <- extent borrow jumps
   bind mutable i <- 0
   while less i jump_bytes:
@@ -689,7 +697,11 @@ weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow pl
   bind plan_size <- extent borrow plan
   bind marks <- slice borrow plan 4 plan_size
   bind mutable state <- call initial_state slots arity
-  bind mutable heads <- call zeroes 1024
+  bind mutable head_count <- 256
+  choose less 20000 expected:
+    revise head_count <- 8192
+  bind head_size <- product head_count 4
+  bind mutable heads <- call zeroes head_size
   bind mutable history_a <- bytes ""
   bind mutable history_b <- bytes ""
   bind mutable history_c <- bytes ""
@@ -697,6 +709,13 @@ weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow pl
   bind mutable history_bytes <- 0
   bind mutable bucket <- 0
   bind mutable first_join <- bytes ""
+  bind mutable seen <- dim
+  bind mutable common <- dim
+  bind mutable first_marks <- bytes ""
+  bind mark_size <- extent borrow marks
+  bind wide <- less 20000 expected
+  choose wide:
+    revise first_marks <- call zeroes mark_size
   bind mutable encoded <- bytes ""
   bind mutable first_size <- 0
   bind mutable pending <- bytes ""
@@ -729,28 +748,36 @@ weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow pl
       revise offset <- difference cursor start
       revise marked <- call boundary_set borrow marks offset
       choose marked:
-        revise at <- remainder offset 256
+        revise at <- remainder offset head_count
         revise at <- product at 4
         revise prior <- unpack32 borrow heads at
         choose same first_size 0:
           revise first_size <- extent borrow state
           revise first_join <- slice borrow state 0 first_size
-        choose same borrow state borrow first_join:
+        revise common <- same borrow state borrow first_join
+        choose wide:
+          revise seen <- call boundary_set borrow first_marks offset
+        choose common:
           revise encoded <- bytes ""
         otherwise:
           revise size <- extent borrow state
           revise encoded <- slice borrow state 0 size
         revise bucket <- remainder offset 4
-        choose same bucket 0:
-          revise match <- call compare_join borrow history_a prior offset borrow encoded
+        choose seen:
+          revise match <- -1
+          choose common:
+            revise match <- 1
         otherwise:
-          choose same bucket 1:
-            revise match <- call compare_join borrow history_b prior offset borrow encoded
+          choose same bucket 0:
+            revise match <- call compare_join borrow history_a prior offset borrow encoded
           otherwise:
-            choose same bucket 2:
-              revise match <- call compare_join borrow history_c prior offset borrow encoded
+            choose same bucket 1:
+              revise match <- call compare_join borrow history_b prior offset borrow encoded
             otherwise:
-              revise match <- call compare_join borrow history_d prior offset borrow encoded
+              choose same bucket 2:
+                revise match <- call compare_join borrow history_c prior offset borrow encoded
+              otherwise:
+                revise match <- call compare_join borrow history_d prior offset borrow encoded
         choose same match 0:
           revise item <- call join_row prior offset borrow encoded
           revise needed <- extent borrow item
@@ -758,22 +785,27 @@ weave check_flow [borrow wire: Bytes, borrow rows: Bytes, base: Whole, borrow pl
           choose less 1000000 history_bytes:
             revise failed <- bright
           otherwise:
-            choose same bucket 0:
-              revise size <- extent borrow history_a
-              revise history_a <- fuse borrow history_a borrow item
+            choose not wide:
+              revise common <- dim
+            choose common:
+              revise first_marks <- call mark_target borrow first_marks offset
             otherwise:
-              choose same bucket 1:
-                revise size <- extent borrow history_b
-                revise history_b <- fuse borrow history_b borrow item
+              choose same bucket 0:
+                revise size <- extent borrow history_a
+                revise history_a <- fuse borrow history_a borrow item
               otherwise:
-                choose same bucket 2:
-                  revise size <- extent borrow history_c
-                  revise history_c <- fuse borrow history_c borrow item
+                choose same bucket 1:
+                  revise size <- extent borrow history_b
+                  revise history_b <- fuse borrow history_b borrow item
                 otherwise:
-                  revise size <- extent borrow history_d
-                  revise history_d <- fuse borrow history_d borrow item
-            revise link <- sum size 1
-            revise heads <- poke32 borrow heads at link
+                  choose same bucket 2:
+                    revise size <- extent borrow history_c
+                    revise history_c <- fuse borrow history_c borrow item
+                  otherwise:
+                    revise size <- extent borrow history_d
+                    revise history_d <- fuse borrow history_d borrow item
+              revise link <- sum size 1
+              revise heads <- poke32 borrow heads at link
         otherwise:
           revise stop <- bright
           choose less match 0:

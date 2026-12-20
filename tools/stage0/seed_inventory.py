@@ -8,7 +8,7 @@ from aeth11 import OPS, TYPES, ProfileError, inspect
 from verify_primitive import SIGNATURES, verified_program
 
 ROOT = Path(__file__).resolve().parents[2]
-READER_SHA256 = "f46bb43f7a3afee17944265403013774aae4147b2df012020527bca7ae7c0798"
+READER_SHA256 = "01c5d6f01fa70035f05968d386b329bbf25fa032692d6a5ad7d4f7699358c6d8"
 CATALOG_SHA256 = "be6f887d929d9a69601f9406b52c4b216fc57f4a6cc7c99d85aa794c9b5bc265"
 BACKEND_SHA256 = "cb16965f5d21b5358f5483c82c6893ed1ef5e8cb6b1646a92c1621d293161907"
 COMPILERS = {"compile": 2, "compile_bundle": 3, "compile_modules": 4}
