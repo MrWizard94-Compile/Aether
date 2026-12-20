@@ -1817,3 +1817,32 @@ instructions and 32,729,195 units of byte work, down from 18,788,277
 and 36,371,027. This measures the specified workloads only. Other
 graph shapes can still reach resource limits. Restore the reader,
 digest and workload expectations together on rollback.
+
+## Verified primitive interpretation (I06, I07, I11)
+
+Build the standalone runner with the same build_verifier.py command and
+platform used for verify, selecting --entry run. Feed primitive v11
+AETH to stdin. The pinned native reader verifies the entire stream before
+the interpreter receives it. execute_verified is an internal entry for
+already verified wire. Never call it directly on untrusted input. The
+runner interprets main without emitting a guest executable. Success writes
+AEG1 with status zero, signed Whole and length-prefixed UTF-8 diagnostics.
+Invalid input exits 65 and execution failure exits 70 with no result.
+
+The Windows test compared arithmetic, Unicode, byte operations, branches,
+moves, calls and diagnostic bytes with the reference and compared the
+sample main result with an emitted image. It also checked invalid UTF-8,
+decimal conversion, overflow, division by zero, excessive frames and
+output overflow. Three generations reproduced all twelve tools. To
+regenerate run, compile selfhost/primitive_vm.ae with compile, verify
+the candidate against VM_SHA256 and feed selector byte 7 followed by
+that candidate to rebuild_host. Compare every output byte to the trusted
+runner before use. Selectors 0 through 6 continue to use the backend.
+The interpreter is 5,200 bytes and 1,308 instructions.
+
+Each serialized value stack, local store and saved frame stack has a
+one-million-byte ceiling including metadata. Host work and instruction
+budgets can stop execution earlier than guest limits. This evidence
+leaves named interpreted compiler dispatch, fault parity, Linux execution
+and clean-room adoption open. Roll back the interpreter, linker, writer,
+inventory and pins together and regenerate from the prior trusted kit.

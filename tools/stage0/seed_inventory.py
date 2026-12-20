@@ -8,11 +8,12 @@ from aeth11 import OPS, TYPES, ProfileError, inspect
 from verify_primitive import SIGNATURES, verified_program
 
 ROOT = Path(__file__).resolve().parents[2]
+VM_SHA256 = "0831a22266ea9e87e267850718b4db782501eef1df4cc7fd7793096ca3ddb712"
 READER_SHA256 = "01c5d6f01fa70035f05968d386b329bbf25fa032692d6a5ad7d4f7699358c6d8"
-CATALOG_SHA256 = "be6f887d929d9a69601f9406b52c4b216fc57f4a6cc7c99d85aa794c9b5bc265"
-BACKEND_SHA256 = "cb16965f5d21b5358f5483c82c6893ed1ef5e8cb6b1646a92c1621d293161907"
+CATALOG_SHA256 = "dec683ea1c97f6e7f1aa726cba4dccff3c80faeb49adb224693eef44d201ecad"
+BACKEND_SHA256 = "114dc10c4288bf098ad1a0df877ef48e0c1902125fd912401a2d4f646ddb6106"
 COMPILERS = {"compile": 2, "compile_bundle": 3, "compile_modules": 4}
-EMITTERS = {"emit": 0, "rebuild_verify": 1, "rebuild_host": 5, "catalog": 6,
+EMITTERS = {"emit": 0, "rebuild_verify": 1, "rebuild_host": 5, "catalog": 6, "run": 7,
             **{"rebuild_" + name: mode for name, mode in COMPILERS.items()}}
 PINS = {
     "seed/aether_seed.ae": "23ce1fa728839ec347209851625fef304f874e95b218a1f93ff50b5436c460c3",
@@ -72,8 +73,9 @@ def native_entries():
         ("compile_bundle", "UTF-8 bundle", "candidate AETH", "I07"),
         ("compile_modules", "UTF-8 catalog", "candidate AETH", "I07"),
         ("emit", "AETH", "AEG1 guest image", "I09"),
+        ("run", "primitive AETH", "AEG1", "I07"),
         ("catalog", "ordered backend sources", "UTF-8 catalog", "I11"),
-        ("rebuild_host", "selector and backend AETH", "native tool", "I11"),
+        ("rebuild_host", "selector and backend or interpreter AETH", "native tool", "I11"),
         ("rebuild_verify", "reader AETH", "verifier image", "I11"),
         *((f"rebuild_{key}", "seed AETH", f"{key} image", "I11") for key in COMPILERS),
     ):
@@ -202,6 +204,7 @@ def inventory(overrides=None):
     read("tools/stage0/test_native_aether.py")
     read("tools/stage0/seed_workloads.py")
     read("selfhost/primitive_reader.ae")
+    read("selfhost/primitive_vm.ae")
     read("tools/stage0/test_c99_vm.py")
     return {"schema": "aether.stage0.seed-inventory/v1", "sha256": hashes,
             "command": "python -B tools/stage0/seed_inventory.py", "scan": scan,
@@ -210,6 +213,7 @@ def inventory(overrides=None):
                           "typed_cross_check": "primitive_reader.verify_primitive",
                           "verification": "verify_primitive.verified_program",
                           "execution": "forge_primitive.execute"},
+            "vm_artifact_sha256": VM_SHA256,
             "reader_artifact_sha256": READER_SHA256,
             "native_bootstrap": {
                 "build": "python -B tools/stage0/build_verifier.py --vm VM --platform PLATFORM --entry ENTRY --output NEW_FILE",

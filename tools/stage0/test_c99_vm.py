@@ -44,7 +44,7 @@ class C99VmTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt" or sys.platform.startswith("linux"), "x64 PE or ELF")
     def test_native_seed_compilers(self):
         from build_verifier import COMPILERS, EMITTERS, build
-        from seed_inventory import BACKEND_SHA256, READER_SHA256
+        from seed_inventory import BACKEND_SHA256, READER_SHA256, VM_SHA256
         from forge_primitive import execute
         from verify_primitive import verified_program
 
@@ -119,6 +119,7 @@ class C99VmTests(unittest.TestCase):
             for invalid in (b"", b"bad", SEED_PATH.read_bytes()[:-1], bad_main,
                             program(weave(b"main", b"\x09"))):
                 self.assertEqual(run(emitter, invalid, 65), b"")
+                self.assertEqual(run(tools["run"], invalid, 65), b"")
 
             _, catalog, _, units = build_project_catalog(ROOT / "native-compiler.project.json")
             sources = [raw for _, role, _, raw in units if role != "test"]
@@ -146,6 +147,8 @@ class C99VmTests(unittest.TestCase):
                 reference = subprocess.check_output(
                     [vm, "call", backend, route + platform, raw], timeout=120)
                 image = run(emitter, candidate)
+                self.assertEqual(run(tools["run"], candidate), b"AEG1" + bytes(4)
+                                 + expected.to_bytes(8, "little", signed=True) + bytes(4))
                 self.assertEqual(image, reference)
                 self.assertTrue(image.startswith(b"MZ" if windows else b"\x7fELF"))
                 guest.write_bytes(image)
@@ -170,6 +173,7 @@ class C99VmTests(unittest.TestCase):
                 self.assertEqual(subprocess.check_output(
                     [vm, "call", reader_file, "resolve_primitive", path], timeout=30), typed)
                 self.assertEqual(run(emitter, typed, 65), b"")
+                self.assertEqual(run(tools["run"], typed, 65), b"")
                 emit_and_run(candidate, expected, typed)
 
             for tag, value in enumerate((literal("abc"), whole(123), b"\x03\x01", literal(b"abc")), 1):
@@ -191,6 +195,51 @@ class C99VmTests(unittest.TestCase):
                 joined_case(head + whole(7), b"\x14", b"\x30", expected)
                 conflict = head + literal("four") + b"\x14\x11\x09"
                 self.assertEqual(run(emitter, program(weave(b"main", conflict)), 65), b"")
+
+            # Exercise every public primitive via the verifier + interpreter.
+            # The reference consumes only independently verified programs.
+            def interpret(candidate):
+                functions, names, _ = verified_program(candidate)
+                result, spoken = execute(functions, names["main"], ())
+                expected = (b"AEG1" + bytes(4) + result.to_bytes(8, "little", signed=True)
+                            + uint(len(spoken), 4) + spoken)
+                self.assertEqual(run(tools["run"], candidate), expected)
+
+            def simple(code):
+                return program(weave(b"main", code + b"\x09"))
+
+            text = literal("A\0\u03a9\U0001f600")
+            blob = literal(b"\xff\0ABCD")
+            zero, one, two = map(whole, (0, 1, 2))
+            for code in (
+                whole(-2**63), whole(2**63 - 1), whole(-17) + two + b"\x19",
+                whole(-17) + two + b"\x1a", one + two + b"\x0d\x0f\x14\x11",
+                text + text + b"\x10" + one + whole(6) + b"\x13\x08" + zero,
+                text + whole(3) + b"\x12", text + literal("\u03a9") + zero + b"\x22",
+                literal("-9223372036854775808") + b"\x23", text + b"\x20\x21\x11",
+                blob + blob + b"\x1b" + one + b"\x1c\x1d",
+                blob + one + whole(4) + b"\x1f" + zero + b"\x1e",
+                whole(65535) + b"\x24" + zero + b"\x26",
+                whole(4294967295) + b"\x25" + zero + b"\x27",
+                blob + one + two + b"\x28" + one + b"\x1e",
+                blob + one + whole(123456789) + b"\x29" + one + b"\x27",
+                whole(-2) + b"\x2a" + whole(7) + b"\x1e",
+                literal("a" * 65536) + b"\x08" + zero,
+            ):
+                interpret(simple(code))
+            load = b"\x05\0\0"
+            loop = (zero + b"\x04\0\0" + load + whole(100) + b"\x0d\x16" + uint(51, 4)
+                    + load + one + b"\x0a\x07\0\0\x17" + uint(12, 4) + b"\x06\0\0\x09")
+            interpret(program(weave(b"main", loop, locals_=b"\x02\x01")))
+            interpret(program(
+                weave(b"sub", load + b"\x05\1\0\x0b\x09", params=b"\x02\1\x02\1", locals_=b"\x02\0\x02\0"),
+                weave(b"main", two + whole(18) + whole(3) + b"\x15\0\0\2\x0c\x09")))
+            for fault in (one + zero + b"\x19", whole(2**63 - 1) + one + b"\x0a",
+                          blob + b"\x21\x11", literal("01") + b"\x23", b"\x15\0\0\0",
+                          literal("a" * 65537) + b"\x08" + zero):
+                candidate = simple(fault)
+                verified_program(candidate)
+                self.assertEqual(run(tools["run"], candidate, 70), b"")
 
             source = SEED_SOURCE_PATH.read_bytes()
             reader_source = (ROOT / "selfhost/primitive_reader.ae").read_bytes()
@@ -219,16 +268,19 @@ class C99VmTests(unittest.TestCase):
                 self.assertEqual(sha256(native).hexdigest(),
                                  BACKEND_SHA256,
                                  "review portable backend bytes on both hosts before changing this pin")
-                for candidate in (seed, reader, native):
+                interpreter = run(compiler, (ROOT / "selfhost/primitive_vm.ae").read_bytes())
+                self.assertEqual(sha256(interpreter).hexdigest(), VM_SHA256)
+                for candidate in (seed, reader, native, interpreter):
                     _, _, count = verified_program(candidate)
                     self.assertEqual(run(tools["verify"], candidate),
                                      b"AEV1" + bytes(4) + count.to_bytes(8, "little"))
 
                 host = tools["rebuild_host"]
-                for bad in (b"", b"\x07" + native, b"\x05" + native[:-1]):
+                for bad in (b"", b"\x08" + native, b"\x05" + native[:-1]):
                     self.assertEqual(run(host, bad, 65), b"")
                 for name, selector in EMITTERS.items():
-                    install(name, run(host, bytes([selector]) + native))
+                    payload = interpreter if name == "run" else native
+                    install(name, run(host, bytes([selector]) + payload))
                 self.assertEqual(run(tools["rebuild_compile"], seed[:-1], 65), b"")
                 for name in ("verify", *COMPILERS):
                     install(name, run(tools["rebuild_" + name], reader if name == "verify" else seed))

@@ -7,7 +7,7 @@ import tempfile
 
 from aether_zero import ROOT, SEED_PATH, build_project_catalog
 from seed_inventory import (BACKEND_SHA256, CATALOG_SHA256, COMPILERS, EMITTERS, PINS,
-                            READER_SHA256, check_native_digest, check_units)
+                            READER_SHA256, VM_SHA256, check_native_digest, check_units)
 from verify_primitive import verified_program
 
 
@@ -43,6 +43,12 @@ def build(vm: Path, platform: str, entry: str = "verify") -> bytes:
         if entry == "verify":
             image = invoke("call", backend, "verifier_" + platform, reader)
         elif entry in EMITTERS:
+            if entry == "run":
+                interpreter = root / "interpreter.aeth"
+                invoke("forge", seed, ROOT / "selfhost/primitive_vm.ae", interpreter)
+                artifact = interpreter.read_bytes()
+                check_native_digest(artifact, VM_SHA256, "interpreter")
+                verified_program(artifact)
             request = root / "backend.request"
             request.write_bytes(bytes([EMITTERS[entry]]) + len(data).to_bytes(4, "little")
                                 + data + artifact)

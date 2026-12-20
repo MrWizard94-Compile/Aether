@@ -338,9 +338,9 @@ weave compiler_image [borrow request: Bytes, windows: Truth] -> Bytes:
     revise main_off <- unpack32 borrow lowered 0
     revise code <- slice borrow lowered 4 length
     choose windows:
-      revise out <- call verifier_pe64 main_off borrow code 33554432 bright 7
+      revise out <- call verifier_pe64 main_off borrow code 33554432 bright 8
     otherwise:
-      revise out <- call verifier_elf64 main_off borrow code 33554432 bright 7
+      revise out <- call verifier_elf64 main_off borrow code 33554432 bright 8
   yield move out
 
 export weave compiler_windows [borrow request: Bytes] -> Bytes:

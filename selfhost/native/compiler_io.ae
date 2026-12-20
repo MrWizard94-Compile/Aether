@@ -28,6 +28,11 @@ export weave writer [windows: Truth, kind: Whole, borrow input_code: Bytes] -> B
   choose same kind 6:
     revise select_output <- poke32 borrow select_output 26 1752458593
     revise select_output <- poke borrow select_output 35 101
+  choose same kind 7:
+    # AEG1, zero status, signed result and diagnostic length.
+    revise select_output <- poke borrow select_output 12 20
+    revise select_output <- poke32 borrow select_output 26 826754369
+    revise select_output <- poke borrow select_output 35 0
   bind finish <- bytes "750b89d8eb0cb846000000eb05b84a0000004881c458000100c3"
   revise head <- fuse borrow head borrow status
   revise head <- fuse borrow head borrow select_output
@@ -38,13 +43,13 @@ export weave writer [windows: Truth, kind: Whole, borrow input_code: Bytes] -> B
   revise head <- poke32 borrow head 31 delta
   yield fuse borrow head borrow input_code
 
-# The host rebuilder accepts one selector byte (0..6) and backend AETH.
+# The host rebuilder accepts one selector byte (0..7) and backend AETH.
 # Save the selector, advance the length prefix in place and verify only
 # the backend. Restore the selector in DL. Only after success make room
 # for that byte and the length-prefixed reader literal in the input
 # buffer. Never execute submitted code. The tail call consumes a copy.
 weave host_stub [borrow reader: Bytes, borrow check: Bytes, borrow emit: Bytes] -> Bytes:
-  bind mutable code <- bytes "418b0c2485c9740a410fb64424043c06760331c0c3ffc949ffc441890c2450415441554156e800000000415e415d415c5a72064885c07501c3418b0c24498d740c03488dbe00000000fdf3a4fc41810424000000004188542404498d7c2405488d3500000000b900000000f3a4e900000000"
+  bind mutable code <- bytes "418b0c2485c9740a410fb64424043c07760331c0c3ffc949ffc441890c2450415441554156e800000000415e415d415c5a72064885c07501c3418b0c24498d740c03488dbe00000000fdf3a4fc41810424000000004188542404498d7c2405488d3500000000b900000000f3a4e900000000"
   bind n <- extent borrow reader
   bind count <- sum n 4
   bind shift <- sum count 1
@@ -96,6 +101,10 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
     revise mode <- sum mode 4
   choose same selector 6:
     revise mode <- 13
+  choose same selector 7:
+    # The checked interpreter consumes the original verified wire.
+    revise mode <- 15
+    revise inject <- bytes ""
   bind mutable check <- bytes ""
   choose same selector 0:
     # Resolve overloaded instructions from the verified operand stack.
@@ -145,7 +154,7 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
   # Reserve enough room in the 1 MiB mapping for the complete prefix.
   choose less 48000 split:
     revise out <- bytes ""
-  choose less 6 selector:
+  choose less 7 selector:
     revise out <- bytes ""
   yield move out
 

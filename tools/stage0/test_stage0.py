@@ -763,12 +763,12 @@ class SeedInventory(unittest.TestCase):
             ("verifier", ["verify"]),
             ("compiler", ["compile", "compile_bundle", "compile_modules"]),
             ("linker", ["emit", "rebuild_verify", "rebuild_compile", "rebuild_compile_bundle",
-                        "rebuild_compile_modules", "rebuild_host", "catalog"]),
+                        "rebuild_compile_modules", "rebuild_host", "catalog", "run"]),
         ):
             rows = [entries[key] for key in names]
             self.assertEqual({row["build_export"] for row in rows}, {route + "_{platform}"})
             self.assertEqual([row["selector"] for row in rows], {"verifier": [None], "compiler": [2, 3, 4],
-                                                                 "linker": list(range(7))}[route])
+                                                                 "linker": list(range(8))}[route])
         path = report["source_order"][0]
         with self.assertRaisesRegex(ProfileError, "catalog digest"):
             inventory({path: (ROOT / path).read_bytes() + b"\n"})
@@ -2792,9 +2792,9 @@ weave main [] -> Whole:
     def test_forge_checks_scalar_index_and_signed_arithmetic(self):
         good = program(weave(b"main", whole(42) + b"\x09"))
         checks = (
-            literal("Ã©ðŸ˜€z") + whole(1) + b"\x12" + whole(0x1f600),
-            literal("Ã©ðŸ˜€z") + literal("z") + whole(1) + b"\x22" + whole(2),
-            literal("Ã©ðŸ˜€z") + whole(-9) + whole(2) + b"\x13" + literal("Ã©ðŸ˜€"),
+            literal("é😀z") + whole(1) + b"\x12" + whole(0x1f600),
+            literal("é😀z") + literal("z") + whole(1) + b"\x22" + whole(2),
+            literal("é😀z") + whole(-9) + whole(2) + b"\x13" + literal("é😀"),
             whole(-7) + whole(3) + b"\x19" + whole(-2),
             whole(-7) + whole(3) + b"\x1a" + whole(-1),
         )
