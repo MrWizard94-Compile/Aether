@@ -31,7 +31,7 @@ weave scan [] -> Bytes:
   revise code <- fuse borrow code borrow fault
   yield fuse borrow code borrow finish
 
-export weave unary [op: Whole] -> Bytes:
+weave unary [op: Whole] -> Bytes:
   bind mutable start <- bytes "488b342448c7c7ffffffff"
   bind body <- call scan
   bind mutable finish <- bytes ""
@@ -51,22 +51,39 @@ export weave unary [op: Whole] -> Bytes:
     revise code <- call raw.debit borrow code
   yield fuse borrow code borrow finish
 
-export weave equal [] -> Bytes:
+weave pair [joining: Truth] -> Bytes:
   # Scan both operands, preserving the first weight above the handles.
   bind first <- bytes "488b342448c7c7ffffffff"
   bind second <- bytes "4153488b74241048c7c7ffffffff"
-  bind minimum <- bytes "584939c34c0f47d8"
+  bind mutable cost <- bytes "584939c34c0f47d8"
+  bind mutable action <- bytes ""
+  choose joining:
+    # Twice the sum of Text weights. The raw operation must not charge twice.
+    revise cost <- bytes "584901c349d1e3"
+    revise action <- call raw.operation 27 dim
+  otherwise:
+    revise action <- call raw.equal dim
   bind body <- call scan
   bind mutable code <- fuse borrow first borrow body
   revise code <- fuse borrow code borrow second
   revise code <- fuse borrow code borrow body
-  revise code <- fuse borrow code borrow minimum
+  revise code <- fuse borrow code borrow cost
   revise code <- call raw.debit borrow code
-  bind compare <- call raw.equal dim
-  yield fuse borrow code borrow compare
+  yield fuse borrow code borrow action
+
+export weave equal [] -> Bytes:
+  yield call pair dim
 
 export weave supported [op: Whole] -> Truth:
   bind mutable ok <- same op 1
+  choose same op 16:
+    revise ok <- bright
+  choose same op 19:
+    revise ok <- bright
+  choose same op 34:
+    revise ok <- bright
+  choose same op 35:
+    revise ok <- bright
   choose same op 17:
     revise ok <- bright
   choose same op 18:
@@ -79,6 +96,10 @@ export weave supported [op: Whole] -> Truth:
 
 export weave result_kind [op: Whole] -> Whole:
   bind mutable kind <- 1
+  choose same op 34:
+    revise kind <- 0
+  choose same op 35:
+    revise kind <- 0
   choose same op 32:
     revise kind <- 4
   choose same op 17:
@@ -86,3 +107,76 @@ export weave result_kind [op: Whole] -> Whole:
   choose same op 18:
     revise kind <- 0
   yield kind
+
+weave scalar_cut [] -> Bytes:
+  # Full scan for source scalar count and ASCII weight.
+  bind init <- bytes "488b74241048c7c7ffffffff"
+  bind body <- call scan
+  # Clamp signed start and end in RBX and RDX. R11 receives the
+  # clamped scalar span times one for ASCII, four for other sources.
+  bind bounds <- bytes "5a5b31c04885db480f48d84839cb480f4fd94839da480f4cd34839ca480f4fd14139cb4989d374094929db49c1e302eb034929db"
+  bind mutable code <- fuse borrow init borrow body
+  revise code <- fuse borrow code borrow bounds
+  revise code <- call raw.debit borrow code
+  # RSI advances from RDI to RCX. Skip continuation bytes, pushing
+  # the byte offsets for the existing unmetered subrange operation.
+  bind source <- bytes "488b34248b0e4883c6044889f74801f14829da"
+  bind left <- bytes "4885db741548ffc64839ce730d8a0624c03c8074f048ffcb75eb4889f04829f850"
+  bind right <- bytes "4885d2741548ffc64839ce730d8a0624c03c8074f048ffca75eb4889f04829f850"
+  bind copy <- call raw.operation 31 dim
+  revise code <- fuse borrow code borrow source
+  revise code <- fuse borrow code borrow left
+  revise code <- fuse borrow code borrow right
+  yield fuse borrow code borrow copy
+
+weave decimal [] -> Bytes:
+  # Require canonical ASCII decimal with no plus sign or leading zeros.
+  # Accumulate negatively so MIN is representable. Guard multiplication,
+  # subtraction and final positive negation independently.
+  bind length <- bytes "5e8b0e4883c60431c031db85c9744a83f9147745803e30750783f9017444eb39"
+  bind sign <- bytes "803e2d750effc348ffc6ffc9742b803e307426"
+  bind digits <- bytes "0fb61683ea3083fa09771b486bc00a70154829d0701048ffc6ffc975e385db750e48f7d87109"
+  bind finish <- bytes "4c89fc31c0b0fef9c350"
+  bind mutable code <- fuse borrow length borrow sign
+  revise code <- fuse borrow code borrow digits
+  yield fuse borrow code borrow finish
+
+export weave operation [op: Whole] -> Bytes:
+  bind mutable code <- bytes ""
+  choose same op 16:
+    revise code <- call pair bright
+  otherwise:
+    choose same op 19:
+      revise code <- call scalar_cut
+    otherwise:
+      choose same op 35:
+        revise code <- call decimal
+      otherwise:
+        choose same op 34:
+          revise code <- call scalar_seek
+        otherwise:
+          revise code <- call unary op
+  yield move code
+
+weave scalar_seek [] -> Bytes:
+  # Input is subject, needle, scalar start. Preserve needle count and
+  # weight above the operands while measuring the subject.
+  bind needle <- bytes "488b74240848c7c7ffffffff"
+  bind subject <- bytes "514153488b74242048c7c7ffffffff"
+  bind body <- call scan
+  bind mutable code <- fuse borrow needle borrow body
+  revise code <- fuse borrow code borrow subject
+  revise code <- fuse borrow code borrow body
+  # Clamp RBX to the subject's scalar count. Charge the remaining
+  # scalar span plus the needle, times four if either is non-ASCII.
+  bind cost <- bytes "585a5b31ff4885db480f48df4839cb480f4fd94989c84929d84901d04839d075054c39d9740449c1e0024d89c3"
+  revise code <- fuse borrow code borrow cost
+  revise code <- call raw.debit borrow code
+  # RDI holds needle data, R8 its byte count. Advance RSI over whole
+  # UTF-8 scalars to the first candidate. Empty needle returns start.
+  bind first <- bytes "5f5e448b074883c7048b164883c6044801f24889d84885db741748ffc64839d6730f8a0e80e1c080f98074ee48ffcb75e94d85c07432"
+  # Require enough bytes before REPE CMPSB. Restore both cursors,
+  # then count one scalar and skip its continuation bytes on mismatch.
+  bind compare <- bytes "4a8d0c064839d1772256574c89c1f3a65f5e741e48ffc048ffc64839d6730c8a1e80e3c080fb8074eeebd548c7c0ffffffff50"
+  revise code <- fuse borrow code borrow first
+  yield fuse borrow code borrow compare

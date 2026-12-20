@@ -476,6 +476,30 @@ class C99VmTests(unittest.TestCase):
                     arm = struct.pack("<I", len(head) + 14) + whole(1) + b"\x09" + whole(0) + b"\x09"
                     run_case(program(weave(b"main", head + arm, locals_=b"\x01\0"), helper), int(text == rhs))
 
+            # Decimal parsing uses a negative accumulator for signed MIN.
+            for digits in ("0", "42", "-17", "-9223372036854775808", "9223372036854775807"):
+                run_case(program(weave(b"main", literal(digits) + b"\x23\x09")), int(digits))
+            for digits in ("", "-", "+1", "-0", "00", "-01", " 1", "1\n", "1a", "\0", "\u0661",
+                           "-9223372036854775809", "9223372036854775808", "9" * 21):
+                run_case(program(weave(b"main", literal(digits) + b"\x23\x09")), None)
+            # Compare complete Text after cut, including a checked return
+            # of frame-owned Text. Cover signed clamping and empty ranges.
+            for start, stop in ((-(1 << 63), (1 << 63) - 1), (1, 4), (2, 2), (3, 1),
+                                (9, 12), (12, 99), (0, 0), (1, -1), (99, 120)):
+                joined = literal(text[:4]) + literal(text[4:]) + b"\x10"
+                clipped = joined + whole(start) + whole(stop) + b"\x13\x09"
+                helper = weave(b"part", clipped, result=1)
+                expected = text[max(0, start):max(0, stop)]
+                head = b"\x15\x01\0\0" + literal(expected) + b"\x0e\x16"
+                arms = struct.pack("<I", len(head) + 14) + whole(1) + b"\x09" + whole(0) + b"\x09"
+                run_case(program(weave(b"main", head + arms), helper), 1)
+            for subject, needle in (("", ""), ("ababa", "aba"), (text * 2, text[3:7]),
+                                    (text, "\0"), (text, text[-1]), (text, ""), ("foo", text)):
+                for start in (-1, 0, 1, 3, len(subject), (1 << 63) - 1):
+                    body = literal(subject) + literal(needle) + whole(start) + b"\x22\x09"
+                    expected = subject.find(needle, min(len(subject), max(0, start)))
+                    run_case(program(weave(b"main", body)), expected)
+
             # Main counts as one frame, and a return restores that slot.
             for depth in (63, 64, 65):
                 chain = program(*(weave(b"main" if i == 0 else f"f{i}".encode(),

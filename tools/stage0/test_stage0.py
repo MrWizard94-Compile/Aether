@@ -709,7 +709,7 @@ class SeedInventory(unittest.TestCase):
         report = inventory()
         self.assertEqual(len(report["units"]), 8)
         self.assertEqual([row["id"] for row in report["operations"] if row["checked_text_fixture"]],
-                         [1, 17, 18, 32, 33])
+                         [1, 16, 17, 18, 19, 32, 33, 34, 35])
         self.assertIn("selfhost/primitive_reader.ae", report["sha256"])
         self.assertTrue(all(row["fault_contract"] for row in report["operations"]))
         self.assertEqual([row["id"] for row in report["operations"] if row["entries"]],

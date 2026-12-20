@@ -165,7 +165,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -
                 revise fragment <- call raw.literal borrow data
                 revise mc <- fuse borrow mc borrow fragment
           choose string_op:
-            revise fragment <- call tx.unary op
+            revise fragment <- call tx.operation op
             revise mc <- fuse borrow mc borrow fragment
             revise handled <- bright
             revise top_kind <- call tx.result_kind op

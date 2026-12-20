@@ -1481,3 +1481,17 @@ legacy fixture images still match a0090c3 exactly. The updated verifier
 still passes the native seed boundary tests. This does not qualify Text
 for adoption or provide a complete standalone compiler. Restore the
 project manifest, new module, lowering, inventory and tests together.
+
+## Checked Text transforms · 19 December 2026
+
+Checked native lowering now also handles join, cut, seek and number.
+Cut clamps signed indices in scalar space before locating byte boundaries.
+Seek compares complete UTF-8 sequences at scalar boundaries and reports a
+scalar index. Empty needles return the clamped start. Number accumulates
+negatively to include signed MIN and rejects noncanonical input. Compare
+the full clipped content after a helper returns Text, including empty and
+reversed ranges. The transport suite also checks Unicode search, overlap,
+decimal extrema, leading zeros and non-ASCII digits. Windows passed.
+The search is linear in candidate positions with a bounded comparison
+at each position. Worst-case byte comparisons can exceed the logical
+charge. Roll back the checked Text emitter and paired fixtures together.
