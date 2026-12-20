@@ -9,7 +9,10 @@ from pathlib import Path
 import re
 import subprocess
 
+import aeth11
 import aether_zero
+import forge_primitive
+import verify_primitive
 import cargo_inventory
 import ci_inventory
 import cli_inventory
@@ -253,6 +256,40 @@ def preview_sources(root, paths, policy):
             "owner": "I17", "evidence": "source only, run PreviewInventory for staging"}
 
 
+def primitive_limits(c_source):
+    """Reconcile declared budget ceilings without executing the compiler."""
+    reference = {
+        "ARTIFACT": aeth11.MAX_ARTIFACT, "FUNCTIONS": aeth11.MAX_FUNCTIONS,
+        "INSTRUCTIONS": aeth11.MAX_INSTRUCTIONS, "STACK": verify_primitive.MAX_STACK,
+        "SLOTS": verify_primitive.MAX_SLOTS, "RETAINED_CELLS": verify_primitive.MAX_RETAINED_STACK_CELLS,
+        "FRAMES": forge_primitive.MAX_FRAMES, "DIAGNOSTICS": forge_primitive.MAX_DIAGNOSTICS,
+        "LIVE": forge_primitive.MAX_LIVE, "FUEL": forge_primitive.MAX_FUEL, "WORK": forge_primitive.MAX_WORK,
+    }
+    limits = {}
+    for name in reference:
+        values = re.findall(rf"^#define MAX_{name}[ \t]+([^\n]+)$", c_source, re.M)
+        if len(values) != 1:
+            raise ValueError(f"ambiguous C99 limit: {name}")
+        expression = values[0].strip()
+        if expression.startswith("(") and expression.endswith(")"):
+            expression = expression[1:-1]
+        value = 1
+        for factor in expression.split("*"):
+            match = re.fullmatch(r"([1-9][0-9]*)(?:u|ULL)", factor.strip())
+            if not match:
+                raise ValueError(f"unreviewed C99 limit expression: {name}")
+            value *= int(match[1])
+        limits[name] = value
+    expected = {"ARTIFACT": 1_000_000, "FUNCTIONS": 256, "INSTRUCTIONS": 100_000, "STACK": 256,
+                "SLOTS": 1024, "RETAINED_CELLS": 1_000_000, "FRAMES": 64, "DIAGNOSTICS": 65536,
+                "LIVE": 32 << 20, "FUEL": 100_000_000, "WORK": 32 << 30}
+    if reference != expected or limits != dict(expected, FUEL=250_000_000, WORK=256 << 30):
+        raise ValueError("primitive budget changed")
+    return {"python": reference, "c99": limits, "different": sorted(
+        name for name in reference if reference[name] != limits[name]),
+        "scope": "declared defaults only, native fuel and byte-work metering pending"}
+
+
 def inventory(*, list_rust=False):
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT, timeout=30)
     paths = set(tracked.decode("utf-8").rstrip("\0").split("\0"))
@@ -317,6 +354,7 @@ def inventory(*, list_rust=False):
             cwd=ROOT, timeout=1200, text=True)
         listed = compare_rust(names, listing, os.name == "nt")
     return {"schema": "aether.stage0.migration/v1", "counts": counts, "sha256": hashes,
+            "primitive_limits": primitive_limits(c_source),
             "environment_sites": environment_sites(rust, c_source),
             "stage_zero": stage, "rust_accepted_wire": accepted, "primitive_wire": 11, "schema_tags": schema,
             "rust_tests": names, "cargo_listed": listed, "python_test_functions": tests,

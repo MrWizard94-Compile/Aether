@@ -1318,3 +1318,105 @@ Use PreviewInventory.test_host_preview_and_rollback for a disposable real
 stage and recovery. It adds two fixture files, so expect two more entries
 than a clean preview. The source inventory does not attest installed
 content. Revert preview_sources, the count assertions and fixtures together.
+
+## I02 candidate contract and validation matrix · 19 December 2026
+
+This describes the observed closed primitive subset before adoption.
+The [joined observer](../../tools/stage0/migration_inventory.py) reports
+declared limits. Use the current migration readers and fixture suites to
+evaluate changes. This record grants no new execution authority.
+
+### Artifact and entry boundaries
+
+Use little-endian fields packed without padding. The 15-byte prefix is
+ASCII AETH, u8 version 11, u32 zero arena budget, two u16 zeros for record
+and shape counts, then u16 weave count. No extension inference or
+automatic conversion. The broader Rust compatibility reader supports
+versions 4 through 12. That range does not apply to the primitive reader.
+
+For each weave in order, read a u8 byte count and unique ASCII name
+matching `[a-z_][a-z0-9_]*`. Then read u8 arity, one u8 type and u8 mode
+per parameter, u8 result type, zero effect and kind bytes, u16 slot count,
+one u8 type and u8 mutability flag per slot, u32 code length and exactly
+that many bytes. Reject trailing data. Leading slots must match parameters.
+The four type tags in order from one are Text, Whole, Truth and Bytes.
+Modes one and two mean own and borrow. Flags are zero or one. There is
+no null value. Empty Text and Bytes are valid. Whole is a signed 64-bit
+two's complement integer. Checked arithmetic rejects overflow and division
+by zero, including the unrepresentable quotient of MIN divided by -1.
+Division truncates toward zero. The remainder follows the dividend's sign.
+
+Code offsets start at zero for each weave. Branches are absolute u32
+offsets to instruction starts within that weave. Calls address a zero-based
+u16 weave index and supply the exact u8 arity. The operation table in
+seed_inventory.py covers IDs 1 through 42. Text and Bytes literals have
+u32 byte lengths. Text requires strict UTF-8. Text indexing counts Unicode
+scalars and Bytes indexing counts octets. Both return -1 out of range.
+Slices clamp each end and never reverse. Unsigned narrow packing checks
+width. Pack64 preserves signed Whole bits.
+
+Require main with no parameters returning Whole. When present, compile,
+compile_bundle and compile_modules each take one borrowed Text and return
+Bytes. Require the selected entry and verified output. In the reference
+forge any diagnostics reject the result. Preserve diagnostic bytes as data.
+Do not treat guest prose as host status. Before use verify every weave,
+including those outside the selected call closure. Reject uninitialized
+or moved reads, repeated initialization, immutable revision, mismatched
+call types, inconsistent joins, unreachable code and missing yields.
+
+### Private checked x64 subset
+
+Internal calls push eight-byte operands in argument order. After the
+saved RBP, the last parameter is at RBP+16. Slot i is at RBP-8*(i+1).
+Local reservation rounds up to 16 bytes. Operand pushes can change stack
+alignment. Never call platform APIs with the guest stack convention.
+Windows shims reserve shadow space and align the stack at API calls.
+RBP and the return stack are restored on normal return. RAX carries the
+value. Volatile scratch registers are private to the emitter. R12 denotes
+verifier input, R13 the exclusive arena end, R14 the cursor and R15 the
+unwind stack. The process entry exits after transport. It is unsuitable
+as a foreign exported function with general callee-save obligations.
+
+Bytes handles point to an unaligned u32 length followed by immutable
+payload. Borrowed inputs remain live for the call. Checked frames rewind
+local storage on return and preserve escaping flat results. A fault unwinds
+to the saved wrapper stack with carry set. Normal wrapper return clears
+carry. AER1 transports signed Whole and a separate status. AEV1 uses the
+distinct verifier statuses above. Both require exactly 16 bytes. Never
+use the legacy exit code as a full-width result. No native Text ABI,
+general recursive stack enforcement or unified host fault packet is
+approved here.
+
+### Declared limits and evidence
+
+| Resource | Python | C99 |
+| --- | ---: | ---: |
+| Artifact bytes | 1,000,000 | 1,000,000 |
+| Weaves | 256 | 256 |
+| Encoded instructions | 100,000 | 100,000 |
+| Slots per weave | 1,024 | 1,024 |
+| Operand depth | 256 | 256 |
+| Retained stack cells per weave | 1,000,000 | 1,000,000 |
+| Live call frames | 64 | 64 |
+| Diagnostics bytes | 65,536 | 65,536 |
+| Charged live bytes | 33,554,432 | 33,554,432 |
+| Instruction fuel | 100,000,000 | 250,000,000 |
+| Byte work | 32 GiB | 256 GiB |
+
+The Python loop spends fuel per executed instruction and accounts for
+live stack, locals and output. Byte work depends on the operation and
+encoding. Declared defaults do not establish identical dynamic charges.
+The native verifier has a separate scratch ceiling and lacks equivalent
+fuel and byte-work metering. Keep I02 open until those discrepancies and
+the complete failure contract have independent evidence.
+
+| Boundary | Current check | Outstanding evidence |
+| --- | --- | --- |
+| Wire, signatures and joins | SeedInventory, StageZero, C99VmTests.test_aether_primitive_reader | Independent standalone corpus on both hosts |
+| Compiler entries and rejection | SeedWorkloads and fixed-point tests | Standalone native forge and exact error packets |
+| Whole values, faults and frame lifetime | C99VmTests.test_native_whole_report_transport | Complete checked operation and resource parity |
+| Limits | MigrationInventory.test_alternate_dispatch_drift and actual seed bisection | Deterministic work and live charging across hosts |
+| Binary stdin | Pinned reader on both emitted formats | Interrupted transport and complete host adapter matrix |
+
+To roll back this observation, revert the budget comparison and its
+tests together. No compiler or interpreter limit was changed.

@@ -72,6 +72,7 @@ class MigrationInventory(unittest.TestCase):
             "projects": 46, "test_unit_references": 19, "direct_ci": 23, "ci_helpers": 56,
             "other_helpers": 17, "preview_required": 32, "preview_sources": 3284, "preview_support": 131,
         })
+        self.assertEqual(report["primitive_limits"]["different"], ["FUEL", "WORK"])
         assets = report["preview_inputs"]
         self.assertEqual(assets["trees"], {"docs": 3154, "examples": 61, "schemas": 25, "seed": 2, "stdlib": 39})
         self.assertEqual(assets["source_sha256"]["seed/aether_seed.aeth"], report["seed"]["scan"]["sha256"])
@@ -134,6 +135,13 @@ class MigrationInventory(unittest.TestCase):
 
     def test_alternate_dispatch_drift(self):
         source = (ROOT / "runtime/aether_vm.c").read_text(encoding="utf-8")
+        for change, reason in (
+                (source.replace("MAX_STACK 256u", "MAX_STACK 255u"), "budget changed"),
+                (source.replace("MAX_STACK 256u", "MAX_STACK 0256u"), "limit expression"),
+                (source + "\n#define MAX_FRAMES 64u\n", "ambiguous C99 limit"),
+                (source.replace("MAX_STACK 256u", "MAX_STACK (128u + 128u)"), "limit expression")):
+            with self.assertRaisesRegex(ValueError, reason):
+                migration_inventory.primitive_limits(change)
         parser = migration_inventory.aether_zero.build_parser()
         with self.assertRaisesRegex(ValueError, "C99 dispatch"):
             migration_inventory.stage_zero(parser, source.replace('strcmp(cmd, "forge")', 'strcmp(cmd, "other")'))
