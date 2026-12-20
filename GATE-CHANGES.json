@@ -27,6 +27,33 @@
       "reason": "Renamed the existing missing-sibling skip message and Node assertion text only. Required mode still fails on a missing checkout. Added explicit and legacy checkout controls.",
       "evidence": "Compare c98ddaf to fc476d7. Local suite passed six tests with AETHER_REQUIRE_SIBLING_PARITY=1, including live TypeScript parity. CI 50087535097.",
       "approved_by": "Human Director authorized the full CMSP rename. No gate relaxation authorized or applied."
+    },
+    {
+      "path": "tools/stage0/test_c99_vm.py",
+      "kinds": [
+        "assertion-removed"
+      ],
+      "reason": "The deterministic scratch threshold assertion is retained with the improved exact adjacent boundary 7,275,329/7,275,330 bytes instead of 8,880,653/8,880,654 after the typed reader and indexed interpreter changes. This is a remeasurement of the same binary search witness, not a relaxation of its exactness or a change to malformed input rejection.",
+      "evidence": "Candidate chain f12387c..3aba48a: independence plan documents the 7,275,330-byte result, extended-vm 2ef6357 Windows full native C99 suite ran 20 tests OK, native 17-tool driver regeneration ran all three generations. A fresh full exact staging matrix must qualify the new pin on both OSes.",
+      "approved_by": "WPAI Human Director, 2026-12-20 22:07 UTC: Approve records, pin update and staging push."
+    },
+    {
+      "path": "tools/stage0/test_stage0.py",
+      "kinds": [
+        "assertion-removed"
+      ],
+      "reason": "The reader product/bootstrap artifact equality, independent pinned SHA and expected Whole 42 with empty spoken output checks are retained in a subtest loop. It adds a VM row with VM_SHA256 and expected Whole 0; both source assertions run separately. No former reader acceptance condition was removed.",
+      "evidence": "Compare f12387c..3aba48a test_primitive_reader_product_parity; candidate Windows driver-full log ran 98 tests OK including the reader/VM parity test. Fresh staging required.",
+      "approved_by": "WPAI Human Director, 2026-12-20 22:07 UTC: Approve records, pin update and staging push."
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "kinds": [
+        "gate-line-removed"
+      ],
+      "reason": "Refresh the accepted Constitution checkout ref from v7.18.0 0b9c52e to v7.19.0 6c4995c with the matching exact gate pin; verification command, CI matrix, backends and acceptance criteria unchanged.",
+      "evidence": "Canonical main run 50522125328 succeeded; frozen 26-file checkout at 6c4995c verified byte-exact. check-frozen-load.py SHA-256 unchanged: 27df6e6520cf14bf6bcf708ff9784507d8433ccdaad03a4c72229c0871ad79cc. Fresh full staging verification required.",
+      "approved_by": "WPAI Human Director, 2026-12-20 22:07 UTC: Approve records, pin update and staging push."
     }
   ]
 }
