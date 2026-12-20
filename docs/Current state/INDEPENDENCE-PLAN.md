@@ -1440,3 +1440,23 @@ seed checker still reports 27,204 instructions with the same scratch
 boundary. This covers the opt-in checked subset. Legacy entry paths
 remain unmetered. Revert the frame and instruction guards, relocation
 changes, tests and inventory qualification together.
+
+## Checked native byte work · 19 December 2026
+
+After pushing the verifier input pointer the checked entry reuses R12
+for the remaining byte work, initially 32 GiB. R11 holds each debit.
+Unsigned underflow faults before a copy or comparison. Charge the minimum
+operand length for Bytes equality, twice the output length for fuse and
+poke operations, and the output length for append and slice. Frame
+rewind restores no work. These are logical charges. Physical copies and
+the charged live set still require separate evidence.
+
+The migration-only limited entry now takes u32 scratch capacity, u64 work
+and the trusted reader bytes in that order. Reject either limit above the
+default. Production AEV1 stdin and result layouts are unchanged. On the
+seed, the reference observer charged 36,370,937 units. The native checker
+succeeded at that value and faulted one unit below. The transport test
+compares both probe fields with ordinary output and rejects every other
+byte change. Sixteen legacy images across the eight program fixtures
+matched a0090c3 byte for byte on Windows. Restore the emitter, test and
+limited entry layout together if rolling back.

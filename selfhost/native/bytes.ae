@@ -3,7 +3,7 @@ world aether_native_bytes
 # Private x64 ABI. The wrapper owns a 128 KiB monotonic arena for one
 # invocation. Probe each stack page for Windows. R15 saves the original
 # return slot and R14 advances from the low end toward that slot.
-export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Truth] -> Bytes:
+export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Truth, work: Whole] -> Bytes:
   bind mutable probe <- bytes "4989e74d89fdb9200000004881ec00100000c6042400e2f34989e6fc"
   choose verifier:
     # R12 points to the input Bytes. R14 and R13 bound private scratch.
@@ -11,8 +11,14 @@ export weave entry [offset: Whole, target: Whole, verifier: Truth, checked: Trut
     revise probe <- bytes "4989e74154fc"
   # Per invocation, R9D is available frames, R10D shared instructions.
   bind limits <- bytes "41b94000000041ba00e1f505"
+  # The verifier input pointer is already on the stack. R12 now holds
+  # the remaining byte-work budget for the duration of the guest call.
+  bind set_work <- bytes "49bc"
+  bind budget <- pack64 work
   choose checked:
     revise probe <- fuse borrow probe borrow limits
+    revise probe <- fuse borrow probe borrow set_work
+    revise probe <- fuse borrow probe borrow budget
   bind n <- extent borrow probe
   bind next <- sum offset n
   bind after <- sum next 5
@@ -49,9 +55,34 @@ export weave literal [borrow data: Bytes] -> Bytes:
   bind code <- fuse borrow prefix borrow skip
   yield fuse borrow code borrow data
 
-export weave equal [] -> Bytes:
+# R11 is the cost. Unsigned underflow faults before the operation.
+weave debit [borrow code: Bytes] -> Bytes:
+  bind subtract <- bytes "4d29dc7309"
+  bind tail <- fuse borrow code borrow subtract
+  yield call guard borrow tail
+
+weave charged_size [borrow code: Bytes, twice: Truth, checked: Truth] -> Bytes:
+  bind mutable cost <- bytes "4989c3"
+  bind mutable out <- bytes ""
+  bind count <- extent borrow code
+  choose twice:
+    revise cost <- bytes "4c8d1c00"
+  choose checked:
+    revise out <- fuse borrow code borrow cost
+    revise out <- call debit borrow out
+  otherwise:
+    revise out <- slice borrow code 0 count
+  yield move out
+
+export weave equal [checked: Truth] -> Bytes:
   # Compare lengths first. Equal zero lengths preserve ZF across repe cmpsb.
-  yield bytes "5f5e8b0e3b0f750b488d7604488d7f04fcf3a60f94c0480fb6c050"
+  bind mutable args <- bytes "5f5e"
+  bind compare <- bytes "8b0e3b0f750b488d7604488d7f04fcf3a60f94c0480fb6c050"
+  # Charge the minimum length even on a mismatch.
+  choose checked:
+    revise args <- bytes "5f5e448b1e443b1f440f471f"
+    revise args <- call debit borrow args
+  yield fuse borrow args borrow compare
 
 weave check_width [width: Whole] -> Bytes:
   # RSI = handle, RBX = index. Reject negative and oversized indices
@@ -101,7 +132,7 @@ weave unpack_word [width: Whole] -> Bytes:
     revise read <- bytes "0fb7441e0450"
   yield fuse borrow code borrow read
 
-weave patch_word [width: Whole] -> Bytes:
+weave patch_word [width: Whole, checked_mode: Truth] -> Bytes:
   bind args <- bytes "5a5b5e"
   bind check <- call check_width width
   bind valid <- call check_value width
@@ -109,7 +140,8 @@ weave patch_word [width: Whole] -> Bytes:
   bind checked <- fuse borrow indexed borrow valid
   bind size <- bytes "8b06"
   bind ready <- fuse borrow checked borrow size
-  bind dst <- call reserve borrow ready
+  bind metered <- call charged_size borrow ready bright checked_mode
+  bind dst <- call reserve borrow metered
   bind copy <- bytes "4989f889c14883c604f3a4"
   bind body <- fuse borrow dst borrow copy
   bind mutable store <- bytes "41891418"
@@ -117,45 +149,48 @@ weave patch_word [width: Whole] -> Bytes:
     revise store <- bytes "41881418"
   yield fuse borrow body borrow store
 
-weave concatenate [] -> Bytes:
+weave concatenate [checked_mode: Truth] -> Bytes:
   # Keep both lengths in zero-extended registers across allocation.
   bind args <- bytes "5a5e8b0e448b024a8d0401"
-  bind dst <- call reserve borrow args
+  bind metered <- call charged_size borrow args bright checked_mode
+  bind dst <- call reserve borrow metered
   bind copy <- bytes "4883c604f3a4488d72044489c1f3a4"
   yield fuse borrow dst borrow copy
 
-weave extend_one [] -> Bytes:
+weave extend_one [checked_mode: Truth] -> Bytes:
   bind args <- bytes "5a5e"
   bind check <- call check_value 1
   bind checked <- fuse borrow args borrow check
   bind size <- bytes "8b0e488d4101"
   bind ready <- fuse borrow checked borrow size
-  bind dst <- call reserve borrow ready
+  bind metered <- call charged_size borrow ready dim checked_mode
+  bind dst <- call reserve borrow metered
   bind copy <- bytes "4883c604f3a48817"
   yield fuse borrow dst borrow copy
 
-weave subrange [] -> Bytes:
+weave subrange [checked_mode: Truth] -> Bytes:
   # Clamp signed start to [0,len], then end to [start,len].
   bind start <- bytes "5a5b5e8b0e31c04885db480f48d84839cb480f4fd9"
   bind stop <- bytes "4839da480f4cd34839ca480f4fd14889d04829d8"
   bind size <- fuse borrow start borrow stop
-  bind dst <- call reserve borrow size
+  bind metered <- call charged_size borrow size dim checked_mode
+  bind dst <- call reserve borrow metered
   bind copy <- bytes "488d741e044889c1f3a4"
   yield fuse borrow dst borrow copy
 
-export weave operation [op: Whole] -> Bytes:
+export weave operation [op: Whole, checked_mode: Truth] -> Bytes:
   bind mutable code <- bytes ""
   choose same op 27:
-    revise code <- call concatenate
+    revise code <- call concatenate checked_mode
   choose same op 28:
-    revise code <- call extend_one
+    revise code <- call extend_one checked_mode
   choose same op 29:
     revise code <- bytes "588b0050"
   choose same op 30:
     # Out-of-bounds octet returns -1, including negative indices.
     revise code <- bytes "5b5e8b0e48c7c0ffffffff4839cb73050fb6441e0450"
   choose same op 31:
-    revise code <- call subrange
+    revise code <- call subrange checked_mode
   choose same op 36:
     revise code <- call pack_word 2
   choose same op 37:
@@ -165,9 +200,9 @@ export weave operation [op: Whole] -> Bytes:
   choose same op 39:
     revise code <- call unpack_word 4
   choose same op 40:
-    revise code <- call patch_word 1
+    revise code <- call patch_word 1 checked_mode
   choose same op 41:
-    revise code <- call patch_word 4
+    revise code <- call patch_word 4 checked_mode
   choose same op 42:
     revise code <- call pack_word 8
   yield move code

@@ -14,7 +14,7 @@ weave slot_bytes [borrow aeth: Bytes, start: Whole, count: Whole, slot: Whole] -
   bind tag <- octet borrow aeth at_pos
   yield same tag 4
 
-weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth] -> Bytes:
+weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth, work: Whole] -> Bytes:
   bind tbl <- call rd.select_table borrow aeth verifier
   bind tbl_len <- extent borrow tbl
   bind empty <- bytes ""
@@ -163,7 +163,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth] -> Bytes:
                 revise fragment <- call raw.literal borrow data
                 revise mc <- fuse borrow mc borrow fragment
           choose less 26 op:
-            revise fragment <- call raw.operation op
+            revise fragment <- call raw.operation op checked
             revise size <- extent borrow fragment
             choose less 0 size:
               revise uses_bytes <- bright
@@ -229,7 +229,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth] -> Bytes:
             choose previous:
               revise handled <- bright
               revise bin_ok <- dim
-              revise fragment <- call raw.equal
+              revise fragment <- call raw.equal checked
               revise mc <- fuse borrow mc borrow fragment
           choose bin_ok:
             revise handled <- bright
@@ -384,7 +384,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth] -> Bytes:
     revise main_off <- unpack32 borrow weave_offs m4
     choose uses_bytes:
       revise mc_len <- extent borrow mc
-      revise fragment <- call raw.entry mc_len main_off verifier checked
+      revise fragment <- call raw.entry mc_len main_off verifier checked work
       revise mc <- fuse borrow mc borrow fragment
       revise main_off <- mc_len
     revise h_main <- pack32 main_off
@@ -392,10 +392,10 @@ weave lower [borrow aeth: Bytes, checked: Truth, verifier: Truth] -> Bytes:
   yield move res
 
 export weave compile_to_x86_64 [borrow aeth: Bytes] -> Bytes:
-  yield call lower borrow aeth dim dim
+  yield call lower borrow aeth dim dim 0
 
 export weave compile_checked [borrow aeth: Bytes] -> Bytes:
-  yield call lower borrow aeth bright dim
+  yield call lower borrow aeth bright dim 34359738368
 
-export weave lower_verifier [borrow aeth: Bytes] -> Bytes:
-  yield call lower borrow aeth bright bright
+export weave lower_verifier [borrow aeth: Bytes, work: Whole] -> Bytes:
+  yield call lower borrow aeth bright bright work

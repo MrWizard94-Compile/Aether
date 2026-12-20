@@ -188,8 +188,10 @@ class C99VmTests(unittest.TestCase):
                 seed_bytes = SEED_PATH.read_bytes()
                 reader_bytes = reader.read_bytes()
 
-                def limited(limit, platform):
-                    request.write_bytes(uint(limit, 4) + reader_bytes)
+                byte_budget = 32 << 30
+
+                def limited(limit, platform, work=byte_budget):
+                    request.write_bytes(uint(limit, 4) + uint(work, 8) + reader_bytes)
                     return invoke("call", backend, "limited_" + platform, request)
 
                 for platform, original in (("linux", elf), ("windows", pe)):
@@ -197,12 +199,18 @@ class C99VmTests(unittest.TestCase):
                     self.assertEqual(limited(ceiling + 1, platform), b"")
                     self.assertEqual(limited(0xFFFFFFFF, platform), b"")
 
-                def fits(limit):
-                    image = limited(limit, "windows" if windows else "linux")
-                    setup = bytes.fromhex("4d8db424000010004d8dae")
-                    self.assertEqual(produced.count(setup), 1)
-                    offset = produced.index(setup) + len(setup)
-                    self.assertEqual(image, produced[:offset] + uint(limit, 4) + produced[offset + 4:])
+                    self.assertEqual(limited(ceiling, platform, byte_budget + 1), b"")
+                    self.assertEqual(limited(ceiling, platform, (1 << 64) - 1), b"")
+
+                def fits(limit, work=byte_budget):
+                    image = limited(limit, "windows" if windows else "linux", work)
+                    expected = produced
+                    for setup, value, width in ((bytes.fromhex("4d8db424000010004d8dae"), limit, 4),
+                                                (bytes.fromhex("41ba00e1f50549bc"), work, 8)):
+                        self.assertEqual(produced.count(setup), 1)
+                        offset = produced.index(setup) + len(setup)
+                        expected = expected[:offset] + uint(value, width) + expected[offset + width:]
+                    self.assertEqual(image, expected)
                     probe_image.write_bytes(image)
                     probe_image.chmod(0o700)
                     proc = subprocess.run([str(probe_image)], input=seed_bytes, capture_output=True,
@@ -288,6 +296,10 @@ class C99VmTests(unittest.TestCase):
                     typed(path.read_bytes(), True, probe)
                     if probe:
                         print("Seed verifier workload", probe.result, flush=True)
+                        if checker is not None:
+                            work = probe.result["charged_work"]
+                            self.assertTrue(fits(ceiling, work))
+                            self.assertFalse(fits(ceiling, work - 1))
                         self.assertLess(probe.result["logical_result_bytes"], 50_000_000)
                         self.assertLess(probe.result["charged_work"], 80_000_000)
                         self.assertLess(probe.result["peak_unique_payload"], 500_000)

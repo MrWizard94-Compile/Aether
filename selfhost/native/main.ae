@@ -85,8 +85,8 @@ export weave success_bytes [borrow packet: Bytes] -> Bytes:
   yield move value
 
 # Only lower a trusted checker with the borrowed Bytes -> Whole ABI.
-weave verifier_image [borrow aeth: Bytes, windows: Truth, capacity: Whole] -> Bytes:
-  bind lowered <- call x64.lower_verifier borrow aeth
+weave verifier_image [borrow aeth: Bytes, windows: Truth, capacity: Whole, work: Whole] -> Bytes:
+  bind lowered <- call x64.lower_verifier borrow aeth work
   bind size <- extent borrow lowered
   bind mutable out <- bytes ""
   bind mutable main_off <- 0
@@ -101,23 +101,32 @@ weave verifier_image [borrow aeth: Bytes, windows: Truth, capacity: Whole] -> By
   yield move out
 
 export weave verifier_windows [borrow aeth: Bytes] -> Bytes:
-  yield call verifier_image borrow aeth bright 33554432
+  yield call verifier_image borrow aeth bright 33554432 34359738368
 
 export weave verifier_linux [borrow aeth: Bytes] -> Bytes:
-  yield call verifier_image borrow aeth dim 33554432
+  yield call verifier_image borrow aeth dim 33554432 34359738368
 
 # Migration probes lower only the logical scratch ceiling. The physical
-# reservation stays fixed. Request layout is u32 capacity then reader.
+# reservation stays fixed. Request layout is u32 capacity, u64 byte work then reader.
 weave limited_image [borrow request: Bytes, windows: Truth] -> Bytes:
   bind size <- extent borrow request
   bind mutable out <- bytes ""
   bind mutable capacity <- 0
   bind mutable reader <- bytes ""
-  choose less 4 size:
+  bind mutable low <- 0
+  bind mutable high <- 0
+  bind mutable work <- 0
+  choose less 12 size:
     revise capacity <- unpack32 borrow request 0
     choose less capacity 33554433:
-      revise reader <- slice borrow request 4 size
-      revise out <- call verifier_image borrow reader windows capacity
+      revise low <- unpack32 borrow request 4
+      revise high <- unpack32 borrow request 8
+      choose less high 9:
+        revise work <- product high 4294967296
+        revise work <- sum work low
+        choose less work 34359738369:
+          revise reader <- slice borrow request 12 size
+          revise out <- call verifier_image borrow reader windows capacity work
   yield move out
 
 export weave limited_windows [borrow request: Bytes] -> Bytes:
