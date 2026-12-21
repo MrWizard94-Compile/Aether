@@ -424,7 +424,30 @@ class C99VmTests(unittest.TestCase):
             # Aether-only input and output path. The independent C99 observer
             # builds and compares both the wire and complete application image.
             catalog_file = root / "exchange.aem"
-            catalog_file.write_bytes(build_project_catalog(ROOT / "exchange.project.json")[1])
+            _, expected, _, rows = build_project_catalog(ROOT / "exchange.project.json")
+            parts = [raw for _, role, _, raw in rows if role != "test"]
+            sources = b"".join(parts)
+            framer = root / ("exchange_catalog.exe" if windows else "exchange_catalog")
+            framing = run(compiler, (ROOT / "platforms/exchange/catalog.ae").read_bytes())
+            verified_program(framing)
+            framer.write_bytes(run(stream, framing))
+            framer.chmod(0o700)
+            for invalid in (b"", sources[:-1], sources.replace(b"\n", b"\r\n", 1),
+                            sources + b"world extra\n", b"".join(reversed(parts)),
+                            b"".join(parts[:-1]), sources + b"#" + b"x" * 16384 + b"\n",
+                            b"".join([parts[0], *parts])):
+                self.assertIn(b"Exchange catalog refused", run(framer, invalid, 65))
+            # Count Unicode scalars, preserve all bytes, recover after refusal.
+            from aether_zero import frame_modules_catalog
+            changed = [(p, role, src) for p, role, src, _ in rows if role != "test"]
+            path, role, source = changed[-1]
+            suffix = "# changed \U0001fa90\n"
+            changed[-1] = (path, role, source + suffix)
+            self.assertEqual(run(framer, sources + suffix.encode()),
+                             frame_modules_catalog(changed[0][0], changed))
+            catalog = run(framer, sources)
+            self.assertEqual(catalog, expected)
+            catalog_file.write_bytes(catalog)
             exchange_file = root / "exchange.aeth"
             subprocess.run([vm, "forge", SEED_PATH, catalog_file, exchange_file, "--modules"],
                            check=True, capture_output=True, timeout=180)

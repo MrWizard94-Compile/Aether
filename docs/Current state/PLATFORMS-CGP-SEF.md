@@ -225,3 +225,42 @@ The native test includes stale, duplicate, unsupported, malformed and
 cyclic requests, and verifies successful recovery. Keep prior trusted
 tools until verification passes. To roll back the application remove
 the new project from the inventory and restore the previous kit.
+
+## Rebuild exchange after source edits
+
+From the checkout root with the three trusted native tools in that directory, use a fresh working copy. Stop at each failure. Redirection can
+overwrite files. Verify compiler inputs and generated executables before
+running them. The catalog builder accepts the eleven UTF-8 source files
+in project order with LF endings, final LF and at most 16,384 Unicode
+scalars per unit. Reserve a line beginning with `world ` for each unit
+declaration. The builder checks the sequence and counts scalars. The
+compiler checks the program. Neither check authenticates source changes.
+
+Use Command Prompt on Windows.
+
+```bat
+compile.exe < platforms\exchange\catalog.ae > catalog.aeth
+emit_filter.exe < catalog.aeth > prep.exe
+copy /b platforms\exchange\main.ae+stdlib\text_ext.ae+stdlib\json_scan.ae+stdlib\json_canon.ae+stdlib\json.ae+stdlib\sha256.ae+stdlib\graph.ae+platforms\sef\contracts.ae+platforms\sef\policy.ae+platforms\sef\planner.ae+platforms\exchange\fields.ae units.txt
+prep.exe < units.txt > fresh.aem
+compile_modules.exe < fresh.aem > fresh.aeth
+emit_filter.exe < fresh.aeth > fresh.exe
+```
+
+Use a Linux shell on x86-64.
+
+```sh
+./compile < platforms/exchange/catalog.ae > catalog.aeth
+./emit_filter < catalog.aeth > prep
+cat platforms/exchange/main.ae stdlib/text_ext.ae stdlib/json_scan.ae stdlib/json_canon.ae stdlib/json.ae stdlib/sha256.ae stdlib/graph.ae platforms/sef/contracts.ae platforms/sef/policy.ae platforms/sef/planner.ae platforms/exchange/fields.ae > units.txt
+./prep < units.txt > fresh.aem
+./compile_modules < fresh.aem > fresh.aeth
+./emit_filter < fresh.aeth > fresh
+```
+
+Before changing any source, reproduce the original build and compare
+the complete catalog, bytecode and native image. After editing a unit,
+repeat from the concatenation step and check the intended behavior.
+Keep the previous verified application for recovery. Changes to project
+membership also require updating the fixed path and world mapping in
+the catalog builder. It has no filesystem access or manifest discovery.

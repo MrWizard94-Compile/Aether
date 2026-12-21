@@ -1,0 +1,101 @@
+world exchange_catalog
+
+# The input is the exact production source sequence from exchange.project.json.
+# A world declaration in column one is reserved as a unit boundary. Paths
+# and roles are fixed here. The module compiler still checks source semantics.
+weave filter [borrow raw: Bytes] -> Bytes:
+  bind source <- decode borrow raw
+  bind n <- measure borrow source
+  bind mutable pos <- 0
+  bind mutable i <- 0
+  bind mutable valid <- less 0 n
+  bind mutable line <- 0
+  bind mutable end <- 0
+  bind mutable size <- 0
+  bind mutable actual <- ""
+  bind mutable expected <- ""
+  bind mutable meta <- ""
+  bind mutable count <- ""
+  bind mutable matched <- dim
+  bind mutable header <- "aether.seed-modules/v1\nentry platforms/exchange/main.ae\npackages 0\nunits 11\n"
+  bind mutable output <- bytes ""
+  bind cr <- seek borrow source "\r" 0
+  revise matched <- less cr 0
+  choose not matched:
+    revise valid <- dim
+  bind last <- difference n 1
+  bind mutable lf <- 0
+  choose valid:
+    revise lf <- glyph borrow source last
+    revise matched <- same lf 10
+    choose not matched:
+      revise valid <- dim
+  while less i 11:
+    choose same i 0:
+      revise expected <- "world exchange"
+      revise meta <- "unit platforms/exchange/main.ae main "
+    choose same i 1:
+      revise expected <- "world text_ext_lib"
+      revise meta <- "unit stdlib/text_ext.ae lib "
+    choose same i 2:
+      revise expected <- "world json_scan"
+      revise meta <- "unit stdlib/json_scan.ae lib "
+    choose same i 3:
+      revise expected <- "world json_canon"
+      revise meta <- "unit stdlib/json_canon.ae lib "
+    choose same i 4:
+      revise expected <- "world json_lib"
+      revise meta <- "unit stdlib/json.ae lib "
+    choose same i 5:
+      revise expected <- "world sha256_lib"
+      revise meta <- "unit stdlib/sha256.ae lib "
+    choose same i 6:
+      revise expected <- "world graph_lib"
+      revise meta <- "unit stdlib/graph.ae lib "
+    choose same i 7:
+      revise expected <- "world sef_contracts"
+      revise meta <- "unit platforms/sef/contracts.ae lib "
+    choose same i 8:
+      revise expected <- "world sef_policy"
+      revise meta <- "unit platforms/sef/policy.ae lib "
+    choose same i 9:
+      revise expected <- "world sef_planner"
+      revise meta <- "unit platforms/sef/planner.ae lib "
+    choose same i 10:
+      revise expected <- "world bridge_fields"
+      revise meta <- "unit platforms/exchange/fields.ae lib "
+    revise line <- seek borrow source "\n" pos
+    choose less line 0:
+      revise valid <- dim
+      revise line <- pos
+    revise actual <- cut borrow source pos line
+    revise matched <- same borrow actual borrow expected
+    choose not matched:
+      revise valid <- dim
+    revise end <- seek borrow source "\nworld " pos
+    choose less end 0:
+      revise end <- n
+    otherwise:
+      revise end <- sum end 1
+    revise size <- difference end pos
+    choose less 16384 size:
+      revise valid <- dim
+    revise count <- render size
+    revise header <- join borrow header borrow meta
+    revise header <- join borrow header borrow count
+    revise header <- join borrow header "\n"
+    revise pos <- end
+    revise i <- sum i 1
+  revise matched <- same pos n
+  choose not matched:
+    revise valid <- dim
+  choose valid:
+    revise header <- join borrow header "source\n"
+    revise header <- join borrow header borrow source
+    revise output <- encode borrow header
+  otherwise:
+    speak "Exchange catalog refused: check source order, unit size and LF endings"
+  yield move output
+
+weave main [] -> Whole:
+  yield 0
