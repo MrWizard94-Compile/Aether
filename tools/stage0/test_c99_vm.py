@@ -487,9 +487,9 @@ class C99VmTests(unittest.TestCase):
             # Count Unicode scalars, preserve all bytes, recover after refusal.
             from aether_zero import frame_modules_catalog
             changed = [(p, role, src) for p, role, src, _ in rows if role != "test"]
-            path, role, source = changed[-1]
+            path, role, last_unit = changed[-1]
             suffix = "# changed \U0001fa90\n"
-            changed[-1] = (path, role, source + suffix)
+            changed[-1] = (path, role, last_unit + suffix)
             self.assertEqual(run(framer, sources + suffix.encode()),
                              frame_modules_catalog(changed[0][0], changed))
             catalog = run(framer, sources)
