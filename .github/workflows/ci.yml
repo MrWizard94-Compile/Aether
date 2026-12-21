@@ -195,6 +195,10 @@ jobs:
 
       - name: Build and verify zero-dependency C99 native AETH-v11 VM and pure-Aether x86-64 compiler
         id: c99-native
+        env:
+          AETHER_REQUIRE_NATIVE_PEERS: "1"
+          AETHER_SEF_CHECKOUT: ${{ github.workspace }}/.ci-siblings/WPAI-Shared-Execution-Framework
+          AETHER_CMSP_CHECKOUT: ${{ github.workspace }}/.ci-siblings/Composable-Modularized-Software-Platform
         shell: pwsh
         run: |
           if ($IsWindows) {

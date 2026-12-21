@@ -56,6 +56,53 @@ def check_exchange(case, run, app):
             "steps": [last, first], "output_step_id": "last"}
     result = wire(dict(plan, steps=[first, last]))
     case.assertEqual(run(app, wire(plan)), result)
+    if os.environ.get("AETHER_REQUIRE_NATIVE_PEERS") == "1":
+        # Only independent test observers receive peer paths. The application
+        # continues to run in the isolated directory with an empty tool path.
+        cmsp = Path(os.environ["AETHER_CMSP_CHECKOUT"]).resolve(strict=True)
+        sef = Path(os.environ["AETHER_SEF_CHECKOUT"]).resolve(strict=True) / "work/wpai-exec"
+        probe = """
+import { readFileSync } from "node:fs";
+import { validateProfile } from "./src/foundations/profile.ts";
+import { computeProjectProfileDigest } from "./src/packages/project-lock.ts";
+const checked = validateProfile(JSON.parse(readFileSync(0, "utf8")));
+if (!checked.ok) throw new Error("CMSP refused native profile");
+console.log(JSON.stringify([checked.profile, computeProjectProfileDigest(checked.profile)]));
+"""
+        for name in ("drill", "lantern", "moor", "scene"):
+            original = (cmsp / "profiles" / (name + ".json")).read_bytes()
+            expected = json.loads(original)
+            pin = expected["modules"][0]
+            edit = wire({"profile": expected, "moduleId": pin["moduleId"],
+                         "from": pin["version"], "to": "2.0.0"})
+            for request in (original, edit):
+                if request == edit:
+                    pin["version"] = "2.0.0"
+                sent = run(app, request)
+                received = subprocess.check_output(
+                    ["node", "--experimental-strip-types", "--input-type=module", "-e", probe],
+                    cwd=cmsp, input=sent, timeout=60)
+                actual, digest = json.loads(received)
+                case.assertEqual(actual, expected)
+                case.assertEqual(run(app, wire({"digest": actual})), (digest + "\n").encode())
+
+        read_plan = """
+import json, sys
+from declarative_plans import parse_declarative_plan_definition
+plan, controls = parse_declarative_plan_definition(sys.stdin.buffer.read())
+print(json.dumps([plan.workflow_id, plan.output_step_id, sorted(s.step_id for s in plan.steps), controls]))
+"""
+        diamond = dict(plan, steps=[dict(last, depends_on=["left", "right"]),
+                                    dict(last, step_id="left"), dict(last, step_id="right"), first])
+        incoming = wire(diamond)
+        returned = run(app, incoming)
+        case.assertEqual(returned, wire(dict(diamond, steps=[first, *diamond["steps"][1:3],
+                                                            diamond["steps"][0]])))
+        for data in (incoming, returned):
+            parsed = subprocess.check_output([sys.executable, "-B", "-c", read_plan],
+                                             cwd=sef, input=data, timeout=60)
+            case.assertEqual(json.loads(parsed), [plan["plan_id"], "last", ["first", "last", "left", "right"], []])
+        case.assertEqual(run(app, returned), returned)
     for invalid in (
         dict(profile, modules=profile["modules"] * 2), dict(profile, command="x"),
         dict(patch, profile=updated), dict(patch, to="latest"), dict(plan, description=23),

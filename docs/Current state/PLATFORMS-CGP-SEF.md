@@ -264,3 +264,14 @@ repeat from the concatenation step and check the intended behavior.
 Keep the previous verified application for recovery. Changes to project
 membership also require updating the fixed path and world mapping in
 the catalog builder. It has no filesystem access or manifest discovery.
+
+## Native peer regression checks
+
+The CI native compiler step sets AETHER_REQUIRE_NATIVE_PEERS=1 and
+points AETHER_CMSP_CHECKOUT and AETHER_SEF_CHECKOUT at the two pinned
+checkouts. With those variables set, test_c99_vm.py requires both
+independent readers. It returns original and edited profiles for drill,
+lantern, moor and scene to CMSP, compares digests, and checks the
+four-step diamond before and after ordering with SEF. Missing peers
+fail this mode. Leave these variables unset for standalone builds.
+The application itself receives only document bytes on standard input.
