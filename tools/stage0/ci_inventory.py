@@ -12,7 +12,7 @@ import preview_inventory as preview
 
 ROOT = preview.ROOT
 WORKFLOW = ".github/workflows/ci.yml"
-PIN = "53c3a498d229f668d2f9fcdd501659c2e47b7b9b9ca7bcc15c567f2acf834f76"
+PIN = "29782a598982746b2367c45a20b6cb8a5bc85027ae9e2d2c6ebf203ae4c525a1"
 DIRECT = {
     "tools/check-constitution.py", "tools/examples-smoke.py", "tools/test-constitution-gate.py",
     "tools/stage0/test_stage0.py", "tools/preregister-authorability.py",
@@ -29,7 +29,7 @@ DIRECT = {
 }
 ENV = {"CARGO_TERM_COLOR", "WPAI_CONSTITUTION_ROOT", "AETHER_REQUIRE_SIBLING_PARITY",
        "AETHER_SEF_CHECKOUT", "AETHER_CMSP_CHECKOUT", "AETHER_STAGE0_REFERENCE",
-       "AETHER_STAGE0_FIXED_POINT", "RUNNER_TEMP"}
+       "AETHER_STAGE0_FIXED_POINT", "AETHER_REQUIRE_NATIVE_PEERS", "RUNNER_TEMP"}
 INDIRECT_ENV = {"SystemRoot", "AETHER_CGP_CHECKOUT"}
 SUFFIXES = {".py", ".pyw", ".ps1", ".psm1", ".cmd", ".bat", ".sh", ".bash", ".js",
             ".mjs", ".cjs", ".ts", ".rs", ".c", ".cpp", ".exe", ".dll", ".so", ".wasm"}

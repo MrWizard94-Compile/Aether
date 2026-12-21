@@ -311,6 +311,7 @@ class CiInventory(unittest.TestCase):
         for before, after, reason in (
             ("tools/examples-smoke.py", "tools/recovery.py", "entry points"),
             ("AETHER_REQUIRE_SIBLING_PARITY:", "AETHER_UNKNOWN:", "environment"),
+            ('AETHER_REQUIRE_NATIVE_PEERS: "1"', 'AETHER_REQUIRE_NATIVE_PEERS: "0"', "workflow changed"),
             ("node-version: 22", "node-version: 21", "workflow changed"),
             ("finally {", "finally {\n            python tools/recovery.py", "entry points"),
         ):
