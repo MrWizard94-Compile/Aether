@@ -39,3 +39,90 @@ Aether rebuilds and advances core control planes of `WPAI-Shared-Execution-Frame
 ## CMSP checkout compatibility
 
 Use AETHER_CMSP_CHECKOUT for an explicit local baseline. AETHER_CGP_CHECKOUT is accepted for existing callers. Conflicting paths fail before comparison. With neither set, look for Composable-Modularized-Software-Platform beside Aether, then the historical checkout. CI retains the same reference revision. The cgp project paths, guest names and binary digest prefixes remain wire-compatible with that revision. Reverting the checkout change requires the previous sibling name.
+
+## Exchange a document with CMSP or SEF
+
+Use the optional Stage-0 adapter from an Aether checkout. The adapter
+runs the bundled Aether modules using Python. Neither sibling checkout,
+Node, Cargo nor a live service is required. The first invocation can
+take several minutes while Aether builds the local module cache.
+The standalone native driver does not yet expose these two requests.
+
+Use UTF-8 JSON without a BOM, at most 16,384 bytes and depth 14.
+Run from Command Prompt or a POSIX shell. Use fresh output paths because
+the shell can truncate a file before the program starts. Check for exit
+zero before consuming stdout. The returned JSON document goes to stdout.
+A separate aether.exchange/v1 receipt on stderr identifies the kind
+and SHA-256 of the exact input and output bytes, including the output
+line break. These hashes support comparison and do not authenticate a
+sender. Malformed or unsupported input exits 65 with no stdout.
+
+### CMSP profile in both directions
+
+Save the following as profile.json or use a CMSP profile with exact
+three-part numeric versions. Use 1 to 64 distinct module IDs. Module
+order is significant. Each numeric component is at most nine digits.
+The adapter accepts the profile ID, display name, optional description
+and exact module pins. It rejects unknown fields.
+
+```json
+{
+  "profileId": "org.cgp.example",
+  "name": "Example",
+  "modules": [{"moduleId": "org.cgp.example-core", "version": "1.0.0"}]
+}
+```
+
+```sh
+python -B tools/stage0/vision_demo.py --exchange cmsp < profile.json > checked.json 2> profile-receipt.json
+python -B tools/stage0/vision_demo.py --exchange cmsp --pin org.cgp.example-core 1.0.0 1.1.0 < checked.json > updated.json 2> update-receipt.json
+```
+
+Use CMSP validateProfile on the returned document and compare
+computeProjectProfileDigest with profile_digest. An explicit pin change
+requires a matching module and old version. The receipt includes
+original_profile_digest. The command never installs modules, changes a
+lock or claims the new version is available.
+
+### SEF plan in both directions
+
+Save this supported read-only plan as plan.json. Supply one target,
+only evidence.project, closed empty input and output schemas and
+1 to 32 distinct repo.health steps at 1.0.0 with empty inputs and
+explicit dependency lists. Output must name a declared step.
+
+```json
+{
+  "schema": "wpai.declarative_plan.v1",
+  "plan_id": "example.audit",
+  "version": "1.0.0",
+  "description": "Plan interchange example",
+  "input_schema": {"type": "object", "properties": {}, "additionalProperties": false},
+  "output_schema": {"type": "object", "properties": {}, "additionalProperties": false},
+  "allowed_targets": ["trackforge"],
+  "requested_capabilities": ["evidence.project"],
+  "steps": [
+    {"step_id": "second", "operation_id": "repo.health", "operation_version": "1.0.0", "inputs": {}, "depends_on": ["first"]},
+    {"step_id": "first", "operation_id": "repo.health", "operation_version": "1.0.0", "inputs": {}, "depends_on": []}
+  ],
+  "output_step_id": "second"
+}
+```
+
+```sh
+python -B tools/stage0/vision_demo.py --exchange sef < plan.json > ordered.json 2> plan-receipt.json
+```
+
+Pass the ordered bytes to SEF parse_declarative_plan_definition.
+The returned order and the receipt's topological_order must both be
+first then second. Admission against an operation registry and live
+execution remain SEF decisions. The adapter does neither. It never
+accesses a named target or starts a provider.
+
+The two live parity tests return the generated documents to the original
+readers. They check the changed and unchanged CMSP profile digests and
+the dependency order and output step of the SEF diamond plan. Set
+AETHER_REQUIRE_SIBLING_PARITY=1 and both AETHER_CMSP_CHECKOUT and
+AETHER_SEF_CHECKOUT for those tests. Ordinary exchange needs none of
+these settings. To roll back, retain the original documents and revert
+the exchange adapter, its tests and this section together.

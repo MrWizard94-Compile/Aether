@@ -21,7 +21,7 @@ from cmsp_checkout import checkout
 from cgp_host import CgpAetherRuntime, CgpHostError
 from cgp_player import run_headless
 from forge_primitive import bounded_read, forge
-from vision_demo import run_vision_demo
+from vision_demo import exchange, run_vision_demo
 
 
 def canonical_ts_like_json(obj) -> str:
@@ -80,6 +80,26 @@ class CgpAetherTests(unittest.TestCase):
             b"CGP-PROJECT-PROFILE\0v1" + canonical_ts_like_json(ident).encode("utf-8")
         ).hexdigest()
         self.assertEqual(got, expected)
+
+        named = dict(profile, name="Gate Drill")
+        incoming = json.dumps(named).encode()
+        result = exchange("cmsp", incoming, self.runtime.base)
+        self.assertEqual(json.loads(result["wire"]), named)
+        self.assertEqual(result["receipt"]["profile_digest"], expected)
+        self.assertEqual(result["receipt"]["input_sha256"], sha256(incoming).hexdigest())
+        self.assertEqual(result["receipt"]["output_sha256"], sha256(result["wire"]).hexdigest())
+        self.assertEqual(exchange("cmsp", result["wire"], self.runtime.base)["wire"], result["wire"])
+        for wrong in (("org.cgp.missing", "1.0.0", "2.0.0"), ("org.cgp.drill-core", "2.0.0", "3.0.0"),
+                      ("org.cgp.drill-core", "1.0.0", "latest")):
+            with self.assertRaises(ValueError):
+                exchange("cmsp", incoming, self.runtime.base, pin=wrong)
+        for bad in (dict(named, modules=named["modules"] * 2), dict(named, command="x"),
+                    dict(named, modules=[{"moduleId": "org.cgp.mod", "version": "*"}])):
+            with self.assertRaises(ValueError):
+                exchange("cmsp", json.dumps(bad).encode(), self.runtime.base)
+        for raw in (b"{" + b'"name":"x",' + incoming[1:], b" " * 16385, bytes([255])):
+            with self.assertRaises(ValueError):
+                exchange("cmsp", raw, self.runtime.base)
 
         self.assertEqual(
             self.runtime.validate_manifest(
@@ -376,6 +396,35 @@ console.log(JSON.stringify({
         for name, ts_dig in ts_out["digests"].items():
             prof = json.loads((cgp_dir / "profiles" / name).read_text(encoding="utf-8"))
             self.assertEqual(self.runtime.compute_profile_digest(prof), ts_dig, name)
+
+            # Return the actual Aether output to the independent CMSP reader.
+            returned = exchange("cmsp", json.dumps(prof).encode(), self.runtime.base)
+            probe = """
+import { readFileSync } from "node:fs";
+import { validateProfile } from "./src/foundations/profile.ts";
+import { computeProjectProfileDigest } from "./src/packages/project-lock.ts";
+const checked = validateProfile(JSON.parse(readFileSync(0, "utf8")));
+if (!checked.ok) throw new Error("CMSP refused returned profile");
+console.log(JSON.stringify([checked.profile, computeProjectProfileDigest(checked.profile)]));
+"""
+            received = subprocess.run(
+                [node_exe, "--experimental-strip-types", "--input-type=module", "-e", probe],
+                cwd=cgp_dir, input=returned["wire"], check=True, capture_output=True, timeout=60)
+            self.assertEqual(json.loads(received.stdout), [prof, ts_dig])
+            self.assertEqual(returned["receipt"]["profile_digest"], ts_dig)
+
+            if name == "drill.json":
+                first = prof["modules"][0]
+                edited = exchange("cmsp", returned["wire"], self.runtime.base,
+                                  pin=(first["moduleId"], first["version"], "2.0.0"))
+                checked = subprocess.run(
+                    [node_exe, "--experimental-strip-types", "--input-type=module", "-e", probe],
+                    cwd=cgp_dir, input=edited["wire"], check=True, capture_output=True, timeout=60)
+                expected = json.loads(returned["wire"])
+                expected["modules"][0]["version"] = "2.0.0"
+                self.assertEqual(json.loads(checked.stdout), [expected, edited["receipt"]["profile_digest"]])
+                self.assertEqual(edited["receipt"]["original_profile_digest"], ts_dig)
+                self.assertNotEqual(edited["receipt"]["profile_digest"], ts_dig)
 
         self.assertEqual(ts_out["slotKinds"], ["singleton", "registry", "pipeline", "subscriber", "service", "policy"])
         self.assertTrue(ts_out["modChecks"]["valid"])

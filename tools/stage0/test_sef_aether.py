@@ -17,6 +17,7 @@ if str(HERE) not in sys.path:
 
 from aether_zero import ROOT, SEED_PATH
 from forge_primitive import bounded_read, forge
+from vision_demo import exchange
 from sef_host import (
     EMPTY_SHA256,
     MAX_WRITE_ENVELOPE_BYTES,
@@ -131,6 +132,23 @@ class SefAetherTests(unittest.TestCase):
         self.assertEqual(res["status"], "VALIDATED")
         self.assertEqual(res["topological_order"], ["s1", "s2"])
         self.assertEqual(len(res["plan_digest"]), 64)
+
+        handoff = json.loads(valid_plan)
+        for field in ("input_schema", "output_schema"):
+            handoff[field].update(properties={}, additionalProperties=False)
+        handoff["requested_capabilities"] = ["evidence.project"]
+        for step in handoff["steps"]:
+            step["operation_id"] = "repo.health"
+        returned = exchange("sef", json.dumps(handoff).encode(), self.runtime)
+        self.assertEqual(returned["receipt"]["topological_order"], ["s1", "s2"])
+        self.assertEqual(json.loads(returned["wire"])["steps"], handoff["steps"][::-1])
+        self.assertEqual(exchange("sef", returned["wire"], self.runtime)["wire"], returned["wire"])
+        for bad in (dict(handoff, command="x"), dict(handoff, output_step_id="unknown"),
+                    dict(handoff, requested_capabilities=["file.write"]),
+                    dict(handoff, steps=handoff["steps"] * 2),
+                    dict(handoff, steps=[handoff["steps"][0], dict(handoff["steps"][1], depends_on=["s2"])])):
+            with self.assertRaises(ValueError):
+                exchange("sef", json.dumps(bad).encode(), self.runtime)
 
         cyclic = json.dumps(
             {
@@ -557,6 +575,14 @@ class SefAetherTests(unittest.TestCase):
             "output_step_id": "step_d",
         }
         py_dp.parse_declarative_plan_definition(good_plan)
+        incoming = json.dumps(good_plan).encode()
+        returned = exchange("sef", incoming, self.runtime)
+        peer, controls = py_dp.parse_declarative_plan_definition(returned["wire"])
+        self.assertEqual(controls, ())
+        self.assertEqual(peer.workflow_id, good_plan["plan_id"])
+        self.assertEqual([s.step_id for s in peer.steps], ["step_a", "step_b", "step_c", "step_d"])
+        self.assertEqual(peer.output_step_id, "step_d")
+        self.assertEqual(returned["receipt"]["output_sha256"], sha256(returned["wire"]).hexdigest())
         ae_good = self.runtime.compile_declarative_plan(json.dumps(good_plan))
         self.assertEqual(ae_good["status"], "VALIDATED")
         self.assertEqual(ae_good["topological_order"], ["step_a", "step_b", "step_c", "step_d"])
