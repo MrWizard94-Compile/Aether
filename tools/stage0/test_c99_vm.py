@@ -376,8 +376,23 @@ class C99VmTests(unittest.TestCase):
             self.assertEqual(run(driver, b"compile\nbad", 65), run(compiler, b"bad", 65))
             self.assertEqual(run(driver, b"compile\n\xff", 70), b"")
             self.assertEqual(run(driver, b"run\n" + simple(one + zero + b"\x19"), 70), b"")
+            # All eval routes use the embedded compiler. Keep the guest's
+            # diagnostic bytes after the result line and withhold them on faults.
+            eval_names = {2: b"eval", 3: b"eval_bundle", 4: b"eval_modules"}
+            message = "Hi \u03a9\U0001f600".encode()
+            prefix = b'eval\nworld standalone\n\nweave main [] -> Whole:\n  speak "' + message + b'"\n  yield '
+            for expression, result in ((b"0", 0), (b"difference 760 922", -162),
+                                       (b"9223372036854775807", 2**63 - 1),
+                                       (b"difference -9223372036854775807 1", -2**63)):
+                self.assertEqual(run(driver, prefix + expression + b"\n"),
+                                 f"AETHER RESULT {result}\n".encode() + message)
+            for fault in (b"quotient 1 0", b"sum 9223372036854775807 1"):
+                self.assertEqual(run(driver, prefix + fault + b"\n", 70), b"")
+            self.assertEqual(run(driver, b"eval\n\xff", 70), b"")
+            self.assertIn(b"AE-HOST-001", run(driver, b"eval_other\nbad", 65))
             for selector, direct in ((2, compiler), (3, bundle), (4, modules)):
                 diagnostic = run(direct, b"bad", 65)
+                self.assertEqual(run(driver, eval_names[selector] + b"\nbad", 65), diagnostic)
                 self.assertTrue(diagnostic)
                 self.assertEqual(run(forge_tool, forge_request(seed, selector, b"bad"), 65), diagnostic)
 
@@ -403,6 +418,8 @@ class C99VmTests(unittest.TestCase):
                     self.assertEqual(run(driver, command + b"\r\n" + data), interpreted)
                     self.assertEqual(run(driver, b"verify\n" + interpreted), run(checker, interpreted))
                     self.assertEqual(run(driver, b"run\n" + interpreted), run(tools["run"], interpreted))
+                    self.assertEqual(run(driver, eval_names[selector] + b"\r\n" + data),
+                                     f"AETHER RESULT {expected}\n".encode())
                     candidate = run(path, data)
                     self.assertEqual(candidate, ref.read_bytes())
                     functions, names, count = verified_program(candidate)

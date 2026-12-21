@@ -20,6 +20,10 @@ weave driver [borrow request: Bytes] -> Bytes:
   bind mutable reported <- dim
   bind mutable valid <- dim
   bind mutable fault <- dim
+  bind mutable evaluate <- dim
+  bind mutable answer <- 0
+  bind mutable digits <- ""
+  bind mutable line <- ""
   while reading:
     revise byte <- octet borrow request pos
     choose same byte 10:
@@ -51,6 +55,15 @@ weave driver [borrow request: Bytes] -> Bytes:
       revise op <- 3
     choose same borrow command "modules":
       revise op <- 4
+    choose same borrow command "eval":
+      revise op <- 2
+      revise evaluate <- bright
+    choose same borrow command "eval_bundle":
+      revise op <- 3
+      revise evaluate <- bright
+    choose same borrow command "eval_modules":
+      revise op <- 4
+      revise evaluate <- bright
     choose same borrow command "forge":
       revise op <- 6
     choose same op 6:
@@ -112,7 +125,22 @@ weave driver [borrow request: Bytes] -> Bytes:
           choose same byte 1:
             revise count <- call verify_primitive borrow part
             choose less 0 count:
-              revise out <- slice borrow part 0 length
+              choose evaluate:
+                revise packet <- call execute_verified borrow part
+                revise length <- extent borrow packet
+                choose less 19 length:
+                  revise part <- slice borrow packet 8 16
+                  revise answer <- call signed borrow part
+                  revise digits <- render answer
+                  revise line <- join "AETHER RESULT " borrow digits
+                  revise line <- join borrow line "\n"
+                  revise out <- encode borrow line
+                  revise part <- slice borrow packet 20 length
+                  revise out <- fuse borrow out borrow part
+                revise length <- extent borrow out
+                revise fault <- same length 0
+              otherwise:
+                revise out <- slice borrow part 0 length
   revise length <- extent borrow out
   choose same length 0:
     choose not reported:

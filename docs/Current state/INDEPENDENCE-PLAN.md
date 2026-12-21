@@ -1946,6 +1946,43 @@ Shell redirection can truncate an existing file before startup.
 | forge | Caller-selected forge packet described above | Verified primitive v11 AETH |
 | verify | Primitive v11 AETH | AEV1 count record |
 | run | Primitive v11 AETH | AEG1 result and diagnostic bytes |
+| eval | UTF-8 single source | UTF-8 result and program output |
+| eval_bundle | Seed bundle | UTF-8 result and program output |
+| eval_modules | Seed module catalog | UTF-8 result and program output |
+
+### See a result without decoding bytecode
+
+Save these lines as example.txt in UTF-8 without a BOM. Keep the final
+line break. The first line is a command for the driver.
+
+```text
+eval
+world copper
+
+weave main [] -> Whole:
+  speak "copper"
+  yield difference 760 922
+```
+
+Run `driver.exe < example.txt` in Command Prompt or
+`./driver < example.txt` in a Linux shell. Expect the following output.
+
+```text
+AETHER RESULT -162
+copper
+```
+
+Only the first line belongs to the driver. It ends with LF. The remaining
+bytes are the program's exact UTF-8 output, including any line breaks.
+The exit code reports whether the request succeeded. The Whole value can
+be negative or nonzero on success. The driver verifies the embedded
+compiler, compiles the source, verifies the artifact and interprets main
+in one request. It withholds output until execution succeeds. Compiler
+diagnostics go to stderr. An overflow or division by zero after speak
+produces no partial stdout. The shared host budget can stop a combined
+request sooner than separate compile and run processes.
+
+### Keep and verify the artifact
 
 For a first test save the following as input.txt with a final LF.
 
@@ -1997,7 +2034,7 @@ only. Always verify and compare the entire output against DRIVER_SHA256
 before passing selector 11 and the candidate to rebuild_host.
 
 The literal-source approach exceeded a 180-second native compile timeout.
-The smaller 56,466-byte source compiled to a 20,330-byte shell. Inserting
+The original smaller 56,466-byte source compiled to a 20,330-byte shell. Inserting
 the seed produced 134,082 bytes, identical to the independent literal
 build. The Windows 264,704-byte driver ran with an empty working directory
 and empty PATH. The Linux image passed structural inspection. Target
@@ -2005,3 +2042,13 @@ execution, clean-room reproduction, explicit file grants, atomic writes
 and full product compatibility remain separate gates. Restore the prior
 backend, entry table, selector bounds, inventory and pins together on
 rollback. Keep the earlier trusted tools until comparison succeeds.
+
+### Text result checks
+
+For eval, eval_bundle and eval_modules compare the complete result line
+with the verified Whole and the trailing bytes with the program output.
+Test both signed endpoints, zero, a negative result, supplementary
+Unicode, malformed source, invalid UTF-8 and a fault after speak. The
+updated driver artifact is 134,431 bytes. The previous command set and
+binary formats are unchanged. On rollback restore the driver fragment,
+inventory pin and regression cases together and rebuild the driver.

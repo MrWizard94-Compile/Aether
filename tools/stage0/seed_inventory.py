@@ -8,7 +8,7 @@ from aeth11 import OPS, TYPES, ProfileError, inspect
 from verify_primitive import SIGNATURES, verified_program
 
 ROOT = Path(__file__).resolve().parents[2]
-DRIVER_SHA256 = "182665b13eaca415a646da9dcf550cdafdea20f10af928fc5014af568bc43015"
+DRIVER_SHA256 = "78cac7bdc3ba3b2d9439d4189ae4e25049d2e366e1f1d852ce2d7f18833f8d8b"
 VM_SHA256 = "9bb5e2065eac0abbb1dabac6e71235948635ab570c6ff5c31711fdf338a042b1"
 READER_SHA256 = "01c5d6f01fa70035f05968d386b329bbf25fa032692d6a5ad7d4f7699358c6d8"
 CATALOG_SHA256 = "cb45b6cc513ebbcd5477c65d004b690cb324d9cb067e62c66f313c6677a8fb85"
@@ -79,7 +79,7 @@ def native_entries():
         ("forge", "u32 length, compiler AETH, entry byte, source", "verified AETH", "I07"),
         ("compose", "reader, VM and driver fragment", "driver source", "I11"),
         ("seal", "seed and compiled driver shell", "driver AETH candidate", "I11"),
-        ("driver", "command line and binary payload", "AEV1, AEG1 or verified AETH", "I10"),
+        ("driver", "command line and binary payload", "AEV1, AEG1, verified AETH or UTF-8 result", "I10"),
         ("run", "primitive AETH", "AEG1", "I07"),
         ("catalog", "ordered backend sources", "UTF-8 catalog", "I11"),
         ("rebuild_host", "selector and verified tool AETH", "native tool", "I11"),
