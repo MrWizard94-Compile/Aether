@@ -1949,6 +1949,9 @@ Shell redirection can truncate an existing file before startup.
 | eval | UTF-8 single source | UTF-8 result and program output |
 | eval_bundle | Seed bundle | UTF-8 result and program output |
 | eval_modules | Seed module catalog | UTF-8 result and program output |
+| bootstrap | UTF-8 single source | Verified primitive v11 AETH |
+| bootstrap_bundle | Seed bundle | Verified primitive v11 AETH |
+| bootstrap_modules | Seed module catalog | Verified primitive v11 AETH |
 
 ### See a result without decoding bytecode
 
@@ -2011,7 +2014,7 @@ The result record should contain 41 45 47 31, four zero status bytes,
 5e ff ff ff ff ff ff ff (signed -162) and four zero diagnostic length
 bytes. Verification, interpretation and compilation share the explicit
 extended host limit within one request. Stdin is capped at 1,000,000
-bytes. The three embedded compiler commands also require room for
+bytes. The six interpreted compiler commands also require room for
 113,752 seed bytes, a four-byte length and a selector in their internal
 packet. The driver verifies the compiler and every output weave before
 writing an artifact. It interprets guest instructions as data. Invalid
@@ -2023,7 +2026,8 @@ the existing seed unpack16 fault with no source diagnostic.
 
 The native chain now has seventeen tools. Rebuild compose and seal from
 the backend using selectors 10 and 12. Concatenate the reader source,
-VM source and primitive_driver.ae.in fragment without separators. Feed
+VM source, seed/aether_seed.ae and primitive_driver.ae.in fragment in
+that order with their final LFs and no extra separators. Feed
 the result to compose. This retains the reader world, inserts a constant
 weave and uses only the driver's main. Compile the source with compile
 and verify the resulting shell. Feed the exact pinned seed followed by
@@ -2049,6 +2053,74 @@ For eval, eval_bundle and eval_modules compare the complete result line
 with the verified Whole and the trailing bytes with the program output.
 Test both signed endpoints, zero, a negative result, supplementary
 Unicode, malformed source, invalid UTF-8 and a fault after speak. The
-updated driver artifact is 134,431 bytes. The previous command set and
+first eval driver artifact was 134,431 bytes. The previous command set and
 binary formats are unchanged. On rollback restore the driver fragment,
 inventory pin and regression cases together and rebuild the driver.
+
+### Compile the compiler with the driver
+
+Use bootstrap when the interpreted compiler would exhaust its instruction
+budget. The driver links the same Aether seed source into its own native
+code and calls compile, compile_bundle or compile_modules directly. It
+verifies the resulting bytecode before writing it. No command switches
+routes on failure. These request names are independent of the Rust
+product CLI flag --bootstrap.
+
+From a fresh Command Prompt directory with driver.exe, aether_seed.ae
+and the accepted aether_seed.aeth, stop at any failing command.
+
+```bat
+>header.txt echo bootstrap
+copy /b header.txt+aether_seed.ae request.bin
+driver.exe < request.bin > candidate.aeth
+fc /b candidate.aeth aether_seed.aeth
+```
+
+For the driver itself, send the 482,372-byte compose output through
+bootstrap. Compare the resulting 134,714-byte shell with compile output.
+Seal it with the accepted 113,752-byte seed. The 248,466-byte driver
+must match the independent literal build, including all 32,330
+instructions. Rebuild selector 11 and compare the entire executable
+before using it. For the backend, send the catalog through
+bootstrap_modules and compare with compile_modules. Repeat from each
+previous generation. Check a changed seed against the standalone
+compiler and require a different verified artifact. A matching rebuild
+does not establish a clean host or complete product compatibility.
+Restore compose, seal, the driver sources, inventory pins, build helper
+and tests together on rollback.
+
+### Recover the native tools from a starting pair
+
+The observer in seed_inventory.py lists the twelve request names under
+native_bootstrap.driver_commands. Check their operation, provider and
+result separately from the seventeen tool entries. The fragment digest
+also binds the dispatch body. Test an unknown name, a duplicate, a
+wrong operation and a changed provider flag before updating that pin.
+
+For an intermediate recovery exercise start with only driver and
+rebuild_host as executables. Keep an independent set of expected
+bytes outside the build. Use the reviewed source catalog (text AEM),
+the same eight raw units and the four driver parts. Use empty working
+directories and an empty search path. Stop before executing any tool
+whose complete bytes fail comparison. Preserve the starting pair.
+
+1. Reject bad source and a truncated host request. Require exit 65 and
+   no stdout. Use the same starting tools for the valid requests.
+2. Use bootstrap on the seed, reader and VM sources. Use
+   bootstrap_modules on the source catalog. Compare all four outputs.
+3. Prefix the backend artifact with one selector byte per request to
+   rebuild_host. Use 0 for emit, 1 for rebuild_verify, 2 through 4 for
+   the three compiler rebuilders, 5 for rebuild_host, 6 for catalog,
+   10 for compose and 12 for seal. Use the VM artifact for selectors
+   7 through 9 to generate run, forge and forge_extended.
+4. Recreate the source catalog from the raw units with the new catalog
+   tool. Require byte equality. Compose the four driver parts, compile
+   with the starting driver, seal with the rebuilt seed and verify.
+   Use selector 11 with this verified artifact to generate the driver.
+5. Supply the rebuilt reader to rebuild_verify and the rebuilt seed to
+   each compiler rebuilder. Compare all seventeen images. Run a fresh
+   program and repeat with the new pair and regenerated source catalog.
+
+This exercise still uses two trusted executables and an external
+observer for byte comparisons and process control. An empty search
+path does not prove absence of other tools. Keep I10 and I11 open.

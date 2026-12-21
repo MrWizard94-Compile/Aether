@@ -8,11 +8,11 @@ from aeth11 import OPS, TYPES, ProfileError, inspect
 from verify_primitive import SIGNATURES, verified_program
 
 ROOT = Path(__file__).resolve().parents[2]
-DRIVER_SHA256 = "78cac7bdc3ba3b2d9439d4189ae4e25049d2e366e1f1d852ce2d7f18833f8d8b"
+DRIVER_SHA256 = "36ba6339985761a99baf7a20d3f97bb97695779a8c3f9765222746794d463fb4"
 VM_SHA256 = "9bb5e2065eac0abbb1dabac6e71235948635ab570c6ff5c31711fdf338a042b1"
 READER_SHA256 = "01c5d6f01fa70035f05968d386b329bbf25fa032692d6a5ad7d4f7699358c6d8"
-CATALOG_SHA256 = "cb45b6cc513ebbcd5477c65d004b690cb324d9cb067e62c66f313c6677a8fb85"
-BACKEND_SHA256 = "812f109227819218bc62d57dedca2bd83f5d3bba69fd3603f0dae439b27eb8f7"
+CATALOG_SHA256 = "d4925413da3fbf393c2e781380ae2dfb7968872634f8fb4fdfd964336f549cbb"
+BACKEND_SHA256 = "3ff78eda62a5dc8a13245ca3a48e221d4c96202262005c63f1c9f542729bbe75"
 COMPILERS = {"compile": 2, "compile_bundle": 3, "compile_modules": 4}
 EMITTERS = {"emit": 0, "rebuild_verify": 1, "rebuild_host": 5, "catalog": 6, "run": 7, "forge": 8, "forge_extended": 9,
             "compose": 10, "driver": 11, "seal": 12,
@@ -65,6 +65,38 @@ def check_native_digest(data, expected, label):
         raise ProfileError(f"native {label} digest mismatch")
 
 
+def driver_commands(fragment):
+    """Reconcile the reviewed command branches with their provider and result."""
+    routes = {"verify": ("reader", 1, "AEV1"), "run": ("interpreter", 5, "AEG1"),
+              "forge": ("caller compiler", 6, "AETH")}
+    for prefix, provider, result in (("", "interpreted seed", "AETH"),
+                                     ("eval", "interpreted seed", "UTF-8"),
+                                     ("bootstrap", "linked seed", "AETH")):
+        for op, name in enumerate(("compile", "bundle", "modules"), 2):
+            command = name
+            if prefix:
+                command = prefix if op == 2 else f"{prefix}_{name}"
+            routes[command] = (provider, op, result)
+    lines = fragment.decode("utf-8").partition("      choose same op 6:")[0].splitlines()
+    seen = set()
+    for i, line in enumerate(lines):
+        branch = line.strip()
+        if not branch.startswith("choose same borrow command "):
+            continue
+        name = branch.removeprefix('choose same borrow command "').removesuffix('":')
+        if name not in routes or i + 1 >= len(lines):
+            raise ProfileError("unclassified driver command")
+        if name in seen or lines[i + 1].strip() != f"revise op <- {routes[name][1]}":
+            raise ProfileError("duplicate or misrouted driver command")
+        seen.add(name)
+    if seen != routes.keys():
+        raise ProfileError("missing driver command")
+    if sha256(fragment).hexdigest() != "82955e7167f7cc8921e17e25a4918e59bbad664dd15b3f90bf0a7ba0e773c885":
+        raise ProfileError("driver dispatch digest mismatch")
+    return {name: {"provider": provider, "operation": op, "stdout": result}
+            for name, (provider, op, result) in routes.items()}
+
+
 def native_entries():
     # Selectors belong to two different build interfaces. In particular
     # compiler input is source, whereas its rebuilder consumes seed AETH.
@@ -77,7 +109,7 @@ def native_entries():
         ("emit", "AETH", "AEG1 guest image", "I09"),
         ("forge_extended", "u32 length, compiler AETH, entry byte, source", "verified AETH", "I07"),
         ("forge", "u32 length, compiler AETH, entry byte, source", "verified AETH", "I07"),
-        ("compose", "reader, VM and driver fragment", "driver source", "I11"),
+        ("compose", "reader, VM, seed source and driver fragment", "driver source", "I11"),
         ("seal", "seed and compiled driver shell", "driver AETH candidate", "I11"),
         ("driver", "command line and binary payload", "AEV1, AEG1, verified AETH or UTF-8 result", "I10"),
         ("run", "primitive AETH", "AEG1", "I07"),
@@ -212,7 +244,7 @@ def inventory(overrides=None):
     read("tools/stage0/seed_workloads.py")
     read("selfhost/primitive_reader.ae")
     read("selfhost/primitive_vm.ae")
-    read("selfhost/primitive_driver.ae.in")
+    commands = driver_commands(read("selfhost/primitive_driver.ae.in"))
     read("tools/stage0/test_c99_vm.py")
     return {"schema": "aether.stage0.seed-inventory/v1", "sha256": hashes,
             "command": "python -B tools/stage0/seed_inventory.py", "scan": scan,
@@ -225,6 +257,7 @@ def inventory(overrides=None):
             "vm_artifact_sha256": VM_SHA256,
             "reader_artifact_sha256": READER_SHA256,
             "native_bootstrap": {
+                "driver_commands": commands,
                 "build": "python -B tools/stage0/build_verifier.py --vm VM --platform PLATFORM --entry ENTRY --output NEW_FILE",
                 "test": "test_c99_vm.C99VmTests.test_native_seed_compilers",
                 "platforms": ["linux", "windows"], "architecture": "x86_64",

@@ -288,7 +288,7 @@ export weave seal [borrow raw: Bytes] -> Bytes:
   bind size <- extent borrow raw
   bind seed <- slice borrow raw 0 113752
   bind head <- slice borrow raw 113752 113792
-  bind marker <- bytes "414554480b00000000000000002c0008656d62656464656400040000000006000000180000000009"
+  bind marker <- bytes "414554480b0000000000000000850008656d62656464656400040000000006000000180000000009"
   bind magic <- slice borrow raw 0 5
   bind version <- bytes "414554480b"
   bind mutable out <- bytes ""
@@ -303,7 +303,7 @@ export weave seal [borrow raw: Bytes] -> Bytes:
       revise out <- fuse borrow out borrow tail
   yield move out
 
-# Reader, VM and driver fragment. Retain only the last main.
+# Reader, VM, seed source and driver fragment. Retain only the last main.
 export weave compose [borrow raw: Bytes] -> Bytes:
   bind source <- decode borrow raw
   bind n <- measure borrow source
@@ -314,6 +314,8 @@ export weave compose [borrow raw: Bytes] -> Bytes:
   bind c <- seek borrow source borrow m b
   bind d <- seek borrow source "\nworld primitive_driver\n" b
   bind e <- seek borrow source borrow m d
+  bind f <- seek borrow source "\nworld seed\n\nweave compile [" c
+  bind g <- seek borrow source borrow m f
   bind mutable out <- bytes ""
   bind mutable body <- ""
   bind mutable part <- ""
@@ -330,8 +332,14 @@ export weave compose [borrow raw: Bytes] -> Bytes:
               revise start <- sum b 19
               revise part <- cut borrow source start c
               revise body <- join borrow body borrow part
+              revise start <- sum f 12
+              revise part <- cut borrow source start g
+              revise body <- join borrow body borrow part
               revise start <- sum d 23
               revise part <- cut borrow source start n
               revise body <- join borrow body borrow part
-              revise out <- encode borrow body
+              choose less c f:
+                choose less f g:
+                  choose less g d:
+                    revise out <- encode borrow body
   yield move out

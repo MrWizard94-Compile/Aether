@@ -270,10 +270,17 @@ class C99VmTests(unittest.TestCase):
                                  "review portable backend bytes on both hosts before changing this pin")
                 interpreter = run(compiler, (ROOT / "selfhost/primitive_vm.ae").read_bytes())
                 self.assertEqual(sha256(interpreter).hexdigest(), VM_SHA256)
+                # The previous driver contains the linked Aether compiler.
+                # Require its verified output to match each separate tool.
+                previous = tools["driver"]
+                self.assertEqual(run(previous, b"bootstrap\n" + source), seed)
+                self.assertEqual(run(previous, b"bootstrap_modules\n" + framed), native)
                 parts = driver_parts()
+                self.assertEqual(run(tools["compose"], b"".join(parts[:2] + parts[3:]), 70), b"")
                 assembled = run(tools["compose"], b"".join(parts))
                 self.assertEqual(assembled, driver_source(b"", parts))
                 shell = run(compiler, assembled)
+                self.assertEqual(run(previous, b"bootstrap\n" + assembled), shell)
                 _, _, shell_count = verified_program(shell)
                 self.assertEqual(run(tools["verify"], shell),
                                  b"AEV1" + bytes(4) + shell_count.to_bytes(8, "little"))
@@ -367,6 +374,17 @@ class C99VmTests(unittest.TestCase):
             self.assertEqual(run(extended, vm_input), interpreter)
             self.assertEqual(run(extended, forge_request(seed, 2, reader_source)), reader)
             driver = tools["driver"]
+            # Same source-change witness as the Rust seed self-host test.
+            marker = b"  bind mutable v65 <- 0\n"
+            changed = source.replace(marker, marker + b"  bind mutable v132 <- 0\n", 1)
+            self.assertNotEqual(changed, source)
+            variant = run(driver, b"bootstrap\n" + changed)
+            verified_program(variant)
+            self.assertNotEqual(variant, seed)
+            self.assertEqual(variant, run(compiler, changed))
+            self.assertEqual(run(driver, b"bootstrap\nbad", 65), run(compiler, b"bad", 65))
+            self.assertEqual(run(driver, b"bootstrap\n\xff", 70), b"")
+            self.assertEqual(run(driver, b"bootstrap\n" + source), seed)
             for invalid in (b"", b"unknown\n", b"run\n", b"verify\n" + bad_main,
                             b"run\n" + seed[:-1], b"forge\n" + b"\xff" * 5,
                             b"forge\n" + forge_request(custom(literal(bad_main)), 2, b"")):
@@ -420,6 +438,8 @@ class C99VmTests(unittest.TestCase):
                     self.assertEqual(run(driver, b"run\n" + interpreted), run(tools["run"], interpreted))
                     self.assertEqual(run(driver, eval_names[selector] + b"\r\n" + data),
                                      f"AETHER RESULT {expected}\n".encode())
+                    direct = {2: b"bootstrap", 3: b"bootstrap_bundle", 4: b"bootstrap_modules"}[selector]
+                    self.assertEqual(run(driver, direct + b"\n" + data), interpreted)
                     candidate = run(path, data)
                     self.assertEqual(candidate, ref.read_bytes())
                     functions, names, count = verified_program(candidate)

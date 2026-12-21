@@ -753,6 +753,21 @@ class SeedInventory(unittest.TestCase):
         from seed_inventory import check_native_digest
 
         report = inventory()["native_bootstrap"]
+        commands = report["driver_commands"]
+        self.assertEqual(len(commands), 12)
+        self.assertEqual(commands["bootstrap_modules"],
+                         {"provider": "linked seed", "operation": 4, "stdout": "AETH"})
+        self.assertEqual(commands["eval"]["stdout"], "UTF-8")
+        fragment = "selfhost/primitive_driver.ae.in"
+        raw = (ROOT / fragment).read_bytes()
+        for old, new, reason in (
+            (b'"bootstrap"', b'"other"', "unclassified"),
+            (b'"bootstrap"', b'"compile"', "duplicate"),
+            (b"revise op <- 1", b"revise op <- 5", "misrouted"),
+            (b"revise direct <- bright", b"revise direct <- dim", "dispatch digest"),
+        ):
+            with self.assertRaisesRegex(ProfileError, reason):
+                inventory({fragment: raw.replace(old, new, 1)})
         catalog = build_project_catalog(ROOT / "native-compiler.project.json")[1]
         self.assertEqual(report["catalog_bytes"], len(catalog))
         self.assertEqual(report["catalog_sha256"], sha256(catalog).hexdigest())

@@ -12,19 +12,23 @@ from verify_primitive import verified_program
 
 
 def driver_parts():
-    return tuple((ROOT / "selfhost" / name).read_bytes() for name in
-                 ("primitive_reader.ae", "primitive_vm.ae", "primitive_driver.ae.in"))
+    return tuple((ROOT / name).read_bytes() for name in (
+        "selfhost/primitive_reader.ae", "selfhost/primitive_vm.ae",
+        "seed/aether_seed.ae", "selfhost/primitive_driver.ae.in",
+    ))
 
 
 def driver_source(seed, parts):
     """Independent literal build. Native compose builds an empty slot first."""
-    reader, vm, fragment = parts
+    reader, vm, compiler, fragment = parts
     main = b"\nweave main [] -> Whole:\n"
     if any(unit.count(main) != 1 for unit in parts):
         raise ValueError("unexpected driver source boundaries")
     header = b'world primitive_reader\n\nweave embedded [] -> Bytes:\n  yield bytes "' + seed.hex().encode() + b'"\n'
     return (header + reader[reader.index(b"\n") + 1:reader.index(main)] +
-            vm[vm.index(b"\n"):vm.index(main)] + fragment[fragment.index(b"\n"):])
+            vm[vm.index(b"\n"):vm.index(main)] +
+            compiler[compiler.index(b"\nweave compile ["):compiler.index(main)] +
+            fragment[fragment.index(b"\n"):])
 
 
 def build(vm: Path, platform: str, entry: str = "verify") -> bytes:

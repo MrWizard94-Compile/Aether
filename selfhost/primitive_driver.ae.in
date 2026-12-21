@@ -21,6 +21,7 @@ weave driver [borrow request: Bytes] -> Bytes:
   bind mutable valid <- dim
   bind mutable fault <- dim
   bind mutable evaluate <- dim
+  bind mutable direct <- dim
   bind mutable answer <- 0
   bind mutable digits <- ""
   bind mutable line <- ""
@@ -64,83 +65,108 @@ weave driver [borrow request: Bytes] -> Bytes:
     choose same borrow command "eval_modules":
       revise op <- 4
       revise evaluate <- bright
-    choose same borrow command "forge":
-      revise op <- 6
-    choose same op 6:
-      revise op <- 0
-      choose less 4 length:
-        revise length <- unpack32 borrow request start
-        revise start <- sum start 4
-        revise end <- sum start length
-        choose less end size:
-          revise byte <- octet borrow request end
-          choose less 1 byte:
-            choose less byte 5:
-              revise op <- byte
+    choose same borrow command "bootstrap":
+      revise op <- 2
+      revise direct <- bright
+    choose same borrow command "bootstrap_bundle":
+      revise op <- 3
+      revise direct <- bright
+    choose same borrow command "bootstrap_modules":
+      revise op <- 4
+      revise direct <- bright
+    choose direct:
+      revise part <- slice borrow request start size
+      revise command <- decode borrow part
+      choose same op 2:
+        revise packet <- call compile borrow command
+      choose same op 3:
+        revise packet <- call compile_bundle borrow command
+      choose same op 4:
+        revise packet <- call compile_modules borrow command
+      revise count <- call verify_primitive borrow packet
+      choose less 0 count:
+        revise length <- extent borrow packet
+        revise out <- slice borrow packet 0 length
+      otherwise:
+        revise fault <- bright
     otherwise:
-      choose less 1 op:
-        choose less op 5:
-          revise length <- 0
-    revise end <- sum start length
-    choose less size end:
-      revise op <- 0
-    choose less 0 op:
-      revise wire <- slice borrow request start end
-      choose same length 0:
+      choose same borrow command "forge":
+        revise op <- 6
+      choose same op 6:
+        revise op <- 0
+        choose less 4 length:
+          revise length <- unpack32 borrow request start
+          revise start <- sum start 4
+          revise end <- sum start length
+          choose less end size:
+            revise byte <- octet borrow request end
+            choose less 1 byte:
+              choose less byte 5:
+                revise op <- byte
+      otherwise:
+        choose less 1 op:
+          choose less op 5:
+            revise length <- 0
+      revise end <- sum start length
+      choose less size end:
+        revise op <- 0
+      choose less 0 op:
+        revise wire <- slice borrow request start end
+        choose same length 0:
+          choose less 1 op:
+            choose less op 5:
+              choose same borrow command "forge":
+                revise op <- 0
+              otherwise:
+                revise length <- extent borrow seed
+                revise wire <- slice borrow seed 0 length
+        revise count <- call verify_primitive borrow wire
+      choose less 0 count:
+        choose same op 1:
+          revise out <- bytes "4145563100000000"
+          revise part <- pack64 count
+          revise out <- fuse borrow out borrow part
+        choose same op 5:
+          revise out <- call execute_verified borrow wire
+          revise length <- extent borrow out
+          revise fault <- same length 0
         choose less 1 op:
           choose less op 5:
             choose same borrow command "forge":
-              revise op <- 0
-            otherwise:
-              revise length <- extent borrow seed
-              revise wire <- slice borrow seed 0 length
-      revise count <- call verify_primitive borrow wire
-    choose less 0 count:
-      choose same op 1:
-        revise out <- bytes "4145563100000000"
-        revise part <- pack64 count
-        revise out <- fuse borrow out borrow part
-      choose same op 5:
-        revise out <- call execute_verified borrow wire
-        revise length <- extent borrow out
-        revise fault <- same length 0
-      choose less 1 op:
-        choose less op 5:
-          choose same borrow command "forge":
-            revise end <- sum end 1
-          revise packet <- pack32 length
-          revise packet <- fuse borrow packet borrow wire
-          revise packet <- append borrow packet op
-          revise part <- slice borrow request end size
-          revise packet <- fuse borrow packet borrow part
-          revise packet <- call forge_verified borrow packet
-          revise length <- extent borrow packet
-          revise fault <- same length 0
-          revise byte <- octet borrow packet 0
-          revise part <- slice borrow packet 1 length
-          choose same byte 0:
-            revise diagnostic <- decode borrow part
-            speak borrow diagnostic
-            revise reported <- bright
-          choose same byte 1:
-            revise count <- call verify_primitive borrow part
-            choose less 0 count:
-              choose evaluate:
-                revise packet <- call execute_verified borrow part
-                revise length <- extent borrow packet
-                choose less 19 length:
-                  revise part <- slice borrow packet 8 16
-                  revise answer <- call signed borrow part
-                  revise digits <- render answer
-                  revise line <- join "AETHER RESULT " borrow digits
-                  revise line <- join borrow line "\n"
-                  revise out <- encode borrow line
-                  revise part <- slice borrow packet 20 length
-                  revise out <- fuse borrow out borrow part
-                revise length <- extent borrow out
-                revise fault <- same length 0
-              otherwise:
-                revise out <- slice borrow part 0 length
+              revise end <- sum end 1
+            revise packet <- pack32 length
+            revise packet <- fuse borrow packet borrow wire
+            revise packet <- append borrow packet op
+            revise part <- slice borrow request end size
+            revise packet <- fuse borrow packet borrow part
+            revise packet <- call forge_verified borrow packet
+            revise length <- extent borrow packet
+            revise fault <- same length 0
+            revise byte <- octet borrow packet 0
+            revise part <- slice borrow packet 1 length
+            choose same byte 0:
+              revise diagnostic <- decode borrow part
+              speak borrow diagnostic
+              revise reported <- bright
+            choose same byte 1:
+              revise count <- call verify_primitive borrow part
+              choose less 0 count:
+                choose evaluate:
+                  revise packet <- call execute_verified borrow part
+                  revise length <- extent borrow packet
+                  choose less 19 length:
+                    revise part <- slice borrow packet 8 16
+                    revise answer <- call signed borrow part
+                    revise digits <- render answer
+                    revise line <- join "AETHER RESULT " borrow digits
+                    revise line <- join borrow line "\n"
+                    revise out <- encode borrow line
+                    revise part <- slice borrow packet 20 length
+                    revise out <- fuse borrow out borrow part
+                  revise length <- extent borrow out
+                  revise fault <- same length 0
+                otherwise:
+                  revise out <- slice borrow part 0 length
   revise length <- extent borrow out
   choose same length 0:
     choose not reported:
