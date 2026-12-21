@@ -2124,3 +2124,32 @@ whose complete bytes fail comparison. Preserve the starting pair.
 This exercise still uses two trusted executables and an external
 observer for byte comparisons and process control. An empty search
 path does not prove absence of other tools. Keep I10 and I11 open.
+
+### Verified byte-stream applications
+
+The eighteenth native tool is emit_filter. Rebuild it with selector 14
+and the verified backend. Selector 13 remains invalid. Existing tool
+numbers stay stable. The host validates the complete wire and resolves
+overloaded equality and rendering from typed stack state before lowering.
+Private resolved opcodes are never accepted on the public wire.
+
+The application entry is a single weave named filter or a compiled
+module name starting with m_ and ending in _main_filter. Its signature
+is exactly one borrowed Bytes argument and a Bytes result. Missing,
+ambiguous and wrong-signature entries produce no image. Use trusted
+sources only. The verifier checks the primitive ABI and does not provide
+process isolation for native executables.
+
+Input is bounded at 1,000,000 bytes. Output must be nonempty and at
+most 1,000,000 bytes. The filter writer checks length and permits
+arbitrary bytes in that range. Other writers retain their format checks.
+A diagnostic suppresses stdout. No filesystem, command or network
+operation has been added to guest code. Regression cases include binary
+data, both size edges, truncated wire, private type resolution and
+the [native exchange application](PLATFORMS-CGP-SEF.md).
+
+The inventory now covers 18 native tools and 47 projects. Revert the
+backend, selector mapping, inventory checks, application and tests
+together if a target fails. The application uses two trusted Aether
+tools and a framed catalog. This leaves the full clean-room and
+independent tooling requirements open.

@@ -78,6 +78,28 @@ weave entry_matches [borrow aeth: Bytes, pos: Whole, nlen: Whole, mode: Whole] -
     revise expected <- bytes "7265736f6c76655f7072696d697469766501040204"
   choose same mode 15:
     revise expected <- bytes "657865637574655f766572696669656401040204"
+  choose same mode 21:
+    revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f6d61696e5f66696c7465725f77696e646f777301040204"
+  choose same mode 22:
+    revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f6d61696e5f66696c7465725f6c696e757801040204"
+  # Single source filter or a module main.ae export. The table rejects
+  # ambiguity even if two different module paths provide the signature.
+  bind mutable matched <- dim
+  bind mutable tail <- bytes ""
+  bind mutable at_pos <- 0
+  choose same mode 23:
+    revise expected <- bytes "66696c74657201040204"
+    revise matched <- same borrow signature borrow expected
+    choose not matched:
+      choose less 12 nlen:
+        revise at_pos <- difference end 12
+        revise tail <- slice borrow aeth at_pos stop
+        revise matched <- same borrow tail bytes "5f6d61696e5f66696c74657201040204"
+        choose matched:
+          revise tail <- slice borrow signature 0 2
+          revise matched <- same borrow tail bytes "6d5f"
+          choose matched:
+            revise expected <- slice borrow aeth pos stop
   choose same mode 20:
     revise expected <- bytes "6d5f73656c66686f73745f6e61746976655f636f6d70696c65725f696f5f7365616c01040204"
   choose same mode 18:

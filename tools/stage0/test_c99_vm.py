@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from hashlib import sha256
 import itertools
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -27,6 +28,47 @@ def _resolve_vm(explicit: Path | None) -> Path | None:
         if cand.is_file():
             return cand
     return None
+
+
+def check_exchange(case, run, app):
+    """Compare whole peer documents, including all unedited fields."""
+    def wire(value):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode() + b"\n"
+
+    profile = {"profileId": "org.cgp.example", "name": "Example",
+               "modules": [{"moduleId": "org.cgp.example-core", "version": "1.0.0"}]}
+    patch = {"profile": profile, "moduleId": "org.cgp.example-core", "from": "1.0.0", "to": "1.1.0"}
+    updated = dict(profile, modules=[dict(profile["modules"][0], version="1.1.0")])
+    case.assertEqual(run(app, wire(patch)), wire(updated))
+    for doc in (profile, updated):
+        case.assertEqual(run(app, wire(doc)), wire(doc))
+        identity = wire({"modules": doc["modules"], "profileId": doc["profileId"]})[:-1]
+        digest = sha256(b"CGP-PROJECT-PROFILE\0v1" + identity).hexdigest()
+        case.assertEqual(run(app, wire({"digest": doc})), f"sha256:{digest}\n".encode())
+
+    schema = {"type": "object", "properties": {}, "additionalProperties": False}
+    step = {"operation_id": "repo.health", "operation_version": "1.0.0", "inputs": {}}
+    first = dict(step, step_id="first", depends_on=[])
+    last = dict(step, step_id="last", depends_on=["first"])
+    plan = {"schema": "wpai.declarative_plan.v1", "plan_id": "example.audit", "version": "1.0.0",
+            "description": "Dependency order", "input_schema": schema, "output_schema": schema,
+            "allowed_targets": ["trackforge"], "requested_capabilities": ["evidence.project"],
+            "steps": [last, first], "output_step_id": "last"}
+    result = wire(dict(plan, steps=[first, last]))
+    case.assertEqual(run(app, wire(plan)), result)
+    for invalid in (
+        dict(profile, modules=profile["modules"] * 2), dict(profile, command="x"),
+        dict(patch, profile=updated), dict(patch, to="latest"), dict(plan, description=23),
+        dict(plan, requested_capabilities=["file.write"]), dict(plan, output_step_id="absent"),
+        dict(plan, steps=[last, dict(first, depends_on=["last"])]),
+        dict(plan, steps=[first, dict(last, depends_on=["absent"])]),
+        dict(plan, steps=[first, dict(last, depends_on=["first", "first"])]),
+    ):
+        case.assertIn(b"Exchange refused", run(app, wire(invalid), 65))
+    for invalid in (b'{"name":1,"name":2}', b" " * 16_385, b"{}"):
+        case.assertIn(b"Exchange refused", run(app, invalid, 65))
+    case.assertEqual(run(app, b"\xff", 70), b"")
+    case.assertEqual(run(app, result), result)
 
 
 class C99VmTests(unittest.TestCase):
@@ -344,6 +386,61 @@ class C99VmTests(unittest.TestCase):
             def custom(body, mode=2):
                 return program(small_main, weave(
                     b"compile", body + b"\x09", params=bytes([1, mode]), locals_=b"\x01\0", result=4))
+
+            # No guest file or command access. Only a named Bytes filter
+            # runs and the host checks the complete wire before lowering.
+            stream = tools["emit_filter"]
+            echo = run(compiler, (
+                b"world echo\n\nweave filter [borrow raw: Bytes] -> Bytes:\n"
+                b"  bind size <- extent borrow raw\n  yield slice borrow raw 0 size\n\n"
+                b"weave main [] -> Whole:\n  yield 0\n"))
+            verified_program(echo)
+            raw_filter = root / "filter.aeth"
+            raw_filter.write_bytes(echo)
+            expected_image = subprocess.check_output(
+                [vm, "call", backend, "filter_" + platform, raw_filter], timeout=120)
+            image = run(stream, echo)
+            self.assertEqual(image, expected_image)
+            app = root / ("filter.exe" if windows else "filter")
+            app.write_bytes(image)
+            app.chmod(0o700)
+            for data in (b"x", b"\0\xff", bytes(range(256)), b"z" * 1_000_000):
+                self.assertEqual(run(app, data), data)
+            self.assertEqual(run(app, b"", 70), b"")
+            self.assertEqual(run(app, b"x" * 1_000_001, 65), b"")
+            self.assertEqual(run(stream, echo[:-1], 65), b"")
+            self.assertEqual(run(stream, bad_main, 65), b"")
+            self.assertEqual(run(stream, answer, 70), b"")
+            wrong = program(small_main, weave(b"filter", whole(1) + b"\x09"))
+            verified_program(wrong)
+            self.assertEqual(run(stream, wrong, 70), b"")
+            def stream_entry(name):
+                return weave(name, literal(b"reply") + b"\x09", params=b"\4\2", locals_=b"\4\0", result=4)
+            ambiguous = program(small_main, stream_entry(b"filter"), stream_entry(b"m_main_filter"))
+            verified_program(ambiguous)
+            self.assertEqual(run(stream, ambiguous, 70), b"")
+            self.assertEqual(run(stream, echo), image)
+
+            # Aether-only input and output path. The independent C99 observer
+            # builds and compares both the wire and complete application image.
+            catalog_file = root / "exchange.aem"
+            catalog_file.write_bytes(build_project_catalog(ROOT / "exchange.project.json")[1])
+            exchange_file = root / "exchange.aeth"
+            subprocess.run([vm, "forge", SEED_PATH, catalog_file, exchange_file, "--modules"],
+                           check=True, capture_output=True, timeout=180)
+            artifact = exchange_file.read_bytes()
+            verified_program(artifact)
+            self.assertEqual(run(tools["driver"], b"bootstrap_modules\n" + catalog_file.read_bytes()), artifact)
+            resolved = root / "resolved.ir"
+            resolved.write_bytes(subprocess.check_output(
+                [vm, "call", reader_file, "resolve_primitive", exchange_file], timeout=120))
+            reference = subprocess.check_output([vm, "call", backend, "filter_" + platform, resolved], timeout=120)
+            exchange_image = run(stream, artifact)
+            self.assertEqual(exchange_image, reference)
+            exchange_app = root / ("exchange.exe" if windows else "exchange")
+            exchange_app.write_bytes(exchange_image)
+            exchange_app.chmod(0o700)
+            check_exchange(self, run, exchange_app)
 
             constant = custom(literal(answer))
             self.assertEqual(run(forge_tool, forge_request(constant, 2, b"unrelated")), answer)

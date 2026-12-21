@@ -126,3 +126,102 @@ AETHER_REQUIRE_SIBLING_PARITY=1 and both AETHER_CMSP_CHECKOUT and
 AETHER_SEF_CHECKOUT for those tests. Ordinary exchange needs none of
 these settings. To roll back, retain the original documents and revert
 the exchange adapter, its tests and this section together.
+
+## Native exchange on x86-64
+
+The optional [exchange application](../../exchange.project.json) uses
+[Aether sources](../../platforms/exchange/main.ae), the [field
+validators](../../platforms/exchange/fields.ae), the Aether JSON and
+graph libraries and the SEF policy and planning modules in this tree.
+It runs as a separate executable. The language compiler, driver and
+application build have no dependency on a CMSP or SEF checkout. Only
+the differential tests use external readers.
+
+Send one document on stdin. Use the same profile.json and plan.json
+examples above. On Windows run the following in Command Prompt with
+fresh destination paths. On Linux substitute ./exchange for exchange.exe.
+
+```bat
+exchange.exe < profile.json > returned.json
+exchange.exe < plan.json > ordered.json
+exchange.exe < edit.json > updated.json
+exchange.exe < digest.json > digest.txt
+```
+
+The native application selects its operation from the document shape.
+It writes only the resulting document or digest followed by LF. For a
+profile edit use this edit.json with the entire input profile embedded.
+
+```json
+{
+  "profile": {
+    "profileId": "org.cgp.example",
+    "name": "Example",
+    "modules": [{"moduleId": "org.cgp.example-core", "version": "1.0.0"}]
+  },
+  "moduleId": "org.cgp.example-core",
+  "from": "1.0.0",
+  "to": "1.1.0"
+}
+```
+
+The output keeps the module order and changes one version. A stale
+version, absent module or unchanged replacement is refused. For a
+profile identity digest send this digest.json.
+
+```json
+{
+  "digest": {
+    "profileId": "org.cgp.example",
+    "name": "Example",
+    "modules": [{"moduleId": "org.cgp.example-core", "version": "1.0.0"}]
+  }
+}
+```
+
+Expect sha256:ca156c002723179678bc0b3fe7190eb2244ddc06fef8d8fa58d5923681254c05.
+The native profile path uses the primitive subset and hashes the same
+canonical identity as CMSP. It omits display metadata from the digest.
+No installation or package resolution occurs.
+
+The native plan path validates the closed fields, checks read-only
+policy, compiles the dependency graph and returns the steps in order.
+It does not probe the target or execute steps. All other fields stay
+in the document. Continue to require SEF registry admission before any
+execution. The native protocol has no sidecar receipt. Its supported
+limits are the ones above, subject to the host work and scratch ceilings.
+Rejected input returns 65 with a diagnostic. Invalid UTF-8 or a checked
+fault can return 70. I/O errors return 74. Use output only on success.
+
+### Build and check
+
+Use a trusted x86-64 kit with compile_modules and emit_filter. Frame
+the eleven production units of exchange.project.json using the existing
+seed modules format. During migration this command produces the source
+catalog in the repository root using Python.
+
+```sh
+python -B -c "import sys,pathlib; sys.path.insert(0,'tools/stage0'); from aether_zero import build_project_catalog as frame; p=pathlib.Path; open('exchange.aem','xb').write(frame(p('exchange.project.json'))[1])"
+```
+
+The catalog contains the source text. Rebuilding a frozen catalog
+requires only the two Aether executables and OS redirection. On Windows
+use Command Prompt. On Linux use the corresponding ./compile_modules
+and ./emit_filter binaries.
+
+```bat
+compile_modules.exe < exchange.aem > exchange.aeth
+emit_filter.exe < exchange.aeth > exchange.exe
+```
+
+Check complete output bytes against independently trusted references
+before use. The local Windows and WSL2 builds produced identical 45,750
+byte AETH with SHA-256
+9b08c35330f5abaaec3435e776e51dad0f0174b3c9476fb43db14fee6f3a70df.
+Native executable bytes differ by target. Compare the profiles and
+digests with CMSP validateProfile and computeProjectProfileDigest.
+Reparse the returned plan using SEF parse_declarative_plan_definition.
+The native test includes stale, duplicate, unsupported, malformed and
+cyclic requests, and verifies successful recovery. Keep prior trusted
+tools until verification passes. To roll back the application remove
+the new project from the inventory and restore the previous kit.

@@ -1,0 +1,376 @@
+world exchange
+
+import unit "stdlib/json.ae" as js
+import unit "stdlib/json_canon.ae" as jc
+import unit "stdlib/text_ext.ae" as tx
+import unit "stdlib/sha256.ae" as sh
+import unit "platforms/sef/policy.ae" as pol
+import unit "platforms/sef/planner.ae" as pl
+import unit "platforms/exchange/fields.ae" as f
+
+weave profile [borrow doc: Text, borrow patch: Text, digest: Truth] -> Text:
+  bind keys <- call js.json_object_keys borrow doc
+  bind pid <- call f.text_field borrow doc "profileId"
+  bind pname <- call f.text_field borrow doc "name"
+  bind note <- call f.text_field borrow doc "description"
+  bind modules <- call js.json_get_field borrow doc "modules"
+  bind total <- call js.json_array_len borrow modules
+  bind mutable ok <- call f.identifier borrow pid 2
+  bind mutable valid <- call f.display borrow pname
+  bind mutable seen <- "\n"
+  bind mutable i <- 0
+  bind mutable row <- ""
+  bind mutable fields <- ""
+  bind mutable mid <- ""
+  bind mutable ver <- ""
+  bind mutable list <- "["
+  bind mutable out <- ""
+  bind mutable prefix <- "{"
+  bind mutable target <- ""
+  bind mutable old <- ""
+  bind mutable next <- ""
+  bind mutable changed <- dim
+  bind patch_size <- measure borrow patch
+  bind editing <- less 0 patch_size
+  bind mutable identity <- ""
+  bind mutable bytes_in <- bytes ""
+  bind mutable hash <- ""
+  bind mutable data <- bytes ""
+  choose not valid:
+    revise ok <- dim
+  choose same borrow keys "description\nmodules\nname\nprofileId":
+    revise valid <- call f.display borrow note
+    choose not valid:
+      revise ok <- dim
+    revise prefix <- join "{\"description\":\"" borrow note
+    revise prefix <- join borrow prefix "\","
+  otherwise:
+    revise valid <- same borrow keys "modules\nname\nprofileId"
+    choose not valid:
+      revise ok <- dim
+  choose editing:
+    revise target <- call f.text_field borrow patch "moduleId"
+    revise old <- call f.text_field borrow patch "from"
+    revise next <- call f.text_field borrow patch "to"
+    revise valid <- call f.exact_version borrow next
+    choose not valid:
+      revise ok <- dim
+    choose same borrow old borrow next:
+      revise ok <- dim
+  choose less total 1:
+    revise ok <- dim
+  choose less 64 total:
+    revise ok <- dim
+  while less i total:
+    choose not ok:
+      revise i <- total
+    otherwise:
+      revise row <- call js.json_array_get borrow modules i
+      revise fields <- call js.json_object_keys borrow row
+      revise valid <- same borrow fields "moduleId\nversion"
+      choose not valid:
+        revise ok <- dim
+      revise mid <- call f.text_field borrow row "moduleId"
+      revise ver <- call f.text_field borrow row "version"
+      revise valid <- call f.identifier borrow mid 2
+      choose not valid:
+        revise ok <- dim
+      revise valid <- call f.exact_version borrow ver
+      choose not valid:
+        revise ok <- dim
+      revise valid <- call f.known borrow seen borrow mid
+      choose valid:
+        revise ok <- dim
+      revise seen <- join borrow seen borrow mid
+      revise seen <- join borrow seen "\n"
+      choose same borrow target borrow mid:
+        choose same borrow ver borrow old:
+          revise ver <- borrow next
+          revise changed <- bright
+      choose less 0 i:
+        revise list <- join borrow list ","
+      revise list <- join borrow list "{\"moduleId\":\""
+      revise list <- join borrow list borrow mid
+      revise list <- join borrow list "\",\"version\":\""
+      revise list <- join borrow list borrow ver
+      revise list <- join borrow list "\"}"
+      revise i <- sum i 1
+  choose editing:
+    choose not changed:
+      revise ok <- dim
+  choose ok:
+    revise list <- join borrow list "]"
+    choose digest:
+      revise identity <- join "{\"modules\":" borrow list
+      revise identity <- join borrow identity ",\"profileId\":\""
+      revise identity <- join borrow identity borrow pid
+      revise identity <- join borrow identity "\"}"
+      revise bytes_in <- encode "CGP-PROJECT-PROFILE"
+      revise bytes_in <- append borrow bytes_in 0
+      revise bytes_in <- append borrow bytes_in 118
+      revise bytes_in <- append borrow bytes_in 49
+      revise data <- encode borrow identity
+      revise bytes_in <- fuse borrow bytes_in borrow data
+      revise hash <- call sh.sha256_hex borrow bytes_in
+      revise out <- join "sha256:" borrow hash
+    otherwise:
+      revise out <- join borrow prefix "\"modules\":"
+      revise out <- join borrow out borrow list
+      revise out <- join borrow out ",\"name\":\""
+      revise out <- join borrow out borrow pname
+      revise out <- join borrow out "\",\"profileId\":\""
+      revise out <- join borrow out borrow pid
+      revise out <- join borrow out "\"}"
+  yield move out
+
+weave dependencies [borrow arr: Text] -> Text:
+  bind total <- call js.json_array_len borrow arr
+  bind mutable i <- 0
+  bind mutable raw <- ""
+  bind mutable dep <- ""
+  bind mutable seen <- "\n"
+  bind mutable out <- ""
+  bind mutable valid <- dim
+  bind mutable ok <- less -1 total
+  choose less 31 total:
+    revise ok <- dim
+  while less i total:
+    choose ok:
+      revise raw <- call js.json_array_get borrow arr i
+      revise dep <- call js.json_unquote borrow raw
+      revise valid <- call f.identifier borrow dep 0
+      choose not valid:
+        revise ok <- dim
+      revise valid <- call f.known borrow seen borrow dep
+      choose valid:
+        revise ok <- dim
+      revise seen <- join borrow seen borrow dep
+      revise seen <- join borrow seen "\n"
+      choose less 0 i:
+        revise out <- join borrow out ","
+      revise out <- join borrow out borrow dep
+      revise i <- sum i 1
+    otherwise:
+      revise i <- total
+  choose not ok:
+    revise out <- "!"
+  yield move out
+
+# The planner returns OK followed by one identifier per line.
+# Rows are canonical JSON, so no literal LF can occur inside a row.
+weave ordered [borrow order: Text, borrow rows: Text, total: Whole] -> Text:
+  bind length <- measure borrow order
+  bind mutable cur <- 3
+  bind mutable end <- 0
+  bind mutable key <- ""
+  bind mutable id <- ""
+  bind mutable index <- 0
+  bind mutable n <- 0
+  bind mutable count <- 0
+  bind mutable row <- ""
+  bind mutable list <- "["
+  bind mutable seen <- "\n"
+  bind mutable out <- ""
+  bind mutable dup <- dim
+  bind mutable ok <- call tx.starts_with_at borrow order 0 "OK\n"
+  while less cur length:
+    choose ok:
+      revise end <- seek borrow order "\n" cur
+      choose less end 0:
+        revise end <- length
+      revise id <- cut borrow order cur end
+      revise cur <- sum end 1
+      revise dup <- call f.known borrow seen borrow id
+      choose dup:
+        revise ok <- dim
+      revise seen <- join borrow seen borrow id
+      revise seen <- join borrow seen "\n"
+      revise key <- join "\n" borrow id
+      revise key <- join borrow key "="
+      revise index <- seek borrow rows borrow key 0
+      choose less index 0:
+        revise ok <- dim
+      otherwise:
+        revise n <- measure borrow key
+        revise index <- sum index n
+        revise end <- seek borrow rows "\n" index
+        revise row <- cut borrow rows index end
+        choose less 0 count:
+          revise list <- join borrow list ","
+        revise list <- join borrow list borrow row
+        revise count <- sum count 1
+    otherwise:
+      revise cur <- length
+  choose ok:
+    choose same count total:
+      revise out <- join borrow list "]"
+  yield move out
+
+weave plan [borrow doc: Text] -> Text:
+  bind schema <- call f.text_field borrow doc "schema"
+  bind pid <- call f.text_field borrow doc "plan_id"
+  bind ver <- call f.text_field borrow doc "version"
+  bind note <- call f.text_field borrow doc "description"
+  bind trimmed <- call tx.trim_ascii borrow note
+  bind size <- measure borrow note
+  bind ins <- call js.json_get_field borrow doc "input_schema"
+  bind outs <- call js.json_get_field borrow doc "output_schema"
+  bind empty <- "{\"additionalProperties\":false,\"properties\":{},\"type\":\"object\"}"
+  bind output <- call f.text_field borrow doc "output_step_id"
+  bind targets <- call js.json_get_field borrow doc "allowed_targets"
+  bind nt <- call js.json_array_len borrow targets
+  bind target_raw <- call js.json_array_get borrow targets 0
+  bind target <- call js.json_unquote borrow target_raw
+  bind caps <- call js.json_get_field borrow doc "requested_capabilities"
+  bind steps <- call js.json_get_field borrow doc "steps"
+  bind total <- call js.json_array_len borrow steps
+  bind mutable ok <- same borrow schema "wpai.declarative_plan.v1"
+  bind mutable valid <- call f.identifier borrow pid 0
+  bind mutable spec <- "schema=wpai.declarative_plan.v1\nplan_id="
+  bind mutable policy <- "mode=stage2_readonly\ncapability=evidence.project\ntrust_class=class_a_trusted_in_process\ntarget="
+  bind mutable decision <- ""
+  bind mutable rows <- "\n"
+  bind mutable row <- ""
+  bind mutable keys <- ""
+  bind mutable id <- ""
+  bind mutable op <- ""
+  bind mutable version <- ""
+  bind mutable args <- ""
+  bind mutable deps <- ""
+  bind mutable names <- ""
+  bind mutable i <- 0
+  bind mutable found <- dim
+  bind mutable order <- ""
+  bind mutable list <- ""
+  bind mutable out <- ""
+  bind mutable pos <- 0
+  bind mutable end <- 0
+  bind mutable suffix <- ""
+  bind limit <- measure borrow doc
+  bind old_len <- measure borrow steps
+  choose not valid:
+    revise ok <- dim
+  revise valid <- call f.exact_version borrow ver
+  choose not valid:
+    revise ok <- dim
+  choose same borrow trimmed "":
+    revise ok <- dim
+  choose less 1024 size:
+    revise ok <- dim
+  revise valid <- same borrow ins borrow empty
+  choose not valid:
+    revise ok <- dim
+  revise valid <- same borrow outs borrow empty
+  choose not valid:
+    revise ok <- dim
+  revise valid <- same nt 1
+  choose not valid:
+    revise ok <- dim
+  revise valid <- call f.identifier borrow target 1
+  choose not valid:
+    revise ok <- dim
+  revise valid <- same borrow caps "[\"evidence.project\"]"
+  choose not valid:
+    revise ok <- dim
+  choose less total 1:
+    revise ok <- dim
+  choose less 32 total:
+    revise ok <- dim
+  choose ok:
+    revise policy <- join borrow policy borrow target
+    revise decision <- call pol.evaluate_request_policy borrow policy
+    revise ok <- same borrow decision "OK"
+  revise spec <- join borrow spec borrow pid
+  while less i total:
+    choose ok:
+      revise row <- call js.json_array_get borrow steps i
+      revise keys <- call js.json_object_keys borrow row
+      revise ok <- same borrow keys "depends_on\ninputs\noperation_id\noperation_version\nstep_id"
+      revise id <- call f.text_field borrow row "step_id"
+      revise valid <- call f.identifier borrow id 0
+      choose not valid:
+        revise ok <- dim
+      choose same borrow id borrow output:
+        revise found <- bright
+      revise op <- call f.text_field borrow row "operation_id"
+      revise valid <- same borrow op "repo.health"
+      choose not valid:
+        revise ok <- dim
+      revise version <- call f.text_field borrow row "operation_version"
+      revise valid <- same borrow version "1.0.0"
+      choose not valid:
+        revise ok <- dim
+      revise args <- call js.json_get_field borrow row "inputs"
+      revise valid <- same borrow args "{}"
+      choose not valid:
+        revise ok <- dim
+      revise deps <- call js.json_get_field borrow row "depends_on"
+      revise names <- call dependencies borrow deps
+      choose same borrow names "!":
+        revise ok <- dim
+      revise spec <- join borrow spec "\nstep="
+      revise spec <- join borrow spec borrow id
+      revise spec <- join borrow spec "|repo.health|1.0.0|"
+      revise spec <- join borrow spec borrow names
+      revise rows <- join borrow rows borrow id
+      revise rows <- join borrow rows "="
+      revise rows <- join borrow rows borrow row
+      revise rows <- join borrow rows "\n"
+      revise i <- sum i 1
+    otherwise:
+      revise i <- total
+  choose found:
+    choose ok:
+      revise order <- call pl.compile_plan borrow spec
+      revise list <- call ordered borrow order borrow rows total
+      revise pos <- seek borrow doc ",\"steps\":" 0
+      choose less 0 pos:
+        revise pos <- sum pos 9
+        revise end <- sum pos old_len
+        revise out <- cut borrow doc 0 pos
+        revise suffix <- cut borrow doc end limit
+        revise out <- join borrow out borrow list
+        revise out <- join borrow out borrow suffix
+        choose same borrow list "":
+          revise out <- ""
+  yield move out
+
+export weave filter [borrow raw: Bytes] -> Bytes:
+  bind size <- extent borrow raw
+  bind mutable text <- ""
+  bind mutable doc <- ""
+  bind mutable keys <- ""
+  bind mutable part <- ""
+  bind mutable result <- ""
+  bind mutable out <- bytes ""
+  bind mutable n <- 0
+  choose less size 16385:
+    revise text <- decode borrow raw
+    revise doc <- call jc.canonicalize_bounded borrow text 14
+    revise keys <- call js.json_object_keys borrow doc
+    choose same borrow keys "from\nmoduleId\nprofile\nto":
+      revise part <- call js.json_get_field borrow doc "profile"
+      revise result <- call profile borrow part borrow doc dim
+    otherwise:
+      choose same borrow keys "digest":
+        revise part <- call js.json_get_field borrow doc "digest"
+        revise result <- call profile borrow part "" bright
+      otherwise:
+        choose same borrow keys "allowed_targets\ndescription\ninput_schema\noutput_schema\noutput_step_id\nplan_id\nrequested_capabilities\nschema\nsteps\nversion":
+          revise result <- call plan borrow doc
+        otherwise:
+          revise result <- call profile borrow doc "" dim
+    revise n <- measure borrow result
+    choose less 0 n:
+      revise result <- join borrow result "\n"
+      revise out <- encode borrow result
+  revise n <- extent borrow out
+  choose less 16384 n:
+    revise out <- bytes ""
+    revise n <- 0
+  choose same n 0:
+    speak "Exchange refused: malformed or unsupported document"
+  yield move out
+
+weave main [] -> Whole:
+  yield 0

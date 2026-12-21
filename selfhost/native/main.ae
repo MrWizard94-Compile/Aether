@@ -51,8 +51,7 @@ export weave report_windows [borrow aeth: Bytes] -> Bytes:
 export weave report_linux [borrow aeth: Bytes] -> Bytes:
   yield call result_image borrow aeth dim
 
-# AER1 uses one canonical fault payload. The 8-byte success record
-# stays in little-endian form, including negative and minimum Whole.
+# AER1 has one fault payload and signed little-endian successes.
 export weave report_kind [borrow packet: Bytes] -> Whole:
   bind size <- extent borrow packet
   bind magic <- bytes "41455231"
@@ -103,8 +102,7 @@ export weave verifier_windows [borrow aeth: Bytes] -> Bytes:
 export weave verifier_linux [borrow aeth: Bytes] -> Bytes:
   yield call verifier_image borrow aeth dim 33554432 34359738368
 
-# Migration probes lower only the logical scratch ceiling. The physical
-# reservation stays fixed. Request layout is u32 capacity, u64 byte work then reader.
+# Probe logical scratch only. Input is u32 capacity, u64 byte work then reader.
 weave limited_image [borrow request: Bytes, windows: Truth] -> Bytes:
   bind size <- extent borrow request
   bind mutable out <- bytes ""
@@ -321,27 +319,38 @@ export weave guest_windows [borrow aeth: Bytes] -> Bytes:
 export weave guest_linux [borrow aeth: Bytes] -> Bytes:
   yield call guest_image borrow aeth dim dim
 
+weave io_image [borrow lowered: Bytes, windows: Truth, kind: Whole] -> Bytes:
+  bind mutable code <- bytes ""
+  bind mutable out <- bytes ""
+  bind mutable main_off <- 0
+  bind length <- extent borrow lowered
+  choose less 4 length:
+    revise main_off <- unpack32 borrow lowered 0
+    revise code <- slice borrow lowered 4 length
+    choose windows:
+      revise out <- call verifier_pe64 main_off borrow code 33554432 bright kind
+    otherwise:
+      revise out <- call verifier_elf64 main_off borrow code 33554432 bright kind
+  yield move out
+
 # Request = entry selector (2 source, 3 bundle, 4 modules) and trusted seed.
 weave compiler_image [borrow request: Bytes, windows: Truth] -> Bytes:
   bind mode <- octet borrow request 0
   bind size <- extent borrow request
   bind seed <- slice borrow request 1 size
   bind mutable lowered <- bytes ""
-  bind mutable code <- bytes ""
-  bind mutable out <- bytes ""
-  bind mutable main_off <- 0
   choose less 1 mode:
     choose less mode 5:
       revise lowered <- call x64.lower_compiler borrow seed mode
-  bind length <- extent borrow lowered
-  choose less 4 length:
-    revise main_off <- unpack32 borrow lowered 0
-    revise code <- slice borrow lowered 4 length
-    choose windows:
-      revise out <- call verifier_pe64 main_off borrow code 33554432 bright 8
-    otherwise:
-      revise out <- call verifier_elf64 main_off borrow code 33554432 bright 8
-  yield move out
+  yield call io_image borrow lowered windows 8
+
+export weave filter_windows [borrow ir: Bytes] -> Bytes:
+  bind lowered <- call x64.lower_compiler borrow ir 23
+  yield call io_image borrow lowered bright 23
+
+export weave filter_linux [borrow ir: Bytes] -> Bytes:
+  bind lowered <- call x64.lower_compiler borrow ir 23
+  yield call io_image borrow lowered dim 23
 
 export weave compiler_windows [borrow request: Bytes] -> Bytes:
   yield call compiler_image borrow request bright
@@ -349,23 +358,23 @@ export weave compiler_windows [borrow request: Bytes] -> Bytes:
 export weave compiler_linux [borrow request: Bytes] -> Bytes:
   yield call compiler_image borrow request dim
 
-export weave linker_windows [borrow request: Bytes] -> Bytes:
+weave link_image [borrow request: Bytes, windows: Truth] -> Bytes:
   bind kind <- octet borrow request 0
-  bind code <- call io.link borrow request bright
-  bind size <- extent borrow code
+  bind code <- call io.link borrow request windows
   bind mutable out <- bytes ""
+  bind size <- extent borrow code
   choose less 0 size:
-    revise out <- call verifier_pe64 0 borrow code 33554432 bright kind
+    choose windows:
+      revise out <- call verifier_pe64 0 borrow code 33554432 bright kind
+    otherwise:
+      revise out <- call verifier_elf64 0 borrow code 33554432 bright kind
   yield move out
 
+export weave linker_windows [borrow request: Bytes] -> Bytes:
+  yield call link_image borrow request bright
+
 export weave linker_linux [borrow request: Bytes] -> Bytes:
-  bind kind <- octet borrow request 0
-  bind code <- call io.link borrow request dim
-  bind size <- extent borrow code
-  bind mutable out <- bytes ""
-  choose less 0 size:
-    revise out <- call verifier_elf64 0 borrow code 33554432 bright kind
-  yield move out
+  yield call link_image borrow request dim
 
 export weave bound_windows [borrow ir: Bytes] -> Bytes:
   yield call guest_image borrow ir bright bright

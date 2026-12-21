@@ -9,6 +9,9 @@ import unit "selfhost/native/frame.ae" as frame
 weave lower [borrow aeth: Bytes, checked: Truth, mode: Whole, work: Whole, diagnostics: Truth] -> Bytes:
   bind tbl <- call rd.select_table borrow aeth mode
   bind input <- less 0 mode
+  bind mutable bound <- less mode 0
+  choose same mode 23:
+    revise bound <- bright
   bind mutable validate <- bytes ""
   choose less 1 mode:
     choose less mode 5:
@@ -149,7 +152,7 @@ weave lower [borrow aeth: Bytes, checked: Truth, mode: Whole, work: Whole, diagn
           revise step <- 1
           revise previous <- top_kind
           revise known <- produced
-          choose less mode 0:
+          choose bound:
             choose same op 14:
               revise failed <- bright
             choose same op 20:

@@ -67,9 +67,9 @@ class MigrationInventory(unittest.TestCase):
         check_host = bool(os.environ.get("AETHER_STAGE0_FIXED_POINT"))
         report = migration_inventory.inventory(list_rust=check_host)
         self.assertEqual(report["counts"], {
-            "native_bootstrap_entries": 17, "python_routes": 9, "c99_routes": 4, "commands": 54, "opcodes": 42, "targets": 5, "packages": 97, "dependency_edges": 182,
+            "native_bootstrap_entries": 18, "python_routes": 9, "c99_routes": 4, "commands": 54, "opcodes": 42, "targets": 5, "packages": 97, "dependency_edges": 182,
             "schemas": 25, "rust_test_declarations": 323, "python_test_functions": 219,
-            "projects": 46, "test_unit_references": 19, "direct_ci": 23, "ci_helpers": 56,
+            "projects": 47, "test_unit_references": 19, "direct_ci": 23, "ci_helpers": 56,
             "other_helpers": 17, "preview_required": 32, "preview_sources": 3284, "preview_support": 131,
         })
         self.assertEqual(report["primitive_limits"]["different"], ["FUEL", "WORK"])
@@ -781,12 +781,12 @@ class SeedInventory(unittest.TestCase):
             ("compiler", ["compile", "compile_bundle", "compile_modules"]),
             ("linker", ["emit", "rebuild_verify", "rebuild_compile", "rebuild_compile_bundle",
                         "rebuild_compile_modules", "rebuild_host", "catalog", "run", "forge", "forge_extended",
-                        "compose", "driver", "seal"]),
+                        "compose", "driver", "seal", "emit_filter"]),
         ):
             rows = [entries[key] for key in names]
             self.assertEqual({row["build_export"] for row in rows}, {route + "_{platform}"})
             self.assertEqual([row["selector"] for row in rows], {"verifier": [None], "compiler": [2, 3, 4],
-                                                                 "linker": list(range(13))}[route])
+                                                                 "linker": [*range(13), 14]}[route])
         path = report["source_order"][0]
         with self.assertRaisesRegex(ProfileError, "catalog digest"):
             inventory({path: (ROOT / path).read_bytes() + b"\n"})

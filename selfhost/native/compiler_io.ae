@@ -18,7 +18,10 @@ export weave writer [windows: Truth, kind: Whole, borrow input_code: Bytes] -> B
     # RSI payload, EDI length, EBX exit code. GetStdHandle then WriteFile.
     revise write_body <- bytes "ff15000000004889c14889f24189f84c8d4c242848c744242000000000ff150000000085c074138b44242839f8"
   # For native output check the 5-byte MZ or ELF64 prefix instead.
-  choose less kind 6:
+  bind mutable native <- less kind 6
+  choose same kind 14:
+    revise native <- bright
+  choose native:
     choose windows:
       revise select_output <- poke32 borrow select_output 26 23117
       revise select_output <- poke borrow select_output 35 0
@@ -37,6 +40,11 @@ export weave writer [windows: Truth, kind: Whole, borrow input_code: Bytes] -> B
     # Composed source begins with world.
     revise select_output <- poke32 borrow select_output 26 1819438967
     revise select_output <- poke borrow select_output 35 100
+  # Raw filter output is 1..1000000 bytes. Skip the magic test.
+  choose same kind 23:
+    revise select_output <- poke borrow select_output 12 1
+    revise select_output <- poke borrow select_output 23 235
+    revise select_output <- poke borrow select_output 24 13
   choose same kind 11:
     # Driver validates the entire output. Require the common AE prefix.
     revise select_output <- poke32 borrow select_output 23 75006310
@@ -52,34 +60,34 @@ export weave writer [windows: Truth, kind: Whole, borrow input_code: Bytes] -> B
   revise head <- poke32 borrow head 31 delta
   yield fuse borrow head borrow input_code
 
-# The host rebuilder accepts one selector byte (0..12) and backend AETH.
+# The host rebuilder accepts one selector byte (0..12 or 14) and backend AETH.
 # Save the selector, advance the length prefix in place and verify only
 # the backend. Restore the selector in DL. Only after success make room
 # for that byte and the length-prefixed reader literal in the input
 # buffer. Never execute submitted code. The tail call consumes a copy.
 weave host_stub [borrow reader: Bytes, borrow check: Bytes, borrow emit: Bytes] -> Bytes:
-  bind mutable code <- bytes "418b0c2485c9740a410fb64424043c0c760331c0c3ffc949ffc441890c2450415441554156e800000000415e415d415c5a72064885c07501c3418b0c24498d740c03488dbe00000000fdf3a4fc41810424000000004188542404498d7c2405488d3500000000b900000000f3a4e900000000"
+  bind mutable code <- bytes "418b0c2485c9740e410fb64424043c0e74073c0c760331c0c3ffc949ffc441890c2450415441554156e800000000415e415d415c5a72064885c07501c3418b0c24498d740c03488dbe00000000fdf3a4fc41810424000000004188542404498d7c2405488d3500000000b900000000f3a4e900000000"
   bind n <- extent borrow reader
   bind count <- sum n 4
   bind shift <- sum count 1
   bind word <- pack32 n
   bind literal <- fuse borrow word borrow reader
-  revise code <- poke32 borrow code 69 shift
-  revise code <- poke32 borrow code 81 shift
-  revise code <- poke32 borrow code 98 12
-  revise code <- poke32 borrow code 103 count
+  revise code <- poke32 borrow code 73 shift
+  revise code <- poke32 borrow code 85 shift
+  revise code <- poke32 borrow code 102 12
+  revise code <- poke32 borrow code 107 count
   # Reader starts after the literal. Both lowered buffers include an
   # entry offset which is stripped when the code sections are appended.
   bind verify_at <- unpack32 borrow check 0
   bind skip <- sum count 72
   bind first <- sum skip verify_at
-  revise code <- poke32 borrow code 38 first
+  revise code <- poke32 borrow code 42 first
   bind emit_at <- unpack32 borrow emit 0
   bind size <- extent borrow check
   bind body <- difference size 4
   bind span <- sum body count
   bind second <- sum span emit_at
-  revise code <- poke32 borrow code 110 second
+  revise code <- poke32 borrow code 114 second
   yield fuse borrow code borrow literal
 
 # Input = u32 size, compiler wire, selector, source. Check size before
@@ -144,7 +152,13 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
   choose less 9 selector:
     revise mode <- sum selector 8
   bind mutable check <- bytes ""
-  choose same selector 0:
+  bind mutable resolve <- same selector 0
+  choose same selector 14:
+    revise resolve <- bright
+    revise mode <- 22
+    choose windows:
+      revise mode <- 21
+  choose resolve:
     # Resolve overloaded instructions from the verified operand stack.
     # Reject empty or resized results. Copy only the sealed IR over
     # input before the backend reuses the reader's scratch space.
@@ -155,7 +169,7 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
   bind emit <- call x64.lower_compiler borrow backend mode
   bind mutable skip_reader <- same selector 6
   choose less 9 selector:
-    revise skip_reader <- bright
+    revise skip_reader <- less selector 13
   bind a <- extent borrow check
   bind b <- extent borrow emit
   bind mutable out <- bytes ""
@@ -182,7 +196,8 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
       choose same selector 5:
         revise jump <- call host_stub borrow reader borrow check borrow emit
       choose less 7 selector:
-        revise jump <- call forge_stub borrow check borrow emit
+        choose less selector 10:
+          revise jump <- call forge_stub borrow check borrow emit
       # Catalog input is raw source. Only the verified backend runs.
       choose skip_reader:
         revise jump <- bytes "e900000000"
@@ -197,7 +212,9 @@ export weave link [borrow request: Bytes, windows: Truth] -> Bytes:
   # Reserve enough room in the 1 MiB mapping for the complete prefix.
   choose less 48000 split:
     revise out <- bytes ""
-  choose less 12 selector:
+  choose same selector 13:
+    revise out <- bytes ""
+  choose less 14 selector:
     revise out <- bytes ""
   yield move out
 

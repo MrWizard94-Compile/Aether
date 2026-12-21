@@ -11,11 +11,11 @@ ROOT = Path(__file__).resolve().parents[2]
 DRIVER_SHA256 = "36ba6339985761a99baf7a20d3f97bb97695779a8c3f9765222746794d463fb4"
 VM_SHA256 = "9bb5e2065eac0abbb1dabac6e71235948635ab570c6ff5c31711fdf338a042b1"
 READER_SHA256 = "01c5d6f01fa70035f05968d386b329bbf25fa032692d6a5ad7d4f7699358c6d8"
-CATALOG_SHA256 = "d4925413da3fbf393c2e781380ae2dfb7968872634f8fb4fdfd964336f549cbb"
-BACKEND_SHA256 = "3ff78eda62a5dc8a13245ca3a48e221d4c96202262005c63f1c9f542729bbe75"
+CATALOG_SHA256 = "a80141a4f65c4c3592e33d7ee71e048063cf35fd27f1ee44e1ab3aa86d34f498"
+BACKEND_SHA256 = "116dc3c399f04796678d0303366f36bdaab0c5d1df768a06d39c00d31c2c37c2"
 COMPILERS = {"compile": 2, "compile_bundle": 3, "compile_modules": 4}
 EMITTERS = {"emit": 0, "rebuild_verify": 1, "rebuild_host": 5, "catalog": 6, "run": 7, "forge": 8, "forge_extended": 9,
-            "compose": 10, "driver": 11, "seal": 12,
+            "compose": 10, "driver": 11, "seal": 12, "emit_filter": 14,
             **{"rebuild_" + name: mode for name, mode in COMPILERS.items()}}
 PINS = {
     "seed/aether_seed.ae": "23ce1fa728839ec347209851625fef304f874e95b218a1f93ff50b5436c460c3",
@@ -106,6 +106,7 @@ def native_entries():
         ("compile", "UTF-8 source", "candidate AETH", "I07"),
         ("compile_bundle", "UTF-8 bundle", "candidate AETH", "I07"),
         ("compile_modules", "UTF-8 catalog", "candidate AETH", "I07"),
+        ("emit_filter", "primitive filter AETH", "native stream filter", "I09"),
         ("emit", "AETH", "AEG1 guest image", "I09"),
         ("forge_extended", "u32 length, compiler AETH, entry byte, source", "verified AETH", "I07"),
         ("forge", "u32 length, compiler AETH, entry byte, source", "verified AETH", "I07"),

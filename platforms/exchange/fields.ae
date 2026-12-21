@@ -1,0 +1,117 @@
+world bridge_fields
+
+import unit "stdlib/json.ae" as js
+import unit "stdlib/text_ext.ae" as tx
+import unit "platforms/sef/contracts.ae" as ct
+
+export weave text_field [borrow obj: Text, borrow key: Text] -> Text:
+  bind raw <- call js.json_get_field borrow obj borrow key
+  bind quote <- glyph borrow raw 0
+  bind mutable text <- ""
+  choose same quote 34:
+    revise text <- call js.json_unquote borrow raw
+  yield move text
+
+export weave exact_version [borrow ver: Text] -> Truth:
+  bind mutable ok <- call ct.is_strict_semver borrow ver
+  bind n <- measure borrow ver
+  bind mutable i <- 0
+  bind mutable k <- 0
+  bind mutable c <- 0
+  while less i n:
+    revise c <- glyph borrow ver i
+    choose same c 46:
+      revise k <- 0
+    otherwise:
+      revise k <- sum k 1
+      choose less 9 k:
+        revise ok <- dim
+    revise i <- sum i 1
+  yield ok
+
+# Mode 0 identifies SEF steps and plans, 1 a target, 2 a CMSP module.
+export weave identifier [borrow value: Text, mode: Whole] -> Truth:
+  bind n <- measure borrow value
+  bind mutable i <- 0
+  bind mutable c <- 0
+  bind mutable ok <- less 1 n
+  bind mutable basic <- dim
+  bind mutable dotted <- dim
+  bind mutable start <- dim
+  bind mutable valid <- dim
+  choose less 128 n:
+    revise ok <- dim
+  while less i n:
+    revise c <- glyph borrow value i
+    revise basic <- dim
+    choose less 96 c:
+      choose less c 123:
+        revise basic <- bright
+    choose less 0 i:
+      choose less 47 c:
+        choose less c 58:
+          revise basic <- bright
+    revise valid <- basic
+    choose less 0 i:
+      choose same mode 2:
+        choose not start:
+          choose same c 46:
+            revise valid <- bright
+            revise dotted <- bright
+          choose dotted:
+            choose same c 45:
+              revise valid <- bright
+        revise start <- same c 46
+      otherwise:
+        choose same c 46:
+          revise valid <- bright
+        choose same c 95:
+          revise valid <- bright
+        choose same mode 1:
+          choose same c 45:
+            revise valid <- bright
+    choose not valid:
+      revise ok <- dim
+    revise i <- sum i 1
+  choose same mode 2:
+    choose not dotted:
+      revise ok <- dim
+    choose start:
+      revise ok <- dim
+  otherwise:
+    choose not basic:
+      revise ok <- dim
+  yield ok
+
+export weave display [borrow value: Text] -> Truth:
+  bind n <- measure borrow value
+  bind mutable ok <- less 0 n
+  bind mutable i <- 0
+  bind mutable end <- 0
+  bind mutable part <- ""
+  bind mutable found <- -1
+  bind quote <- decode bytes "e28099"
+  bind mutable allowed <- "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
+  choose less 81 n:
+    revise ok <- dim
+  while less i n:
+    revise end <- sum i 1
+    revise part <- cut borrow value i end
+    revise found <- seek borrow allowed borrow part 0
+    choose less found 0:
+      choose same i 0:
+        revise ok <- dim
+      otherwise:
+        choose same borrow part borrow quote:
+          revise found <- 0
+        choose less found 0:
+          revise ok <- dim
+    choose same i 0:
+      revise allowed <- join borrow allowed " .,'()/-"
+    revise i <- end
+  yield ok
+
+export weave known [borrow seen: Text, borrow id: Text] -> Truth:
+  bind part <- join "\n" borrow id
+  bind full <- join move part "\n"
+  yield call tx.contains_text borrow seen borrow full
