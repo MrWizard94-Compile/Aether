@@ -54,6 +54,15 @@
       "reason": "Refresh the accepted Constitution checkout ref from v7.18.0 0b9c52e to v7.19.0 6c4995c with the matching exact gate pin; verification command, CI matrix, backends and acceptance criteria unchanged.",
       "evidence": "Canonical main run 50522125328 succeeded; frozen 26-file checkout at 6c4995c verified byte-exact. check-frozen-load.py SHA-256 unchanged: 27df6e6520cf14bf6bcf708ff9784507d8433ccdaad03a4c72229c0871ad79cc. Fresh full staging verification required.",
       "approved_by": "WPAI Human Director, 2026-12-20 22:07 UTC: Approve records, pin update and staging push."
+    },
+    {
+      "path": "tools/stage0/test_stage0.py",
+      "kinds": [
+        "assertion-removed"
+      ],
+      "reason": "Repair main CI broken by commits a76a787 and 5af6374: update three exact inventory pins to the true counts (preview_sources 3284 to 3285 and docs tree 3154 to 3155 for the added external review write-up; rust_test_declarations 323 to 325, and cargo_listed 322/323 to 324/325 on Windows/other, for two added registry size-cap tests). Assertions stay exact; INDEPENDENCE-PLAN.md count updated with them.",
+      "evidence": "Inventory computed locally from commit 5af6374 reported exactly 3285, 3155 and 325 with every other count unchanged. Failing runs 52407047735 and 52507562805 show only this test failing.",
+      "approved_by": "Rob (Human Director), 2026-12-29 chat: 'Fantastic, apply fixes to your findings.' That approval did not name this gate file specifically; reviewer should confirm."
     }
   ]
 }

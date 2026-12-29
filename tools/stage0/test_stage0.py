@@ -68,13 +68,13 @@ class MigrationInventory(unittest.TestCase):
         report = migration_inventory.inventory(list_rust=check_host)
         self.assertEqual(report["counts"], {
             "native_bootstrap_entries": 18, "python_routes": 9, "c99_routes": 4, "commands": 54, "opcodes": 42, "targets": 5, "packages": 97, "dependency_edges": 182,
-            "schemas": 25, "rust_test_declarations": 323, "python_test_functions": 219,
+            "schemas": 25, "rust_test_declarations": 325, "python_test_functions": 219,
             "projects": 47, "test_unit_references": 19, "direct_ci": 23, "ci_helpers": 56,
-            "other_helpers": 17, "preview_required": 32, "preview_sources": 3284, "preview_support": 131,
+            "other_helpers": 17, "preview_required": 32, "preview_sources": 3285, "preview_support": 131,
         })
         self.assertEqual(report["primitive_limits"]["different"], ["FUEL", "WORK"])
         assets = report["preview_inputs"]
-        self.assertEqual(assets["trees"], {"docs": 3154, "examples": 61, "schemas": 25, "seed": 2, "stdlib": 39})
+        self.assertEqual(assets["trees"], {"docs": 3155, "examples": 61, "schemas": 25, "seed": 2, "stdlib": 39})
         self.assertEqual(assets["source_sha256"]["seed/aether_seed.aeth"], report["seed"]["scan"]["sha256"])
         self.assertIn(preview_inventory.CLI, assets["generated"])
         sites = report["environment_sites"]
@@ -112,7 +112,7 @@ class MigrationInventory(unittest.TestCase):
         self.assertEqual(report["rust_accepted_wire"], list(range(4, 13)))
         self.assertEqual(report["primitive_wire"], 11)
         if check_host:
-            self.assertEqual(report["cargo_listed"], 322 if os.name == "nt" else 323)
+            self.assertEqual(report["cargo_listed"], 324 if os.name == "nt" else 325)
         else:
             self.assertIsNone(report["cargo_listed"])
 

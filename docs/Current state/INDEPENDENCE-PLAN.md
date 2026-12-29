@@ -1019,8 +1019,8 @@ self-host benchmark, which invokes Rust tests and inspects compiler and
 Cargo versions. Research-only script bytes remain separate from actual
 CI consumers.
 
-The current source has 323 Rust test declarations. Windows Cargo lists
-322 because the dangling symlink test has a Unix guard. The listing check
+The current source has 325 Rust test declarations. Windows Cargo lists
+324 because the dangling symlink test has a Unix guard. The listing check
 compares a multiset of unqualified names and retains duplicates. There
 are 214 Python functions named test_* among active tools and directly
 reviewed helpers, including utility functions. The 46 project manifests
