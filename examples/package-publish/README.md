@@ -16,5 +16,5 @@ cargo run -p aether-cli -- pkg publish .\target\local-math.bundle --cache .\targ
 cargo run -p aether-cli -- pkg install --cache .\target\local-package-cache --name local_math --version 1.0.0 --output .\target\local-math
 ```
 
-See [the M25 contract](../../docs/AETHER_0.37.md) for the exact bundle/cache
+See [the M25 contract](../../docs/Current%20state/AETHER_0.37.md) for the exact bundle/cache
 format, trust boundary, and explicit non-goals.

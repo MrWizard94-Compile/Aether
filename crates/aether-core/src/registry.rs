@@ -9,7 +9,7 @@ use std::fs;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use rand_core::OsRng;
@@ -1875,6 +1875,48 @@ fn install_pin(
     Ok(pin)
 }
 
+/// Upper bound on one fetched registry artifact (or HTTP response, headers included).
+/// Package artifacts are small; a larger body is refused rather than buffered.
+const MAX_FETCH_BYTES: usize = 64 * 1024 * 1024;
+/// Overall wall-clock budget for reading one response body. The per-read socket
+/// timeout alone lets a peer that trickles bytes hold the fetch open indefinitely.
+const FETCH_DEADLINE: Duration = Duration::from_secs(120);
+
+/// Read `reader` to the end, refusing more than `limit` bytes or running past `deadline`.
+fn read_capped(
+    reader: &mut dyn Read,
+    limit: usize,
+    deadline: Instant,
+    what: &str,
+) -> Result<Vec<u8>, RegistryError> {
+    let mut bytes = Vec::new();
+    let mut chunk = [0_u8; 16 * 1024];
+    loop {
+        if Instant::now() >= deadline {
+            return Err(RegistryError::new(
+                "AE-REG-008",
+                format!(
+                    "{what} exceeded the {}s fetch deadline",
+                    FETCH_DEADLINE.as_secs()
+                ),
+            ));
+        }
+        let read = reader.read(&mut chunk).map_err(|error| {
+            RegistryError::new("AE-REG-008", format!("could not read {what}: {error}"))
+        })?;
+        if read == 0 {
+            return Ok(bytes);
+        }
+        if bytes.len() + read > limit {
+            return Err(RegistryError::new(
+                "AE-REG-008",
+                format!("{what} exceeds the {limit}-byte fetch limit"),
+            ));
+        }
+        bytes.extend_from_slice(&chunk[..read]);
+    }
+}
+
 fn fetch_bytes(source_url: &str) -> Result<Vec<u8>, RegistryError> {
     if let Some(path) = source_url.strip_prefix("file://") {
         // Support file:///C:/... on Windows by stripping leading slash before drive.
@@ -1898,10 +1940,6 @@ fn fetch_bytes(source_url: &str) -> Result<Vec<u8>, RegistryError> {
         return http_get_bytes(source_url);
     }
     if source_url.starts_with("https://") {
-        debug_assert!(
-            registry_ed25519_https_pilot(),
-            "ADR-077: HTTPS fetch requires M24c pilot"
-        );
         return https_get_bytes(source_url);
     }
     // Bare local path convenience (still offline).
@@ -1915,7 +1953,7 @@ fn fetch_bytes(source_url: &str) -> Result<Vec<u8>, RegistryError> {
     }
     Err(RegistryError::new(
         "AE-REG-008",
-        format!("unsupported fetch URL scheme (want file:// or http://): {source_url}"),
+        format!("unsupported fetch URL scheme (want file://, http:// or https://): {source_url}"),
     ))
 }
 
@@ -1956,13 +1994,12 @@ fn http_get_bytes(url: &str) -> Result<Vec<u8>, RegistryError> {
             format!("could not write HTTP request: {error}"),
         )
     })?;
-    let mut response = Vec::new();
-    stream.read_to_end(&mut response).map_err(|error| {
-        RegistryError::new(
-            "AE-REG-008",
-            format!("could not read HTTP response: {error}"),
-        )
-    })?;
+    let response = read_capped(
+        &mut stream,
+        MAX_FETCH_BYTES + 16 * 1024,
+        Instant::now() + FETCH_DEADLINE,
+        "HTTP response",
+    )?;
     let header_end = response
         .windows(4)
         .position(|window| window == b"\r\n\r\n")
@@ -2131,17 +2168,12 @@ fn https_get_bytes(url: &str) -> Result<Vec<u8>, RegistryError> {
             format!("HTTPS fetch failed for {url}: {error}"),
         )
     })?;
-    let mut bytes = Vec::new();
-    response
-        .into_reader()
-        .read_to_end(&mut bytes)
-        .map_err(|error| {
-            RegistryError::new(
-                "AE-REG-008",
-                format!("HTTPS body read failed for {url}: {error}"),
-            )
-        })?;
-    Ok(bytes)
+    read_capped(
+        &mut response.into_reader(),
+        MAX_FETCH_BYTES,
+        Instant::now() + FETCH_DEADLINE,
+        "HTTPS response body",
+    )
 }
 
 fn hex_decode(input: &str) -> Result<Vec<u8>, ()> {
@@ -2265,6 +2297,45 @@ mod tests {
             std::env::temp_dir().join(format!("aether-registry-{}-{sequence}", std::process::id()));
         fs::create_dir_all(&path).expect("temp");
         path
+    }
+
+    #[test]
+    fn read_capped_refuses_oversized_and_stalled_bodies() {
+        let far = Instant::now() + Duration::from_secs(60);
+        let body = [7_u8; 100];
+        let ok = read_capped(&mut &body[..], 100, far, "body").expect("at limit");
+        assert_eq!(ok.len(), 100);
+        let error = read_capped(&mut &body[..], 99, far, "body").expect_err("over limit");
+        assert_eq!(error.code, "AE-REG-008");
+        assert!(error.message.contains("fetch limit"), "{}", error.message);
+        // A deadline already in the past stops the read before any byte is buffered.
+        let error = read_capped(&mut &body[..], 1000, Instant::now(), "body")
+            .expect_err("expired deadline");
+        assert!(error.message.contains("deadline"), "{}", error.message);
+    }
+
+    #[test]
+    fn http_fetch_refuses_body_larger_than_limit() {
+        use std::net::TcpListener;
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let port = listener.local_addr().expect("addr").port();
+        let server = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().expect("accept");
+            let mut request = [0_u8; 1024];
+            let _ = socket.read(&mut request);
+            let _ = socket.write_all(b"HTTP/1.0 200 OK\r\n\r\n");
+            let block = [0_u8; 1024 * 1024];
+            for _ in 0..(MAX_FETCH_BYTES / block.len() + 2) {
+                if socket.write_all(&block).is_err() {
+                    break;
+                }
+            }
+        });
+        let error = http_get_bytes(&format!("http://127.0.0.1:{port}/big.aeth"))
+            .expect_err("oversized body must be refused");
+        assert_eq!(error.code, "AE-REG-008");
+        assert!(error.message.contains("fetch limit"), "{}", error.message);
+        let _ = server.join();
     }
 
     #[test]

@@ -7741,7 +7741,7 @@ fn parse_bytes_literal(source: &str, span: Span) -> Result<Vec<u8>, CompilerErro
         ));
     }
     let mut value = Vec::with_capacity(length);
-    for pair in encoded.as_bytes().chunks_exact(2) {
+    for pair in encoded.as_bytes().chunks(2) {
         let high = hex_nibble(pair[0]).ok_or_else(|| {
             CompilerError::new(
                 span,

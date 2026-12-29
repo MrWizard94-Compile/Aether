@@ -296,6 +296,17 @@ bundled hermetic native toolchain.
   emitter/verifier/VM, forge API, seed path
 - `apps/aether-cli` — `aether` CLI (seed compile by default)
 - `seed/` — Aether-written compiler source + checked-in artifact
+- `selfhost/` — Aether-written authoring tools (`selfhost/authoring/`) and the
+  native AETH reader/primitive VM sources (`selfhost/native/`, `primitive_*.ae`)
+  used by the zero-Rust path
+- `tools/stage0/` — `aether_zero.py`, the zero-Rust Stage-0 developer CLI
+  driven by `seed/aether_seed.aeth` and `selfhost/authoring`
+  ([ADR-136](docs/historical%20docs/ADR-136-self-hosted-authoring-and-zero-rust-self-improvement.md))
+- `runtime/aether_vm.c` — zero-dependency ISO C99 AETH v11 verifier and VM
+  (`verify`, `run`, `call`, `forge`)
+- `platforms/` — Aether-written CGP, SEF and exchange platform suites
+  ([PLATFORMS-CGP-SEF.md](docs/Current%20state/PLATFORMS-CGP-SEF.md)), built
+  by the `*.project.json` files at the repository root
 - `rust-toolchain.toml` — pins Rust **1.88.0** (workspace MSRV) plus clippy and rustfmt
 - `examples/` — programs proven behaviorally and, where claimed,
   seed-emitted byte-identical to bootstrap
